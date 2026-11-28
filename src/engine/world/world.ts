@@ -1,3 +1,4 @@
+import { isPhased } from '../combat/defense';
 import { guidedSpell } from '../content/guidanceRules';
 import { weaponWindup } from '../content/weaponTiming';
 import { advanceMeleeSequences, type MeleeSequence } from '../combat/abilities';
@@ -2114,6 +2115,7 @@ export class World {
     if (!oi) return;
     spawnZone(this, {
       kind: oi.kind,
+      wildWard: oi.wildWard,
       mageBind: oi.mageBind,
       prison: oi.prison,
       whisperCast: proj.whisperCast,
@@ -2498,7 +2500,11 @@ export class World {
         kind: 'circle',
         origin: { ...center },
         radius: ward.retaliation.radius,
-        style: ward.retaliation.sculpted ? 'mageRetort' : undefined,
+        style: ward.retaliation.sculpted
+          ? 'mageRetort'
+          : ward.retaliation.molten
+            ? 'moltenReprisal'
+            : undefined,
         range: 0,
         angle: 0,
         halfAngle: 0,
@@ -2573,7 +2579,7 @@ export class World {
 
   private resolveBossProjectile(proj: Projectile): boolean {
     for (const p of this.players) {
-      if (p.state !== 'alive') continue;
+      if (p.state !== 'alive' || isPhased(p)) continue;
       if (dist(proj.pos, p.pos) <= proj.hitRadius + p.radius) {
         return !this.resolveHostileContact(proj, p);
       }
@@ -3886,7 +3892,9 @@ export class World {
     ];
     const bosses = this.aliveBosses();
     const passage = new Set<Player | Add>(
-      this.players.filter((p) => p.state === 'alive' && hasBuff(p, 'rallyPassage')),
+      this.players.filter(
+        (p) => p.state === 'alive' && (hasBuff(p, 'rallyPassage') || isPhased(p)),
+      ),
     );
     const hostileAdds = new Set<Player | Add>(this.adds.filter(hostileAdd));
     for (let iter = 0; iter < SEPARATION_ITERATIONS; iter++) {
@@ -4552,6 +4560,7 @@ export class World {
         })),
       apparitions: apparitionViews(this),
       groundZones: this.groundZones.map((z) => ({
+        wildWard: z.wildWard,
         mageBind: z.mageBind,
         prison: z.prison,
         natureArt: z.natureArt,

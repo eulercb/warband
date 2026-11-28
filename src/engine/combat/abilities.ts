@@ -938,7 +938,8 @@ export function resolvePlayerAbility(
       else p.pos = clampToArena(world, target, p.radius);
       dispelArrivalField(world, p, ab, from);
       armPhaseOrigin(world, p, ab, from);
-      if (ab.iframes) applyBuff(p, makeBuff('invuln', 0, ab.iframes, 'dash'));
+      if (ab.phaseShift) applyBuff(p, makeBuff('invuln', 0, ab.phaseShift, 'phaseShift'));
+      else if (ab.iframes) applyBuff(p, makeBuff('invuln', 0, ab.iframes, 'dash'));
       if (ab.healOnUse) healPlayer(world, p, p, ab.healOnUse);
       prepareSpellSurge(p, ab);
       prepareMartialFlow(p, ab);
@@ -952,15 +953,16 @@ export function resolvePlayerAbility(
         to: { ...p.pos },
         ...(ab.visualStyle === 'sorcererPhase' && {
           presentation: 'phase' as const,
-          warded: !!ab.frontGuard,
+          phased: !!ab.phaseShift,
         }),
-        ...(p.classId === 'mage' && {
-          presentation:
-            ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
-              ? ('door' as const)
-              : ('mage' as const),
-          warded: !!ab.steadfastDuration && p.charUpgradeIds?.includes('mg_gk_a3_b'),
-        }),
+        ...(p.classId === 'mage' &&
+          ab.visualStyle !== 'sorcererPhase' && {
+            presentation:
+              ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
+                ? ('door' as const)
+                : ('mage' as const),
+            warded: !!ab.steadfastDuration && p.charUpgradeIds?.includes('mg_gk_a3_b'),
+          }),
       });
       armWhisperRefrain(world, p, ab, slot, from);
       break;
@@ -992,7 +994,15 @@ export function resolvePlayerAbility(
         buffCues(world, p, target, ab);
         // item 7 — Dragon Wings & co. lift the caster into the air for a window.
         if (ab.grantsFlight) {
-          applyBuff(target, makeBuff('flight', 0, ab.grantsFlight, 'flight'));
+          applyBuff(
+            target,
+            makeBuff(
+              'flight',
+              0,
+              ab.grantsFlight,
+              ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
+            ),
+          );
         }
       }
       break;
@@ -1022,7 +1032,15 @@ export function resolvePlayerAbility(
         buffCues(world, p, recipient, ab);
         // item 7 — a rallying skill can lift its target into the air too.
         if (ab.grantsFlight) {
-          applyBuff(recipient, makeBuff('flight', 0, ab.grantsFlight, 'flight'));
+          applyBuff(
+            recipient,
+            makeBuff(
+              'flight',
+              0,
+              ab.grantsFlight,
+              ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
+            ),
+          );
         }
       }
       break;
@@ -1359,17 +1377,21 @@ function resolveConeAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
       style:
-        ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-          ? ab.visualStyle
-          : ab.druidDelivery === 'maul'
-            ? 'druidMaul'
-            : ab.druidDelivery === 'gust'
-              ? ab.freeze
-                ? 'druidWinterGale'
-                : 'druidGust'
-              : ab.basicPresentation === 'arcaneBolt'
-                ? undefined
-                : ab.basicPresentation,
+        ab.visualStyle === 'dragonBreath'
+          ? ab.knockback
+            ? 'drivingBreath'
+            : 'dragonBreath'
+          : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+            ? ab.visualStyle
+            : ab.druidDelivery === 'maul'
+              ? 'druidMaul'
+              : ab.druidDelivery === 'gust'
+                ? ab.freeze
+                  ? 'druidWinterGale'
+                  : 'druidGust'
+                : ab.basicPresentation === 'arcaneBolt'
+                  ? undefined
+                  : ab.basicPresentation,
       origin: { ...origin },
       angle: aimAngle,
       range,
@@ -1441,16 +1463,21 @@ export function resolveBurstAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (ab.visualStyle === 'mageWard' && ab.knockback
-          ? 'mageReversal'
-          : ab.visualStyle === 'frostNova' && ab.pull
-            ? 'magePolarVortex'
-            : ab.visualStyle === 'mageSculpt' ||
-                ab.visualStyle === 'mageWard' ||
-                ab.visualStyle === 'frostNova' ||
-                ab.visualStyle === 'fireball'
-              ? ab.visualStyle
-              : undefined) ??
+        (ab.visualStyle === 'chaosTides'
+          ? ab.pull
+            ? 'graviticTides'
+            : 'chaosTides'
+          : ab.visualStyle === 'mageWard' && ab.knockback
+            ? 'mageReversal'
+            : ab.visualStyle === 'frostNova' && ab.pull
+              ? 'magePolarVortex'
+              : ab.visualStyle === 'mageSculpt' ||
+                  ab.visualStyle === 'mageWard' ||
+                  ab.visualStyle === 'frostNova' ||
+                  ab.visualStyle === 'fireball' ||
+                  ab.visualStyle === 'draconicScales'
+                ? ab.visualStyle
+                : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
@@ -1605,6 +1632,7 @@ function zoneToImpact(
   cast?: import('../core/types').FieldTransplantCast,
 ): ProjectileImpact {
   return {
+    wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
     fieldTransplantCast: z.zoneTransplant ? cast : undefined,
@@ -1646,6 +1674,7 @@ function spawnComposedZone(
     : clampToArena(world, vadd(p.pos, vscale(castAim, range)), z.radius);
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos); // item 12
   spawnZone(world, {
+    wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
     kind: z.zoneKind,
@@ -1706,7 +1735,15 @@ function resolveComposedAbility(
   const flightEff = effects.find((e) => e.kind === 'flight');
   const applyFlight = (target: Player): void => {
     if (flightEff && flightEff.kind === 'flight') {
-      applyBuff(target, makeBuff('flight', 0, flightEff.duration, 'flight'));
+      applyBuff(
+        target,
+        makeBuff(
+          'flight',
+          0,
+          flightEff.duration,
+          ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
+        ),
+      );
       buffCues(world, p, target, { grantsFlight: flightEff.duration });
     }
   };
@@ -1861,7 +1898,8 @@ function resolveComposedAbility(
         else p.pos = clampToArena(world, target, p.radius);
         dispelArrivalField(world, p, ab, from);
         armPhaseOrigin(world, p, ab, from);
-        if (ab.iframes) applyBuff(p, makeBuff('invuln', 0, ab.iframes, 'dash'));
+        if (ab.phaseShift) applyBuff(p, makeBuff('invuln', 0, ab.phaseShift, 'phaseShift'));
+        else if (ab.iframes) applyBuff(p, makeBuff('invuln', 0, ab.iframes, 'dash'));
         prepareSpellSurge(p, ab);
         prepareMartialFlow(p, ab);
         if (ab.prepareCrit) applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
@@ -1873,15 +1911,16 @@ function resolveComposedAbility(
           to: { ...p.pos },
           ...(ab.visualStyle === 'sorcererPhase' && {
             presentation: 'phase' as const,
-            warded: !!ab.frontGuard,
+            phased: !!ab.phaseShift,
           }),
-          ...(p.classId === 'mage' && {
-            presentation:
-              ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
-                ? ('door' as const)
-                : ('mage' as const),
-            warded: !!ab.steadfastDuration && p.charUpgradeIds?.includes('mg_gk_a3_b'),
-          }),
+          ...(p.classId === 'mage' &&
+            ab.visualStyle !== 'sorcererPhase' && {
+              presentation:
+                ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
+                  ? ('door' as const)
+                  : ('mage' as const),
+              warded: !!ab.steadfastDuration && p.charUpgradeIds?.includes('mg_gk_a3_b'),
+            }),
         });
         armWhisperRefrain(world, p, ab, ab.slot, from);
       } else {
@@ -1944,6 +1983,7 @@ function armRebuke(p: Player, ab: PlayerAbilityDef): void {
     curseBonus: ab.rebukeCurseBonus,
     direct: ab.rebukeDirect,
     sculpted: ab.visualStyle === 'mageSculpt' || undefined,
+    molten: ab.visualStyle === 'draconicScales' || undefined,
     invuln: ab.rebukeInvuln,
   };
   applyBuff(p, buff);
@@ -1976,6 +2016,7 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
   // caster to `pos` while the zone arms, so players read where it will land.
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos);
   spawnZone(world, {
+    wildWard: ab.visualStyle === 'wildWard' || undefined,
     mageBind: ab.bindCage,
     prison: ab.prison,
     kind,
@@ -2114,6 +2155,21 @@ function spawnPlayerProjectile(
     ...(o.returningSource?.visualStyle === 'sorcererMeteor' && {
       presentation: 'sorcererMeteor' as const,
     }),
+    ...(o.returningSource?.visualStyle === 'chaosLance' && {
+      presentation: 'chaosLance' as const,
+    }),
+    ...(o.returningSource?.visualStyle === 'chaosSurge' && {
+      presentation:
+        (o.returningSource.spreadDeg ?? 60) <= 14
+          ? ('focusedChaos' as const)
+          : ('chaosSurge' as const),
+    }),
+    ...(o.returningSource?.visualStyle === 'chromaticBolt' && {
+      presentation:
+        o.castSlow && o.castSlow >= 1.4
+          ? ('chromaticHindrance' as const)
+          : ('chromaticBolt' as const),
+    }),
     impactStyle: earth
       ? 'druidEarth'
       : o.returningSource?.visualStyle === 'fireball'
@@ -2193,6 +2249,7 @@ function emitSkillArea(world: World, sourceId: number, color: number, area: Skil
 }
 
 export interface SpawnZoneOpts {
+  wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
   rally?: GroundZone['rally'];
@@ -2243,6 +2300,7 @@ export interface SpawnZoneOpts {
  * GroundZone construction. */
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
+    wildWard: o.wildWard,
     mageBind: o.mageBind,
     prison: o.prison,
     revivalFont: o.revivalFont,

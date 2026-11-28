@@ -1187,6 +1187,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🐉',
           'A 240u breath cone for 42; Surge sweeps 20° wider on each side and delays enemy wind-ups 30% for 3s',
           cone('Dragon Breath', 8, 42, 240, 42, {
+            visualStyle: 'dragonBreath',
             consumesSurge: true,
             surgeRider: { halfAngleDeg: 20, castSlow: 1.3, castSlowDuration: 3 },
           }),
@@ -1199,6 +1200,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           // soaring over ground hazards + ground zones. Mobility replaces mitigation.
           'Take flight with +40% speed for 7s and prepare spell surge for 8s',
           buff('Dragon Wings', 12, {
+            visualStyle: 'dragonWings',
             buffMoveMult: 1.4,
             buffDuration: 7,
             grantsFlight: 7,
@@ -1211,6 +1213,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🌈',
           'Charge a heavy chromatic bolt for 60; Surge adds 1 bolt per stack, sharing +20/30/40% total damage',
           proj('Chromatic Bolt', 8, 60, {
+            visualStyle: 'chromaticBolt',
             consumesSurge: true,
             surgeTwin: true,
             projSpeed: 700,
@@ -1223,6 +1226,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Shield yourself for 55 / 6s and shed burning scales in a 145u burst for 22; consumes spell surge',
           nova('Draconic Scales', 14, 22, 145, {
+            visualStyle: 'draconicScales',
             consumesSurge: true,
             balanceDamageScale: 0,
             absorption: { amount: 55, balanceAmount: 0, duration: 6, target: 'self' },
@@ -1242,6 +1246,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🎲',
           'Six chaotic bolts, 12 each; Surge focuses the fan to 28° and each bolt pierces one extra foe',
           proj('Chaos Surge', 7, 12, {
+            visualStyle: 'chaosSurge',
             consumesSurge: true,
             projCount: 6,
             spreadDeg: 60,
@@ -1254,6 +1259,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🌀',
           'A 170u wild burst for 40; Surge widens it by 50u and delays enemy wind-ups 30% for 3s',
           nova('Tides of Chaos', 8, 40, 170, {
+            visualStyle: 'chaosTides',
             consumesSurge: true,
             surgeRider: { radius: 50, castSlow: 1.3, castSlowDuration: 3 },
           }),
@@ -1264,6 +1270,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🍀',
           'Prepare Surge for 8s and Fortune for 6s: your next connecting direct cast delays wind-ups 40% and weakens damage 15% for 3s on each living foe it hits',
           buff('Bend Luck', 10, {
+            visualStyle: 'bendLuck',
             prepareSurge: 8,
             fortune: { duration: 6, castSlowMult: 1.4, damageMult: 0.85, debuffDuration: 3 },
           }),
@@ -1274,6 +1281,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️', // item 4: was a 🔵 placeholder
           'Create a 125u recovery field for 4s: 10 healing/tick, enemies slowed to 65%; prepare spell surge for 8s',
           zone('Wild Ward', 12, {
+            visualStyle: 'wildWard',
             radius: 125,
             zoneKind: 'sanctuary',
             zoneTickDamage: 0,

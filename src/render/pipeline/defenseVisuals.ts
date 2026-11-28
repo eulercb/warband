@@ -29,6 +29,42 @@ export function drawDefenseState(
   if (p.state === 'alive' && p.buffs.some((b) => b.kind === 'silence' && b.remaining > 0)) {
     g.circle(x, y, r + 13).stroke({ color: 0xf3b2ff, width: 3, alpha: 0.9 });
   }
+  if (p.buffs.some((b) => b.visual === 'phaseShift' && b.remaining > 0)) {
+    for (const side of [-1, 1]) {
+      g.moveTo(x + side * r * 0.58, y - r * 1.46)
+        .lineTo(x + side * r * 1.14, y - r * 0.64)
+        .lineTo(x + side * r * 0.91, y + r * 0.43)
+        .lineTo(x + side * r * 0.5, y + r * 0.76)
+        .stroke({ color: 0xe4bfff, alpha: 0.91, width: 2.5 });
+    }
+  }
+  if (p.buffs.some((b) => b.kind === 'fortune' && b.remaining > 0)) {
+    const size = Math.max(5, r * 0.38);
+    const px = x - r * 0.87,
+      py = y + r * 0.69;
+    g.poly([px, py - size, px + size, py, px, py + size, px - size, py])
+      .fill({ color: 0x724176, alpha: 0.89 })
+      .stroke({ color: 0xffd79b, width: 1.6 });
+    g.circle(px, py, 2).fill(0xffead0);
+  }
+  if (p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0)) {
+    for (const side of [-1, 1]) {
+      g.poly([
+        x,
+        y - r * 0.42,
+        x + side * r * 1.65,
+        y - r * 1.76,
+        x + side * r * 1.5,
+        y - r * 0.71,
+        x + side * r * 1.09,
+        y - r * 0.93,
+        x + side * r * 0.87,
+        y - r * 0.23,
+      ])
+        .fill({ color: 0xab6357, alpha: 0.68 })
+        .stroke({ color: 0xffbe91, width: 1.6, alpha: 0.85 });
+    }
+  }
   const guard = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
   const angle = Math.atan2(p.aim.y, p.aim.x);
   if (guard && !guard.projectedGuard) {

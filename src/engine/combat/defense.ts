@@ -1,6 +1,10 @@
 /** Directional charges and control resistance are separate from percentage mitigation. */
 import type { Buff, Player, Vec2 } from '../core/types';
 import { sub } from '../core/torus';
+export function isPhased(p: Player): boolean {
+  return p.buffs.some((b) => b.source === 'phaseShift' && b.remaining > 0);
+}
+
 export function isSteadfast(entity: { buffs?: Buff[] }): boolean {
   return !!entity.buffs?.some((b) => b.kind === 'steadfast' && b.remaining > 0);
 }

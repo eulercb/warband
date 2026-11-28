@@ -567,6 +567,50 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
     x + (dx * along - dy * across) * scale,
     y + (dy * along + dx * across) * scale,
   ];
+  if (pr.presentation === 'chaosLance') {
+    g.poly([...at(16), ...at(-1, -4), ...at(-30), ...at(-1, 4)]).fill({
+      color: 0xbb83f0,
+      alpha: 0.84,
+    });
+    g.poly([...at(15), ...at(3, -1.65), ...at(-14), ...at(3, 1.65)]).fill(0xffedd2);
+    for (const wing of [-4, 4])
+      g.moveTo(...at(-5, wing))
+        .lineTo(...at(-25, wing * 1.5))
+        .stroke({ color: 0xfac497, alpha: 0.79, width: Math.max(1, scale * 1.7) });
+    return;
+  }
+  if (pr.presentation === 'chaosSurge' || pr.presentation === 'focusedChaos') {
+    const focus = pr.presentation === 'focusedChaos';
+    const wing = focus ? 2.6 : 5.7;
+    g.moveTo(...at(-29, -wing))
+      .quadraticCurveTo(...at(-19, wing * 2), ...at(-4, -wing))
+      .stroke({ color: focus ? 0xffbb8b : 0xa379e6, alpha: 0.68, width: 1.55 });
+    g.poly([...at(focus ? 12 : 7), ...at(-2, -wing), ...at(-9, 0), ...at(-2, wing)])
+      .fill({ color: focus ? 0xad78de : 0xe59e92 })
+      .stroke({ color: 0xffe6dd, width: 1.15 });
+    return;
+  }
+  if (pr.presentation === 'chromaticBolt' || pr.presentation === 'chromaticHindrance') {
+    const hindrance = pr.presentation === 'chromaticHindrance';
+    const colors = [0xff825c, 0x9ae3c2, 0x9f9bfd];
+    for (let i = 0; i < colors.length; i++) {
+      const wing = (i - 1) * 5;
+      g.poly([
+        ...at(12),
+        ...at(1, wing + 2),
+        ...at(-24 - i * 7, wing * 1.38),
+        ...at(-6, wing - 2),
+      ]).fill({ color: colors[i], alpha: 0.8 });
+    }
+    g.poly([...at(13), ...at(-1, -3), ...at(-11), ...at(-1, 3)]).fill(0xfff2e0);
+    if (hindrance)
+      g.poly([...at(4), ...at(-3, -7), ...at(-13), ...at(-3, 7)]).stroke({
+        color: 0xffddb7,
+        alpha: 0.91,
+        width: 1.4,
+      });
+    return;
+  }
   if (pr.presentation === 'arcaneBarrage') {
     for (const side of [-1, 1])
       g.poly([...at(4), ...at(-10, side * 7), ...at(-33, side * 5), ...at(-13, side * 2)]).fill({
@@ -982,6 +1026,42 @@ export function drawZone(
   const color = z.color ?? (style ? CURSE_COLORS[style] : ZONE_COLORS[z.kind]) ?? 0xffffff;
   const r = z.radius * scale;
   const { x, y } = screen;
+
+  if (z.wildWard) {
+    if ((z.armRemaining ?? 0) > 0) {
+      drawZoneArming(g, z, screen, scale, 0xe5a4ec, r);
+      return;
+    }
+    const fade = zoneFadeAlpha(z.remaining, z.duration);
+    const shelter = z.supportKinds?.includes('protect');
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + time * 0.24;
+      const dx = Math.cos(a),
+        dy = Math.sin(a);
+      const px = x + dx * r,
+        py = y + dy * r;
+      const wing = r * (shelter ? 0.24 : 0.17);
+      const rise = r * (0.1 + 0.07 * Math.sin(time * 5 + i));
+      g.poly([
+        px,
+        py - rise,
+        px - dy * wing - dx * wing,
+        py + dx * wing - dy * wing,
+        x + dx * r * 0.52,
+        y + dy * r * 0.52,
+        px + dy * wing - dx * wing,
+        py - dx * wing - dy * wing,
+      ])
+        .fill({ color: i % 2 ? 0x9858b0 : 0x7abca5, alpha: fade * 0.43 })
+        .stroke({
+          color: shelter ? 0xf2cfac : 0xe7a8e2,
+          alpha: fade * 0.81,
+          width: Math.max(1.2, scale * 2),
+        });
+    }
+    drawZoneMarks(g, z, x, y, r, fade);
+    return;
+  }
 
   if (z.mageBind) {
     const arming = (z.armRemaining ?? 0) > 0;

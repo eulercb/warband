@@ -5,7 +5,7 @@ import type { World } from '../world/world';
 import type { BossAbilityDef } from '../content/monsters';
 import { dist, pointInCircle, pointInCone, sub, wrapPos } from '../core/torus';
 import { apertureBulwarks } from './infernalAperture';
-import { consumeFrontGuard } from './defense';
+import { consumeFrontGuard, isPhased } from './defense';
 import { onGuardedDamage } from './martial';
 const EPS = 1e-7;
 
@@ -62,7 +62,7 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
   const step = { x: shot.pos.x - from.x, y: shot.pos.y - from.y };
   let hit: Contact | undefined;
   for (const p of w.players) {
-    if (p.state !== 'alive' || p.hp <= 0) continue;
+    if (p.state !== 'alive' || p.hp <= 0 || isPhased(p)) continue;
     if (canReflect(w, p, shot)) {
       const t = circleTime(sub(from, p.pos), step, p.radius + shot.hitRadius);
       if (t !== undefined && (!hit || t < hit.t)) hit = { t, kind: 'body', player: p };
@@ -92,7 +92,7 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
     if (t !== undefined && t <= hit.t) hit = { t, kind: 'cover' };
   }
   for (const p of w.players) {
-    if (p.state !== 'alive') continue;
+    if (p.state !== 'alive' || isPhased(p)) continue;
     const t = circleTime(sub(from, p.pos), step, p.radius + shot.hitRadius);
     if (
       t !== undefined &&

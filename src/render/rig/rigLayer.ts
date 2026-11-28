@@ -111,6 +111,7 @@ export class RigLayer {
       const rig = this.nodes.get(e.sourceId)?.rig;
       if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
         rig?.triggerElemental(e.visualStyle);
+      else if (e.visualStyle === 'chaosLance') rig?.triggerAttack(e.slot);
       else if (e.visualStyle) rig?.triggerMageGesture(e.visualStyle);
       else if (e.druidGesture) rig?.triggerDruidGesture(e.druidGesture);
       else
@@ -199,6 +200,9 @@ export class RigLayer {
         cheer != null && p.state === 'alive' ? celebrationPose(p.classId, cheer) : undefined;
       const facing = Math.atan2(p.aim.y, p.aim.x) + (pose?.turn ?? 0);
       node.rig.view.visible = !wolfForms?.has(p.id);
+      node.rig.view.alpha = p.buffs.some((b) => b.visual === 'phaseShift' && b.remaining > 0)
+        ? 0.48
+        : 1;
       node.rig.presentWeaponWindup(cheer == null ? p.weaponWindup : undefined, dtMs / 1000);
       node.rig.update(bodyScr, facing, scale, dtMs, timeSec, {
         color: CLASS_COLORS[p.classId] ?? 0xffffff,

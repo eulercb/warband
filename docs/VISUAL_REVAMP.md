@@ -1028,3 +1028,58 @@ Phone captures include [Meteor charge](images/surge-meteor-charge-phone.png),
 [Mirror Image shatter](images/sorcerer-mirror-shatter-phone.png),
 [Phase Shift](images/sorcerer-phase-shift-phone.png), and
 [Sanctum Prison's weakness marker](images/sanctum-prison-weakness-phone.png).
+
+### Sorcerer grands and subclass delivery
+
+The preceding starting-special batch omitted the Sorcerer basic grand.
+Chaos Lance now coats the actual Piercing Chaos Bolt in a narrow,
+bright lance with two trailing filaments. An engine regression proves
+the resolved projectile tag and pierce count in native and retained
+Forge delivery. The batch checklist in AGENTS now requires a resolved
+base-to-grand comparison or an explicit open row before handoff.
+
+**Legion of Mirrors** shares two real images with each other living
+ally within 180u. They use the caster's resolved image lifetime, catch
+one direct hit each, shatter and leave stronger image pools intact. The
+caster still gains Steadfast. **Phase Shift** adds 70u blink reach,
+0.8s intangibility and 2s recharge. Distant Leap can extend the window.
+Hostile bodies and shots pass through a phased caster, the caster takes
+no damage during the window, and visual translucency ends when the phase
+ends. Solid cover still constrains walking. Existing control effects and
+aggro rules still apply. Chaos Crossing's optional origin retains its
+separate active cue.
+
+The same review found another generic ally mitigation rider on Dragon
+Wings. **Sheltering Wings** now lifts nearby living allies for 2s, giving
+them a window to cross ground hazards. The Sorcerer retains the longer
+flight and movement. Ally flight comes from a separate source, so the
+lift cannot replace an already longer flight.
+
+| Stable skill and grand IDs                | Resolved evidence to review                                                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| basic / so_gk_basic_b                     | The basic stays as Chaos Bolt. Chaos Lance launches a piercing needle with split filaments.                             |
+| a1 / so_gk_a1_a                           | Meteor salvos retain resolved lanes and Extinction freezes actual recipients.                                           |
+| a2 / so_gk_a2_a                           | Native and shared mirror silhouettes use their own charges.                                                             |
+| a3 / so_gk_a3_b                           | Base crossing and active Phase Shift use distinct cues.                                                                 |
+| so_wild_surge / so_wild_surge_g           | Curved trails follow the fan. Focused Chaos uses narrow bright kernels on the concentrated delivery.                    |
+| so_wild_tides / so_wild_tides_g           | Outward swirl on Tides, inward on Gravitic Tides. The resolved radius and remote detonation are authoritative.          |
+| so_wild_bend / so_wild_bend_g             | Raised-hand preparation and a live Fortune glyph. Loaded Fate marks a target only after a real hit.                     |
+| so_wild_font / so_wild_font_g             | Turning field petals fill Wild Ward's footprint. The sheltered variant adds golden edges from the live protect payload. |
+| so_draconic_breath / so_draconic_breath_g | Flame tongues cover the actual cone. Driving Breath adds outward pressure streaks.                                      |
+| so_draconic_wing / so_draconic_wing_g     | Wings follow actual flight. Sheltering Wings briefly adds wing silhouettes to lifted allies.                            |
+| so_draconic_bolt / so_draconic_bolt_g     | A prism trail follows the shot. Hindrance adds a collar and uses the actual wind-up suppression indicator on contact.   |
+| so_draconic_scales / so_draconic_scales_g | Scales shed from the cast. Molten Reprisal shows armed embers and the actual retaliation burst.                         |
+
+Sol 6.2 High reviewed hostile contact paths and recipient state. This
+batch starts at 61% of the five-hour allowance and 93% weekly. The next
+visual pass begins with Warlock base skills and linked grands. Existing
+Sorcerer identity feedback remains attached to the applicable state,
+such as Chaos Crossing's active origin and flight from Draconic Ascent.
+
+Normal-zoom phone captures include
+[Chaos Lance](images/chaos-lance-phone.png),
+[an ally image shattering](images/legion-ally-shatter-phone.png),
+[Phase Shift overlapping a boss](images/phase-shift-intangible-phone.png),
+[Gravitic Tides](images/gravitic-tides-phone.png),
+[Sheltering Wings](images/sheltering-wings-lift-phone.png), and
+[Molten Reprisal](images/molten-reprisal-phone.png).

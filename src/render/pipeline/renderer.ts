@@ -313,6 +313,15 @@ export class Renderer {
             .lineTo(px + 4, py + dy - 2)
             .stroke({ color: 0xffddf3, width: 1.7, cap: 'round' });
       }
+      if (target.buffs.some((buff) => buff.kind === 'luckExposure' && buff.remaining > 0)) {
+        const x = at.x - Math.max(13, radius * this.camera.scale * 0.71);
+        const y = at.y + Math.max(11, radius * this.camera.scale * 0.58);
+        this.enemyStatusLayer
+          .poly([x, y - 7, x + 6, y, x, y + 7, x - 6, y])
+          .fill({ color: 0x392043, alpha: 0.94 })
+          .stroke({ color: 0xffd79b, width: 1.7 });
+        this.enemyStatusLayer.circle(x, y, 1.8).fill(0xffead0);
+      }
       const freeze = target.buffs.find((buff) => buff.visual === 'ice' && buff.remaining > 0);
       if (!freeze) continue;
       drawIceClasp(
@@ -368,8 +377,13 @@ export class Renderer {
       }
     }
     for (const player of state.players) {
-      if (!player.buffs.some((buff) => buff.visual === 'sculptedRetort' && buff.remaining > 0))
-        continue;
+      const ready = player.buffs.find(
+        (buff) =>
+          (buff.visual === 'sculptedRetort' || buff.visual === 'moltenRetort') &&
+          buff.remaining > 0,
+      );
+      if (!ready) continue;
+      const molten = ready.visual === 'moltenRetort';
       const { x, y } = this.camera.worldToScreen(player.pos);
       const r = Math.max(8, this.camera.scale * 12);
       const pulse = Math.sin(now / 190) * 2;
@@ -377,8 +391,8 @@ export class Renderer {
         const px = x + side * (r * 1.8 + pulse);
         this.enemyStatusLayer
           .poly([px, y - r, px + r * 0.39, y, px, y + r * 0.48, px - r * 0.39, y])
-          .fill({ color: 0xc599ef, alpha: 0.8 })
-          .stroke({ color: 0xffdffc, width: 1.6, alpha: 0.92 });
+          .fill({ color: molten ? 0xc05742 : 0xc599ef, alpha: 0.8 })
+          .stroke({ color: molten ? 0xffba81 : 0xffdffc, width: 1.6, alpha: 0.92 });
       }
     }
     for (const player of state.players) {

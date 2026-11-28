@@ -1278,7 +1278,8 @@ describe('effect fallbacks for absent optional fields', () => {
     CHAR_UPGRADES.so_gk_a2_b.apply({ player: stub, abilities: b });
     expect(a.a2).toEqual(b.a2);
     expect(a.a2.mirrorImages!.count).toBe(3);
-    expect(a.a2.allyWard).toEqual({ range: 180, mult: 0.8, duration: 4 });
+    expect(a.a2.mirrorImages?.allyRange).toBe(180);
+    expect(a.a2.allyWard).toBeUndefined();
   });
 
   it('wa_gk_a1_b legacy alias resolves to the authored Hex grand', () => {

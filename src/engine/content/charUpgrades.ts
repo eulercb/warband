@@ -887,6 +887,7 @@ const SORCERER: CharUpgradeDef[] = [
     ({ abilities: a }) => {
       if (a.a2.mirrorImages)
         a.a2.mirrorImages = {
+          ...a.a2.mirrorImages,
           count: Math.min(5, a.a2.mirrorImages.count + 1),
           duration: Math.min(9, a.a2.mirrorImages.duration + 2),
         };
@@ -905,6 +906,7 @@ const SORCERER: CharUpgradeDef[] = [
       addN(a.a3, 'range', 70);
       mul(a.a3, 'cooldown', 0.7);
       addN(a.a3, 'iframes', 0.25);
+      if (a.a3.phaseShift) a.a3.phaseShift = Math.min(1.3, a.a3.phaseShift + 0.25);
     },
   ),
   u(
@@ -1970,6 +1972,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
         addN(ab, 'pierce', 2);
         addN(ab, 'damage', 8);
         addN(ab, 'projSpeed', 250);
+        ab.visualStyle = 'chaosLance';
       },
       [],
       true,
@@ -1998,12 +2001,12 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     'so_gk_a2_a',
     'Legion of Mirrors',
     '🪞',
-    'Mirror Image grants 4s hard-control resistance and other living allies within 180u take 20% less damage for 4s',
+    'Mirror Image grants you 4s hard-control resistance and gives living allies within 180u two mirror images',
     casterGrand(
       'selfBuff',
       (ab) => {
         ab.steadfastDuration = Math.max(ab.steadfastDuration ?? 0, 4);
-        casterSharedWard(ab);
+        ab.mirrorImages = { ...ab.mirrorImages!, allyRange: 180 };
       },
       ['mirrorImages'],
     ),
@@ -2014,10 +2017,11 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     'so_gk_a3_b',
     'Phase Shift',
     '✨',
-    'Arcane Phase reaches 70u farther and blocks two frontal damage hits for 3s after the crossing',
+    'Arcane Phase reaches 70u farther and phases through enemies and damage for 0.8s after arrival; +2s recharge',
     casterGrand('blink', (ab) => {
       addN(ab, 'range', 70);
-      casterGuard(ab, 2, 3);
+      ab.phaseShift = Math.min(1.3, Math.max(0.8, (ab.iframes ?? 0.2) + 0.6));
+      addN(ab, 'cooldown', 2);
     }),
   ),
 
@@ -2234,13 +2238,6 @@ function casterGrand(
 function casterSuppression(ab: PlayerAbilityDef, mult = 1.3): void {
   ab.castSlow = Math.max(ab.castSlow ?? 1, mult);
   ab.castSlowDuration = Math.max(ab.castSlowDuration ?? 0, 3);
-}
-function casterSharedWard(ab: PlayerAbilityDef): void {
-  ab.allyWard = {
-    range: Math.max(ab.allyWard?.range ?? 0, 180),
-    mult: Math.min(ab.allyWard?.mult ?? 1, 0.8),
-    duration: Math.max(ab.allyWard?.duration ?? 0, 4),
-  };
 }
 function casterGuard(ab: PlayerAbilityDef, charges: number, duration: number): void {
   ab.frontGuard = {
@@ -3746,12 +3743,12 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'so_draconic_wing',
     'Sheltering Wings',
     '🪽',
-    'Dragon Wings gain +10% movement speed and give other living allies within 180u 20% damage mitigation for 4s',
+    'Dragon Wings gain +10% movement speed and lift other living allies within 180u into flight for 2s',
     casterGrand(
       'selfBuff',
       (ab) => {
         addN(ab, 'buffMoveMult', 0.1);
-        casterSharedWard(ab);
+        ab.wingLift = true;
       },
       ['grantsFlight', 'buffMoveMult', 'prepareSurge'],
     ),

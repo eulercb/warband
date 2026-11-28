@@ -31,11 +31,22 @@ export function nearbySupportAllies(world: World, p: Player, range: number): Pla
 /** Both verses last eight seconds. A repeated verse refreshes, never adds stacks. */
 export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef): boolean {
   onSubclassFinisher(world, p, ab);
-  if (ab.mirrorImages)
-    applyBuff(
-      p,
-      makeBuff('mirrorImages', ab.mirrorImages.count, ab.mirrorImages.duration, 'mirrorImages'),
-    );
+  if (ab.mirrorImages) {
+    const images = ab.mirrorImages;
+    applyBuff(p, makeBuff('mirrorImages', images.count, images.duration, 'mirrorImages'));
+    if (images.allyRange) {
+      for (const ally of nearbySupportAllies(world, p, images.allyRange)) {
+        if (ally === p) continue;
+        const active = ally.buffs.find((b) => b.kind === 'mirrorImages' && b.remaining > 0);
+        if (
+          active &&
+          (active.mult > 2 || (active.mult === 2 && active.remaining >= images.duration))
+        )
+          continue;
+        applyBuff(ally, makeBuff('mirrorImages', 2, images.duration, 'mirrorImages'));
+      }
+    }
+  }
   if ((ab.kind === 'selfBuff' || ab.kind === 'groundZone') && ab.prepareCrit)
     applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
   const frontGuard = resolvedFrontGuard(ab);
@@ -134,6 +145,13 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
           pos: { ...p.pos },
           kind: 'absorb',
         });
+    }
+  }
+  if (ab.wingLift) {
+    for (const ally of nearbySupportAllies(world, p, 180)) {
+      if (ally === p) continue;
+      applyBuff(ally, makeBuff('flight', 0, 2, 'shelteringWings'));
+      supportCue(world, p, ally, 'haste');
     }
   }
   if (ab.allyWard) {

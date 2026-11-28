@@ -525,3 +525,18 @@ it('draws the Focused Flurry lane with a moving palm front', () => {
   expect(instructionCount(g)).toBe(2);
   g.destroy();
 });
+
+it.each([
+  [{ kind: 'invuln', visual: 'phaseShift', mult: 0 }, 2],
+  [{ kind: 'fortune', mult: 0 }, 3],
+  [{ kind: 'flight', visual: 'dragonWings', mult: 0 }, 4],
+] as const)('shows the active Sorcerer state and clears its art at expiry', (status, paths) => {
+  const g = new Graphics();
+  const p = { aim: { x: 1, y: 0 }, state: 'alive' } as PlayerView;
+  drawDefenseState(g, { ...p, buffs: [{ ...status, remaining: 1 }] }, 100, 100, 12);
+  expect(instructionCount(g)).toBe(paths);
+  g.clear();
+  drawDefenseState(g, { ...p, buffs: [{ ...status, remaining: 0 }] }, 100, 100, 12);
+  expect(instructionCount(g)).toBe(0);
+  g.destroy();
+});
