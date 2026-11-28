@@ -25,16 +25,35 @@ export function armFortune(sink: EventSink, p: Player, ab: PlayerAbilityDef): vo
 
 export function luckExposureMultiplier(p: Player, target: Boss | Add, mods?: HitMods): number {
   if (!mods?.direct || !mods.pilot || p.state !== 'alive' || p.hp <= 0) return 1;
+  const cast = mods.pilot.cast;
+  if (!ownsCast(p, cast)) return 1;
+  const bonus = cast.luckExposure?.get(target.id);
+  if (bonus !== undefined) return bonus;
   const mark = target.buffs.find(
     (b) =>
       b.kind === 'luckExposure' &&
       b.remaining > 0 &&
       b.source === `fortune:${p.classId}:${p.id}` &&
-      b.openingCast !== mods.pilot?.cast,
+      b.openingCast !== cast &&
+      !(
+        b.openingCast?.sequence !== undefined &&
+        cast.sequence !== undefined &&
+        cast.sequence <= b.openingCast.sequence
+      ),
   );
   if (!mark) return 1;
   target.buffs.splice(target.buffs.indexOf(mark), 1);
+  (cast.luckExposure ??= new Map()).set(target.id, mark.mult);
   return mark.mult;
+}
+
+function ownsCast(p: Player, cast: DirectCastToken): boolean {
+  return (
+    (cast.ownerId === undefined || cast.ownerId === p.id) &&
+    (cast.ownerClass === undefined || cast.ownerClass === p.classId) &&
+    (cast.epoch === undefined || cast.epoch === (p.castEpoch ?? 0)) &&
+    !(cast.source && cast.slot && abilityForSlot(p, cast.slot) !== cast.source)
+  );
 }
 
 export function onFortunateHit(
@@ -46,13 +65,7 @@ export function onFortunateHit(
 ): void {
   if (!mods?.direct || effective <= 0 || p.state !== 'alive' || p.hp <= 0 || target.hp <= 0) return;
   const cast: DirectCastToken = mods.pilot?.cast ?? { spent: false };
-  if (
-    (cast.ownerId !== undefined && cast.ownerId !== p.id) ||
-    (cast.ownerClass !== undefined && cast.ownerClass !== p.classId) ||
-    (cast.epoch !== undefined && cast.epoch !== (p.castEpoch ?? 0)) ||
-    (cast.source && cast.slot && abilityForSlot(p, cast.slot) !== cast.source)
-  )
-    return;
+  if (!ownsCast(p, cast)) return;
   if (cast.fortune === undefined) {
     const ready = p.buffs.find(
       (b) =>

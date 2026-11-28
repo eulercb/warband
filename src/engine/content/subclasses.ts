@@ -1224,10 +1224,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'so_draconic_scales',
           'Draconic Scales',
           '🛡️',
-          'Shield yourself for 55 / 6s and shed burning scales in a 145u burst for 22; consumes spell surge',
+          'Shield yourself for 55 / 6s and shed burning scales in a 145u burst for 22 with +12u radius per stored stack, then prepare Surge',
           nova('Draconic Scales', 14, 22, 145, {
             visualStyle: 'draconicScales',
-            consumesSurge: true,
+            prepareSurge: 8,
+            scalesSurge: true,
             balanceDamageScale: 0,
             absorption: { amount: 55, balanceAmount: 0, duration: 6, target: 'self' },
           }),

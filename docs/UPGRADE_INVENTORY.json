@@ -11591,7 +11591,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Chaos Bolt can spend Surge for one extra bolt per stack, sharing +20/30/40% total damage. Wild strikes deal 15% more damage; Bend Luck weakens enemy damage by 25%; Wild Ward heals 20% more across a 10% wider area",
+      "description": "While Surge is banked, Chaos Bolt converges from opposite sides on the aim point and keeps the stack bank. Wild strikes deal 15% more damage; Bend Luck weakens enemy damage by 25%; Wild Ward heals 20% more across a 10% wider area",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -11601,13 +11601,11 @@
           "subSkills": ["so_wild_surge"],
           "prefix": [],
           "once": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.damage", "before": 12, "after": 13.799999999999999 }
           ],
           "atCap": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.damage", "before": 12, "after": 13.799999999999999 }
           ]
         },
@@ -11616,13 +11614,11 @@
           "subSkills": ["so_wild_tides"],
           "prefix": [],
           "once": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.damage", "before": 40, "after": 46 }
           ],
           "atCap": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.damage", "before": 40, "after": 46 }
           ]
         },
@@ -11631,13 +11627,11 @@
           "subSkills": ["so_wild_bend"],
           "prefix": [],
           "once": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.fortune.damageMult", "before": 0.85, "after": 0.75 }
           ],
           "atCap": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.fortune.damageMult", "before": 0.85, "after": 0.75 }
           ]
         },
@@ -11646,14 +11640,12 @@
           "subSkills": ["so_wild_font"],
           "prefix": [],
           "once": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.radius", "before": 125, "after": 138 },
             { "path": "subAbilities.sub1.zoneTickHeal", "before": 10, "after": 12 }
           ],
           "atCap": [
-            { "path": "abilities.basic.consumesSurge", "before": null, "after": true },
-            { "path": "abilities.basic.surgeTwin", "before": null, "after": true },
+            { "path": "abilities.basic.unboundFocus", "before": null, "after": true },
             { "path": "subAbilities.sub1.radius", "before": 125, "after": 138 },
             { "path": "subAbilities.sub1.zoneTickHeal", "before": 10, "after": 12 }
           ]
@@ -13579,7 +13571,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Bend Luck’s fortunate hit marks its victim for 5s: your next direct hit from a later cast deals 20% more damage",
+      "description": "Bend Luck’s fortunate hit marks its victim for 5s: your next connecting direct cast deals 20% more damage to that foe across all its hits",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,

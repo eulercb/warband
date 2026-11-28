@@ -325,7 +325,7 @@ it('Loaded Fate marks every spending-cast recipient and cannot be consumed by an
   const { w, p, b } = setup(['so_wild_bend_g'], 'so_wild_bend');
   cast(w, 'sub1');
   const other = { ...b, id: w.allocId(), buffs: [] as typeof b.buffs, hp: 10000, maxHp: 10000 };
-  const token: DirectCastToken = { spent: false },
+  const token: DirectCastToken = { spent: false, sequence: 2 },
     mods = { direct: true, pilot: { cast: token } };
   damageBoss(w, p, b, 10, mods);
   damageBoss(w, p, other, 10, mods);
@@ -335,8 +335,16 @@ it('Loaded Fate marks every spending-cast recipient and cannot be consumed by an
   expect(b.buffs.some((b) => b.kind === 'luckExposure')).toBe(true);
   expect(other.buffs.some((b) => b.kind === 'luckExposure')).toBe(true);
   const before = b.hp;
-  damageBoss(w, p, b, 10, { direct: true, pilot: { cast: { spent: false } } });
-  expect(before - b.hp).toBeCloseTo(12);
+  const older = { direct: true, pilot: { cast: { spent: false, sequence: 1 } } };
+  const later = { direct: true, pilot: { cast: { spent: false, sequence: 3 } } };
+  damageBoss(w, p, b, 10, older);
+  expect(before - b.hp).toBeCloseTo(10);
+  damageBoss(w, p, b, 10, later);
+  damageBoss(w, p, b, 10, later);
+  expect(before - b.hp).toBeCloseTo(34);
+  damageBoss(w, p, b, 10, { direct: true, pilot: { cast: { spent: false, sequence: 4 } } });
+  expect(before - b.hp).toBeCloseTo(44);
+  expect(other.buffs.some((b) => b.kind === 'luckExposure')).toBe(true);
 });
 it('actual Tides damage applies Fortune to all boss/add recipients using its shared direct cast', () => {
   const { w, p, b } = setup(['so_wild_g_b'], 'so_wild_tides');

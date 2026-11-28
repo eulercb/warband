@@ -4555,6 +4555,7 @@ export class World {
           reflected: p.reflected,
           presentation:
             p.presentation ?? (p.kind === 'arrow' && p.freeze ? 'frostArrow' : undefined),
+          unboundThread: p.unboundThread,
           returnPhase: p.returningShot?.phase,
           returnTurn: (p.returningShot?.turnFlash ?? 0) > 0 || undefined,
         })),

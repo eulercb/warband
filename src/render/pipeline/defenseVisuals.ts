@@ -47,23 +47,29 @@ export function drawDefenseState(
       .stroke({ color: 0xffd79b, width: 1.6 });
     g.circle(px, py, 2).fill(0xffead0);
   }
-  if (p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0)) {
-    for (const side of [-1, 1]) {
-      g.poly([
-        x,
-        y - r * 0.42,
-        x + side * r * 1.65,
-        y - r * 1.76,
-        x + side * r * 1.5,
-        y - r * 0.71,
-        x + side * r * 1.09,
-        y - r * 0.93,
-        x + side * r * 0.87,
-        y - r * 0.23,
-      ])
-        .fill({ color: 0xab6357, alpha: 0.68 })
-        .stroke({ color: 0xffbe91, width: 1.6, alpha: 0.85 });
-    }
+  if (p.buffs.some((b) => b.visual === 'fieldProtection' && b.remaining > 0)) {
+    const cx = x + r * 1.04,
+      cy = y + r * 0.72;
+    const size = Math.max(6, r * 0.48);
+    g.poly([
+      cx - size,
+      cy - size * 0.7,
+      cx,
+      cy - size,
+      cx + size,
+      cy - size * 0.7,
+      cx + size * 0.74,
+      cy + size * 0.45,
+      cx,
+      cy + size,
+      cx - size * 0.74,
+      cy + size * 0.45,
+    ])
+      .fill({ color: 0x173c43, alpha: 0.96 })
+      .stroke({ color: 0xaff4ec, width: 1.7, alpha: 0.94 });
+    g.moveTo(cx, cy - size * 0.55)
+      .lineTo(cx, cy + size * 0.5)
+      .stroke({ color: 0xffebbe, width: 1.5 });
   }
   const guard = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
   const angle = Math.atan2(p.aim.y, p.aim.x);

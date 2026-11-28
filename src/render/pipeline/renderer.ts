@@ -1,3 +1,4 @@
+import { drawDragonWings } from '../rig/draconicArmor';
 import type { DruidGesture } from '../../engine/core/types';
 import {
   MOON_BASIC_POSE_MS,
@@ -48,7 +49,7 @@ import { drawEnemyDebuffs } from './enemyDebuffs';
  *   projectiles -> fx -> particles -> fxText -> labels
  */
 import { Application, Assets, Container, Graphics, Text, TextStyle } from 'pixi.js';
-import type { Spritesheet } from 'pixi.js';
+import type { Spritesheet, Texture } from 'pixi.js';
 import type { RenderState, TerrainKind, Vec2 } from '../../engine/core/types';
 import { PLAYER_RADIUS, CLASS_COLORS, ARENA_W, ARENA_H } from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
@@ -107,6 +108,7 @@ export class Renderer {
   private readonly overlayLayer = new Graphics();
   private readonly apparitionLayer = new Graphics();
   private readonly projectilesLayer = new Graphics();
+  private readonly fireLayer = new Container();
   private readonly fxLayer = new Graphics();
   private readonly enemyStatusLayer = new Graphics();
   private readonly fxTextLayer = new Container();
@@ -134,6 +136,7 @@ export class Renderer {
     app: Application,
     arena: { w: number; h: number },
     sheet: Spritesheet | null,
+    flameAtlas: Texture | null,
   ) {
     this.app = app;
     this.camera = new Camera(arena.w, arena.h);
@@ -141,7 +144,7 @@ export class Renderer {
     this.root = new Container();
     app.stage.addChild(this.root);
 
-    this.fx = new Fx(this.fxTextLayer);
+    this.fx = new Fx(this.fxTextLayer, this.fireLayer, flameAtlas);
     this.balloons = new Balloons();
     // Shared dynamic-light buffer. Every lit rig mesh — and every lit sprite body
     // (the `textured` normal-map path) — references this manager's uniform groups,
@@ -163,6 +166,7 @@ export class Renderer {
       this.rigs.container, // retained articulated rig bodies (rig-opted actors)
       this.overlayLayer, // vector bars/rings for sprite- and rig-driven actors
       this.projectilesLayer,
+      this.fireLayer,
       this.fxLayer,
       this.particles.container,
       this.fxTextLayer,
@@ -213,7 +217,10 @@ export class Renderer {
       }
     }
 
-    return new Renderer(app, arena, sheet);
+    const flameAtlas = await Assets.load<Texture>(
+      `${import.meta.env.BASE_URL}fx/dragon-breath.png`,
+    ).catch(() => null);
+    return new Renderer(app, arena, sheet, flameAtlas);
   }
 
   /** Draw one frame from the given render state. Caller drives the cadence. */
@@ -1104,13 +1111,32 @@ export class Renderer {
               p.id === state.localPlayerId,
               timeSec,
             );
+      const flight =
+        p.state === 'alive' && p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0);
+      const animal = this.wolfForms.has(p.id) || p.form === 'moonBear';
+      const ground = this.camera.worldToScreen(p.pos);
+      const lift = flight && animal ? PLAYER_RADIUS * scale * 0.45 : 0;
+      const body = { x: ground.x, y: ground.y - lift };
+      if (flight && (animal || !playerUsesRig(p))) {
+        const angle = Math.atan2(p.aim.y, p.aim.x);
+        const r = (p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale;
+        drawDragonWings(
+          g,
+          (x, y, h) => ({
+            x: body.x + (x * Math.cos(angle) - y * Math.sin(angle)) * r,
+            y: body.y + ((x * Math.sin(angle) + y * Math.cos(angle)) * 0.63 - h) * r,
+          }),
+          r,
+          timeSec,
+        );
+      }
       if (this.wolfForms.has(p.id)) {
         const bite = this.rangerBites.get(p.id);
         const aim = bite?.angle ?? p.weaponWindup?.angle ?? Math.atan2(p.aim.y, p.aim.x);
         drawCompanion(
           g,
           { pos: p.pos, facing: aim, attacking: false, bondReady: false },
-          this.camera.worldToScreen(p.pos),
+          body,
           scale,
           1.68,
           (_, pos, facing) => track(`${p.id}:biteWolf`, pos, facing),
@@ -1129,7 +1155,7 @@ export class Renderer {
         drawMoonBear(
           g,
           p,
-          this.camera.worldToScreen(p.pos),
+          body,
           scale,
           timeSec,
           track(`${p.id}:bear`, p.pos, Math.atan2(p.aim.y, p.aim.x)),

@@ -68,6 +68,7 @@ import {
 } from './support';
 import {
   consumeSpellSurge,
+  heldSpellSurge,
   METEOR_LANE_SPACING,
   consumeEvocation,
   prepareSpellSurge,
@@ -727,6 +728,10 @@ export function resolvePlayerAbility(
   };
   if (!ab) return; // a sub slot with no bound skill — nothing to resolve
   ab.whisperCast = whisperCast(world, p, ab);
+  if (ab.kind === 'pbaoe' && ab.prepareSurge) {
+    if (ab.scalesSurge) ab.radius = (ab.radius ?? 150) + heldSpellSurge(p) * 12;
+    prepareSpellSurge(p, ab);
+  }
   if (ab.infernalClaim && !findInfernalClaimTarget(world, p, ab)) return;
   armRetouchEffects(world, p, ab);
   armFortune(world, p, ab);
@@ -847,14 +852,16 @@ export function resolvePlayerAbility(
         (ab.impactRadius ?? 0) > 0 ? 'fireball' : projectileKindFor(p, slot);
       const maxRange = ab.maxRange ?? PROJECTILE_MAX_RANGE;
       const salvo = meteorSalvo(ab);
+      const focus = unboundAim(p, ab, count);
       for (let i = 0; i < count; i++) {
         const t = count > 1 ? i / (count - 1) - 0.5 : 0; // -0.5..0.5
-        const a = aimAngle + (salvo ? 0 : t * spread);
+        const a = aimAngle + (salvo || focus ? 0 : t * spread);
         const dir = fromAngle(a);
         spawnPlayerProjectile(world, p, kind, dir, {
           speed,
           salvo,
-          lateral: salvo ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          lateral: salvo || focus ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          focus,
           returningSource: ab,
           companionCommand: ab.companionCommand,
           castAim: ab.flowAim ?? ab.palmSweepCast?.aim,
@@ -1818,13 +1825,15 @@ function resolveComposedAbility(
           ? zoneToImpact(zoneEff.zone, ab.fieldTransplantCast)
           : undefined;
       const salvo = meteorSalvo(ab);
+      const focus = unboundAim(p, ab, count);
       for (let i = 0; i < count; i++) {
         const t = count > 1 ? i / (count - 1) - 0.5 : 0;
-        const a = aimAngle + (salvo ? 0 : t * spread);
+        const a = aimAngle + (salvo || focus ? 0 : t * spread);
         spawnPlayerProjectile(world, p, kind, fromAngle(a), {
           speed,
           salvo,
-          lateral: salvo ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          lateral: salvo || focus ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          focus,
           returningSource: ab,
           companionCommand: ab.companionCommand,
           castAim: ab.flowAim ?? ab.palmSweepCast?.aim,
@@ -2069,7 +2078,14 @@ function meteorSalvo(ab: PlayerAbilityDef): Projectile['meteorSalvo'] {
   return ab.meteorSalvoCount ? { control: new Map(), freeze: new Set() } : undefined;
 }
 
+function unboundAim(p: Player, ab: PlayerAbilityDef, count: number): Vec2 | undefined {
+  if (!ab.unboundFocus || count < 2 || !heldSpellSurge(p)) return undefined;
+  const range = Math.max(125, Math.min(720, p.aimPoint ? dist(p.pos, p.aimPoint) : 340));
+  return vadd(p.pos, vscale(ab.flowAim ?? p.aim, range));
+}
+
 interface SpawnProjOpts {
+  focus?: Vec2;
   salvo?: Projectile['meteorSalvo'];
   lateral?: number;
   companionCommand?: import('../core/types').CompanionCommandCast;
@@ -2129,9 +2145,11 @@ function spawnPlayerProjectile(
     const cover = firstObstacleStop(world, start, offset, 10, false);
     origin = cover ? muzzle : offset;
   }
+  if (o.focus) dir = normalize(sub(o.focus, origin));
   const earth = o.returningSource?.druidDelivery === 'earth' && o.impactRadius > 0;
   const proj: Projectile = {
     meteorSalvo: o.salvo,
+    unboundThread: !!o.focus || undefined,
     ...(earth
       ? { presentation: 'druidEarth' as const }
       : kind !== 'fireball' && o.returningSource?.basicPresentation === 'arcaneBolt'

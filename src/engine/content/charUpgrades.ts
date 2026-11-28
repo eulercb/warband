@@ -3216,13 +3216,12 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'so_wild_g_a',
     'Unbound Chaos',
     '🎲',
-    'Chaos Bolt can spend Surge for one extra bolt per stack, sharing +20/30/40% total damage. Wild strikes deal 15% more damage; Bend Luck weakens enemy damage by 25%; Wild Ward heals 20% more across a 10% wider area',
+    'While Surge is banked, Chaos Bolt converges from opposite sides on the aim point and keeps the stack bank. Wild strikes deal 15% more damage; Bend Luck weakens enemy damage by 25%; Wild Ward heals 20% more across a 10% wider area',
     (a) =>
       casterGrand(
         'projectile',
         (ab) => {
-          ab.consumesSurge = true;
-          ab.surgeTwin = true;
+          ab.unboundFocus = true;
         },
         [],
         true,
@@ -3779,7 +3778,7 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
         ab.rebukeDuration = Math.max(ab.rebukeDuration ?? 0, 4);
         ab.rebukeDirect = true;
       },
-      ['absorption', 'consumesSurge'],
+      ['absorption', 'prepareSurge'],
     ),
   ),
   gsk(
@@ -3816,7 +3815,7 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'so_wild_bend',
     'Loaded Fate',
     '🍀',
-    'Bend Luck’s fortunate hit marks its victim for 5s: your next direct hit from a later cast deals 20% more damage',
+    'Bend Luck’s fortunate hit marks its victim for 5s: your next connecting direct cast deals 20% more damage to that foe across all its hits',
     casterGrand(
       'selfBuff',
       (ab) => {
@@ -4747,7 +4746,7 @@ function casterRecipeMatches(subSkillId: string, ab: Omit<PlayerAbilityDef, 'slo
     so_draconic_breath: ['consumesSurge'],
     so_draconic_wing: ['grantsFlight', 'buffMoveMult', 'prepareSurge'],
     so_draconic_bolt: ['consumesSurge'],
-    so_draconic_scales: ['absorption', 'consumesSurge'],
+    so_draconic_scales: ['absorption', 'prepareSurge'],
     so_wild_surge: ['consumesSurge', 'projCount'],
     so_wild_tides: ['consumesSurge'],
     so_wild_bend: ['prepareSurge', 'fortune'],
@@ -5228,6 +5227,8 @@ function simpleHonedText(subSkillId: string): string {
     range: before.kind === 'dash' || before.kind === 'blink' ? 'travel distance' : 'reach',
     iframes: 'phasing duration',
     cooldown: 'recharge',
+    buffDuration: 'buff duration',
+    steadfastDuration: 'control resistance duration',
     buffDamageMult: 'damage multiplier',
     buffMoveMult: 'movement multiplier',
     buffDefMult: 'damage-taken multiplier',
@@ -5267,7 +5268,9 @@ function simpleHonedText(subSkillId: string): string {
       if (a !== b) changes.push(`${label} ${number(a)} → ${number(b)}s`);
     }
   }
-  return `${skill.name} — first rank: ${changes.join('; ')}`;
+  return changes.length
+    ? `${skill.name} — first rank: ${changes.join('; ')}`
+    : `${skill.name} — no additional effect at the current limits`;
 }
 
 /** Per-subclass-skill upgrade builder — tied to one sub skill id (non-grand, cap 5). */

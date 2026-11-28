@@ -70,7 +70,7 @@ describe('Sorcerer luck refresh and public feedback edges', () => {
     expect(clover).toMatchObject({ glyph: '🍀', good: true, secs: 6 });
     expect(clover.label).toContain('next positive direct hit');
     expect(dice).toMatchObject({ glyph: '🎲', good: false, secs: 5 });
-    expect(dice.label).toContain('different cast');
+    expect(dice.label).toContain('next connecting cast');
     expect(dice.label).toContain('+20%');
   });
   it('malformed legacy exposure labels do not invent a public owner or leak cast tokens', () => {
@@ -198,4 +198,12 @@ describe('Forge Fortune and Surge rider budget edges', () => {
     );
     expect(capped.fortune!.markBonus).toBe(0.25);
   });
+});
+
+it('field protection only labels live mitigation, including on full-health allies', () => {
+  const protectedBuff = buffView(makeBuff('damageTaken', 0.8, 0.75, 'zoneAllyDef'));
+  const neutral = buffView(makeBuff('damageTaken', 1, 0.75, 'zoneAllyDef'));
+  expect(protectedBuff.visual).toBe('fieldProtection');
+  expect(neutral.visual).toBeUndefined();
+  expect(buffBadges([protectedBuff])[0].label).toBe('Field protection: 20% less damage');
 });

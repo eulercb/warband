@@ -285,20 +285,23 @@ describe('Mage/Sorcerer authored builds', () => {
   );
 
   it.each([false, true])(
-    'Unbound Chaos offers a real basic Surge spend with a shared total projectile budget, composed=%s',
+    'Unbound Chaos focuses the basic budget while preserving Surge, composed=%s',
     (composed) => {
       for (const first of subclassesFor('sorcerer').find((s) => s.id === 'so_wild')!.skills) {
         const { w, p } = setup('sorcerer', ['so_wild_g_a'], [first.id]);
         if (composed)
           for (const slot of ['basic', 'a2'] as const)
             p.abilities![slot] = recompose(decompose(p.abilities![slot]), p.abilities![slot]);
+        if (!composed) p.aimPoint = { x: p.pos.x + 230, y: p.pos.y };
+        expect(describeComposed(decompose(p.abilities!.basic), 1)).toContain('converges bolts');
         resolvePlayerAbility(w, p, 'a2', zero);
         resolvePlayerAbility(w, p, 'basic', zero);
-        expect(w.projectiles).toHaveLength(3);
-        expect(w.projectiles.reduce((n, shot) => n + shot.damage, 0)).toBeCloseTo(28.8);
-        expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(false);
+        expect(w.projectiles).toHaveLength(2);
+        expect(w.projectiles.every((shot) => shot.unboundThread)).toBe(true);
+        expect(w.projectiles.reduce((n, shot) => n + shot.damage, 0)).toBe(24);
+        expect(p.buffs.find((b) => b.kind === 'spellSurge')?.mult).toBe(1);
         resolvePlayerAbility(w, p, 'basic', zero);
-        expect(w.projectiles).toHaveLength(5);
+        expect(w.projectiles).toHaveLength(4);
         expect(w.projectiles.slice(-2).reduce((n, shot) => n + shot.damage, 0)).toBe(24);
       }
     },
@@ -523,6 +526,7 @@ describe('Mage/Sorcerer authored builds', () => {
         resolvePlayerAbility(w, p, 'a2', zero);
         expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(true);
         resolvePlayerAbility(w, p, 'a1', zero);
+        expect(w.serialize().players[0].buffs.some((b) => b.visual === 'dragonWings')).toBe(true);
         expect(p.buffs.find((b) => b.kind === 'flight')!.remaining).toBe(4);
         expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(false);
         expect(p.subclassPassiveCooldowns!.draconic_surge_ascent).toBe(6);

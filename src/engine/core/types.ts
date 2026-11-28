@@ -236,6 +236,8 @@ export type BuffKind =
   | 'rebuke'; // one counterburst; mult = damage, payload host-only
 
 export interface Buff {
+  draconicFlight?: boolean;
+  scaleArmor?: boolean;
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -244,7 +246,7 @@ export interface Buff {
   /** Host-only extension already spent from this Flow preparation. */
   flowExtended?: number;
   /** Host-only originating cast token for one-hit grand exposure. */
-  openingCast?: { spent: boolean };
+  openingCast?: DirectCastToken;
   weaveSlot?: ExtSlot;
   fortune?: {
     castSlowMult: number;
@@ -321,7 +323,14 @@ export interface BuffView {
   projectedGuard?: { reach: number; halfWidth: number };
   whisperRefrain?: { anchor: Vec2; radius: number; charges: number };
   visual?:
-    'divineShield' | 'ice' | 'sculptedRetort' | 'phaseShift' | 'dragonWings' | 'moltenRetort';
+    | 'divineShield'
+    | 'ice'
+    | 'sculptedRetort'
+    | 'phaseShift'
+    | 'dragonWings'
+    | 'moltenRetort'
+    | 'scaleArmor'
+    | 'fieldProtection';
   /** Optional public curse owner; old snapshots omit it. */
   ownerId?: EntityId;
   kind: BuffKind;
@@ -997,6 +1006,7 @@ export interface DirectCastToken {
   spent: boolean;
   sequence?: number;
   utilitySpent?: boolean;
+  luckExposure?: Map<EntityId, number>;
   echoSpent?: boolean;
   ownerId?: EntityId;
   ownerClass?: ClassId;
@@ -1033,6 +1043,7 @@ export interface GuidanceCast {
   activeTick: number;
 }
 export interface Projectile {
+  unboundThread?: boolean;
   meteorSalvo?: { control: Map<EntityId, number>; freeze: Set<EntityId> };
   impactStyle?:
     'fireball' | 'druidEarth' | 'mageSupernova' | 'sorcererMeteor' | 'sorcererExtinction';
@@ -1953,6 +1964,7 @@ export interface GuidedBurstView {
   guided: boolean;
 }
 export interface ProjectileView {
+  unboundThread?: boolean;
   presentation?: Projectile['presentation'];
   reflected?: boolean;
   guidance?: { remaining: number; angle: number };
