@@ -292,6 +292,8 @@ describe('Mage/Sorcerer authored builds', () => {
         if (composed)
           for (const slot of ['basic', 'a2'] as const)
             p.abilities![slot] = recompose(decompose(p.abilities![slot]), p.abilities![slot]);
+        if (!composed) p.aimPoint = { x: p.pos.x + 230, y: p.pos.y };
+        expect(describeComposed(decompose(p.abilities!.basic), 1)).toContain('converges bolts');
         resolvePlayerAbility(w, p, 'a2', zero);
         resolvePlayerAbility(w, p, 'basic', zero);
         expect(w.projectiles).toHaveLength(2);
@@ -524,6 +526,7 @@ describe('Mage/Sorcerer authored builds', () => {
         resolvePlayerAbility(w, p, 'a2', zero);
         expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(true);
         resolvePlayerAbility(w, p, 'a1', zero);
+        expect(w.serialize().players[0].buffs.some((b) => b.visual === 'dragonWings')).toBe(true);
         expect(p.buffs.find((b) => b.kind === 'flight')!.remaining).toBe(4);
         expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(false);
         expect(p.subclassPassiveCooldowns!.draconic_surge_ascent).toBe(6);

@@ -199,3 +199,11 @@ describe('Forge Fortune and Surge rider budget edges', () => {
     expect(capped.fortune!.markBonus).toBe(0.25);
   });
 });
+
+it('field protection only labels live mitigation, including on full-health allies', () => {
+  const protectedBuff = buffView(makeBuff('damageTaken', 0.8, 0.75, 'zoneAllyDef'));
+  const neutral = buffView(makeBuff('damageTaken', 1, 0.75, 'zoneAllyDef'));
+  expect(protectedBuff.visual).toBe('fieldProtection');
+  expect(neutral.visual).toBeUndefined();
+  expect(buffBadges([protectedBuff])[0].label).toBe('Field protection: 20% less damage');
+});
