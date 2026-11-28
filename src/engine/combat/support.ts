@@ -124,6 +124,8 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
           getClass(ally.classes?.[0] ?? ally.classId).maxHp,
         ),
         ab.absorption.duration,
+        false,
+        ab.visualStyle === 'draconicScales',
       );
       armReflection(world, p, ally, ab);
       if (gained <= 0) continue;

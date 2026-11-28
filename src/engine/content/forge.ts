@@ -68,6 +68,8 @@ import { hashStr, bossAbilityVariant, MONSTER_EPITHETS } from './procgen';
 export type DeliveryKind = AbilityKind;
 
 export interface Delivery {
+  unboundFocus?: boolean;
+  scalesSurge?: boolean;
   flurryBarrage?: boolean;
   kind: DeliveryKind;
   visualStyle?: PlayerAbilityDef['visualStyle'];
@@ -291,6 +293,8 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
   const delivery: Delivery = { kind };
   if (def.flurryBarrage) delivery.flurryBarrage = true;
   if (def.visualStyle) delivery.visualStyle = def.visualStyle;
+  if (def.unboundFocus && kind === 'projectile') delivery.unboundFocus = true;
+  if (def.scalesSurge && kind === 'pbaoe') delivery.scalesSurge = true;
   if (def.druidDelivery) delivery.druidDelivery = def.druidDelivery;
   if (def.range != null) delivery.range = def.range;
   if (def.halfAngleDeg != null) delivery.halfAngleDeg = def.halfAngleDeg;
@@ -437,7 +441,7 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
   if (def.bloodRage) effects.push({ kind: 'bloodRage', duration: def.bloodRage });
   if (def.wolfHunt) effects.push({ kind: 'wolfHunt', duration: def.wolfHunt });
   if (def.flowExtendOnHit) effects.push({ kind: 'flowExtend', seconds: def.flowExtendOnHit });
-  if (kind === 'groundZone' && def.prepareSurge)
+  if ((kind === 'groundZone' || (kind === 'pbaoe' && def.scalesSurge)) && def.prepareSurge)
     effects.push({ kind: 'prepareSurge', duration: def.prepareSurge });
   if (def.apparition) effects.push({ kind: 'apparition', effect: { ...def.apparition } });
   if (def.fortune) effects.push({ kind: 'fortune', fortune: { ...def.fortune } });
@@ -700,6 +704,8 @@ export function recompose(
   if (def.basicPresentation === 'monkPalm' && meta.flurryLaneHalfWidth)
     def.flurryLaneHalfWidth = meta.flurryLaneHalfWidth;
   if (d.visualStyle) def.visualStyle = d.visualStyle;
+  if (d.kind === 'projectile' && d.unboundFocus) def.unboundFocus = true;
+  if (d.kind === 'pbaoe' && d.scalesSurge) def.scalesSurge = true;
   if (d.druidDelivery) def.druidDelivery = d.druidDelivery;
   if (d.range != null) def.range = d.range;
   if (d.radius != null) def.radius = d.radius;
@@ -1265,6 +1271,9 @@ export function describeComposed(
       ? `${n(d.range ?? 70)}u reach · ${n(laneHalfWidth * 2)}u wide lane`
       : deliveryPhrase(d),
   );
+  if (d.unboundFocus) parts.push('banked Surge converges bolts at your aim point');
+  if (d.scalesSurge)
+    parts.push('scale burst gains 12u radius per held stack before preparing Surge');
   if (d.swap && d.kind === 'blink')
     parts.push(
       'arrival foes return to departure; departure foes scatter outward; moved foes slowed 35% for 2s; roots resist relocation',
@@ -1475,7 +1484,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'prepareSurge':
       return `gain 1 spell surge (Sorcerer max 3) for ${s(e.duration)}`;
     case 'fortune':
-      return `Fortune ${s(e.fortune.duration)} — next connecting direct cast affects each living foe it hits, delaying wind-ups ${n((e.fortune.castSlowMult - 1) * 100)}%, weakening damage ${n((1 - e.fortune.damageMult) * 100)}% for ${s(e.fortune.debuffDuration)}${e.fortune.markBonus ? `; next hit from a later cast +${n(e.fortune.markBonus * 100)}% damage` : ''}`;
+      return `Fortune ${s(e.fortune.duration)} — next connecting direct cast affects each living foe it hits, delaying wind-ups ${n((e.fortune.castSlowMult - 1) * 100)}%, weakening damage ${n((1 - e.fortune.damageMult) * 100)}% for ${s(e.fortune.debuffDuration)}${e.fortune.markBonus ? `; next connecting direct cast +${n(e.fortune.markBonus * 100)}% damage` : ''}`;
     case 'maneuver':
       return e.mode === 'push'
         ? `direct special hits immediately steer each foe ${n(e.distance)}u in the movement direction held when pressed (standing still pushes away); once per foe per cast, 6s shared foe recovery`
@@ -1891,7 +1900,7 @@ function effectFitsDelivery(kind: DeliveryKind, e: EffectComponent): boolean {
     case 'whisperRefrain':
       return kind === 'blink';
     case 'prepareSurge':
-      return kind === 'blink' || kind === 'selfBuff' || kind === 'groundZone';
+      return kind === 'blink' || kind === 'selfBuff' || kind === 'groundZone' || kind === 'pbaoe';
     case 'prepareCrit':
       return ['dash', 'blink', 'selfBuff', 'groundZone'].includes(kind);
     case 'warCry':

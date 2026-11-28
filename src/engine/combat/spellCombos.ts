@@ -87,6 +87,11 @@ export function consumeSpellSurge(
   };
 }
 
+export function heldSpellSurge(p: Player): number {
+  const mult = p.buffs.find((b) => b.kind === 'spellSurge' && b.remaining > 0)?.mult ?? 0;
+  return Math.min(MAX_SURGE_STACKS, Math.floor(mult));
+}
+
 export function prepareSpellSurge(p: Player, ab: PlayerAbilityDef): void {
   if (!ab.prepareSurge) return;
   const buff = {

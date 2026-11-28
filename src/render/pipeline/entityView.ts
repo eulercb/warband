@@ -567,6 +567,12 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
     x + (dx * along - dy * across) * scale,
     y + (dy * along + dx * across) * scale,
   ];
+  if (pr.unboundThread) {
+    const side = pr.vel.y < 0 ? -1 : 1;
+    g.moveTo(...at(-30, side * 4))
+      .quadraticCurveTo(...at(-15, -side * 7), ...at(0, side * 2))
+      .stroke({ color: 0xffd0a0, alpha: 0.83, width: 1.8 });
+  }
   if (pr.presentation === 'chaosLance') {
     g.poly([...at(16), ...at(-1, -4), ...at(-30), ...at(-1, 4)]).fill({
       color: 0xbb83f0,
@@ -1167,6 +1173,21 @@ function drawZoneMarks(
     g.context.restore();
   }
   const marks = z.supportKinds ?? [];
+  if (marks.includes('protect')) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = x + Math.cos(a) * r * 0.85;
+      const py = y + Math.sin(a) * r * 0.85;
+      drawSupportSymbol(
+        g,
+        'protect',
+        px,
+        py - r * 0.09,
+        Math.max(5, Math.min(11, r * 0.11)),
+        fade * 0.88,
+      );
+    }
+  }
   marks.forEach((kind, index) =>
     drawSupportSymbol(g, kind, x + (index - (marks.length - 1) / 2) * 17, y, 6, 0.8 * fade),
   );

@@ -21,7 +21,7 @@ import { drawSupportSymbol, SUPPORT_COLORS } from '../pipeline/supportVisuals';
  * Bursts render into a screen-space `Graphics`; damage numbers are pooled `Text`
  * objects living in a container the renderer supplies at construction.
  */
-import { Text, TextStyle } from 'pixi.js';
+import { MeshSimple, Text, TextStyle, type Texture } from 'pixi.js';
 import type { Container, Graphics } from 'pixi.js';
 import type {
   GameEvent,
@@ -169,7 +169,14 @@ export class Fx {
   private readonly areaFlashes: AreaFlash[] = [];
   private readonly flashes = new Map<number, number>();
 
-  constructor(textLayer: Container) {
+  private readonly fireMeshes: MeshSimple[] = [];
+  private fireCount = 0;
+
+  constructor(
+    textLayer: Container,
+    private readonly fireLayer?: Container,
+    private readonly fireAtlas?: Texture | null,
+  ) {
     for (let i = 0; i < FLOATER_CAP; i++) {
       const text = new Text({
         text: '',
@@ -850,6 +857,8 @@ export class Fx {
     // frame's circles pile up forever and each attack leaves a permanent ring on
     // the ground (the fx layer, unlike the others, is only cleared here).
     g.clear();
+    this.fireCount = 0;
+    for (const mesh of this.fireMeshes) mesh.visible = false;
 
     for (const f of this.supportFlashes) {
       const fade = 1 - f.age / 0.7;
@@ -1032,6 +1041,44 @@ export class Fx {
   }
 
   /** Draw one ability area cue (cone / circle / line) fading over its life. */
+  private drawBreath(origin: Vec2, range: number, angle: number, half: number, progress: number) {
+    if (!this.fireLayer || !this.fireAtlas || this.fireCount >= 12) return false;
+    const steps = 18;
+    const length = (steps + 1) * 4;
+    let mesh = this.fireMeshes[this.fireCount];
+    if (!mesh) {
+      const indices = new Uint32Array(length / 2);
+      for (let i = 0; i < indices.length; i++) indices[i] = i;
+      mesh = new MeshSimple({
+        texture: this.fireAtlas,
+        topology: 'triangle-strip',
+        vertices: new Float32Array(length),
+        uvs: new Float32Array(length),
+        indices,
+      });
+      this.fireLayer.addChild(mesh);
+      this.fireMeshes.push(mesh);
+    }
+    const frame = Math.min(15, Math.floor(progress * 16));
+    const uv = mesh.geometry.getBuffer('aUV');
+    for (let i = 0; i <= steps; i++) {
+      const theta = ((2 * i) / steps - 1) * half;
+      const x = Math.cos(theta),
+        y = Math.sin(theta);
+      const offset = i * 4;
+      mesh.vertices.set([x * 0.04, y * 0.04, x, y], offset);
+      const v = (Math.floor(frame / 4) + (0.5 + (i / steps) * 127) / 128) / 4;
+      uv.data.set([((frame % 4) + 0.5 / 128) / 4, v, ((frame % 4) + 127.5 / 128) / 4, v], offset);
+    }
+    uv.update();
+    mesh.visible = true;
+    mesh.position.set(origin.x, origin.y);
+    mesh.scale.set(range);
+    mesh.rotation = angle;
+    this.fireCount++;
+    return true;
+  }
+
   private drawAreaFlash(g: Graphics, a: AreaFlash, camera: Camera, movingOrigin?: Vec2): void {
     const t = clamp(a.age / areaFlashTtl(a.area.style), 0, 1);
     const fade = 1 - t; // linear fade-out
@@ -1422,6 +1469,20 @@ export class Fx {
       const a1 = area.angle + area.halfAngle;
       if (area.style === 'dragonBreath' || area.style === 'drivingBreath') {
         const driving = area.style === 'drivingBreath';
+        if (this.drawBreath(o, R, area.angle, area.halfAngle, t)) {
+          if (driving && t < 0.6) {
+            for (let i = -2; i <= 2; i++) {
+              const heading = area.angle + i * area.halfAngle * 0.32;
+              const dx = Math.cos(heading),
+                dy = Math.sin(heading);
+              const front = R * (0.57 + 0.71 * t - Math.abs(i) * 0.046);
+              g.moveTo(o.x + dx * front * 0.77, o.y + dy * front * 0.77)
+                .lineTo(o.x + dx * front, o.y + dy * front)
+                .stroke({ color: 0xffe6ad, alpha: 0.72 * (1 - t / 0.6), width: 1.8 });
+            }
+          }
+          return;
+        }
         for (let i = 0; i < 11; i++) {
           const a = a0 + ((a1 - a0) * i) / 10;
           const dx = Math.cos(a),

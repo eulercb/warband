@@ -268,6 +268,8 @@ export interface PlayerAbilityDef {
   controlDamageBonus?: number;
   /** Seconds of one-use spell surge granted by a utility ability. */
   prepareSurge?: number;
+  unboundFocus?: boolean;
+  scalesSurge?: boolean;
   /** Consume surge +20% direct damage and half wind-up for this spell. */
   consumesSurge?: boolean;
   /** Surge adds one projectile, sharing its enhanced damage budget. */
@@ -1581,6 +1583,10 @@ export function describeAbility(
     parts.push(
       'one positive direct boss hit can break its wind-up or channel; 8s shared target recovery; no Surge required',
     );
+  if (def.unboundFocus)
+    parts.push('while holding Surge, your bolts converge at your aim point and keep the bank');
+  if (def.scalesSurge)
+    parts.push('the scale burst gains 12u radius per stored Surge stack before preparing one');
   if (def.prepareSurge)
     parts.push(`gain 1 spell surge (Sorcerer max 3) for ${s(def.prepareSurge)}`);
   if (def.consumesSurge) {
@@ -1611,7 +1617,7 @@ export function describeAbility(
   if (def.fortune) {
     const f = def.fortune;
     parts.push(
-      `Fortune ${s(f.duration)} — next connecting direct cast affects each living foe it hits, delaying enemy wind-ups ${n((f.castSlowMult - 1) * 100)}% and weakening their damage ${n((1 - f.damageMult) * 100)}% for ${s(f.debuffDuration)}${f.markBonus ? `; marks each foe for your next direct hit from a later cast +${n(f.markBonus * 100)}% damage within 5s` : ''}`,
+      `Fortune ${s(f.duration)} — next connecting direct cast affects each living foe it hits, delaying enemy wind-ups ${n((f.castSlowMult - 1) * 100)}% and weakening their damage ${n((1 - f.damageMult) * 100)}% for ${s(f.debuffDuration)}${f.markBonus ? `; marks each foe for your next connecting direct cast +${n(f.markBonus * 100)}% damage within 5s` : ''}`,
     );
   }
   if (def.infernalAperture) {

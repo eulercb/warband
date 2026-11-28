@@ -70,13 +70,16 @@ describe.each([false, true])('caster defenses, composed=%s', (composed) => {
     expect(absorptionAmount(p.buffs)).toBe(50);
     expect(w.boss!.buffs.some((b) => b.kind === 'moveSpeed' && b.mult === 0.5)).toBe(true);
   });
-  it('Scales consumes surge for its close-range burst without multiplying the shield', () => {
+  it('Scales reads the held bank for its radius and then builds one stack', () => {
     const { w, p, cast } = setup(ids[3], composed);
-    applyBuff(p, makeBuff('spellSurge', 1.2, 8, 'spellSurge'));
+    p.classId = 'sorcerer';
+    w.boss!.pos.x = p.pos.x + 163;
+    applyBuff(p, makeBuff('spellSurge', 2, 8, 'spellSurge'));
     cast();
-    expect(10000 - w.boss!.hp).toBeCloseTo(22 * 1.2);
-    expect(absorptionAmount(p.buffs)).toBe(50); // Mage copy: 50% of 100 HP.
-    expect(p.buffs.some((b) => b.kind === 'spellSurge')).toBe(false);
+    expect(10000 - w.boss!.hp).toBeCloseTo(22);
+    expect(absorptionAmount(p.buffs)).toBe(50); // Fixed fixture HP, with a 50% shield cap.
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'scaleArmor')).toBe(true);
+    expect(p.buffs.find((b) => b.kind === 'spellSurge')?.mult).toBe(3);
   });
   it('Wings replaces mitigation with a longer mobility window, retaining flight and surge', () => {
     const { p, cast } = setup(ids[2], composed);

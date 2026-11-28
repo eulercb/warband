@@ -240,3 +240,11 @@ or risk when it fits. A mirror spell can grant real expendable images
 and a phase spell can pass through threats. Document where existing
 mechanics genuinely match the spell, and give special state changes
 visual cues that follow their actual recipients, timing and expiry.
+
+For airborne visuals, follow the live flight status through extension, expiry,
+form changes and allies. Use back-mounted movement and a silhouette tied to
+the grant's fantasy, such as draconic membrane or celestial feathers. For
+defensive fields, show both the field and who actually has protection. Color
+accents alone are insufficient. For materials like flame, compare textured,
+advected or flipbook motion against geometric particles at gameplay zoom.
+Check the moment of contact, the silhouette, and the readable fade.

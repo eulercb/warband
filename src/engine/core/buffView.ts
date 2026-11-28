@@ -17,8 +17,14 @@ export function buffView(b: Buff): BuffView {
   if (b.kind === 'rebuke' && b.retaliation?.molten) view.visual = 'moltenRetort';
   if (b.kind === 'stun' && b.source === 'freeze') view.visual = 'ice';
   if (b.kind === 'invuln' && b.source === 'phaseShift') view.visual = 'phaseShift';
-  if (b.kind === 'flight' && (b.source === 'dragonWings' || b.source === 'shelteringWings'))
+  if (
+    b.kind === 'flight' &&
+    (b.draconicFlight || b.source === 'dragonWings' || b.source === 'shelteringWings')
+  )
     view.visual = 'dragonWings';
+  if (b.kind === 'absorption' && b.scaleArmor) view.visual = 'scaleArmor';
+  if (b.kind === 'damageTaken' && b.source === 'zoneAllyDef' && b.mult < 1)
+    view.visual = 'fieldProtection';
   const owner = b.kind === 'curse' ? curseOwner(b.source) : undefined;
   if (b.kind === 'venom' && b.venom) view.ownerId = b.venom.ownerId;
   if (b.kind === 'luckExposure') {

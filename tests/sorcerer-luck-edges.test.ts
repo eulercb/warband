@@ -70,7 +70,7 @@ describe('Sorcerer luck refresh and public feedback edges', () => {
     expect(clover).toMatchObject({ glyph: '🍀', good: true, secs: 6 });
     expect(clover.label).toContain('next positive direct hit');
     expect(dice).toMatchObject({ glyph: '🎲', good: false, secs: 5 });
-    expect(dice.label).toContain('different cast');
+    expect(dice.label).toContain('next connecting cast');
     expect(dice.label).toContain('+20%');
   });
   it('malformed legacy exposure labels do not invent a public owner or leak cast tokens', () => {

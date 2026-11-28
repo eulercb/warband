@@ -28,6 +28,7 @@ export function grantAbsorption(
   amount: number,
   duration: number,
   overflow: boolean | 'heal' = false,
+  scaleArmor = false,
 ): number {
   if (p.state !== 'alive' || p.hp <= 0 || amount <= 0 || duration <= 0) return 0;
   const old = p.buffs.find((b) => b.kind === 'absorption' && b.remaining > 0);
@@ -48,6 +49,7 @@ export function grantAbsorption(
     mult: after,
     remaining: overflow ? Math.max(old?.remaining ?? 0, duration) : duration,
     source: 'absorption',
+    ...((scaleArmor || (overflow && old?.scaleArmor)) && { scaleArmor: true }),
   });
   return after - before;
 }

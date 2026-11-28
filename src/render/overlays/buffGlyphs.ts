@@ -208,7 +208,7 @@ function describe(
         glyph: '🎲',
         color: 0x8eff9b,
         good: false,
-        label: `Loaded Fate: the owner’s next direct hit from a different cast deals +${Math.round((mult - 1) * 100)}% damage`,
+        label: `Loaded Fate: the owner’s next connecting cast deals +${Math.round((mult - 1) * 100)}% damage`,
       };
     case 'rescueStrike':
       return {
@@ -402,7 +402,14 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
               good: true,
               label: `Projected shield: ${Math.ceil(b.mult)} shared frontal blocks; intercepted hostile shots ready a melee counter`,
             }
-          : describe(b.kind, b.mult);
+          : b.visual === 'fieldProtection'
+            ? {
+                glyph: '⛨',
+                color: 0xaff4ec,
+                good: true,
+                label: `Field protection: ${Math.round((1 - b.mult) * 100)}% less damage`,
+              }
+            : describe(b.kind, b.mult);
       if (!d) continue;
       const existing = byGlyph.get(d.glyph);
       if (existing?.permanent) continue; // constant status already shown — don't overwrite it

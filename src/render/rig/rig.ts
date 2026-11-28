@@ -1,3 +1,4 @@
+import { drawDragonWings, drawScaleArmor, type WingProjection } from './draconicArmor';
 import type { CelebrationPose } from './celebration';
 import { weaponWindup } from '../../engine/content/weaponTiming';
 import type { DruidGesture, ExtSlot, WeaponWindupView } from '../../engine/core/types';
@@ -602,6 +603,12 @@ export class CreatureRig {
     this.gFront.clear();
     this.gDecor.clear();
 
+    const project: WingProjection = (x, y, h) => {
+      const point = this.bodyPoint({ x, y }, R);
+      return { x: point.x, y: this.origin.y + (point.y - this.origin.y) * 0.63 - h * R };
+    };
+    if (ctx.dragonWings && !downed) drawDragonWings(this.gBehind, project, R, timeSec);
+    if (ctx.scaleArmor && !downed) drawScaleArmor(this.gDecor, project, R, ctx.scaleArmor);
     const windupT = this.windupAmount(ctx);
     const breathe = this.spec.idle
       ? 1 + this.spec.idle.breatheAmp * Math.sin(timeSec * this.spec.idle.breatheFreq)

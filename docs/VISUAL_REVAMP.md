@@ -1083,3 +1083,42 @@ Normal-zoom phone captures include
 [Gravitic Tides](images/gravitic-tides-phone.png),
 [Sheltering Wings](images/sheltering-wings-lift-phone.png), and
 [Molten Reprisal](images/molten-reprisal-phone.png).
+
+### Draconic flight, fire and Surge follow-up
+
+- **Sorcerer → Draconic → Surge Ascent and Dragon Wings.** Live draconic
+  flight drives articulated membrane wings behind the body, with independently
+  lagging wing tips. Sheltering Wings gives allies the same source-specific
+  silhouette, including transformed allies.
+- **Sorcerer → Draconic → Dragon Breath and Driving Breath.** A 16-frame
+  flipbook advances turbulent flame through the resolved cone, with a hot
+  front, eroded flame edges and cooling wisps. The WebGL mesh takes its
+  angle, reach and facing from the release event. Driving Breath keeps a
+  distinct pressure streak. The vector breath is the texture-load fallback.
+- **Sorcerer → Draconic → Draconic Scales.** Scale plates persist on
+  the character for the actual barrier. The cast prepares one Surge and
+  adds 12u burst radius per stack held before casting. The barrier amount and
+  Molten Reprisal retort retain their separate rules.
+- **Sorcerer → Wild Magic → Unbound Chaos.** Banked Surge converges Chaos
+  Bolt's side-launched volleys on the aim point while preserving the stack
+  bank and damage budget. The result gives the basic a targeting benefit
+  between prepared specials.
+- **Sorcerer → Wild Magic → Bend Luck → Loaded Fate.** The next eligible
+  later cast gains +20% direct damage on each marked recipient it reaches.
+  The bonus follows its subsequent direct hits on that recipient. The mark
+  still belongs to the original Sorcerer.
+- **Protective fields.** Shield-shaped field markers identify defensive
+  ground effects, and nearby player badges show whose mitigation is active.
+  The delivery covers shared ground-defense effects, including Sheltering
+  Chaos and Druid protective fields.
+
+The next batch starts with the Warlock basic, its grands and the starting
+specials. Celestial support can use a feathered wing motif when a Cleric
+flight source is authored. The dragon-fire atlas is reproducible with
+`scripts/generate-breath-atlas.py` using NumPy and Pillow.
+
+In-game phone captures from a two-player setup:
+[Dragon Breath](images/draconic-breath.png),
+[Dragon Wings on caster and ally](images/draconic-wings.png),
+[Draconic Scales](images/draconic-scales.png), and
+[Sheltering Chaos with active recipient markers](images/sheltering-chaos.png).

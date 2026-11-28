@@ -296,9 +296,17 @@ export function onSubclassSurge(p: Player, sink?: EventSink): void {
   const flight = p.buffs
     .filter((b) => b.kind === 'flight' && b.remaining > 0)
     .sort((a, b) => b.remaining - a.remaining)[0];
-  if (flight)
+  if (flight) {
     flight.remaining = Math.max(flight.remaining, Math.min(9, flight.remaining + (dragon ? 2 : 1)));
-  else putBuff(p, { kind: 'flight', mult: 0, remaining: dragon ? 4 : 2, source: PREFIX + id });
+    flight.draconicFlight = true;
+  } else
+    putBuff(p, {
+      kind: 'flight',
+      mult: 0,
+      remaining: dragon ? 4 : 2,
+      source: PREFIX + id,
+      draconicFlight: true,
+    });
   putBuff(p, { kind: 'moveSpeed', mult: 1.2, remaining: 3, source: PREFIX + 'ascentSpeed' });
   const shield = grantAbsorption(
     p,

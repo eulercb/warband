@@ -205,6 +205,10 @@ export class RigLayer {
         : 1;
       node.rig.presentWeaponWindup(cheer == null ? p.weaponWindup : undefined, dtMs / 1000);
       node.rig.update(bodyScr, facing, scale, dtMs, timeSec, {
+        dragonWings: flying && p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0),
+        scaleArmor:
+          (p.buffs.find((b) => b.visual === 'scaleArmor' && b.remaining > 0)?.mult ?? 0) /
+          (0.5 * p.maxHp),
         color: CLASS_COLORS[p.classId] ?? 0xffffff,
         flash: this.fx.flashAmount(p.id),
         enraged: false,

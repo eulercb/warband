@@ -1,3 +1,4 @@
+import { drawDragonWings, drawScaleArmor } from '../src/render/rig/draconicArmor';
 /**
  * Warband — FX layer regression tests.
  *
@@ -529,7 +530,7 @@ it('draws the Focused Flurry lane with a moving palm front', () => {
 it.each([
   [{ kind: 'invuln', visual: 'phaseShift', mult: 0 }, 2],
   [{ kind: 'fortune', mult: 0 }, 3],
-  [{ kind: 'flight', visual: 'dragonWings', mult: 0 }, 4],
+  [{ kind: 'damageTaken', visual: 'fieldProtection', mult: 0.85 }, 3],
 ] as const)('shows the active Sorcerer state and clears its art at expiry', (status, paths) => {
   const g = new Graphics();
   const p = { aim: { x: 1, y: 0 }, state: 'alive' } as PlayerView;
@@ -538,5 +539,22 @@ it.each([
   g.clear();
   drawDefenseState(g, { ...p, buffs: [{ ...status, remaining: 0 }] }, 100, 100, 12);
   expect(instructionCount(g)).toBe(0);
+  g.destroy();
+});
+
+it('flaps a back-mounted silhouette and only draws armor with an active pool', () => {
+  const g = new Graphics();
+  const project = (x: number, y: number, h: number) => ({ x: x * 14, y: (y - h) * 14 });
+  drawDragonWings(g, project, 14, 0);
+  const start = g.getLocalBounds().clone();
+  expect(start.minX).toBeLessThan(-30);
+  g.clear();
+  drawDragonWings(g, project, 14, 0.13);
+  expect(g.getLocalBounds().minY).toBeLessThan(start.minY - 5);
+  g.clear();
+  drawScaleArmor(g, project, 14, 0);
+  expect(instructionCount(g)).toBe(0);
+  drawScaleArmor(g, project, 14, 0.4);
+  expect(instructionCount(g)).toBe(18);
   g.destroy();
 });
