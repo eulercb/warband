@@ -7514,12 +7514,14 @@
           "once": [
             { "path": "abilities.basic.damage", "before": 12, "after": 20 },
             { "path": "abilities.basic.pierce", "before": null, "after": 2 },
-            { "path": "abilities.basic.projSpeed", "before": 640, "after": 890 }
+            { "path": "abilities.basic.projSpeed", "before": 640, "after": 890 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "chaosLance" }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 12, "after": 20 },
             { "path": "abilities.basic.pierce", "before": null, "after": 2 },
-            { "path": "abilities.basic.projSpeed", "before": 640, "after": 890 }
+            { "path": "abilities.basic.projSpeed", "before": 640, "after": 890 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "chaosLance" }
           ]
         }
       ]
@@ -7572,7 +7574,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Mirror Image grants 4s hard-control resistance and other living allies within 180u take 20% less damage for 4s",
+      "description": "Mirror Image grants you 4s hard-control resistance and gives living allies within 180u two mirror images",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -7582,19 +7584,11 @@
           "subSkills": [],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a2.allyWard",
-              "before": null,
-              "after": { "range": 180, "mult": 0.8, "duration": 4 }
-            },
+            { "path": "abilities.a2.mirrorImages.allyRange", "before": null, "after": 180 },
             { "path": "abilities.a2.steadfastDuration", "before": null, "after": 4 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a2.allyWard",
-              "before": null,
-              "after": { "range": 180, "mult": 0.8, "duration": 4 }
-            },
+            { "path": "abilities.a2.mirrorImages.allyRange", "before": null, "after": 180 },
             { "path": "abilities.a2.steadfastDuration", "before": null, "after": 4 }
           ]
         }
@@ -7613,7 +7607,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Arcane Phase reaches 70u farther and blocks two frontal damage hits for 3s after the crossing",
+      "description": "Arcane Phase reaches 70u farther and phases through enemies and damage for 0.8s after arrival; +2s recharge",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -7623,19 +7617,13 @@
           "subSkills": [],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 2, "duration": 3 }
-            },
+            { "path": "abilities.a3.cooldown", "before": 6, "after": 8 },
+            { "path": "abilities.a3.phaseShift", "before": null, "after": 0.8 },
             { "path": "abilities.a3.range", "before": 260, "after": 330 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 2, "duration": 3 }
-            },
+            { "path": "abilities.a3.cooldown", "before": 6, "after": 8 },
+            { "path": "abilities.a3.phaseShift", "before": null, "after": 0.8 },
             { "path": "abilities.a3.range", "before": 260, "after": 330 }
           ]
         }
@@ -13422,7 +13410,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Dragon Wings gain +10% movement speed and give other living allies within 180u 20% damage mitigation for 4s",
+      "description": "Dragon Wings gain +10% movement speed and lift other living allies within 180u into flight for 2s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -13432,20 +13420,12 @@
           "subSkills": ["so_draconic_wing"],
           "prefix": [],
           "once": [
-            {
-              "path": "subAbilities.sub1.allyWard",
-              "before": null,
-              "after": { "range": 180, "mult": 0.8, "duration": 4 }
-            },
-            { "path": "subAbilities.sub1.buffMoveMult", "before": 1.4, "after": 1.5 }
+            { "path": "subAbilities.sub1.buffMoveMult", "before": 1.4, "after": 1.5 },
+            { "path": "subAbilities.sub1.wingLift", "before": null, "after": true }
           ],
           "atCap": [
-            {
-              "path": "subAbilities.sub1.allyWard",
-              "before": null,
-              "after": { "range": 180, "mult": 0.8, "duration": 4 }
-            },
-            { "path": "subAbilities.sub1.buffMoveMult", "before": 1.4, "after": 1.5 }
+            { "path": "subAbilities.sub1.buffMoveMult", "before": 1.4, "after": 1.5 },
+            { "path": "subAbilities.sub1.wingLift", "before": null, "after": true }
           ]
         }
       ]

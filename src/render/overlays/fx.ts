@@ -49,7 +49,7 @@ function areaFlashTtl(style: SkillArea['style']): number {
   switch (style) {
     case 'phaseDepart':
     case 'phaseArrive':
-    case 'phaseGuard':
+    case 'phaseVeil':
     case 'mirrorShatter':
     case 'doorDepart':
     case 'doorArrive':
@@ -82,6 +82,12 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'druidTransplant':
     case 'druidRoar':
     case 'magePolarVortex':
+    case 'chaosTides':
+    case 'graviticTides':
+    case 'dragonBreath':
+    case 'drivingBreath':
+    case 'draconicScales':
+    case 'moltenReprisal':
     case 'mageSupernova':
     case 'sorcererMeteor':
     case 'sorcererExtinction':
@@ -451,7 +457,7 @@ export class Fx {
           if (e.presentation === 'phase') {
             const travel = torusSub(e.to, e.from);
             const angle = Math.atan2(travel.y, travel.x);
-            const endpoint = (pos: Vec2, style: 'phaseDepart' | 'phaseArrive' | 'phaseGuard') =>
+            const endpoint = (pos: Vec2, style: 'phaseDepart' | 'phaseArrive' | 'phaseVeil') =>
               this.spawnAreaFlash(
                 { kind: 'circle', style, origin: pos, angle, radius: 34, range: 0, halfAngle: 0 },
                 0xeab6ff,
@@ -460,7 +466,7 @@ export class Fx {
               endpoint(e.from, 'phaseDepart');
               endpoint(e.to, 'phaseArrive');
             }
-            if (e.warded) endpoint(e.to, 'phaseGuard');
+            if (e.phased) endpoint(e.to, 'phaseVeil');
             break;
           }
           if (e.presentation === 'door' || e.presentation === 'doorRelocation') {
@@ -1065,10 +1071,10 @@ export class Fx {
       if (
         area.style === 'phaseDepart' ||
         area.style === 'phaseArrive' ||
-        area.style === 'phaseGuard'
+        area.style === 'phaseVeil'
       ) {
         const arriving = area.style !== 'phaseDepart';
-        const guard = area.style === 'phaseGuard';
+        const veil = area.style === 'phaseVeil';
         const dx = Math.cos(area.angle),
           dy = Math.sin(area.angle);
         const at = (along: number, across: number): [number, number] => [
@@ -1085,9 +1091,9 @@ export class Fx {
             ...at(-tip * 0.56, across),
             ...at(0.1, across + 0.19),
           ])
-            .fill({ color: guard ? 0x8ae2fd : 0xb285e8, alpha: fade * 0.43 })
+            .fill({ color: veil ? 0x8ae2fd : 0xb285e8, alpha: fade * 0.43 })
             .stroke({
-              color: guard ? 0xd8faff : 0xf0c1ff,
+              color: veil ? 0xd8faff : 0xf0c1ff,
               width: Math.max(1.3, s * 2.1),
               alpha: fade * 0.82,
             });
@@ -1242,6 +1248,54 @@ export class Fx {
         }
         return;
       }
+      if (area.style === 'draconicScales' || area.style === 'moltenReprisal') {
+        const retort = area.style === 'moltenReprisal';
+        const reach = R * (0.58 + 0.41 * t);
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * Math.PI) / 6 + t * 0.29;
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+          const x = c.x + dx * reach,
+            y = c.y + dy * reach;
+          const wing = R * (retort ? 0.11 : 0.082) * (1 - t * 0.48);
+          g.poly([
+            x + dx * wing,
+            y + dy * wing,
+            x - dy * wing,
+            y + dx * wing,
+            x - dx * wing * 1.9,
+            y - dy * wing * 1.9,
+            x + dy * wing,
+            y - dx * wing,
+          ])
+            .fill({ color: retort ? 0xe87243 : 0xa15c49, alpha: fade * 0.84 })
+            .stroke({ color: retort ? 0xffb05c : 0xffd3a2, alpha: fade * 0.89, width: 1.6 });
+        }
+        return;
+      }
+      if (area.style === 'chaosTides' || area.style === 'graviticTides') {
+        const pull = area.style === 'graviticTides';
+        for (let i = 0; i < 9; i++) {
+          const a = (i * 2 * Math.PI) / 9 + (pull ? t : -t) * 1.52;
+          const edge = R * (pull ? 0.94 - t * 0.64 : 0.47 + t * 0.51);
+          const tail = edge * (pull ? 1.18 : 0.63);
+          const tip = a + (pull ? 0.31 : -0.26);
+          g.moveTo(c.x + Math.cos(a) * tail, c.y + Math.sin(a) * tail)
+            .quadraticCurveTo(
+              c.x + Math.cos(a + 0.54) * edge,
+              c.y + Math.sin(a + 0.54) * edge,
+              c.x + Math.cos(tip) * edge,
+              c.y + Math.sin(tip) * edge,
+            )
+            .stroke({
+              color: i % 2 ? 0xffbe9f : 0xdfabf4,
+              width: Math.max(2, R * 0.055 * fade),
+              alpha: fade * 0.88,
+              cap: 'round',
+            });
+        }
+        return;
+      }
       if (area.style === 'magePolarVortex') {
         for (let i = 0; i < 12; i++) {
           const a = i * 2.399963 - t * 3.6;
@@ -1366,6 +1420,38 @@ export class Fx {
       const R = area.range * s;
       const a0 = area.angle - area.halfAngle;
       const a1 = area.angle + area.halfAngle;
+      if (area.style === 'dragonBreath' || area.style === 'drivingBreath') {
+        const driving = area.style === 'drivingBreath';
+        for (let i = 0; i < 11; i++) {
+          const a = a0 + ((a1 - a0) * i) / 10;
+          const dx = Math.cos(a),
+            dy = Math.sin(a);
+          const edge = R * (0.84 + (i % 3) * 0.055 + t * 0.05);
+          const root = R * (0.2 + t * 0.49);
+          const wing = R * 0.066 * fade;
+          const x = o.x + edge * dx,
+            y = o.y + edge * dy;
+          g.moveTo(o.x + root * dx, o.y + root * dy)
+            .quadraticCurveTo(
+              x * 0.67 + o.x * 0.33 - wing * dy,
+              y * 0.67 + o.y * 0.33 + wing * dx,
+              x,
+              y,
+            )
+            .quadraticCurveTo(
+              x * 0.78 + o.x * 0.22 + wing * dy,
+              y * 0.78 + o.y * 0.22 - wing * dx,
+              o.x + root * dx,
+              o.y + root * dy,
+            )
+            .fill({ color: i % 2 ? 0xe88b46 : 0xbd5355, alpha: fade * 0.84 });
+          if (driving && i % 2 === 0)
+            g.moveTo(x - dx * R * 0.2, y - dy * R * 0.2)
+              .lineTo(x, y)
+              .stroke({ color: 0xffd098, alpha: fade * 0.9, width: 2.2 });
+        }
+        return;
+      }
       if (area.style === 'mageShield' || area.style === 'mageCold') {
         const shield = area.style === 'mageShield';
         const shards = shield ? 5 : 13;

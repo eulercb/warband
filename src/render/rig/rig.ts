@@ -1021,7 +1021,10 @@ export class CreatureRig {
       }
       if (this.mageGesture && !downed) {
         const beat = this.rangedRelease;
-        if (this.mageGesture === 'sorcererMirror') {
+        if (this.mageGesture === 'bendLuck' && arm.side === -1) {
+          hand.x += (this.cos * 0.38 - this.sin) * R * beat;
+          hand.y += (this.sin * 0.38 + this.cos - 1.62) * R * beat;
+        } else if (this.mageGesture === 'sorcererMirror') {
           const split = arm.side * R * beat * 1.66;
           hand.x -= this.sin * split;
           hand.y += this.cos * split - R * beat * 0.85;

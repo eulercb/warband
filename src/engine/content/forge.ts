@@ -89,6 +89,7 @@ export interface Delivery {
   impactRadius?: number;
   maxRange?: number;
   /** Dash / blink i-frame window. */
+  phaseShift?: number;
   iframes?: number;
   surgeTwin?: boolean;
   /** Dimension Door endpoint exchange; only valid on blink delivery. */
@@ -117,7 +118,7 @@ export type EffectComponent =
   | { kind: 'castSlow'; mult: number; duration: number }
   /** item 7 — FLIGHT: lift the caster (self-buff) / allies airborne for `duration`
    * seconds, soaring over ground hazards + ground zones. A defensive/utility rider. */
-  | { kind: 'flight'; duration: number }
+  | { kind: 'flight'; duration: number; wingLift?: boolean }
   /** item 11 — FORCED MOVEMENT on struck enemies: shove `distance` units away
    * (`pull` false) or drag them toward the caster (`pull` true). A reposition rider. */
   | { kind: 'shove'; distance: number; pull: boolean }
@@ -129,7 +130,7 @@ export type EffectComponent =
   | { kind: 'wolfHunt'; duration: number }
   | { kind: 'flowExtend'; seconds: number }
   | { kind: 'guard'; duration: number }
-  | { kind: 'mirrorImages'; count: number; duration: number }
+  | { kind: 'mirrorImages'; count: number; duration: number; allyRange?: number }
   | {
       kind: 'frontGuard';
       charges: number;
@@ -202,6 +203,7 @@ export type BuffTarget = 'self' | 'allies';
  * a zone becomes the buff the zone refreshes on allies standing inside it.
  */
 export interface ZoneSpec {
+  wildWard?: boolean;
   mageBind?: boolean;
   prison?: boolean;
   zoneTransplant?: boolean;
@@ -301,6 +303,7 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
   if (def.maxRange != null) delivery.maxRange = def.maxRange;
   if (def.surgeTwin) delivery.surgeTwin = true;
   if (def.swap && kind === 'blink') delivery.swap = true;
+  if (def.phaseShift && kind === 'blink') delivery.phaseShift = def.phaseShift;
   if (def.iframes != null) delivery.iframes = def.iframes;
   // pbaoe / dash-landing radius rides the delivery; a groundZone's radius rides
   // its zone effect instead (see below), so the two never fight over `radius`.
@@ -316,6 +319,7 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
       duration: def.zoneDuration ?? 4,
       radius: def.radius ?? 130,
     };
+    if (def.visualStyle === 'wildWard') zone.wildWard = true;
     if (def.bindCage) zone.mageBind = true;
     if (def.prison) zone.prison = true;
     zone.zoneTransplant = def.zoneTransplant;
@@ -421,7 +425,12 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
       effects.push({ kind: 'buff', target, moveMult: def.buffMoveMult, duration: dur });
     }
     // item 7 — a flight-granting rider (Dragon Wings) is its own component.
-    if (def.grantsFlight) effects.push({ kind: 'flight', duration: def.grantsFlight });
+    if (def.grantsFlight)
+      effects.push({
+        kind: 'flight',
+        duration: def.grantsFlight,
+        ...(def.wingLift && { wingLift: true }),
+      });
   }
 
   if (def.parryOnHit) effects.push({ kind: 'parry', duration: def.parryOnHit });
@@ -704,6 +713,7 @@ export function recompose(
   if (d.maxRange != null) def.maxRange = d.maxRange;
   if (d.surgeTwin && d.kind === 'projectile') def.surgeTwin = true;
   if (d.swap && d.kind === 'blink') def.swap = true;
+  if (d.kind === 'blink' && d.phaseShift) def.phaseShift = d.phaseShift;
   if (d.iframes != null) def.iframes = d.iframes;
 
   for (const e of comp.effects) {
@@ -748,6 +758,7 @@ export function recompose(
         break;
       case 'flight': // item 7 — a flight-granting self/ally rider
         def.grantsFlight = e.duration;
+        if (e.wingLift) def.wingLift = true;
         break;
       case 'shove': // item 11 — forced movement (knockback / pull)
         if (e.pull) def.pull = e.distance;
@@ -766,7 +777,11 @@ export function recompose(
         def.flowExtendOnHit = e.seconds;
         break;
       case 'mirrorImages':
-        def.mirrorImages = { count: e.count, duration: e.duration };
+        def.mirrorImages = {
+          count: e.count,
+          duration: e.duration,
+          ...(e.allyRange && { allyRange: e.allyRange }),
+        };
         break;
       case 'frontGuard':
         def.frontGuard = {
@@ -1042,7 +1057,7 @@ function effectValue(e: EffectComponent, fan: number): number {
     case 'flowExtend':
       return e.seconds * 16;
     case 'mirrorImages':
-      return e.count * 15 + e.duration * 2;
+      return e.count * 15 + e.duration * 2 + (e.allyRange ?? 0) * 0.18;
     case 'frontGuard':
       return (
         e.charges * 20 +
@@ -1167,7 +1182,7 @@ function effectValue(e: EffectComponent, fan: number): number {
     case 'cursePayoff':
       return e.duration * 6;
     case 'flight':
-      return e.duration * 10; // a defensive/mobility window (ignore ground hazards)
+      return e.duration * 10 + (e.wingLift ? 24 : 0); // ignore ground hazards
     case 'shove':
       return e.distance * 0.2; // a reposition — priced by displacement
     case 'crit':
@@ -1254,7 +1269,9 @@ export function describeComposed(
     parts.push(
       'arrival foes return to departure; departure foes scatter outward; moved foes slowed 35% for 2s; roots resist relocation',
     );
-  if ((d.kind === 'selfBuff' || d.kind === 'blink' || d.kind === 'dash') && d.iframes)
+  if (d.phaseShift)
+    parts.push(`phase through enemies and evade damage for ${s(d.phaseShift)} after arrival`);
+  else if ((d.kind === 'selfBuff' || d.kind === 'blink' || d.kind === 'dash') && d.iframes)
     parts.push(`${s(d.iframes)} damage immunity`);
 
   // Omit a suppressed generation mode rather than advertising incompatible triggers.
@@ -1378,7 +1395,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'flowExtend':
       return `connecting hits extend existing Flow by ${s(e.seconds)}, up to 1s total per preparation`;
     case 'mirrorImages':
-      return `${n(e.count)} mirror images for ${s(e.duration)}; each reduces one direct hit by 60%, then breaks; ground damage bypasses`;
+      return `${n(e.count)} mirror images for ${s(e.duration)}; each reduces one direct hit by 60%, then breaks; ground damage bypasses${e.allyRange ? `; allies within ${n(e.allyRange)}u gain 2 images` : ''}`;
     case 'frontGuard':
       return `block ${n(e.charges)} frontal damage hits for ${s(e.duration)}; aim within 120°; hazards and control bypass${e.projection ? `; project a ${n(e.projection.halfWidth * 2)}u shield ${n(e.projection.reach)}u ahead; intercept hostile shots` : ''}${e.counter || e.projection ? `; successful blocks ready a +${pct((Math.max(e.counter ?? 1, e.projection ? 1.3 : 1) - 1) * 100)} melee counter, no stacking` : ''}`;
     case 'steadfast':
@@ -1492,7 +1509,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'cursePayoff':
       return `positive hit on your cursed foe, attacks 15% weaker, wind-ups 40% slower for ${s(e.duration)}; no hard interrupt`;
     case 'flight':
-      return `fly ${s(e.duration)}`;
+      return `fly ${s(e.duration)}${e.wingLift ? `; nearby allies within 180u fly for 2s` : ''}`;
     case 'shove':
       return e.pull ? `pull ${n(e.distance)}u` : `knock back ${n(e.distance)}u`;
     case 'crit': {
@@ -3043,7 +3060,9 @@ function patchEffect(e: EffectComponent, def: Omit<PlayerAbilityDef, 'slot'>): E
     case 'cursePayoff':
       return def.cursePayoff != null ? { ...e, duration: def.cursePayoff } : e;
     case 'flight':
-      return def.grantsFlight != null ? { ...e, duration: def.grantsFlight } : e;
+      return def.grantsFlight != null
+        ? { ...e, duration: def.grantsFlight, ...(def.wingLift && { wingLift: true }) }
+        : e;
     case 'shove': {
       const flat = e.pull ? def.pull : def.knockback;
       return flat != null ? { ...e, distance: flat } : e;

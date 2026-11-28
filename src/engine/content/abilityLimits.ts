@@ -30,7 +30,7 @@ export function persistentDuration(a: Omit<PlayerAbilityDef, 'slot'>): number {
     a.frontGuard?.duration ?? 0,
     a.mirrorImages?.duration ?? 0,
     a.components ? 0 : (a.grantsFlight ?? 0),
-    a.iframes ?? 0,
+    a.phaseShift ?? a.iframes ?? 0,
     a.steadfastDuration ?? 0,
     a.stun ?? 0,
     a.freeze ?? 0,

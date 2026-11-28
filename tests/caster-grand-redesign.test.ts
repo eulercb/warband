@@ -206,12 +206,20 @@ describe('Mage/Sorcerer authored builds', () => {
         }
         resolvePlayerAbility(w, p, slot, zero);
         expect(p.buffs.some((b) => b.kind === 'damageTaken')).toBe(false);
-        expect(ally.buffs.some((b) => b.kind === 'damageTaken' && b.mult === 0.8)).toBe(true);
+        expect(ally.buffs.some((b) => b.kind === 'damageTaken')).toBe(false);
         if (wings) {
           expect(p.buffs.find((b) => b.kind === 'flight')!.remaining).toBe(7);
-          expect(ally.buffs.some((b) => b.kind === 'flight')).toBe(false);
+          expect(ally.buffs.find((b) => b.kind === 'flight')?.remaining).toBe(2);
+          expect(
+            w
+              .serialize()
+              .players.filter((recipient) =>
+                recipient.buffs.some((buff) => buff.visual === 'dragonWings'),
+              ),
+          ).toHaveLength(2);
           expect(p.buffs.find((b) => b.kind === 'moveSpeed')!.mult).toBeCloseTo(1.5);
         } else {
+          expect(ally.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(2);
           expect(p.buffs.find((b) => b.kind === 'mirrorImages')!.mult).toBe(5);
           expect(p.buffs.some((b) => b.kind === 'steadfast')).toBe(true);
         }
@@ -711,7 +719,7 @@ it.each([false, true])(
   },
 );
 
-it('shows the actual Mirror shatter and guarded Arcane Phase on the cast recipients', () => {
+it('shows the actual Mirror shatter and intangible Arcane Phase on the cast recipients', () => {
   const { w, p } = setup('sorcerer', ['so_gk_a3_b']);
   resolvePlayerAbility(w, p, 'a2', zero);
   expect(w.events.some((e) => e.t === 'mirrorShatter')).toBe(false);
@@ -720,6 +728,165 @@ it('shows the actual Mirror shatter and guarded Arcane Phase on the cast recipie
   resolvePlayerAbility(w, p, 'a3', zero);
   expect(w.events.findLast((e) => e.t === 'blink')).toMatchObject({
     presentation: 'phase',
-    warded: true,
+    phased: true,
   });
+});
+
+it.each([false, true])(
+  'renders Chaos Lance from its actual piercing payload, composed=%s',
+  (composed) => {
+    const { w, p } = setup('sorcerer', ['so_gk_basic_b']);
+    const basic = p.abilities!.basic;
+    if (composed) p.abilities!.basic = recompose(decompose(basic), basic);
+    resolvePlayerAbility(w, p, 'basic', zero);
+    expect(w.projectiles[0].pierceLeft).toBe(2);
+    expect(w.serialize().projectiles[0].presentation).toBe('chaosLance');
+  },
+);
+
+it.each([false, true])(
+  'Phase Shift bypasses hostile contacts and expires on schedule, composed=%s',
+  (composed) => {
+    const { w, p } = setup('sorcerer', ['so_gk_a3_b']);
+    const phase = p.abilities!.a3;
+    if (composed) p.abilities!.a3 = recompose(decompose(phase), phase);
+    expect(p.abilities!.a3.cooldown).toBe(8);
+    w.boss!.decisionTimer = 100;
+    resolvePlayerAbility(w, p, 'a3', zero);
+    expect(w.serialize().players[0].buffs.find((b) => b.visual === 'phaseShift')?.remaining).toBe(
+      0.8,
+    );
+    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    const hp = p.hp;
+    expect(damagePlayer(w, p, 30, w.boss!.pos)).toBe(0);
+    w.projectiles.push({
+      id: w.allocId(),
+      pos: { ...p.pos },
+      ownerId: w.boss!.id,
+      kind: 'arcaneBolt',
+      side: 'boss',
+      vel: zero,
+      damage: 30,
+      impactRadius: 0,
+      hitRadius: 10,
+      lifetime: 1,
+      rangeLeft: 500,
+      slowMult: 0.5,
+    });
+    w.step(0.05, new Map());
+    expect(w.projectiles.length).toBe(1);
+    expect(p.hp).toBe(hp);
+    expect(p.buffs.some((b) => b.source === 'bossSlow')).toBe(false);
+    w.projectiles = [];
+    for (let i = 0; i < 16; i++) w.step(0.05, new Map());
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'phaseShift')).toBe(false);
+    expect(damagePlayer(w, p, 30, w.boss!.pos)).toBeGreaterThan(0);
+  },
+);
+
+it('Legion shares mirrors without replacing stronger images already covering an ally', () => {
+  const { w, p } = setup('sorcerer', ['so_gk_a2_a']);
+  const ally: Player = {
+    ...p,
+    id: w.allocId(),
+    peerId: 'ally',
+    pos: { x: p.pos.x + 30, y: p.pos.y },
+    buffs: [],
+  };
+  w.players.push(ally);
+  applyBuff(ally, makeBuff('mirrorImages', 3, 4, 'mirrorImages'));
+  resolvePlayerAbility(w, p, 'a2', zero);
+  expect(ally.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(3);
+  applyBuff(ally, makeBuff('mirrorImages', 2, 8, 'mirrorImages'));
+  resolvePlayerAbility(w, p, 'a2', zero);
+  expect(ally.buffs.find((b) => b.kind === 'mirrorImages')?.remaining).toBe(8);
+  ally.buffs = [];
+  resolvePlayerAbility(w, p, 'a2', zero);
+  expect(damagePlayer(w, ally, 10)).toBe(10);
+  expect(ally.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(2);
+  expect(damagePlayer(w, ally, 10, w.boss!.pos)).toBe(4);
+  expect(ally.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(1);
+});
+
+it.each([
+  ['so_wild_surge', 'focusedChaos'],
+  ['so_wild_tides', 'graviticTides'],
+  ['so_wild_font', 'wildWard'],
+] as const)('uses the resolved Wild Magic grand presentation for %s', (skill, style) => {
+  const { w, p } = setup('sorcerer', [`${skill}_g`], [skill]);
+  resolvePlayerAbility(w, p, 'sub1', zero);
+  if (style === 'focusedChaos') expect(w.serialize().projectiles[0].presentation).toBe(style);
+  else if (style === 'wildWard') {
+    const field = w.serialize().groundZones[0];
+    expect(field.wildWard).toBe(true);
+    expect(field.supportKinds).toContain('protect');
+  } else expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === style)).toBe(true);
+});
+
+it.each([
+  ['so_draconic_breath', 'drivingBreath'],
+  ['so_draconic_bolt', 'chromaticHindrance'],
+  ['so_draconic_scales', 'draconicScales'],
+] as const)('uses the resolved Draconic grand presentation for %s', (skill, style) => {
+  const { w, p } = setup('sorcerer', [`${skill}_g`], [skill]);
+  resolvePlayerAbility(w, p, 'sub1', zero);
+  if (style === 'chromaticHindrance') expect(w.serialize().projectiles[0].presentation).toBe(style);
+  else expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === style)).toBe(true);
+  if (style === 'draconicScales') {
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'moltenRetort')).toBe(true);
+    damagePlayer(w, p, 20 + absorptionAmount(p.buffs), w.boss!.pos);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'moltenReprisal')).toBe(
+      true,
+    );
+  }
+});
+
+it.each([
+  ['so_wild_surge', 'chaosSurge'],
+  ['so_wild_tides', 'chaosTides'],
+  ['so_draconic_breath', 'dragonBreath'],
+  ['so_draconic_bolt', 'chromaticBolt'],
+  ['so_draconic_scales', 'draconicScales'],
+] as const)('keeps a distinct base presentation for %s', (skill, style) => {
+  const { w, p } = setup('sorcerer', [], [skill]);
+  resolvePlayerAbility(w, p, 'sub1', zero);
+  if (style === 'chaosSurge' || style === 'chromaticBolt')
+    expect(w.serialize().projectiles[0].presentation).toBe(style);
+  else expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === style)).toBe(true);
+});
+
+it('passes hostile bodies during Phase Shift and restores collision as the window closes', () => {
+  const { w, p } = setup('sorcerer', ['so_gk_a3_b']);
+  resolvePlayerAbility(w, p, 'a3', zero);
+  const boss = w.boss!;
+  boss.pos = { ...p.pos };
+  boss.blinkTimer = boss.decisionTimer = 100;
+  w.step(0.05, new Map());
+  expect(dist(p.pos, boss.pos)).toBe(0);
+  for (let i = 0; i < 16; i++) w.step(0.05, new Map());
+  expect(dist(p.pos, boss.pos)).toBeCloseTo(p.radius + boss.radius);
+});
+
+it('describes and prices shared mirror and flight recipients through Forge', () => {
+  const { p } = setup('sorcerer', ['so_gk_a2_a', 'so_draconic_wing_g'], ['so_draconic_wing']);
+  const mirror = p.abilities!.a2;
+  const wing = p.subAbilities!.sub1!;
+  expect(describeComposed(decompose(mirror), mirror.cooldown)).toContain('allies within 180u');
+  const flight = decompose(wing);
+  expect(describeComposed(flight, wing.cooldown)).toContain('allies within 180u fly for 2s');
+  const shared = componentValue(flight);
+  expect(shared).toBeGreaterThan(componentValue(decompose({ ...wing, wingLift: false })));
+  expect(recompose(refreshComponents(recompose(flight, wing)), wing).wingLift).toBe(true);
+});
+
+it('Distant Leap extends Phase Shift in either upgrade order and describes the resulting Forge duration', () => {
+  const { p } = setup('sorcerer');
+  const phase = { ...p.abilities!.a3, iframes: undefined };
+  p.abilities!.a3 = phase;
+  CHAR_UPGRADES.so_gk_a3_b.apply({ player: p, abilities: p.abilities! });
+  CHAR_UPGRADES.so_leap.apply({ player: p, abilities: p.abilities! });
+  expect(phase.phaseShift).toBeCloseTo(1.05);
+  expect(describeComposed(decompose(phase), phase.cooldown)).toContain('1.05s');
+  const reverse = setup('sorcerer', ['so_leap', 'so_gk_a3_b']).p.abilities!.a3;
+  expect(reverse.phaseShift).toBeCloseTo(1.05);
 });

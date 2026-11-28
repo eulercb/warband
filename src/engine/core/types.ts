@@ -258,6 +258,7 @@ export interface Buff {
     curseBonus?: number;
     direct?: boolean;
     sculpted?: boolean;
+    molten?: boolean;
     invuln?: number;
   };
   closeBurst?: CloseBurst;
@@ -319,7 +320,8 @@ export interface BuffView {
   sustainedSilence?: boolean;
   projectedGuard?: { reach: number; halfWidth: number };
   whisperRefrain?: { anchor: Vec2; radius: number; charges: number };
-  visual?: 'divineShield' | 'ice' | 'sculptedRetort';
+  visual?:
+    'divineShield' | 'ice' | 'sculptedRetort' | 'phaseShift' | 'dragonWings' | 'moltenRetort';
   /** Optional public curse owner; old snapshots omit it. */
   ownerId?: EntityId;
   kind: BuffKind;
@@ -965,6 +967,7 @@ export interface ZoneAllyBuff {
  * stays byte-identical when Forge is off.
  */
 export interface ProjectileImpact {
+  wildWard?: boolean;
   mageBind?: boolean;
   prison?: boolean;
   fieldTransplantCast?: FieldTransplantCast;
@@ -1040,7 +1043,12 @@ export interface Projectile {
     | 'railshot'
     | 'brambleSpear'
     | 'druidEarth'
-    | 'sorcererMeteor';
+    | 'sorcererMeteor'
+    | 'chaosLance'
+    | 'chaosSurge'
+    | 'focusedChaos'
+    | 'chromaticBolt'
+    | 'chromaticHindrance';
   reflected?: boolean;
   guidance?: GuidanceCast;
   aimPoint?: Vec2;
@@ -1418,6 +1426,7 @@ export interface PendingStrike {
 }
 
 export interface GroundZone {
+  wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
   natureArt?: 'vines' | 'grove' | 'briar' | 'spring';
@@ -1583,6 +1592,12 @@ export interface SkillArea {
     | 'mageSupernova'
     | 'sorcererMeteor'
     | 'sorcererExtinction'
+    | 'chaosTides'
+    | 'graviticTides'
+    | 'dragonBreath'
+    | 'drivingBreath'
+    | 'draconicScales'
+    | 'moltenReprisal'
     | 'mageBlinkWard'
     | 'mageCold'
     | 'mageSculpt'
@@ -1606,7 +1621,7 @@ export interface SkillArea {
     | 'druidRoar'
     | 'phaseDepart'
     | 'phaseArrive'
-    | 'phaseGuard'
+    | 'phaseVeil'
     | 'mirrorShatter'
     | 'doorDepart'
     | 'doorArrive'
@@ -1695,6 +1710,7 @@ export type GameEvent =
       to: Vec2;
       presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase';
       warded?: boolean;
+      phased?: boolean;
     }
   | { t: 'telegraph'; pos: Vec2; shape: TelegraphKind }
   | { t: 'enrage'; id: EntityId; pos: Vec2 }
@@ -1952,6 +1968,7 @@ export interface ProjectileView {
 }
 
 export interface ZoneView {
+  wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
   natureArt?: GroundZone['natureArt'];

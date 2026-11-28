@@ -223,3 +223,20 @@ starting specials, every subclass skill and its grand, relevant passives and
 identity grands, and ordinary upgrades that change combat behavior. Check the
 resolved payload and whether its effect actually applied. Carry open rows in
 the visual roadmap through the next class review and before encounter work.
+
+At the start of a visual batch, inventory the resolved basic and its grand,
+starting specials and their grands, plus the subclass skills, skill grands
+and identities in scope. Use stable IDs. Verify a meaningful base-to-grand
+difference from actual cast or hit evidence, including a projectile or
+persistent rider when the grand changes delivery. Any grand outside the
+batch stays an explicit open row in the visual roadmap with a named
+follow-up. Verify this inventory before calling a class's basics or kit
+complete.
+
+Treat reusable mechanics as options. Before adding a generic shield,
+frontal block or numerical mitigation, check what the receiving spell's
+fantasy should let the player or recipient do. Prefer a distinct action
+or risk when it fits. A mirror spell can grant real expendable images
+and a phase spell can pass through threats. Document where existing
+mechanics genuinely match the spell, and give special state changes
+visual cues that follow their actual recipients, timing and expiry.

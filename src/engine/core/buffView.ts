@@ -14,7 +14,11 @@ export function buffView(b: Buff): BuffView {
     };
   if (b.kind === 'invuln' && b.source === 'divineGuard') view.visual = 'divineShield';
   if (b.kind === 'rebuke' && b.retaliation?.sculpted) view.visual = 'sculptedRetort';
+  if (b.kind === 'rebuke' && b.retaliation?.molten) view.visual = 'moltenRetort';
   if (b.kind === 'stun' && b.source === 'freeze') view.visual = 'ice';
+  if (b.kind === 'invuln' && b.source === 'phaseShift') view.visual = 'phaseShift';
+  if (b.kind === 'flight' && (b.source === 'dragonWings' || b.source === 'shelteringWings'))
+    view.visual = 'dragonWings';
   const owner = b.kind === 'curse' ? curseOwner(b.source) : undefined;
   if (b.kind === 'venom' && b.venom) view.ownerId = b.venom.ownerId;
   if (b.kind === 'luckExposure') {

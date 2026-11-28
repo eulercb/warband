@@ -316,7 +316,7 @@ it('Honed/grands and Forge retain the new effects, finite image caps, and unchan
     'so_gk_a2_a',
     'so_gk_a2_b',
   ]);
-  expect(p.abilities!.a2.mirrorImages).toEqual({ count: 5, duration: 9 });
+  expect(p.abilities!.a2.mirrorImages).toEqual({ count: 5, duration: 9, allyRange: 180 });
   expect(p.abilities!.a2.buffDefMult).toBeUndefined();
   const base = { ...getClass('sorcerer').abilities.a2, mirrorImages: { count: 99, duration: 99 } };
   expect(recompose(refreshComponents(base), base).mirrorImages).toEqual({ count: 5, duration: 9 });

@@ -67,7 +67,16 @@ export interface PlayerAbilityDef {
     | 'mageTransfer'
     | 'sorcererMeteor'
     | 'sorcererMirror'
-    | 'sorcererPhase';
+    | 'sorcererPhase'
+    | 'chaosLance'
+    | 'chaosSurge'
+    | 'chaosTides'
+    | 'bendLuck'
+    | 'wildWard'
+    | 'dragonBreath'
+    | 'dragonWings'
+    | 'chromaticBolt'
+    | 'draconicScales';
   druidDelivery?: import('../core/types').DruidDelivery;
   flurryLaneHalfWidth?: number;
   flurryBarrage?: boolean;
@@ -90,6 +99,7 @@ export interface PlayerAbilityDef {
   castTime?: number; // rooted cast before firing (Fireball)
   impactRadius?: number; // projectile AoE-on-impact radius
 
+  phaseShift?: number; // temporary damage immunity and passage through hostile bodies after Blink
   iframes?: number; // dash or timed self-immunity duration
   /**
    * item 2 — marks a dash-nature mover (kind:'dash') as a LEAP/JUMP: it clears LOW
@@ -134,6 +144,7 @@ export interface PlayerAbilityDef {
    * zones (Sorcerer Dragon Wings). Absent = grants no flight.
    */
   grantsFlight?: number;
+  wingLift?: boolean;
   /**
    * item 8 — a `groundZone` ability whose zone reaches AIRBORNE targets too (Ranger
    * Rain of Arrows rains on flyers; Mage Otiluke Bind is a floating cage). Absent =
@@ -181,7 +192,7 @@ export interface PlayerAbilityDef {
   critMultBonus?: number;
   /** Guarded real damage readies one +30% connecting melee counter for 4s. */
   guardWindow?: number;
-  mirrorImages?: { count: number; duration: number };
+  mirrorImages?: { count: number; duration: number; allyRange?: number };
   frontGuard?: {
     charges: number;
     duration: number;
@@ -1465,6 +1476,11 @@ export function describeAbility(
         ? `land all contacts to extend existing Flow by ${s(def.flowExtendOnHit)}, up to 1s total per preparation`
         : `connecting hits extend existing Flow by ${s(def.flowExtendOnHit)}, up to 1s total per preparation`,
     );
+  if (def.wingLift) parts.push('nearby allies within 180u briefly take flight for 2s');
+  if (def.mirrorImages?.allyRange)
+    parts.push(
+      `allies within ${n(def.mirrorImages.allyRange)}u gain 2 mirror images for ${s(def.mirrorImages.duration)}`,
+    );
   if (def.mirrorImages)
     parts.push(
       `${def.mirrorImages.count} mirror images for ${s(def.mirrorImages.duration)}; each reduces one direct hit by 60%, then breaks; ground damage bypasses`,
@@ -1729,7 +1745,9 @@ export function describeAbility(
 
   // --- Sustain / evasion / who it can reach ---
   if (def.lifestealFrac) parts.push(`${n(def.lifestealFrac * 100)}% lifesteal`);
-  if (def.iframes)
+  if (def.phaseShift)
+    parts.push(`phase through enemies and evade damage for ${s(def.phaseShift)} after arrival`);
+  else if (def.iframes)
     parts.push(`${s(def.iframes)} ${def.kind === 'selfBuff' ? 'damage immunity' : 'i-frames'}`);
   // item 7 — flight granted (soar over ground hazards / zones for the window).
   if (def.apparition)
