@@ -60,7 +60,7 @@ import { Rng } from '../../engine/core/math';
 import { Camera } from './camera';
 import { topBandFade, staggerOffset, rewardMarker, menuMarker } from './labelLayout';
 import { METEOR_LANE_SPACING } from '../../engine/combat/spellCombos';
-import { drawIceClasp, Fx } from '../overlays/fx';
+import { drawIceClasp, Fx, MATERIAL_TEXTURE_NAMES, type MaterialTextures } from '../overlays/fx';
 import { Balloons } from '../overlays/balloons';
 import {
   drawPlayer,
@@ -108,7 +108,7 @@ export class Renderer {
   private readonly overlayLayer = new Graphics();
   private readonly apparitionLayer = new Graphics();
   private readonly projectilesLayer = new Graphics();
-  private readonly fireLayer = new Container();
+  private readonly materialLayer = new Container();
   private readonly fxLayer = new Graphics();
   private readonly enemyStatusLayer = new Graphics();
   private readonly fxTextLayer = new Container();
@@ -136,7 +136,7 @@ export class Renderer {
     app: Application,
     arena: { w: number; h: number },
     sheet: Spritesheet | null,
-    flameAtlas: Texture | null,
+    materialTextures: MaterialTextures,
   ) {
     this.app = app;
     this.camera = new Camera(arena.w, arena.h);
@@ -144,7 +144,7 @@ export class Renderer {
     this.root = new Container();
     app.stage.addChild(this.root);
 
-    this.fx = new Fx(this.fxTextLayer, this.fireLayer, flameAtlas);
+    this.fx = new Fx(this.fxTextLayer, this.materialLayer, materialTextures);
     this.balloons = new Balloons();
     // Shared dynamic-light buffer. Every lit rig mesh — and every lit sprite body
     // (the `textured` normal-map path) — references this manager's uniform groups,
@@ -166,7 +166,7 @@ export class Renderer {
       this.rigs.container, // retained articulated rig bodies (rig-opted actors)
       this.overlayLayer, // vector bars/rings for sprite- and rig-driven actors
       this.projectilesLayer,
-      this.fireLayer,
+      this.materialLayer,
       this.fxLayer,
       this.particles.container,
       this.fxTextLayer,
@@ -217,10 +217,16 @@ export class Renderer {
       }
     }
 
-    const flameAtlas = await Assets.load<Texture>(
-      `${import.meta.env.BASE_URL}fx/dragon-breath.png`,
-    ).catch(() => null);
-    return new Renderer(app, arena, sheet, flameAtlas);
+    const materialTextures: MaterialTextures = {};
+    await Promise.all(
+      MATERIAL_TEXTURE_NAMES.map(async (name) => {
+        const texture = await Assets.load<Texture>(
+          `${import.meta.env.BASE_URL}fx/${name}.png`,
+        ).catch(() => null);
+        if (texture) materialTextures[name] = texture;
+      }),
+    );
+    return new Renderer(app, arena, sheet, materialTextures);
   }
 
   /** Draw one frame from the given render state. Caller drives the cadence. */

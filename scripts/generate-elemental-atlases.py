@@ -1,0 +1,146 @@
+"""Bake Warband's continuous material animations from deterministic noise fields."""
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+SIZE = 112
+COLUMNS, ROWS = 4, 6
+OUTPUT = Path(__file__).resolve().parents[1] / 'public/fx'
+noise = np.random.default_rng(8718).random((128, 128))
+v, u = np.mgrid[0:1:complex(SIZE), 0:1:complex(SIZE)]
+x, y = u * 2 - 1, v * 2 - 1
+r = np.hypot(x, y)
+
+
+def smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def field(x, y):
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    a, b = smooth(x - i), smooth(y - j)
+    return (
+        noise[i % 128, j % 128] * (1 - a) * (1 - b)
+        + noise[(i + 1) % 128, j % 128] * a * (1 - b)
+        + noise[i % 128, (j + 1) % 128] * (1 - a) * b
+        + noise[(i + 1) % 128, (j + 1) % 128] * a * b
+    )
+
+
+FIRE = [(40, 29, 39), (108, 47, 42), (222, 60, 24), (255, 144, 48),
+        (255, 213, 105), (255, 249, 206)]
+DUST = [(33, 27, 41), (65, 49, 61), (116, 71, 68), (198, 105, 67),
+        (255, 185, 98), (255, 241, 194)]
+ICE = [(50, 90, 132), (74, 127, 164), (119, 190, 207), (215, 251, 255)]
+WIND = [(59, 86, 77), (119, 164, 143), (202, 230, 198), (244, 251, 226)]
+
+
+def image(level, density, palette):
+    heat = np.round(np.clip(level, 0, 1) * 15).astype(np.uint8)
+    alpha = np.round(np.clip(density, 0, 1) * 15).astype(np.uint8)
+    colors = np.stack([np.interp(np.linspace(0, 1, 16),
+                                np.linspace(0, 1, len(palette)), np.array(palette)[:, c])
+                       for c in range(3)], axis=-1).astype(np.uint8)
+    return np.where(alpha > 0, alpha * 16 + heat, 0), colors
+
+
+def breath(t):
+    side = (v * 2 - 1) * (.36 + .64 * u)
+    flow = u - t * 1.07
+    bend = side + .18 * np.sin(u * 8 - t * 8) + .13 * field(flow * 4, side * 3)
+    large = field(flow * 6 + bend * 2, bend * 6 - t * 2.2)
+    curl = field(flow * 13 + large * 2, bend * 15 + large * 3)
+    fine = field(flow * 27 + bend * 10, bend * 27 + flow * 5)
+    body = smooth((large * .52 + curl * .33 + fine * .15 - .22) * 2.45)
+    edge = smooth((1 - np.abs(v * 2 - 1)) * 5)
+    front = smooth((1 - u + (large - .5) * .18) * 11) * smooth((1 - u) * 16)
+    swept = smooth((u - t * .7 + .19 + curl * .14) * 12)
+    heat = .18 + body * .72 - u * .19 - t * .39
+    return image(heat, body * edge * front * swept * smooth(u * 28) * (1 - t ** 2), FIRE)
+
+
+def fireball(t):
+    spread = .44 + .56 * smooth(t * 2.95)
+    a, b = x / spread, (y + t * .11) / spread
+    broad = field(a * 3 + 9, b * 3 + 7 - t * 3)
+    curls = field(a * 7 + broad * 2, b * 7 + broad * 2 - t * 3)
+    detail = field(a * 16 + curls * 2, b * 16 - t * 4)
+    billows = smooth((1 - np.hypot(a, b) + (broad - .51) * .5) * 4)
+    cloud = billows * (.38 + .62 * smooth((curls + detail * .17 - .3) * 2))
+    reach = np.exp(-((r - .89) / .07) ** 2) * broad * (1 - smooth(t * 5))
+    heat = .29 + cloud * .74 - t * .65 - b * .04
+    return image(heat, (cloud * (1 - t) ** .88 + reach * .68) * smooth((1-r)*25), FIRE)
+
+
+def meteor(t):
+    # A fast floor-level blast, then a dense debris cloud rolling away from impact.
+    front = .59 + .38 * smooth(t * 3)
+    spread = .35 + .63 * smooth(t * 2.8)
+    n = field(x * 7 / spread + 18, (y + .26 * t) * 6 / spread + 7)
+    grit = field(x * 26 + n * 2, y * 24 + n * 2)
+    wave = np.exp(-((r - front + (n-.5)*.11)/(.09 + t*.08))**2)
+    dust = smooth((1 - np.hypot(x, y + t * .17) / spread + (n-.5)*.45) * 4)
+    core = np.exp(-(r / (.2 + t * .26)) ** 2) * (1 - smooth(t * 3.5))
+    alpha = (wave * (.29 + .6*grit) * (1 - t)**2 + dust * n * .6 + core) * (1-t)
+    return image(.13 + core*.81 + wave*(.48 - t*.28) + grit*.2,
+                 alpha * smooth((1-r)*30), DUST)
+
+
+def frost(t):
+    front = .65 + .32 * smooth(t * 3)
+    spread = .5 + .5 * smooth(t * 2.4)
+    n = field(x * 6 / spread + t * 1.3, y * 6 / spread + t * 2 + 14)
+    detail = field(x * 17 + n * 3, y * 17 + n * 3)
+    fringe = np.exp(-((r - front + (n-.5)*.20)/(.09 + t*.08))**2)
+    fog = smooth((spread-r + (n-.45)*.25)*4) * n
+    alpha = (fringe * (.15 + detail * .72) + fog*.63) * (1-t)**1.3
+    return image(.28 + detail*.48 + fringe*.2, alpha * smooth((1-r)*26), ICE)
+
+
+def gust(t):
+    side = (v * 2 - 1) * (.45 + .55 * u)
+    head = u - t * .82
+    curl = side + .09 * np.sin(u * 8 - t * 6)
+    n = field(head * 4 + curl * 3, curl * 7 + t * 2)
+    stream = np.abs(np.sin((curl * 2.75 + .32 * n + .55 * head) * np.pi))
+    threads = smooth((stream-.52)*2.2)
+    wave = smooth((.38 - np.abs(u - .69 - t*.23 + (n-.5)*.31))*5.6)
+    edges = smooth((1 - np.abs(v * 2 - 1)) * 4) * smooth((1-u)*22)
+    return image(.33 + threads*.47, edges * wave * (.22 + threads*.74) * n * (1-t)**1.35, WIND)
+
+
+def vortex(t):
+    theta = np.arctan2(y, x)
+    phase = theta * 3 - 12 * r + t * 9
+    warp = field(x * 8 + t * 2, y * 8 + t * 3)
+    coils = smooth((np.cos(phase + warp * 2) - .08) * 1.4)
+    body = smooth((r - .16) * 4) * smooth((1-r)*9)
+    vapor = field(x * 16 + warp * 2, y * 16 - t * 2)
+    return image(.3 + .45 * coils, body * coils * (.23 + vapor*.74) * (1-t)**1.25, WIND)
+
+
+def eruption(t):
+    noise1 = field(x * 6 + 6, y * 6 + 21)
+    hot = field(x * 14 + noise1 * 5, y * 14 + noise1 * 3)
+    fissures = np.exp(-((hot - .56) / .085) ** 2)
+    spread = .54 + .43 * smooth(t * 3)
+    floor = smooth((spread - r + (noise1 - .5) * .21) * 7) * smooth((1-r)*16)
+    rising = field(x * (9 - 4*t), (y + t * .43) * (8 - 4*t) + 11)
+    ash = smooth((1 - np.hypot(x * 1.6, (y + t * .24) * 1.15)) * 4) * rising
+    return image(.16 + fissures * (.72 - t*.62), (floor * fissures * .89 + ash * t * .76) * (1-t), FIRE)
+
+
+for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
+                   ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
+                   ('wind-vortex', vortex), ('volcanic-eruption', eruption)]:
+    atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
+    for frame in range(COLUMNS * ROWS):
+        col, row = frame % COLUMNS, frame // COLUMNS
+        pixels, colors = draw(frame / (COLUMNS * ROWS - 1))
+        atlas[row*SIZE:(row+1)*SIZE, col*SIZE:(col+1)*SIZE] = pixels
+    result = Image.fromarray(atlas, mode='P')
+    result.putpalette(np.tile(colors, (16, 1)).flatten().tolist())
+    result.save(OUTPUT / f'{name}.png', optimize=True,
+                transparency=bytes(np.repeat(np.arange(16) * 17, 16).tolist()))

@@ -12,17 +12,24 @@ export function drawElementalBurst(
   t: number,
   ice: boolean,
   heading = 0,
+  rimeOpacity = 1,
 ): void {
   const at: RadialPoint = (angle, distance) => [
     center.x + Math.cos(angle) * radius * distance,
     center.y + Math.sin(angle) * radius * distance,
   ];
-  if (ice) drawRime(g, at, radius, t);
+  if (ice) drawRime(g, at, radius, t, rimeOpacity);
   else drawCombustion(g, at, radius, t, heading);
 }
 
-function drawRime(g: Graphics, at: RadialPoint, radius: number, time: number): void {
-  const fade = (1 - time) ** 1.55;
+function drawRime(
+  g: Graphics,
+  at: RadialPoint,
+  radius: number,
+  time: number,
+  opacity: number,
+): void {
+  const fade = opacity * (1 - time) ** 1.55;
   const spread = 0.43 + 0.57 * Math.min(1, time * 7.8);
 
   for (let i = 0; i < 12; i++) {

@@ -1115,10 +1115,43 @@ Normal-zoom phone captures include
 The next batch starts with the Warlock basic, its grands and the starting
 specials. Celestial support can use a feathered wing motif when a Cleric
 flight source is authored. The dragon-fire atlas is reproducible with
-`scripts/generate-breath-atlas.py` using NumPy and Pillow.
+`scripts/generate-elemental-atlases.py` using NumPy and Pillow.
 
 In-game phone captures from a two-player setup:
 [Dragon Breath](images/draconic-breath.png),
 [Dragon Wings on caster and ally](images/draconic-wings.png),
 [Draconic Scales](images/draconic-scales.png), and
 [Sheltering Chaos with active recipient markers](images/sheltering-chaos.png).
+
+### Elemental material follow-up
+
+The Dragon Breath feedback identified visible spokes and uneven-looking flow.
+The previous cone used one radial span per angular slice, which stretched the
+texture along long triangle diagonals. The replacement adds subdivisions along
+both axes and uses sideways-moving turbulence with 24 frames. Driving Breath's
+separate shove cue is one advancing pressure front.
+
+| Spell                                          | Material and motion                                                                                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mage Fireball and Supernova                    | Ignition rolls outward in irregular hot billows, cools into smoke and throws embers. Supernova retains its separate starburst.                                          |
+| Sorcerer Meteor and Extinction                 | A floor-level impact front, tumbling fragments and settling dust. Extinction mixes in cold vapor and ice fragments.                                                     |
+| Mage Frost Nova, Polar Vortex and Cone of Cold | Ground-hugging rime over crystalline facets, inward-circling vapor for the pull, and a forward wake for the cone. Freeze duration keeps its existing status-driven cue. |
+| Druid Gust, Winter Gale, Cyclone and Tempest   | Tapered wind currents carry leaves or ice. The circular versions use vortices with opposite motion and distinct expanding or contracting footprints.                    |
+| Druid Erupting Earth and cold contact          | Separate rising ash and molten fissures for the eruption, with local frost vapor on the cold impact.                                                                    |
+
+All material frames use the resolved area event. The renderer uses pooled
+meshes and compact indexed atlases shared across scenes, with the earlier
+vector presentation available when a texture fails to load. NumPy and Pillow
+can reproduce the atlases with `scripts/generate-elemental-atlases.py`.
+GPT-6.2 Astra High reviewed the native-size Breath capture and identified the
+likely interpolation source. This batch stays with elemental follow-ups so the
+next Warlock class slice can use the same material tools. Its curse effects,
+Fiend fire, other elemental states, and encounter hazards still need their
+own delivery-appropriate art as their scheduled passes come up.
+
+In-game captures from resolved casts:
+[Dragon Breath](images/elemental-breath-phone.png),
+[Fireball](images/elemental-fireball-phone.png),
+[Meteor](images/elemental-meteor-phone.png),
+[Frost Nova](images/elemental-nova-phone.png), and
+[Gust](images/elemental-gust-phone.png).

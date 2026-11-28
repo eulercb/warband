@@ -248,3 +248,10 @@ defensive fields, show both the field and who actually has protection. Color
 accents alone are insufficient. For materials like flame, compare textured,
 advected or flipbook motion against geometric particles at gameplay zoom.
 Check the moment of contact, the silhouette, and the readable fade.
+
+When reusing a material renderer for different spells, give each delivery its
+own origin, motion, silhouettes and aftermath. A projectile impact, sustained
+jet and eruption should read differently. Inspect tight and wide angles for
+UV distortion and compare multiple frames on the actual cast; a wider mesh
+alone can still expose long interpolation seams. Preserve actionable hit reach,
+cast timing and visible status duration while iterating on the material.
