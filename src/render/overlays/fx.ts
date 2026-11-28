@@ -94,6 +94,9 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'mageBlinkWard':
     case 'druidMaul':
     case 'druidFrostContact':
+    case 'druidGust':
+    case 'druidWinterGale':
+    case 'mageCold':
       return 0.68;
     default:
       return AREA_FLASH_TTL;
@@ -160,6 +163,44 @@ interface SupportFlash {
   age: number;
 }
 
+export const MATERIAL_TEXTURE_NAMES = [
+  'dragon-breath',
+  'fireball-burst',
+  'meteor-impact',
+  'frost-nova',
+  'wind-gust',
+  'wind-vortex',
+  'volcanic-eruption',
+] as const;
+
+type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
+export type MaterialTextures = Partial<Record<MaterialTexture, Texture>>;
+
+const MATERIAL_COLS = 4;
+const MATERIAL_ROWS = 6;
+const MATERIAL_SIZE = 112;
+const WEDGE_ANGLES = 36;
+const WEDGE_RINGS = 8;
+
+function materialMesh(texture: Texture, wedge: boolean): MeshSimple {
+  const across = wedge ? WEDGE_ANGLES : 1;
+  const along = wedge ? WEDGE_RINGS : 1;
+  const length = (across + 1) * (along + 1) * 2;
+  const indices = new Uint32Array(across * along * 6);
+  for (let i = 0; i < across; i++)
+    for (let j = 0; j < along; j++) {
+      const a = i * (along + 1) + j;
+      const b = a + along + 1;
+      indices.set([a, b, a + 1, a + 1, b, b + 1], (i * along + j) * 6);
+    }
+  return new MeshSimple({
+    texture,
+    vertices: new Float32Array(length),
+    uvs: new Float32Array(length),
+    indices,
+  });
+}
+
 export class Fx {
   // The alternate is available to the visual comparison fixture.
   blinkVariant: BlinkVariant = 'shutter';
@@ -169,13 +210,16 @@ export class Fx {
   private readonly areaFlashes: AreaFlash[] = [];
   private readonly flashes = new Map<number, number>();
 
-  private readonly fireMeshes: MeshSimple[] = [];
-  private fireCount = 0;
+  private readonly materialMeshes = {
+    radial: [] as MeshSimple[],
+    wedge: [] as MeshSimple[],
+  };
+  private materialUsed = { radial: 0, wedge: 0 };
 
   constructor(
     textLayer: Container,
-    private readonly fireLayer?: Container,
-    private readonly fireAtlas?: Texture | null,
+    private readonly materialLayer?: Container,
+    private readonly materialTextures: MaterialTextures = {},
   ) {
     for (let i = 0; i < FLOATER_CAP; i++) {
       const text = new Text({
@@ -857,8 +901,9 @@ export class Fx {
     // frame's circles pile up forever and each attack leaves a permanent ring on
     // the ground (the fx layer, unlike the others, is only cleared here).
     g.clear();
-    this.fireCount = 0;
-    for (const mesh of this.fireMeshes) mesh.visible = false;
+    this.materialUsed.radial = this.materialUsed.wedge = 0;
+    for (const pool of Object.values(this.materialMeshes))
+      for (const mesh of pool) mesh.visible = false;
 
     for (const f of this.supportFlashes) {
       const fade = 1 - f.age / 0.7;
@@ -1041,41 +1086,61 @@ export class Fx {
   }
 
   /** Draw one ability area cue (cone / circle / line) fading over its life. */
-  private drawBreath(origin: Vec2, range: number, angle: number, half: number, progress: number) {
-    if (!this.fireLayer || !this.fireAtlas || this.fireCount >= 12) return false;
-    const steps = 18;
-    const length = (steps + 1) * 4;
-    let mesh = this.fireMeshes[this.fireCount];
+  private drawMaterial(
+    material: MaterialTexture,
+    origin: Vec2,
+    size: number,
+    angle: number,
+    progress: number,
+    halfAngle?: number,
+    tint = 0xffffff,
+  ): boolean {
+    const texture = this.materialTextures[material];
+    const type = halfAngle === undefined ? 'radial' : 'wedge';
+    const pool = this.materialMeshes[type];
+    const index = this.materialUsed[type];
+    if (!this.materialLayer || !texture || index >= 20) return false;
+    let mesh = pool[index];
     if (!mesh) {
-      const indices = new Uint32Array(length / 2);
-      for (let i = 0; i < indices.length; i++) indices[i] = i;
-      mesh = new MeshSimple({
-        texture: this.fireAtlas,
-        topology: 'triangle-strip',
-        vertices: new Float32Array(length),
-        uvs: new Float32Array(length),
-        indices,
-      });
-      this.fireLayer.addChild(mesh);
-      this.fireMeshes.push(mesh);
+      mesh = materialMesh(texture, halfAngle !== undefined);
+      this.materialLayer.addChild(mesh);
+      pool.push(mesh);
     }
-    const frame = Math.min(15, Math.floor(progress * 16));
+    mesh.texture = texture;
+    const frame = Math.min(
+      MATERIAL_COLS * MATERIAL_ROWS - 1,
+      Math.floor(progress * MATERIAL_COLS * MATERIAL_ROWS),
+    );
     const uv = mesh.geometry.getBuffer('aUV');
-    for (let i = 0; i <= steps; i++) {
-      const theta = ((2 * i) / steps - 1) * half;
-      const x = Math.cos(theta),
-        y = Math.sin(theta);
-      const offset = i * 4;
-      mesh.vertices.set([x * 0.04, y * 0.04, x, y], offset);
-      const v = (Math.floor(frame / 4) + (0.5 + (i / steps) * 127) / 128) / 4;
-      uv.data.set([((frame % 4) + 0.5 / 128) / 4, v, ((frame % 4) + 127.5 / 128) / 4, v], offset);
+    const across = halfAngle === undefined ? 1 : WEDGE_ANGLES;
+    const along = halfAngle === undefined ? 1 : WEDGE_RINGS;
+    for (let i = 0; i <= across; i++) {
+      const v = i / across;
+      const direction = (2 * v - 1) * (halfAngle ?? 0);
+      const dx = Math.cos(direction),
+        dy = Math.sin(direction);
+      for (let j = 0; j <= along; j++) {
+        const u = j / along;
+        const n = (i * (along + 1) + j) * 2;
+        const radius = 0.025 + 0.975 * u;
+        // Radial subdivisions keep the cone's UV interpolation local.
+        mesh.vertices[n] = halfAngle === undefined ? 2 * u - 1 : radius * dx;
+        mesh.vertices[n + 1] = halfAngle === undefined ? 2 * v - 1 : radius * dy;
+        uv.data[n] =
+          ((frame % MATERIAL_COLS) + (0.5 + u * (MATERIAL_SIZE - 1)) / MATERIAL_SIZE) /
+          MATERIAL_COLS;
+        uv.data[n + 1] =
+          (Math.floor(frame / MATERIAL_COLS) + (0.5 + v * (MATERIAL_SIZE - 1)) / MATERIAL_SIZE) /
+          MATERIAL_ROWS;
+      }
     }
     uv.update();
     mesh.visible = true;
+    mesh.tint = tint;
     mesh.position.set(origin.x, origin.y);
-    mesh.scale.set(range);
+    mesh.scale.set(size);
     mesh.rotation = angle;
-    this.fireCount++;
+    this.materialUsed[type]++;
     return true;
   }
 
@@ -1207,10 +1272,12 @@ export class Fx {
         return;
       }
       if (area.style === 'druidEarth') {
-        drawMoltenRupture(g, c, R, t, fade);
+        const material = this.drawMaterial('volcanic-eruption', c, R, 0, t);
+        drawMoltenRupture(g, c, R, t, fade * (material ? 0.67 : 1));
         return;
       }
       if (area.style === 'druidFrostContact') {
+        this.drawMaterial('frost-nova', c, R, area.angle, t);
         for (let i = 0; i < 7; i++) {
           const angle = i * 2.399963;
           const reach = R * (0.57 + t * 0.61);
@@ -1235,11 +1302,24 @@ export class Fx {
       }
       if (area.style === 'sorcererMeteor' || area.style === 'sorcererExtinction') {
         const freezing = area.style === 'sorcererExtinction';
-        for (let i = 0; i < 15; i++) {
+        const material = this.drawMaterial(
+          'meteor-impact',
+          c,
+          R,
+          area.angle,
+          t,
+          freezing ? 0xc8dcff : 0xffffff,
+        );
+        if (freezing) this.drawMaterial('frost-nova', c, R, area.angle, Math.min(1, t * 1.15));
+        for (let i = 0; i < (material ? 10 : 15); i++) {
           const heading = area.angle + i * 2.399963;
           const dx = Math.cos(heading),
             dy = Math.sin(heading);
-          const edge = R * (0.74 + (i % 5) * 0.065) * (0.85 + t * 0.15);
+          const edge =
+            R *
+            (material
+              ? (0.34 + (i % 5) * 0.13) * (0.69 + t * 0.31)
+              : (0.74 + (i % 5) * 0.065) * (0.85 + t * 0.15));
           const lift = R * (0.16 + (i % 3) * 0.15) * Math.sin(Math.PI * t);
           const px = c.x + edge * dx,
             py = c.y + edge * dy - lift;
@@ -1247,9 +1327,12 @@ export class Fx {
           const ice = freezing && i % 3 !== 0;
           const tint = ice ? 0xb5eaff : i % 2 ? 0xf8a77f : 0xc197e0;
           const depth = ice ? 2.1 : 1.08 + (i % 3) * 0.22;
+          const roll = heading + (material ? (i % 2 ? -1 : 1) * t * (2 + (i % 3)) : 0);
+          const rx = Math.cos(roll),
+            ry = Math.sin(roll);
           const at = (forward: number, lateral: number): [number, number] => [
-            px + (dx * forward - dy * lateral) * shard,
-            py + (dy * forward + dx * lateral) * shard,
+            px + (rx * forward - ry * lateral) * shard,
+            py + (ry * forward + rx * lateral) * shard,
           ];
           const tip = at(depth, 0);
           const base = at(-0.79, 0.74);
@@ -1267,14 +1350,16 @@ export class Fx {
           g.poly([...tip, ...at(-0.25, 0.19), ...side]).fill({ color: tint, alpha: fade * 0.88 });
         }
         const plume = R * (0.29 + t * 0.13);
-        g.ellipse(c.x, c.y - plume * t, plume, plume * 0.7).fill({
-          color: 0x34263c,
-          alpha: fade * fade * 0.48,
-        });
+        if (!material)
+          g.ellipse(c.x, c.y - plume * t, plume, plume * 0.7).fill({
+            color: 0x34263c,
+            alpha: fade * fade * 0.48,
+          });
         return;
       }
       if (area.style === 'mageSupernova') {
-        drawElementalBurst(g, c, R, t, false, area.angle);
+        if (!this.drawMaterial('fireball-burst', c, R, area.angle, t, undefined, 0xffedbb))
+          drawElementalBurst(g, c, R, t, false, area.angle);
         for (let i = 0; i < 10; i++) {
           const a = (i * Math.PI) / 5;
           const tip = R * (0.84 + t * 0.12);
@@ -1344,6 +1429,15 @@ export class Fx {
         return;
       }
       if (area.style === 'magePolarVortex') {
+        this.drawMaterial(
+          'wind-vortex',
+          c,
+          R * (1 - t * 0.48),
+          area.angle + t * 5.2,
+          t,
+          undefined,
+          0xb8eaff,
+        );
         for (let i = 0; i < 12; i++) {
           const a = i * 2.399963 - t * 3.6;
           const radius = R * (0.68 + (i % 4) * 0.105) * (1 - t * 0.72);
@@ -1403,6 +1497,13 @@ export class Fx {
       }
       if (area.style === 'druidCyclone' || area.style === 'druidTempest') {
         const pull = area.style === 'druidTempest';
+        const material = this.drawMaterial(
+          'wind-vortex',
+          c,
+          R * (pull ? 1 - t * 0.52 : 0.84 + t * 0.16),
+          area.angle + t * (pull ? 5.3 : -1.7),
+          t,
+        );
         for (let i = 0; i < 13; i++) {
           const angle = i * 2.399963 + t * (pull ? -2.5 : 3.0);
           const layer = 0.58 + (i % 5) * 0.092;
@@ -1421,7 +1522,7 @@ export class Fx {
             )
             .fill({
               color: i % 3 === 0 ? 0xe9dcb3 : pull ? 0xb2d4c9 : 0xa5c28d,
-              alpha: fade * 0.8,
+              alpha: fade * (material ? 0.39 : 0.8),
             });
         }
         return;
@@ -1453,7 +1554,32 @@ export class Fx {
         return;
       }
       if (area.style === 'fireball' || area.style === 'frostNova') {
-        drawElementalBurst(g, c, R, t, area.style === 'frostNova', area.angle);
+        const ice = area.style === 'frostNova';
+        const material = this.drawMaterial(
+          ice ? 'frost-nova' : 'fireball-burst',
+          c,
+          R,
+          area.angle,
+          t,
+        );
+        if (!material || ice) drawElementalBurst(g, c, R, t, ice, area.angle, material ? 0.57 : 1);
+        if (material && !ice) {
+          for (let i = 0; i < 13; i++) {
+            const heading = area.angle + i * 2.399963;
+            const travel = R * (0.21 + (i % 5) * 0.08 + t * 0.38);
+            const rise = Math.sin(t * Math.PI) * R * (0.08 + (i % 3) * 0.06);
+            const x = c.x + Math.cos(heading) * travel;
+            const y = c.y + Math.sin(heading) * travel - rise;
+            const length = R * (0.012 + (i % 3) * 0.009) * fade;
+            g.moveTo(x, y)
+              .lineTo(x - Math.cos(heading) * length, y - Math.sin(heading) * length)
+              .stroke({
+                color: i % 3 === 0 ? 0xffed9f : 0xffa251,
+                width: Math.max(1, length * 0.57),
+                alpha: fade,
+              });
+          }
+        }
         return;
       }
       if (!area.reach) g.circle(c.x, c.y, R).fill({ color, alpha: fillAlpha });
@@ -1469,17 +1595,18 @@ export class Fx {
       const a1 = area.angle + area.halfAngle;
       if (area.style === 'dragonBreath' || area.style === 'drivingBreath') {
         const driving = area.style === 'drivingBreath';
-        if (this.drawBreath(o, R, area.angle, area.halfAngle, t)) {
-          if (driving && t < 0.6) {
-            for (let i = -2; i <= 2; i++) {
-              const heading = area.angle + i * area.halfAngle * 0.32;
-              const dx = Math.cos(heading),
-                dy = Math.sin(heading);
-              const front = R * (0.57 + 0.71 * t - Math.abs(i) * 0.046);
-              g.moveTo(o.x + dx * front * 0.77, o.y + dy * front * 0.77)
-                .lineTo(o.x + dx * front, o.y + dy * front)
-                .stroke({ color: 0xffe6ad, alpha: 0.72 * (1 - t / 0.6), width: 1.8 });
-            }
+        if (this.drawMaterial('dragon-breath', o, R, area.angle, t, area.halfAngle)) {
+          if (driving && t < 0.66) {
+            const reach = R * (0.53 + t * 0.66);
+            const from = area.angle - area.halfAngle * 0.73;
+            const to = area.angle + area.halfAngle * 0.66;
+            g.moveTo(o.x + Math.cos(from) * reach, o.y + Math.sin(from) * reach)
+              .arc(o.x, o.y, reach, from, to)
+              .stroke({
+                color: 0xffd49b,
+                width: Math.max(1.5, R * 0.022),
+                alpha: 0.42 * (1 - t / 0.66),
+              });
           }
           return;
         }
@@ -1515,6 +1642,7 @@ export class Fx {
       }
       if (area.style === 'mageShield' || area.style === 'mageCold') {
         const shield = area.style === 'mageShield';
+        if (!shield) this.drawMaterial('wind-gust', o, R, area.angle, t, area.halfAngle, 0xb7dfff);
         const shards = shield ? 5 : 13;
         for (let i = 0; i < shards; i++) {
           const across = (2 * i) / (shards - 1) - 1;
@@ -1543,7 +1671,16 @@ export class Fx {
       }
       if (area.style === 'druidGust' || area.style === 'druidWinterGale') {
         const frost = area.style === 'druidWinterGale';
-        for (let i = 0; i < 7; i++) {
+        const material = this.drawMaterial(
+          'wind-gust',
+          o,
+          R,
+          area.angle,
+          t,
+          area.halfAngle,
+          frost ? 0xb9e2ff : 0xffffff,
+        );
+        for (let i = 0; i < (material ? 0 : 7); i++) {
           const angle = area.angle + area.halfAngle * ((i - 3) / 3);
           const out = R * (0.92 + t * 0.08) * (0.79 + (i % 3) * 0.1);
           const x = o.x + Math.cos(angle) * out;
@@ -1558,6 +1695,22 @@ export class Fx {
             .quadraticCurveTo(x * 0.84 + tx * 0.16 - wx, y * 0.84 + ty * 0.16 - wy, tx, ty)
             .fill({ color: frost ? 0xb6e4fa : 0xcfe0a6, alpha: fade * 0.86 });
         }
+        if (material && !frost)
+          for (let i = 0; i < 7; i++) {
+            const turn = (i * 0.618) % 1;
+            const a =
+              area.angle + area.halfAngle * ((turn - 0.5) * 1.4 + Math.sin(t * 8 + i) * 0.12);
+            const d = R * (0.24 + (i % 3) * 0.13 + t * 0.46);
+            const x = o.x + Math.cos(a) * d,
+              y = o.y + Math.sin(a) * d;
+            const b = a + Math.sin(t * 12 + i) * 1.4;
+            const dx = Math.cos(b) * R * 0.037,
+              dy = Math.sin(b) * R * 0.037;
+            g.moveTo(x - dx, y - dy)
+              .quadraticCurveTo(x + dy * 0.65, y - dx * 0.65, x + dx, y + dy)
+              .quadraticCurveTo(x - dy * 0.57, y + dx * 0.57, x - dx, y - dy)
+              .fill({ color: i % 2 ? 0xd5c486 : 0xa9bc79, alpha: fade * 0.9 });
+          }
         if (frost)
           for (let i = 0; i < 10; i++) {
             const angle = area.angle + area.halfAngle * (((i % 5) - 2) / 2);
