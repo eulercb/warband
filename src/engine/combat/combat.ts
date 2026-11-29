@@ -293,6 +293,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.whisperRefrainState = buff.whisperRefrainState;
     existing.blockCounter = buff.blockCounter;
     existing.coating = buff.coating;
+    existing.natureWard = buff.natureWard;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
     existing.openingCast = buff.openingCast;

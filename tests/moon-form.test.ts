@@ -453,6 +453,20 @@ describe('lifecycle, controls and replicated form', () => {
     expect(copy.players[0]).not.toHaveProperty('subclassPassiveCooldowns');
     expect(copy.players[0].buffs.find((b) => b.kind === 'moonForm')).not.toHaveProperty('source');
   });
+  it('shows extended claw range and lets a rooted Unstoppable Pounce enter Moon form', () => {
+    const { w, p } = setup(1);
+    p.charUpgradeIds = ['dr_moon_g_b'];
+    p.buffs.push({ kind: 'root', mult: 0, remaining: 3, source: 'test' });
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    expect(inMoonForm(p)).toBe(false);
+    p.subAbilities!.sub1!.steadfastDuration = 2;
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    expect(inMoonForm(p)).toBe(true);
+    expect(buffBadges(w.serialize().players[0].buffs).some((b) => b.label.includes('125u'))).toBe(
+      true,
+    );
+    expect(p.glide).toBeTruthy();
+  });
   it('client interpolation carries transformation/removal from the newer snapshot while interpolating position', () => {
     const { w, p } = setup();
     let now = 1000;
@@ -466,6 +480,9 @@ describe('lifecycle, controls and replicated form', () => {
     const rs = i.sample(1050 + INTERP_DELAY_MS, { localPlayerId: null, arena: w.arena })!;
     expect(rs.players[0].pos.x).toBeCloseTo(650);
     expect(rs.players[0].form).toBe('moonBear');
+    expect(
+      i.sample(1000 + INTERP_DELAY_MS, { localPlayerId: null, arena: w.arena })!.players[0].form,
+    ).toBe('moonBear');
     tickBuffs(p, 6);
     maintainMoonForms(w);
     now = 1200;

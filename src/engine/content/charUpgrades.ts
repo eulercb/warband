@@ -1794,6 +1794,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     '🌿',
     'Thornlash pierces two additional foes and deals +30% damage against already controlled targets',
     natureGrand('projectile', (ab) => {
+      ab.visualStyle = 'brambleSpear';
       ab.pierce = Math.max(ab.pierce ?? 0, 2);
       addN(ab, 'controlDamageBonus', 0.3);
     }),

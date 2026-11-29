@@ -23,6 +23,9 @@ export function buffView(b: Buff): BuffView {
   )
     view.visual = 'dragonWings';
   if (b.kind === 'absorption' && b.absorptionVisual) view.visual = b.absorptionVisual;
+  if (b.kind === 'damageTaken' && b.natureWard) view.visual = 'natureWard';
+  if (b.kind === 'root' && b.source === 'zoneRoot') view.visual = 'natureRoot';
+  if (b.kind === 'brambleReady' && b.closeBurst?.nature) view.visual = 'natureBramble';
   if (b.kind === 'damageTaken' && b.source === 'zoneAllyDef' && b.mult < 1)
     view.visual = 'fieldProtection';
   const owner = b.kind === 'curse' ? curseOwner(b.source) : undefined;

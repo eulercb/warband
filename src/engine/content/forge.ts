@@ -206,6 +206,7 @@ export type BuffTarget = 'self' | 'allies';
  * a zone becomes the buff the zone refreshes on allies standing inside it.
  */
 export interface ZoneSpec {
+  natureArt?: PlayerAbilityDef['natureArt'];
   wildWard?: boolean;
   mageBind?: boolean;
   prison?: boolean;
@@ -324,6 +325,7 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
     // component, so a projectile can adopt it wholesale as an on-impact payload.
     const zone: ZoneSpec = {
       zoneKind: def.zoneKind ?? (def.zoneTickHeal ? 'sanctuary' : 'rainOfArrows'),
+      natureArt: def.natureArt,
       duration: def.zoneDuration ?? 4,
       radius: def.radius ?? 130,
     };
@@ -963,6 +965,7 @@ export function recompose(
         def.bindCage = e.zone.mageBind;
         def.prison = e.zone.prison;
         def.zoneKind = e.zone.zoneKind;
+        def.natureArt = e.zone.natureArt;
         def.zoneDuration = e.zone.duration;
         def.radius = e.zone.radius;
         if (e.zone.allyBuff?.defMult) def.zoneAllyDefMult = e.zone.allyBuff.defMult;

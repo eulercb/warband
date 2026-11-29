@@ -960,14 +960,28 @@ function drawNatureField(
     return;
   }
   if (fade <= 0) return;
+  if (z.naturePaths) {
+    const phase = ((z.duration - z.remaining) / ZONE_TICK_INTERVAL) % 1;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + time * 0.12;
+      const d = r * (0.69 + phase * 0.27);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const size = Math.max(3, r * 0.055);
+      g.moveTo(px - size, py)
+        .quadraticCurveTo(px, py - size * 1.5, px + size, py)
+        .quadraticCurveTo(px, py + size * 0.46, px - size, py)
+        .fill({ color: 0xd6eeb2, alpha: fade * (0.73 - phase * 0.25) });
+    }
+  }
   if (spring) {
     for (let i = 0; i < 10; i++) {
       const a = i * 2.399963 + time * 0.37;
       const reach = r * Math.sqrt((i + 0.5) / 10);
       const px = x + Math.cos(a) * reach;
       const py = y + Math.sin(a) * reach;
-      const ripple = (time * 1.4 + i * 0.27) % 1;
-      const spread = Math.max(5, r * (0.06 + ripple * 0.09));
+      const ripple = ((z.duration - z.remaining) / ZONE_TICK_INTERVAL + i * 0.12) % 1;
+      const spread = Math.max(5, r * (0.056 + ripple * 0.07));
       g.moveTo(px - spread, py)
         .quadraticCurveTo(px, py + spread * 0.72, px + spread, py - spread * 0.14)
         .stroke({

@@ -2122,6 +2122,7 @@ export class World {
     spawnZone(this, {
       kind: oi.kind,
       wildWard: oi.wildWard,
+      natureArt: oi.natureArt,
       mageBind: oi.mageBind,
       prison: oi.prison,
       whisperCast: proj.whisperCast,
@@ -2465,7 +2466,7 @@ export class World {
       color: 0x89c96a,
       area: {
         kind: 'circle',
-        style: source.classId === 'druid' ? 'druidBramble' : undefined,
+        style: burst.nature ? 'druidBramble' : undefined,
         origin: { ...source.pos },
         angle: 0,
         range: 0,
@@ -4581,6 +4582,7 @@ export class World {
         mageBind: z.mageBind,
         prison: z.prison,
         natureArt: z.natureArt,
+        naturePaths: z.naturePaths,
         natureFollowing:
           (!!z.natureArt && z.followAcquired && (z.zoneFollow ?? 0) > 0) || undefined,
         natureCanopy: (!!z.natureArt && (z.allyBuff?.defMult ?? 1) < 1) || undefined,

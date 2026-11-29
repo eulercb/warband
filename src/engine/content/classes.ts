@@ -65,6 +65,8 @@ export interface PlayerAbilityDef {
     | 'mageWard'
     | 'mageBind'
     | 'mageTransfer'
+    | 'natureMend'
+    | 'brambleSpear'
     | 'sorcererMeteor'
     | 'sorcererMirror'
     | 'sorcererPhase'
@@ -163,6 +165,7 @@ export interface PlayerAbilityDef {
   zoneTickHeal?: number; // to allies inside
   /** Explicit zone flavour (drives colour + placement). Inferred if omitted. */
   zoneKind?: ZoneKind;
+  natureArt?: import('../core/types').NatureFieldArt;
   /**
    * item 9 — a true ROOT zone: an enemy standing inside is immobilised (base
    * movement AND blink / charge / teleport disabled), not merely slowed. Set on
@@ -955,11 +958,13 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         slowMult: 0.3,
         slowDuration: 1.2,
         zoneKind: 'entangle',
+        natureArt: 'vines',
         roots: true, // item 9: a true root — immobilises + locks out blink/charge/teleport
       },
       a2: {
         slot: 'a2',
         name: 'Regrowth',
+        visualStyle: 'natureMend',
         recoveryZone: { radius: 95, duration: 3, tickHeal: 4 },
         kind: 'heal',
         cooldown: 4,

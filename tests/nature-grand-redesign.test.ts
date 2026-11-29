@@ -403,12 +403,37 @@ describe('Druid subclass visual delivery', () => {
     );
   });
 
+  it('keeps authored plant art with a retained field, independently of the caster', () => {
+    const { w, p } = setup('mage');
+    const source = { ...getSubSkill('dr_land_wall')!.ability, slot: 'a1' as const };
+    p.abilities!.a1 = recompose(decompose(source), source);
+    resolvePlayerAbility(w, p, 'a1', zero);
+    expect(w.serialize().groundZones[0]).toMatchObject({ natureArt: 'briar' });
+    expect(w.serialize().groundZones[0]?.naturePaths).toBeUndefined();
+  });
+
+  it('reports actual nature protection and an effective Feral cleanse', () => {
+    const bloom = setup('druid', ['dr_gk_a2_a'], ['dr_moon_maul']);
+    resolvePlayerAbility(bloom.w, bloom.p, 'a2', zero);
+    expect(bloom.w.serialize().players[0].buffs.some((b) => b.visual === 'natureBarrier')).toBe(
+      true,
+    );
+    const feral = setup('druid', ['dr_moon_g_b'], ['dr_moon_regen']);
+    applyBuff(feral.p, makeBuff('root', 0, 3, 'test'));
+    resolvePlayerAbility(feral.w, feral.p, 'sub1', zero);
+    expect(feral.p.buffs.some((b) => b.kind === 'root')).toBe(false);
+    expect(feral.w.events.some((e) => e.t === 'skillArea' && e.area.style === 'druidBloom')).toBe(
+      true,
+    );
+  });
+
   it('carries the spring ward and publishes a live briar acquisition separately', () => {
     const spring = setup('druid', ['dr_land_spring_g'], ['dr_land_spring']);
     resolvePlayerAbility(spring.w, spring.p, 'sub1', zero);
     expect(spring.w.serialize().groundZones[0]).toMatchObject({
       natureArt: 'spring',
       natureCanopy: true,
+      naturePaths: true,
     });
     const wall = setup('druid', ['dr_land_wall_g'], ['dr_land_wall']);
     resolvePlayerAbility(wall.w, wall.p, 'sub1', zero);

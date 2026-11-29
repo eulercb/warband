@@ -29,6 +29,7 @@ const ABSORPTION_ART: Partial<
   mageShield: 'arcaneShield',
   mageWard: 'arcaneWard',
   mageTransfer: 'transferBarrier',
+  natureMend: 'natureBarrier',
 };
 
 const RALLY_PASSAGE_SECONDS = 3;
@@ -134,16 +135,15 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
         ),
         ab.absorption.duration,
         false,
-        ab.visualStyle && ABSORPTION_ART[ab.visualStyle],
+        ab.druidDelivery === 'pounce'
+          ? 'natureBarrier'
+          : ab.visualStyle && ABSORPTION_ART[ab.visualStyle],
       );
       armReflection(world, p, ally, ab);
       if (gained <= 0) continue;
       onSubclassProtection(p, gained);
       supportCue(world, p, ally, 'absorb', ab.visualStyle === 'mageTransfer');
-      if (
-        p.classId === 'druid' &&
-        ((ab.kind === 'heal' && ab.slot === 'a2') || ab.druidDelivery === 'pounce')
-      )
+      if (ab.visualStyle === 'natureMend' || ab.druidDelivery === 'pounce')
         natureProtection(world, p, ally);
       // Cosmetic incoming links identify the marks supplying the barrier, without
       // consuming the curse. Bound to the same target cap.
@@ -170,7 +170,10 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
     for (const ally of nearbySupportAllies(world, p, ward.range)) {
       // The caster already receives the skill's own stronger ward.
       if (ally !== p) {
-        applyBuff(ally, makeBuff('damageTaken', ward.mult, ward.duration, 'sharedWard'));
+        applyBuff(ally, {
+          ...makeBuff('damageTaken', ward.mult, ward.duration, 'sharedWard'),
+          natureWard: ab.druidDelivery === 'roar',
+        });
         if (ab.druidDelivery === 'roar') natureProtection(world, p, ally);
         if (ab.visualStyle === 'sorcererMirror') supportCue(world, p, ally, 'protect');
       }
@@ -248,11 +251,10 @@ export function healSupportAlly(
   if (ab.cleanseOnHeal) {
     const before = target.buffs.filter((buff) => buff.remaining > 0).length;
     cleanseMovement(target);
-    if (
-      ab.visualStyle === 'mageTransfer' &&
-      target.buffs.filter((buff) => buff.remaining > 0).length < before
-    )
-      supportCue(world, p, target, 'protect', true);
+    if (target.buffs.filter((buff) => buff.remaining > 0).length < before) {
+      if (ab.visualStyle === 'mageTransfer') supportCue(world, p, target, 'protect', true);
+      if (ab.visualStyle === 'natureMend') natureProtection(world, p, target);
+    }
   }
   const rescue = target.hp <= target.maxHp * 0.35;
   const requested = amount * (rescue ? 1 + (ab.rescueHealBonus ?? 0) : 1);
@@ -341,7 +343,7 @@ export function healSupportAlly(
         from: { ...target.pos },
         pos: { ...other.pos },
         kind: 'heal',
-        natureRelay: p.classId === 'druid' || undefined,
+        natureRelay: ab.visualStyle === 'natureMend' || undefined,
       });
   }
   onSubclassHeal(world, p, target, effective);

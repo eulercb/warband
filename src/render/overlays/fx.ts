@@ -81,6 +81,8 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'druidPounce':
     case 'druidBramble':
     case 'druidTransplant':
+    case 'druidUproot':
+    case 'moonFormShift':
     case 'druidRoar':
     case 'magePolarVortex':
     case 'chaosTides':
@@ -186,6 +188,11 @@ export const MATERIAL_TEXTURE_NAMES = [
   'arcane-bind',
   'pounce-turf',
   'roar-pressure',
+  'root-bed',
+  'briar-bed',
+  'spring-water',
+  'recovery-grove',
+  'leaf-burst',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -228,13 +235,15 @@ export class Fx {
   private readonly materialMeshes = {
     radial: [] as MeshSimple[],
     wedge: [] as MeshSimple[],
+    field: [] as MeshSimple[],
   };
-  private materialUsed = { radial: 0, wedge: 0 };
+  private materialUsed = { radial: 0, wedge: 0, field: 0 };
 
   constructor(
     textLayer: Container,
     private readonly materialLayer?: Container,
     private readonly materialTextures: MaterialTextures = {},
+    private readonly fieldMaterialLayer?: Container,
   ) {
     for (let i = 0; i < FLOATER_CAP; i++) {
       const text = new Text({
@@ -922,12 +931,35 @@ export class Fx {
     // frame's circles pile up forever and each attack leaves a permanent ring on
     // the ground (the fx layer, unlike the others, is only cleared here).
     g.clear();
-    this.materialUsed.radial = this.materialUsed.wedge = 0;
+    this.materialUsed.radial = this.materialUsed.wedge = this.materialUsed.field = 0;
     for (const pool of Object.values(this.materialMeshes))
       for (const mesh of pool) mesh.visible = false;
 
     for (const zone of zones ?? []) {
-      if (!zone.mageBind || zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      if (zone.natureArt) {
+        const art = {
+          vines: 'root-bed',
+          briar: 'briar-bed',
+          spring: 'spring-water',
+          grove: 'recovery-grove',
+        } as const;
+        const size = zone.radius * camera.scale;
+        const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
+        this.drawMaterial(
+          art[zone.natureArt],
+          camera.worldToScreen(zone.pos),
+          size,
+          0,
+          (time * 0.58 + zone.id * 0.17) % 1,
+          undefined,
+          0xffffff,
+          size,
+          fade,
+          true,
+        );
+      }
+      if (!zone.mageBind) continue;
       this.drawMaterial(
         'arcane-bind',
         camera.worldToScreen(zone.pos),
@@ -947,11 +979,16 @@ export class Fx {
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
       if (f.natureRelay) {
+        this.drawMaterial('leaf-burst', to, Math.max(20, camera.scale * 28), 0, f.age / 0.7);
         for (let i = 0; i < 6; i++) {
           const phase = Math.min(1, (i / 5) * 0.82 + f.age);
           const x = from.x + (to.x - from.x) * phase;
           const y = from.y + (to.y - from.y) * phase - Math.sin(phase * Math.PI) * 20;
-          g.ellipse(x, y, 4.5, 2.6).fill({ color: 0xf4e6a8, alpha: fade * 0.92 });
+          const size = 3.4 + (i % 3) * 0.8;
+          g.moveTo(x - size, y)
+            .quadraticCurveTo(x, y - size * 1.2, x + size, y - 1)
+            .quadraticCurveTo(x + 0.5, y + size, x - size, y)
+            .fill({ color: 0xf4e6a8, alpha: fade * 0.92 });
         }
       } else if (f.mageTransfer) {
         const dx = to.x - from.x,
@@ -1164,16 +1201,19 @@ export class Fx {
     halfAngle?: number,
     tint = 0xffffff,
     height = size,
+    opacity = 1,
+    field = false,
   ): boolean {
     const texture = this.materialTextures[material];
-    const type = halfAngle === undefined ? 'radial' : 'wedge';
+    const type = field ? 'field' : halfAngle === undefined ? 'radial' : 'wedge';
+    const layer = field ? this.fieldMaterialLayer : this.materialLayer;
     const pool = this.materialMeshes[type];
     const index = this.materialUsed[type];
-    if (!this.materialLayer || !texture || index >= 20) return false;
+    if (!layer || !texture || index >= 20) return false;
     let mesh = pool[index];
     if (!mesh) {
       mesh = materialMesh(texture, halfAngle !== undefined);
-      this.materialLayer.addChild(mesh);
+      layer.addChild(mesh);
       pool.push(mesh);
     }
     mesh.texture = texture;
@@ -1207,6 +1247,7 @@ export class Fx {
     uv.update();
     mesh.visible = true;
     mesh.tint = tint;
+    mesh.alpha = opacity;
     mesh.position.set(origin.x, origin.y);
     mesh.scale.set(size, height);
     mesh.rotation = angle;
@@ -1587,6 +1628,29 @@ export class Fx {
         }
         return;
       }
+      if (
+        area.style === 'druidTransplant' ||
+        area.style === 'druidUproot' ||
+        area.style === 'moonFormShift'
+      ) {
+        const uproot = area.style === 'druidUproot';
+        const moon = area.style === 'moonFormShift';
+        if (
+          this.drawMaterial(
+            'leaf-burst',
+            c,
+            R * (uproot ? 1 - t * 0.72 : 1),
+            area.angle + (uproot ? -t : t) * 0.6,
+            t,
+            undefined,
+            moon ? color : 0xffffff,
+          )
+        ) {
+          if (uproot || moon) return;
+          drawWindMotes(g, c, R, t, false, false, true);
+          return;
+        }
+      }
       if (area.style === 'druidPounce' || area.style === 'druidTransplant') {
         for (let i = 0; i < 12; i++) {
           const a = i * 2.399963 + area.angle;
@@ -1608,16 +1672,18 @@ export class Fx {
         return;
       }
       if (area.style === 'druidBloom') {
-        for (let i = 0; i < 6; i++) {
-          const a = (i * Math.PI) / 3 + t * 0.55;
-          const x = c.x + Math.cos(a) * R * (0.55 + t * 0.38);
-          const y = c.y + Math.sin(a) * R * (0.55 + t * 0.38);
-          const hx = Math.cos(a) * R * 0.52;
-          const hy = Math.sin(a) * R * 0.52;
-          g.moveTo(x, y)
-            .quadraticCurveTo(x + hx - hy, y + hy + hx, x + hx, y + hy)
-            .quadraticCurveTo(x - hy * 0.56, y + hx * 0.56, x, y)
-            .fill({ color: i % 2 === 0 ? 0xf1d6ac : 0xb8da9d, alpha: fade * 0.96 });
+        const material = this.drawMaterial('leaf-burst', c, R, area.angle, t);
+        for (let i = 0; i < (material ? 5 : 7); i++) {
+          const a = i * 2.399963 + t * 0.9;
+          const distance = R * (0.45 + t * 0.42 + (i % 3) * 0.04);
+          const x = c.x + Math.cos(a) * distance,
+            y = c.y + Math.sin(a) * distance;
+          const dx = Math.cos(a + 0.5) * R * 0.16,
+            dy = Math.sin(a + 0.5) * R * 0.16;
+          g.moveTo(x - dx, y - dy)
+            .quadraticCurveTo(x - dy * 0.74, y + dx * 0.74, x + dx, y + dy)
+            .quadraticCurveTo(x + dy * 0.5, y - dx * 0.5, x - dx, y - dy)
+            .fill({ color: i % 2 ? 0xcadd94 : 0xf2d9ac, alpha: fade * 0.91 });
         }
         return;
       }
@@ -1872,7 +1938,15 @@ export class Fx {
       }
       if (area.style === 'druidMaul') {
         const span = area.halfAngle * 2;
-        const lead = a0 + span * Math.min(1, a.age / 0.4);
+        const lead = a0 + span * Math.min(1, 0.83 + a.age / 0.24);
+        const rim = R * 0.96;
+        for (let i = 0; i < 5; i++) {
+          const from = a0 + span * (i / 5);
+          const to = from + span * (0.08 + (i % 2) * 0.035);
+          g.moveTo(o.x + Math.cos(from) * rim, o.y + Math.sin(from) * rim)
+            .arc(o.x, o.y, rim, from, to)
+            .stroke({ color: 0xcdbceb, width: Math.max(1.4, R * 0.027), alpha: fade ** 3 * 0.66 });
+        }
         for (let i = 0; i < 3; i++) {
           const radius = R * (0.74 + i * 0.1);
           const from = Math.max(a0, lead - (0.9 + i * 0.08));

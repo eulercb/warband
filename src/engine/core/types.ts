@@ -235,11 +235,13 @@ export type BuffKind =
   | 'parryReady' // one incoming damage reduction, consumed on contact
   | 'rebuke'; // one counterburst; mult = damage, payload host-only
 
-export type AbsorptionVisual = 'scaleArmor' | 'arcaneShield' | 'arcaneWard' | 'transferBarrier';
+export type AbsorptionVisual =
+  'scaleArmor' | 'arcaneShield' | 'arcaneWard' | 'transferBarrier' | 'natureBarrier';
 
 export interface Buff {
   draconicFlight?: boolean;
   absorptionVisual?: AbsorptionVisual;
+  natureWard?: boolean;
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -265,7 +267,7 @@ export interface Buff {
     molten?: boolean;
     invuln?: number;
   };
-  closeBurst?: CloseBurst;
+  closeBurst?: CloseBurst & { nature?: boolean };
   whisperRefrainState?: {
     anchor: Vec2;
     radius: number;
@@ -332,7 +334,10 @@ export interface BuffView {
     | 'dragonWings'
     | 'moltenRetort'
     | AbsorptionVisual
-    | 'fieldProtection';
+    | 'fieldProtection'
+    | 'natureWard'
+    | 'natureRoot'
+    | 'natureBramble';
   /** Optional public curse owner; old snapshots omit it. */
   ownerId?: EntityId;
   kind: BuffKind;
@@ -977,7 +982,10 @@ export interface ZoneAllyBuff {
  * on fused projectiles; canonical shots never set it, so world.updateProjectiles
  * stays byte-identical when Forge is off.
  */
+export type NatureFieldArt = 'vines' | 'briar' | 'spring' | 'grove';
+
 export interface ProjectileImpact {
+  natureArt?: NatureFieldArt;
   wildWard?: boolean;
   mageBind?: boolean;
   prison?: boolean;
@@ -1442,7 +1450,8 @@ export interface GroundZone {
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
-  natureArt?: 'vines' | 'grove' | 'briar' | 'spring';
+  natureArt?: NatureFieldArt;
+  naturePaths?: boolean;
   rally?: { visitors: number[]; epoch: number };
   refuge?: RefugeSource;
   revivalFont?: FontSource;
@@ -1587,7 +1596,8 @@ export interface WeaponWindupView {
   progress: number;
 }
 
-export type DruidGesture = 'plant' | 'mend' | 'wind' | 'maul' | 'pounce' | 'roar' | 'earth';
+export type DruidGesture =
+  'plant' | 'mend' | 'wind' | 'maul' | 'pounce' | 'land' | 'roar' | 'earth';
 export type DruidDelivery = 'maul' | 'pounce' | 'roar' | 'earth' | 'gust';
 
 export type SkillAreaKind = 'cone' | 'circle' | 'line';
@@ -1631,6 +1641,8 @@ export interface SkillArea {
     | 'druidFrostContact'
     | 'druidBramble'
     | 'druidTransplant'
+    | 'druidUproot'
+    | 'moonFormShift'
     | 'druidRoar'
     | 'phaseDepart'
     | 'phaseArrive'
@@ -1986,6 +1998,7 @@ export interface ZoneView {
   prison?: boolean;
   mageBind?: boolean;
   natureArt?: GroundZone['natureArt'];
+  naturePaths?: boolean;
   natureCanopy?: boolean;
   natureFollowing?: boolean;
   rally?: boolean;

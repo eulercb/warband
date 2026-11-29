@@ -106,6 +106,22 @@ export function tryFieldTransplant(w: World, p: Player, slot: ExtSlot, fresh: bo
   if (reprise?.slot === slot && reprise.armed) return false;
   if (!fresh || w.tick <= c.createdTick || blocked(p)) return true;
   c.used = true;
+  if (z.natureArt)
+    w.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xb7d998,
+      area: {
+        kind: 'circle',
+        style: 'druidUproot',
+        origin: { ...z.pos },
+        radius: z.radius,
+        angle: 0,
+        range: 0,
+        halfAngle: 0,
+      },
+    });
   z.pos = transplantDestination(w, p);
   z.zoneFollow = 0;
   z.followAcquired = true;
