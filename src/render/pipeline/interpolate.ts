@@ -127,6 +127,7 @@ export class SnapshotInterpolator {
       p.drawProjectileCount = current?.drawProjectileCount;
       p.rangerRoll = current?.rangerRoll;
       p.druidPounce = current?.druidPounce;
+      p.form = current?.form;
     }
     // Client-side prediction override for the local player.
     if (opts.predictedLocalPos && opts.localPlayerId != null) {

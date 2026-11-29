@@ -48,6 +48,10 @@ export function onMoonDirectHit(
   if (direct && dist(p.pos, target.pos) <= 130 + target.radius) mend(sink, p, effective);
 }
 /** Called once per resolved cast on native/composed paths, before that cast's effects. */
+function moonClawRange(p: Player): number {
+  return p.charUpgradeIds?.includes('dr_moon_g_b') ? 125 : MOON_CLAW_RANGE;
+}
+
 export function onMoonAbility(world: World, p: Player, ab: PlayerAbilityDef): void {
   if (
     world.scene !== null ||
@@ -58,6 +62,7 @@ export function onMoonAbility(world: World, p: Player, ab: PlayerAbilityDef): vo
     return;
   if (
     (ab.kind === 'dash' || ab.kind === 'blink') &&
+    !ab.steadfastDuration &&
     p.buffs.some((b) => b.kind === 'root' && b.remaining > 0)
   )
     return;
@@ -66,7 +71,7 @@ export function onMoonAbility(world: World, p: Player, ab: PlayerAbilityDef): vo
     p.buffs = p.buffs.filter((b) => !b.source.startsWith(PREFIX));
     const duration = p.charUpgradeIds?.includes('dr_moon_g_a') ? 8 : 6;
     const buffs: Buff[] = [
-      { kind: 'moonForm', mult: 1, remaining: duration, source: PREFIX + 'shape' },
+      { kind: 'moonForm', mult: moonClawRange(p), remaining: duration, source: PREFIX + 'shape' },
       { kind: 'moveSpeed', mult: 1.2, remaining: duration, source: PREFIX + 'stride' },
     ];
     p.buffs.push(...buffs);
@@ -82,7 +87,7 @@ export function onMoonAbility(world: World, p: Player, ab: PlayerAbilityDef): vo
     return;
   }
   if (!inMoonForm(p)) return;
-  const range = p.charUpgradeIds?.includes('dr_moon_g_b') ? 125 : MOON_CLAW_RANGE;
+  const range = moonClawRange(p);
   const angle = Math.atan2(p.aim.y, p.aim.x);
   (p.moonClaws ??= []).push({ at: world.elapsed + MOON_CLAW_DELAY, range });
   world.events.push({ t: 'animalStrike', sourceId: p.id, animal: 'bear', slot: 0, angle });

@@ -69,12 +69,12 @@ harder three- and four-player cases, and explicit adjust or retain decisions.
 The [class balance coverage plan](CLASS_BALANCE_COVERAGE.md) preserves the
 comparison method and evidence.
 
-| Order                  | Development work                                                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Shared Threshold and the field formation pass.                                        |
-| Next                   | Finish Druid nature, including live fields, Moon and Land passive and grand cues. Then review Sorcerer draconic and wild effects and resume Warlock. |
-| Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.              |
-| After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.        |
+| Order                  | Development work                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Druid nature, Moon bear contacts, and live recipient cues.                     |
+| Next                   | Review Sorcerer draconic and wild effects, then resume Warlock basics, specials and their grands and subclasses.                              |
+| Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
+| After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 
 Use one bounded Sol 6.2 high design review where substantial planning is needed.
 Proceed with a mature authorized plan; surface unresolved material gameplay

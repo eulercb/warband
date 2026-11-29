@@ -2966,7 +2966,7 @@
               "before": { "radius": 95, "duration": 3, "tickHeal": 4 },
               "after": null
             },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "natureMend", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -2984,7 +2984,7 @@
               "before": { "radius": 95, "duration": 3, "tickHeal": 4 },
               "after": null
             },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "natureMend", "after": "fireball" }
           ]
         },
         {
@@ -3595,6 +3595,7 @@
             { "path": "abilities.a1.kind", "before": "groundZone", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Entangle", "after": "Rage" },
+            { "path": "abilities.a1.natureArt", "before": "vines", "after": null },
             { "path": "abilities.a1.radius", "before": 125, "after": null },
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.roots", "before": true, "after": null },
@@ -3613,6 +3614,7 @@
             { "path": "abilities.a1.kind", "before": "groundZone", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Entangle", "after": "Rage" },
+            { "path": "abilities.a1.natureArt", "before": "vines", "after": null },
             { "path": "abilities.a1.radius", "before": 125, "after": null },
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.roots", "before": true, "after": null },
@@ -4840,6 +4842,7 @@
             { "path": "abilities.a1.cooldown", "before": 10, "after": 12 },
             { "path": "abilities.a1.kind", "before": "groundZone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Entangle", "after": "Inspiration" },
+            { "path": "abilities.a1.natureArt", "before": "vines", "after": null },
             { "path": "abilities.a1.radius", "before": 125, "after": null },
             { "path": "abilities.a1.range", "before": 400, "after": 420 },
             { "path": "abilities.a1.roots", "before": true, "after": null },
@@ -4858,6 +4861,7 @@
             { "path": "abilities.a1.cooldown", "before": 10, "after": 12 },
             { "path": "abilities.a1.kind", "before": "groundZone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Entangle", "after": "Inspiration" },
+            { "path": "abilities.a1.natureArt", "before": "vines", "after": null },
             { "path": "abilities.a1.radius", "before": 125, "after": null },
             { "path": "abilities.a1.range", "before": 400, "after": 420 },
             { "path": "abilities.a1.roots", "before": true, "after": null },
@@ -7087,11 +7091,13 @@
           "prefix": [],
           "once": [
             { "path": "abilities.basic.controlDamageBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.basic.pierce", "before": null, "after": 2 }
+            { "path": "abilities.basic.pierce", "before": null, "after": 2 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "brambleSpear" }
           ],
           "atCap": [
             { "path": "abilities.basic.controlDamageBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.basic.pierce", "before": null, "after": 2 }
+            { "path": "abilities.basic.pierce", "before": null, "after": 2 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "brambleSpear" }
           ]
         }
       ]

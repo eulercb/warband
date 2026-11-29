@@ -920,6 +920,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '💚',
           'Heal yourself for 80 and plant a recovery grove',
           heal('Frenzied Regen', 10, 80, {
+            visualStyle: 'natureMend',
             range: 1,
             recoveryZone: { radius: 95, duration: 3, tickHeal: 4 },
           }),
@@ -957,6 +958,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             slowMult: 0.5,
             slowDuration: 1.2,
             zoneKind: 'entangle',
+            natureArt: 'briar',
           }),
         ),
         sk(
@@ -984,6 +986,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             zoneTickHeal: 13,
             zoneDuration: 5,
             zoneKind: 'sanctuary',
+            natureArt: 'spring',
           }),
         ),
       ],

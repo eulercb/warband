@@ -234,13 +234,57 @@ def roar(t):
                  [(47,58,61), (97,113,114), (171,192,184), (229,237,215)])
 
 
+ROOT = [(36,48,35), (73,92,52), (131,156,74), (210,223,144)]
+BRIAR = [(46,33,39), (97,68,55), (157,109,65), (231,183,112)]
+WATER = [(29,68,77), (56,125,130), (110,224,177), (205,250,218)]
+GROVE = [(46,68,54), (106,146,94), (174,200,125), (253,224,156)]
+
+
+def roots(t, briar=False):
+    angle = t*2*np.pi
+    broad = field(x*5+12, y*5+21)
+    bend = field(x*9+broad*3, y*9+broad*4)
+    fiber = np.exp(-((bend-.51)/.063)**2)
+    floor = smooth((.94-r + (broad-.5)*.16)*6) * smooth((1-r)*16)
+    pulse = .69+.23*np.sin(angle + broad*5 + (r if briar else -r)*3)
+    return image(.28 + fiber*.43 + broad*.12,
+                 floor * (fiber*.26 + broad*.12) * pulse,
+                 BRIAR if briar else ROOT)
+
+
+def spring_field(t):
+    phase=t*2*np.pi
+    n=field(x*8+np.cos(phase)*.42, y*8+np.sin(phase)*.42)
+    wave = .5 + .5*np.cos(n*8 + r*17 - phase)
+    basin = smooth((.94-r + (n-.5)*.1)*7) * smooth((1-r)*17)
+    return image(.27+wave*.52, basin*(.075+wave*.21)*(.7+n*.3), WATER)
+
+
+def grove_field(t):
+    phase=t*2*np.pi
+    n=field(x*8+np.cos(phase)*.35, y*8+np.sin(phase)*.35)
+    petals = smooth((field(x*24+n, y*24+n)-.63)*6)
+    bed = smooth((.91-r + (n-.5)*.24)*8) * smooth((1-r)*18)
+    return image(.22+n*.4+petals*.29, bed*(n*.13+petals*.26)*(.76+n*.24), GROVE)
+
+
+def leaf_burst(t):
+    n=field(x*11+4, y*11-t*4)
+    edge = .35+.63*smooth(t*2.7)
+    wave = np.exp(-((r-edge+(n-.5)*.18)/(.14+t*.06))**2)
+    leaf = smooth((field(x*26+n, y*26-t*9)-.45)*3)
+    return image(.36+n*.48, wave*leaf*smooth((1-r)*16)*(1-t)**1.1, GROVE)
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
                    ('cold-cone', cold_cone), ('ion-trail', ion_trail),
                    ('grit-wave', grit_wave), ('arcane-refraction', arcane),
                    ('arcane-shield', shield_cone), ('life-transfer', transfer),
-                   ('arcane-bind', bind), ('pounce-turf', pounce), ('roar-pressure', roar)]:
+                   ('arcane-bind', bind), ('pounce-turf', pounce), ('roar-pressure', roar), ('root-bed', roots),
+                   ('briar-bed', lambda t: roots(t, True)), ('spring-water', spring_field),
+                   ('recovery-grove', grove_field), ('leaf-burst', leaf_burst)]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

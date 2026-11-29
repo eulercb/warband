@@ -109,6 +109,7 @@ export class Renderer {
   private readonly apparitionLayer = new Graphics();
   private readonly projectilesLayer = new Graphics();
   private readonly materialLayer = new Container();
+  private readonly fieldMaterialLayer = new Container();
   private readonly fxLayer = new Graphics();
   private readonly enemyStatusLayer = new Graphics();
   private readonly fxTextLayer = new Container();
@@ -123,6 +124,7 @@ export class Renderer {
   private readonly labels: Text[] = [];
   private rangerBites = new Map<number, AnimalStrike>();
   private wolfForms = new Set<number>();
+  private moonForms = new Set<number>();
   private druidGestures = new Map<
     number,
     { gesture: DruidGesture; started: number; angle?: number; halfAngle?: number }
@@ -144,7 +146,12 @@ export class Renderer {
     this.root = new Container();
     app.stage.addChild(this.root);
 
-    this.fx = new Fx(this.fxTextLayer, this.materialLayer, materialTextures);
+    this.fx = new Fx(
+      this.fxTextLayer,
+      this.materialLayer,
+      materialTextures,
+      this.fieldMaterialLayer,
+    );
     this.balloons = new Balloons();
     // Shared dynamic-light buffer. Every lit rig mesh — and every lit sprite body
     // (the `textured` normal-map path) — references this manager's uniform groups,
@@ -157,6 +164,7 @@ export class Renderer {
     this.root.addChild(
       this.floorLayer,
       this.terrainLayer, // static per-run hazards, under the action
+      this.fieldMaterialLayer,
       this.obstaclesLayer, // solid cover, above terrain
       this.zonesLayer,
       this.telegraphLayer,
@@ -253,6 +261,33 @@ export class Renderer {
     // to the sprite attack triggers and the particle emitter, BEFORE drawing.
     for (const [key, strike] of this.animalStrikes)
       if (now - strike.started >= MOON_BASIC_POSE_MS) this.animalStrikes.delete(key);
+    const moonForms = new Set<number>();
+    for (const player of state.players) {
+      const inForm = player.form === 'moonBear' && player.state === 'alive';
+      if (inForm) moonForms.add(player.id);
+      if (inForm === this.moonForms.has(player.id) || player.state !== 'alive') continue;
+      this.fx.processEvents(
+        [
+          {
+            t: 'skillArea',
+            sourceId: player.id,
+            side: 'player',
+            color: inForm ? 0xcfd4ff : 0xffdf9a,
+            area: {
+              kind: 'circle',
+              style: 'moonFormShift',
+              origin: player.pos,
+              angle: Math.atan2(player.aim.y, player.aim.x),
+              radius: 42,
+              range: 0,
+              halfAngle: 0,
+            },
+          },
+        ],
+        this.camera,
+      );
+    }
+    this.moonForms = moonForms;
     for (const [id, pose] of this.druidGestures)
       if (now - pose.started >= 500) this.druidGestures.delete(id);
     for (const e of state.events) {
@@ -268,6 +303,8 @@ export class Renderer {
           halfAngle: e.area.halfAngle,
         });
       }
+      if (e.t === 'skillArea' && e.area.style === 'druidPounce')
+        this.druidGestures.set(e.sourceId, { gesture: 'land', started: now, angle: e.area.angle });
       if (e.t === 'skillArea' && e.area.style === 'savageBite')
         this.rangerBites.set(e.sourceId, { angle: e.area.angle, started: now });
       if (e.t === 'animalStrike')
@@ -312,6 +349,19 @@ export class Renderer {
       if (target.hp <= 0) continue;
       const at = this.camera.worldToScreen(target.pos);
       const radius = 'monsterId' in target ? getMonster(target.monsterId).radius : ADD_RADIUS;
+      if (target.buffs.some((buff) => buff.visual === 'natureRoot' && buff.remaining > 0)) {
+        const r = Math.max(8, radius * this.camera.scale);
+        for (const side of [-1, 1])
+          this.enemyStatusLayer
+            .moveTo(at.x + side * r * 0.91, at.y + r * 0.69)
+            .quadraticCurveTo(
+              at.x + side * r * 0.8,
+              at.y + r * 0.05,
+              at.x + side * r * 0.28,
+              at.y + r * 0.16,
+            )
+            .stroke({ color: 0xafce76, width: Math.max(1.4, r * 0.1), alpha: 0.88, cap: 'round' });
+      }
       if (target.prisonWeakened) {
         const px = at.x + Math.max(13, radius * this.camera.scale * 0.77);
         const py = at.y + Math.max(11, radius * this.camera.scale * 0.58);
@@ -430,6 +480,30 @@ export class Renderer {
           .lineTo(cx + size, cy + size * 0.3)
           .stroke({ color, width: 1.8, alpha: 0.88, cap: 'round' });
         this.enemyStatusLayer.circle(cx, cy, 1.8).fill({ color, alpha: 0.78 });
+      }
+    }
+    for (const player of state.players) {
+      const nature = player.buffs.find(
+        (buff) =>
+          buff.remaining > 0 && (buff.visual === 'natureBarrier' || buff.visual === 'natureWard'),
+      );
+      const bramble = player.buffs.find(
+        (buff) => buff.visual === 'natureBramble' && buff.remaining > 0,
+      );
+      if (player.state !== 'alive' || !(nature || (bramble && player.classId === 'druid')))
+        continue;
+      const at = this.camera.worldToScreen(player.pos);
+      const r = Math.max(10, 17 * this.camera.scale);
+      for (let i = 0; i < 3; i++) {
+        const a = now * (nature ? 0.0012 : 0.0019) + (i * Math.PI * 2) / 3;
+        const x = at.x + Math.cos(a) * r * 1.42;
+        const y = at.y + Math.sin(a) * r * 0.7;
+        const size = Math.max(3, r * 0.25);
+        this.enemyStatusLayer
+          .moveTo(x - size, y)
+          .quadraticCurveTo(x, y - size * 1.3, x + size, y - size * 0.5)
+          .quadraticCurveTo(x + size * 0.55, y + size * 0.65, x - size, y)
+          .fill({ color: nature ? 0xffdf91 : 0xc2df8d, alpha: 0.89 });
       }
     }
     for (const player of state.players) {

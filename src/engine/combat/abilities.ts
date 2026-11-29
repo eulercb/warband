@@ -744,7 +744,7 @@ export function resolvePlayerAbility(
       ab.closeBurst.duration,
       `closeBurst:${p.classId}`,
     );
-    charge.closeBurst = { ...ab.closeBurst };
+    charge.closeBurst = { ...ab.closeBurst, nature: ab.druidDelivery === 'roar' };
     applyBuff(p, charge);
   }
   ab.guidanceOrigin = takeGuidanceOrigin(world, p, ab);
@@ -1639,6 +1639,7 @@ function zoneToImpact(
   cast?: import('../core/types').FieldTransplantCast,
 ): ProjectileImpact {
   return {
+    natureArt: z.natureArt,
     wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
@@ -1681,6 +1682,7 @@ function spawnComposedZone(
     : clampToArena(world, vadd(p.pos, vscale(castAim, range)), z.radius);
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos); // item 12
   spawnZone(world, {
+    natureArt: z.natureArt,
     wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
@@ -2025,6 +2027,7 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
   // caster to `pos` while the zone arms, so players read where it will land.
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos);
   spawnZone(world, {
+    natureArt: ab.natureArt,
     wildWard: ab.visualStyle === 'wildWard' || undefined,
     mageBind: ab.bindCage,
     prison: ab.prison,
@@ -2164,12 +2167,10 @@ function spawnPlayerProjectile(
             p.classId === 'ranger' &&
             p.charUpgradeIds?.includes('rg_gk_basic_b')
           ? { presentation: 'railshot' as const }
-          : kind === 'thorn' &&
-              o.returningSource?.slot === 'basic' &&
-              (o.pierce ?? 0) >= 2 &&
-              p.charUpgradeIds?.includes('dr_gk_basic_b')
-            ? { presentation: 'brambleSpear' as const }
-            : {}),
+          : {}),
+    ...(o.returningSource?.visualStyle === 'brambleSpear' && {
+      presentation: 'brambleSpear' as const,
+    }),
     ...(o.returningSource?.visualStyle === 'sorcererMeteor' && {
       presentation: 'sorcererMeteor' as const,
     }),
@@ -2267,6 +2268,7 @@ function emitSkillArea(world: World, sourceId: number, color: number, area: Skil
 }
 
 export interface SpawnZoneOpts {
+  natureArt?: import('../core/types').NatureFieldArt;
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
@@ -2318,6 +2320,7 @@ export interface SpawnZoneOpts {
  * GroundZone construction. */
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
+    natureArt: o.recovery ? 'grove' : o.natureArt,
     wildWard: o.wildWard,
     mageBind: o.mageBind,
     prison: o.prison,
@@ -2356,11 +2359,6 @@ export function spawnZone(world: World, o: SpawnZoneOpts): void {
     color: o.color,
   };
   const owner = o.side === 'player' && world.players.find((p) => p.id === o.ownerId);
-  if (o.recovery) zone.natureArt = 'grove';
-  else if (owner && owner.classId === 'druid') {
-    if (o.kind === 'entangle') zone.natureArt = o.roots ? 'vines' : 'briar';
-    if (o.kind === 'sanctuary') zone.natureArt = 'spring';
-  }
   if (
     !o.rally &&
     owner &&
@@ -2368,6 +2366,7 @@ export function spawnZone(world: World, o: SpawnZoneOpts): void {
     owner.hp > 0 &&
     owner.subclassPassiveId === 'land_paths'
   ) {
+    zone.naturePaths = true;
     zone.castSlow = Math.max(zone.castSlow ?? 1, 1.25);
     zone.allyBuff = {
       ...zone.allyBuff,

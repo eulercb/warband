@@ -28,10 +28,13 @@ export function drawMoonBear(
   const power = special?.strength ?? 0;
   const maul = special?.gesture === 'maul' ? power : 0;
   const halfAngle = special?.halfAngle ?? Math.PI / 4;
-  const sweep = Math.min(1, (1 - maul) * 1.25);
+  // Damage is already committed at release. Advance immediately into follow-through.
+  const sweep = Math.min(1, 0.48 + (1 - maul) * 1.65);
+  const landing = special?.gesture === 'land' ? power * power : 0;
   const maulAngle = (special?.angle ?? aim) - halfAngle + 2 * halfAngle * sweep;
   const facing =
     p.druidPounce?.angle ??
+    (landing ? special?.angle : undefined) ??
     (maul > 0
       ? maulAngle
       : beat
@@ -40,7 +43,7 @@ export function drawMoonBear(
   const c = Math.cos(facing);
   const s = Math.sin(facing);
   const phase = motion?.phase ?? 0;
-  const stride = (motion?.stride ?? 0) * (1 - Math.max(swipe, maul) * 0.72);
+  const stride = (motion?.stride ?? 0) * (1 - Math.max(swipe, maul, landing) * 0.72);
   const roar = special?.gesture === 'roar' ? special.strength : 0;
   const rear = Math.max(roar, cheer == null ? 0 : Math.pow((1 - Math.cos(cheer * 4)) / 2, 2));
   const flight = p.druidPounce ? Math.sin(p.druidPounce.progress * Math.PI) : 0;
@@ -49,7 +52,11 @@ export function drawMoonBear(
   const mend = special?.gesture === 'mend' ? power : 0;
   const wind = special?.gesture === 'wind' ? power : 0;
   const bob =
-    Math.cos(phase * 2) * stride * 0.095 + Math.sin(time * 3) * 0.025 + wind * 0.22 - mend * 0.12;
+    Math.cos(phase * 2) * stride * 0.095 +
+    Math.sin(time * 3) * 0.025 +
+    wind * 0.22 -
+    mend * 0.22 -
+    landing * 0.26;
   const rock = Math.sin(phase) * stride * 0.11 - cast * 0.18 + Math.sin(time * 16) * wind * 0.21;
   const maulDrive = Math.sin(sweep * Math.PI) * maul;
   const tuck = (1 - sweep) * maul * 0.27;
@@ -76,7 +83,7 @@ export function drawMoonBear(
     const reach = swings ? Math.max(swipe, maul) : 0;
     const launch = lead && !swings ? cast + plant * 0.71 + maul * 0.33 : 0;
     const foot = at(
-      fore * (1 + flight * 0.8) +
+      fore * (1 + flight * (lead ? 0.46 : 0.83) + landing * 0.37) +
         step.x +
         reach * (0.65 + Math.sin(swingPhase * Math.PI) * 0.62) +
         launch * 0.93 +
@@ -85,6 +92,7 @@ export function drawMoonBear(
         (0.51 + reach * (0.89 - swingPhase * 2.15) + launch * 0.36 + wind * 0.49 + mend * 0.25) +
         step.y,
       step.lift * stride * 0.24 +
+        (lead ? flight * 0.44 : flight * 0.16) +
         reach * 0.46 +
         launch * 0.72 +
         (lead ? rear * 0.65 : 0) +
@@ -110,7 +118,7 @@ export function drawMoonBear(
   leg(-0.65, -far);
   leg(0.55, -far);
   const head = () => {
-    const rise = bob + rock * 0.45 + swipe * 0.11 - plant * 0.17 - mend * 0.57;
+    const rise = bob + rock * 0.45 + swipe * 0.11 - plant * 0.17 - mend * 0.57 - landing * 0.31;
     for (const side of [far, -far]) {
       body(0.79, side * 0.32, 1.13 + rise, 0.19, 0.19, 0x746484);
       body(0.8, side * 0.33, 1.14 + rise, 0.09, 0.09, 0xaca0be);
@@ -154,7 +162,7 @@ export function drawMoonBear(
     }
   }
 
-  if (power > 0.12) {
+  if (Math.max(plant, mend, wind) > 0.12) {
     const [px, py] = at(plant ? 1.24 : 0.8, 0, wind ? 1.48 : 0.26);
     for (let i = 0; i < 3; i++) {
       const theta = (i - 1) * 0.74 + time * (wind ? 8 : 0);

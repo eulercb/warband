@@ -269,3 +269,9 @@ state as one sequence. Give each authored payload a suitable travel cue and
 show the real footprint from commitment to activation. Broken landmarks
 should still communicate placement promptly. Keep readable enemy warnings
 and follow the short wrapped path for travel markers.
+
+Before reporting a class visual pass complete, link the kit inventory and
+record what changed or was retained across the base kit, both subclasses,
+and alternate forms. Check locomotion, preparation, contact, recovery and
+victory for alternate forms as well as their spell effects. Leave any
+unverified family as an explicit roadmap item with a follow-up.
