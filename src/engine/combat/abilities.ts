@@ -222,7 +222,7 @@ export function firstObstacleStop(
  * A no-op for a mover with no `landingDamage` (a plain roll/dash). Extracted from the
  * old instantaneous dash so the effect is identical, just deferred to the real landing.
  */
-function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef): void {
+function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Vec2): void {
   if (!ab.landingDamage || ab.landingDamage <= 0) return;
   const color = CLASS_COLORS[p.classId] ?? 0xffffff;
   const radius = ab.radius ?? 120;
@@ -235,7 +235,7 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef): void {
           ? 'rollBurst'
           : undefined,
     origin: { ...p.pos },
-    angle: 0,
+    angle: Math.atan2(dir.y, dir.x),
     range: 0,
     radius,
     halfAngle: 0,
@@ -547,7 +547,7 @@ export function stepPlayerGlide(world: World, p: Player, dt: number): void {
   }
   g.remaining -= step;
   if (ended || g.remaining <= 1e-6) {
-    if (!g.palmSweep) applyDashLanding(world, p, g.ab);
+    if (!g.palmSweep) applyDashLanding(world, p, g.ab, g.dir);
     if (g.palmSweep?.barrage) finishBarrage(world, g.ab, g.palmSweep.barrage.force);
     p.glide = null;
   }

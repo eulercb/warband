@@ -1035,6 +1035,9 @@ export class CreatureRig {
           const split = arm.side * R * beat * 1.66;
           hand.x -= this.sin * split;
           hand.y += this.cos * split - R * beat * 0.85;
+        } else if (this.mageGesture === 'mageTransfer' && arm.side === -1) {
+          hand.x += (this.cos * 1.62 + this.sin * 0.28) * R * beat;
+          hand.y += (this.sin * 1.62 - this.cos * 0.28 - 0.72) * R * beat;
         } else if (this.mageGesture === 'mageCold' || this.mageGesture === 'mageShield') {
           hand.x += (this.cos * 1.5 - this.sin * arm.side * 0.64) * R * beat;
           hand.y += (this.sin * 1.5 + this.cos * arm.side * 0.64 - 0.95) * R * beat;

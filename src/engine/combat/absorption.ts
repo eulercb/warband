@@ -1,5 +1,5 @@
 /** One shared pool per hero: equivalent bubbles never multiply across casters. */
-import type { BuffView, Player } from '../core/types';
+import type { AbsorptionVisual, BuffView, Player } from '../core/types';
 export const ABSORPTION_CAP = 0.5;
 export const OVERFLOW_CAP = 0.3;
 export const OVERFLOW_SECONDS = 6;
@@ -28,7 +28,7 @@ export function grantAbsorption(
   amount: number,
   duration: number,
   overflow: boolean | 'heal' = false,
-  scaleArmor = false,
+  visual?: AbsorptionVisual,
 ): number {
   if (p.state !== 'alive' || p.hp <= 0 || amount <= 0 || duration <= 0) return 0;
   const old = p.buffs.find((b) => b.kind === 'absorption' && b.remaining > 0);
@@ -49,7 +49,7 @@ export function grantAbsorption(
     mult: after,
     remaining: overflow ? Math.max(old?.remaining ?? 0, duration) : duration,
     source: 'absorption',
-    ...((scaleArmor || (overflow && old?.scaleArmor)) && { scaleArmor: true }),
+    absorptionVisual: visual ?? (overflow ? old?.absorptionVisual : undefined),
   });
   return after - before;
 }

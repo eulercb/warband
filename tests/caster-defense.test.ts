@@ -2,7 +2,7 @@ import { heroPowerRatio } from '../src/engine/content/balance';
 import { describe, it, expect } from 'vitest';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
-import { applyBuff, makeBuff } from '../src/engine/combat/combat';
+import { applyBuff, damagePlayer, makeBuff } from '../src/engine/combat/combat';
 import { absorptionAmount } from '../src/engine/combat/absorption';
 import { getSubSkill } from '../src/engine/content/subclasses';
 import { describeAbility } from '../src/engine/content/classes';
@@ -52,6 +52,9 @@ describe.each([false, true])('caster defenses, composed=%s', (composed) => {
     const { w, p, cast } = setup(ids[0], composed);
     cast();
     expect(absorptionAmount(p.buffs)).toBe(35);
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'arcaneShield')).toBe(true);
+    damagePlayer(w, p, 35, w.boss!.pos);
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'arcaneShield')).toBe(false);
     expect(absorptionAmount(w.players[1].buffs)).toBe(0);
     expect(10000 - w.boss!.hp).toBeCloseTo(28);
     expect(w.boss!.shove).toBeTruthy();
@@ -69,6 +72,25 @@ describe.each([false, true])('caster defenses, composed=%s', (composed) => {
     expect(10000 - w.boss!.hp).toBeCloseTo(24 * 1.35);
     expect(absorptionAmount(p.buffs)).toBe(50);
     expect(w.boss!.buffs.some((b) => b.kind === 'moveSpeed' && b.mult === 0.5)).toBe(true);
+  });
+  it('Transfer reports a full-health cleanse and its separate actual barrier recipient', () => {
+    const { w, p, cast } = setup('mg_abjurer_mend', composed);
+    const ally = w.players[1];
+    ally.hp = ally.maxHp;
+    p.subAbilities!.sub1!.cleanseOnHeal = true;
+    applyBuff(ally, makeBuff('root', 0, 3, 'test'));
+    cast();
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'transferBarrier')).toBe(true);
+    expect(ally.buffs.some((b) => b.kind === 'root')).toBe(false);
+    expect(w.events.filter((e) => e.t === 'support' && e.mageTransfer)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'absorb', targetId: p.id }),
+        expect.objectContaining({ kind: 'protect', targetId: ally.id }),
+      ]),
+    );
+    expect(w.events.some((e) => e.t === 'support' && e.kind === 'heal' && e.mageTransfer)).toBe(
+      false,
+    );
   });
   it('Scales reads the held bank for its radius and then builds one stack', () => {
     const { w, p, cast } = setup(ids[3], composed);
