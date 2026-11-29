@@ -15,12 +15,21 @@ import { armPaladinAura } from './paladinAuras';
 import { grantAbsorption, healthScaledAbsorption } from './absorption';
 import { getClass, resolvedFrontGuard } from '../content/classes';
 /** Authored support interactions travel with copied skills, not the active class. */
-import type { Player, Vec2 } from '../core/types';
+import type { AbsorptionVisual, Player, Vec2 } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
 import type { World } from '../world/world';
 import { dist, pointInSegment, sub, wrapPos } from '../core/torus';
 import { applyBuff, makeBuff, healPlayer, damageBoss, damageAdd } from './combat';
 import { spawnZone } from './abilities';
+
+const ABSORPTION_ART: Partial<
+  Record<NonNullable<PlayerAbilityDef['visualStyle']>, AbsorptionVisual>
+> = {
+  draconicScales: 'scaleArmor',
+  mageShield: 'arcaneShield',
+  mageWard: 'arcaneWard',
+  mageTransfer: 'transferBarrier',
+};
 
 const RALLY_PASSAGE_SECONDS = 3;
 
@@ -125,7 +134,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
         ),
         ab.absorption.duration,
         false,
-        ab.visualStyle === 'draconicScales',
+        ab.visualStyle && ABSORPTION_ART[ab.visualStyle],
       );
       armReflection(world, p, ally, ab);
       if (gained <= 0) continue;
@@ -236,7 +245,15 @@ export function healSupportAlly(
 ): number {
   if (ab.bardSong === 'harmony' && ab.whisperCast)
     spendSecret(world, p, ab.whisperCast, target.pos);
-  if (ab.cleanseOnHeal) cleanseMovement(target);
+  if (ab.cleanseOnHeal) {
+    const before = target.buffs.filter((buff) => buff.remaining > 0).length;
+    cleanseMovement(target);
+    if (
+      ab.visualStyle === 'mageTransfer' &&
+      target.buffs.filter((buff) => buff.remaining > 0).length < before
+    )
+      supportCue(world, p, target, 'protect', true);
+  }
   const rescue = target.hp <= target.maxHp * 0.35;
   const requested = amount * (rescue ? 1 + (ab.rescueHealBonus ?? 0) : 1);
   const due = target.faithWound?.amount ?? 0;
@@ -301,7 +318,7 @@ export function healSupportAlly(
       old.mult = Math.max(old.mult, strike.mult);
       old.remaining = Math.max(old.remaining, strike.duration);
     }
-    supportCue(world, p, target, 'empower');
+    supportCue(world, p, target, 'empower', ab.visualStyle === 'mageTransfer');
   }
   if (ab.relayHeal && p.state === 'alive' && p.hp > 0 && world.scene === null) {
     const relay = ab.relayHeal;

@@ -276,7 +276,7 @@ export function onSubclassDirectHit(
     if (!held)
       putBuff(p, { kind: 'evocation', mult: 1.25, remaining: 6, source: PREFIX + 'evocation' });
   } else {
-    if (grantAbsorption(p, Math.max(20, p.maxHp * 0.1), 5) <= 0) return;
+    if (grantAbsorption(p, Math.max(20, p.maxHp * 0.1), 5, false, 'arcaneWard') <= 0) return;
   }
   spendCooldown(p, id);
   sink.events.push({

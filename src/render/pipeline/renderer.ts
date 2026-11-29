@@ -390,6 +390,49 @@ export class Renderer {
       }
     }
     for (const player of state.players) {
+      if (player.state !== 'alive') continue;
+      const { x, y } = this.camera.worldToScreen(player.pos);
+      const r = Math.max(9, PLAYER_RADIUS * this.camera.scale);
+      const barrier = player.buffs.find((buff) => buff.kind === 'absorption' && buff.remaining > 0);
+      const visual = barrier?.visual;
+      if (visual === 'arcaneShield' || visual === 'arcaneWard' || visual === 'transferBarrier') {
+        const pool = Math.min(1, (barrier?.mult ?? 0) / (player.maxHp * 0.5));
+        const color =
+          visual === 'transferBarrier' ? 0xacffe1 : visual === 'arcaneWard' ? 0xa8bbff : 0x8ceaff;
+        const rotation = now * 0.0014 + (visual === 'arcaneShield' ? 0.7 : 0);
+        const radius = r * 1.42;
+        for (let i = 0; i < (visual === 'arcaneShield' ? 4 : 6); i++) {
+          const a = rotation + i * (visual === 'arcaneShield' ? Math.PI / 2 : Math.PI / 3);
+          const b = a + 0.52 + pool * 0.22;
+          this.enemyStatusLayer
+            .moveTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius * 0.76)
+            .quadraticCurveTo(
+              x + Math.cos((a + b) * 0.5) * radius * 1.12,
+              y + Math.sin((a + b) * 0.5) * radius * 0.87,
+              x + Math.cos(b) * radius,
+              y + Math.sin(b) * radius * 0.76,
+            )
+            .stroke({ color, width: 1.6 + pool, alpha: 0.69 + pool * 0.28 });
+        }
+      }
+      const cadence = player.buffs.some((buff) => buff.kind === 'evocation' && buff.remaining > 0);
+      const rescue = player.buffs.some(
+        (buff) => buff.kind === 'rescueStrike' && buff.remaining > 0,
+      );
+      if (cadence || rescue) {
+        const cy = y + r * 1.13;
+        const cx = x + (cadence ? -r : r) * 0.79;
+        const color = cadence ? 0xcdb1ff : 0xabfbd5;
+        const size = Math.max(4.5, r * 0.35);
+        this.enemyStatusLayer
+          .moveTo(cx - size, cy + size * 0.3)
+          .lineTo(cx, cy - size)
+          .lineTo(cx + size, cy + size * 0.3)
+          .stroke({ color, width: 1.8, alpha: 0.88, cap: 'round' });
+        this.enemyStatusLayer.circle(cx, cy, 1.8).fill({ color, alpha: 0.78 });
+      }
+    }
+    for (const player of state.players) {
       const ready = player.buffs.find(
         (buff) =>
           (buff.visual === 'sculptedRetort' || buff.visual === 'moltenRetort') &&
@@ -547,7 +590,7 @@ export class Renderer {
     }
 
     this.fx.update(dtMs);
-    this.fx.draw(this.fxLayer, this.camera, state.players);
+    this.fx.draw(this.fxLayer, this.camera, state.players, state.groundZones, now / 1000);
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.

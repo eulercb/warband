@@ -29,6 +29,7 @@ import type {
   SkillArea,
   Vec2,
   SupportCueKind,
+  ZoneView,
 } from '../../engine/core/types';
 import type { Camera } from '../pipeline/camera';
 import { clamp } from '../../engine/core/math';
@@ -91,6 +92,11 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'mageSupernova':
     case 'sorcererMeteor':
     case 'sorcererExtinction':
+    case 'mageSculpt':
+    case 'mageRetort':
+    case 'mageWard':
+    case 'mageReversal':
+    case 'mageShield':
     case 'mageBlinkWard':
     case 'druidMaul':
     case 'druidFrostContact':
@@ -174,6 +180,12 @@ export const MATERIAL_TEXTURE_NAMES = [
   'cold-cone',
   'ion-trail',
   'grit-wave',
+  'arcane-refraction',
+  'arcane-shield',
+  'life-transfer',
+  'arcane-bind',
+  'pounce-turf',
+  'roar-pressure',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -898,7 +910,13 @@ export class Fx {
   }
 
   /** Render bursts to `g` and position/fade the pooled damage-number `Text`. */
-  draw(g: Graphics, camera: Camera, players?: readonly { id: number; pos: Vec2 }[]): void {
+  draw(
+    g: Graphics,
+    camera: Camera,
+    players?: readonly { id: number; pos: Vec2 }[],
+    zones?: readonly ZoneView[],
+    time = 0,
+  ): void {
     // PixiJS Graphics is retained-mode: every circle/fill below APPENDS geometry.
     // Clear first so we fully redraw the live bursts each frame — otherwise every
     // frame's circles pile up forever and each attack leaves a permanent ring on
@@ -907,6 +925,19 @@ export class Fx {
     this.materialUsed.radial = this.materialUsed.wedge = 0;
     for (const pool of Object.values(this.materialMeshes))
       for (const mesh of pool) mesh.visible = false;
+
+    for (const zone of zones ?? []) {
+      if (!zone.mageBind || zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      this.drawMaterial(
+        'arcane-bind',
+        camera.worldToScreen(zone.pos),
+        zone.radius * camera.scale,
+        0,
+        (time * 0.72) % 1,
+        undefined,
+        zone.prison ? 0xffabef : 0xcfdbff,
+      );
+    }
 
     for (const f of this.supportFlashes) {
       const fade = 1 - f.age / 0.7;
@@ -923,22 +954,57 @@ export class Fx {
           g.ellipse(x, y, 4.5, 2.6).fill({ color: 0xf4e6a8, alpha: fade * 0.92 });
         }
       } else if (f.mageTransfer) {
-        const lift = Math.min(38, Math.hypot(to.x - from.x, to.y - from.y) * 0.32);
-        const middle = { x: (from.x + to.x) * 0.5, y: (from.y + to.y) * 0.5 - lift };
-        for (const offset of [-4, 4]) {
-          g.moveTo(from.x, from.y - 7)
-            .quadraticCurveTo(middle.x, middle.y + offset, to.x, to.y - 7)
-            .stroke({ color: offset < 0 ? 0xd5fff5 : 0x7fcbe0, width: 2, alpha: fade * 0.82 });
+        const dx = to.x - from.x,
+          dy = to.y - from.y;
+        const length = Math.hypot(dx, dy);
+        const age = f.age / 0.7;
+        const hit = { x: to.x, y: to.y - 3 };
+        const receivedHeal = f.kinds.includes('heal');
+        const grantedBarrier = f.kinds.includes('absorb');
+        const cleansed = f.kinds.includes('protect');
+        if (length > 2) {
+          const middle = { x: (from.x + to.x) * 0.5, y: (from.y + to.y) * 0.5 - 6 };
+          const ribbon = this.drawMaterial(
+            'life-transfer',
+            middle,
+            length * 0.5,
+            Math.atan2(dy, dx),
+            age,
+            undefined,
+            grantedBarrier && !receivedHeal ? 0xb9d7ff : 0xffffff,
+            Math.max(10, camera.scale * 20),
+          );
+          if (!ribbon)
+            g.moveTo(from.x, from.y - 6)
+              .quadraticCurveTo(middle.x, middle.y - 15, hit.x, hit.y)
+              .stroke({ color: 0xb3fae7, width: 2.4, alpha: fade * 0.86 });
         }
-        g.poly([to.x, to.y - 26, to.x + 8, to.y - 15, to.x, to.y - 4, to.x - 8, to.y - 15]).fill({
-          color: 0xdbfff4,
-          alpha: fade * 0.7,
-        });
+        if (receivedHeal || grantedBarrier) {
+          this.drawMaterial(
+            'arcane-refraction',
+            hit,
+            Math.max(18, 29 * camera.scale),
+            0,
+            age,
+            undefined,
+            receivedHeal ? 0x9dfac5 : 0xb3d4ff,
+          );
+        }
+        if (cleansed) {
+          for (const side of [-1, 1]) {
+            const x = hit.x + side * (6 + 17 * age);
+            g.moveTo(x, hit.y - 10)
+              .lineTo(x + side * 5, hit.y - 5)
+              .lineTo(x + side * 3, hit.y)
+              .stroke({ color: 0xe9ffeb, width: 2.2, alpha: fade });
+          }
+        }
       } else if (f.age < 0.25)
         g.moveTo(from.x, from.y)
           .lineTo(to.x, to.y)
           .stroke({ color, width: 1.5, alpha: 0.55 * fade });
-      g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
+      if (!f.mageTransfer)
+        g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
           g,
@@ -1218,6 +1284,16 @@ export class Fx {
       }
       if (area.style === 'doorDepart' || area.style === 'doorArrive') {
         const arrival = area.style === 'doorArrive';
+        this.drawMaterial(
+          'arcane-refraction',
+          { x: c.x, y: c.y - R * 0.36 },
+          R * 0.94,
+          0,
+          t,
+          undefined,
+          arrival ? 0xc9bbff : 0x82dbff,
+          R * 1.3,
+        );
         const width = R * (arrival ? 0.36 + t * 0.38 : 0.9 - t * 0.68);
         const tilt = Math.sin(area.angle) * width * 0.58;
         g.poly([
@@ -1248,6 +1324,31 @@ export class Fx {
         const retort = area.style === 'mageRetort';
         const bands = retort ? 6 : 10;
         const reach = R * (0.67 + 0.33 * t);
+        const material = this.drawMaterial(
+          'arcane-refraction',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          force ? (reversal ? 0xabfcff : 0x96dfff) : retort ? 0xffc2fb : 0xffffff,
+        );
+        if (material) {
+          const radius = R * (retort ? 0.25 + 0.68 * t : 0.44 + 0.55 * Math.min(1, t * 2.5));
+          for (let i = 0; i < (force ? 6 : 4); i++) {
+            const a = i * 2.399963 + area.angle;
+            const span = 0.18 + (i % 3) * 0.07;
+            g.moveTo(c.x + Math.cos(a) * radius, c.y + Math.sin(a) * radius)
+              .arc(c.x, c.y, radius, a, a + span)
+              .stroke({
+                color: force ? 0xccecff : 0xe8d2ff,
+                width: Math.max(1.2, R * 0.016),
+                alpha: fade * 0.84,
+                cap: 'round',
+              });
+          }
+          return;
+        }
         for (let i = 0; i < bands; i++) {
           const a = (i / bands) * Math.PI * 2 + (force ? 0 : t * 0.35);
           const dx = Math.cos(a),
@@ -1272,7 +1373,20 @@ export class Fx {
         return;
       }
       if (area.style === 'druidRoar' || area.style === 'druidBramble') {
-        drawPressureFronts(g, c, R, t, fade, area.style === 'druidRoar', area.angle);
+        const roar = area.style === 'druidRoar';
+        if (
+          !this.drawMaterial(
+            'roar-pressure',
+            c,
+            roar ? R * 1.64 : R,
+            area.angle,
+            t,
+            undefined,
+            roar ? 0xffffff : 0xcfeac3,
+          )
+        )
+          drawPressureFronts(g, c, R, t, fade, roar, area.angle);
+        else if (!roar) drawPressureFronts(g, c, R, t, fade * 0.28, false, area.angle);
         return;
       }
       if (area.style === 'druidEarth') {
@@ -1294,6 +1408,7 @@ export class Fx {
         return;
       }
       if (area.style === 'mageBlinkWard') {
+        this.drawMaterial('arcane-refraction', c, R, area.angle, t, undefined, 0x9de4ff);
         for (const side of [-1, 1]) {
           const x = c.x + side * R * (1.12 - t * 0.24);
           g.moveTo(x - side * R * 0.32, c.y - R * 0.8)
@@ -1453,6 +1568,23 @@ export class Fx {
           0xb8eaff,
         );
         drawWindMotes(g, c, R, t, true, true, material);
+        return;
+      }
+      if (area.style === 'druidPounce' && this.drawMaterial('pounce-turf', c, R, area.angle, t)) {
+        const heading = area.angle;
+        for (let i = 0; i < 6; i++) {
+          const spread = (((i * 0.618) % 1) - 0.5) * 2.4;
+          const angle = heading + spread;
+          const distance = R * (0.18 + (i % 3) * 0.14 + t * 0.37);
+          const x = c.x + Math.cos(angle) * distance;
+          const y = c.y + Math.sin(angle) * distance - Math.sin(t * Math.PI) * R * 0.19;
+          const size = Math.max(2, R * (0.026 + (i % 2) * 0.015));
+          g.moveTo(x - size, y)
+            .quadraticCurveTo(x - size * 0.2, y - size * 1.7, x + size, y)
+            .lineTo(x + size * 0.3, y + size * 0.4)
+            .closePath()
+            .fill({ color: i % 2 ? 0x867556 : 0x63784b, alpha: fade * 0.91 });
+        }
         return;
       }
       if (area.style === 'druidPounce' || area.style === 'druidTransplant') {
@@ -1618,6 +1750,15 @@ export class Fx {
       }
       if (area.style === 'mageShield' || area.style === 'mageCold') {
         const shield = area.style === 'mageShield';
+        if (shield && this.drawMaterial('arcane-shield', o, R, area.angle, t, area.halfAngle)) {
+          const radius = R * (0.48 + 0.47 * Math.min(1, t * 2.7));
+          const from = area.angle - area.halfAngle * 0.81;
+          const to = area.angle + area.halfAngle * 0.81;
+          g.moveTo(o.x + Math.cos(from) * radius, o.y + Math.sin(from) * radius)
+            .arc(o.x, o.y, radius, from, to)
+            .stroke({ color: 0xa8efff, width: Math.max(1.4, R * 0.023), alpha: fade * 0.78 });
+          return;
+        }
         if (!shield && this.drawMaterial('cold-cone', o, R, area.angle, t, area.halfAngle)) {
           for (let i = 0; i < (area.crystalline ? 13 : 9); i++) {
             const jitter = (((i * 0.618) % 1) - 0.5) * 1.82;

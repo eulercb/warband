@@ -164,11 +164,83 @@ def grit_wave(t):
                  [(52,45,40), (113,87,63), (182,150,104), (239,212,153)])
 
 
+ARCANE = [(37, 28, 85), (87, 57, 172), (153, 130, 248), (213, 241, 255)]
+WARD = [(28, 42, 99), (52, 111, 174), (106, 206, 235), (224, 252, 255)]
+HEAL = [(26, 65, 98), (52, 147, 157), (115, 228, 192), (232, 255, 228)]
+
+
+def arcane(t):
+    theta = np.arctan2(y, x)
+    plane = field(x * 9 + t * 4, y * 9 - t * 2)
+    sweep = .47 + .47 * smooth(t * 3.5)
+    facets = np.cos(theta * 6) * .052 + (plane - .5) * .13
+    edge = np.exp(-((r - sweep + facets)/(.055 + t * .06))**2)
+    refraction = np.exp(-((r - sweep * .74 - facets)/.07)**2) * plane
+    return image(.28 + edge*.65, (edge*(.29+plane*.64) + refraction*.7) *
+                 smooth((1-r)*17)*(1-t)**1.3, ARCANE)
+
+
+def shield_cone(t):
+    side = v * 2 - 1
+    plane = field(u * 17 + side * 3, side * 7 + t * 4)
+    shell = .46 + .48 * smooth(t * 3.2)
+    curve = plane*.05 + side**2*.09
+    front = np.exp(-((u-shell+curve)/(.1+t*.055))**2)
+    rear = np.exp(-((u-shell*.77+curve)/.079)**2)
+    edge = smooth((1-abs(side))*5) * smooth((1-u)*16)
+    return image(.3 + plane*.41 + front*.23, (front*.79+rear*.37)*edge*(1-t)**1.2, WARD)
+
+
+def transfer(t):
+    wobble = .19*np.sin(6*x-t*6)
+    n = field(x*10-t*6, y*8+t*2)
+    strands = sum(np.exp(-((y - wobble*side - .1*side)/(.14+n*.06))**2)
+                  for side in [-1, 1])
+    edge = smooth((1-abs(x))*14) * smooth((1-abs(y))*4)
+    return image(.35+n*.51, strands*edge*(.56+n*.34)*(1-t)**1.62, HEAL)
+
+
+def bind(t):
+    theta = np.arctan2(y, x)
+    phase = 2*np.pi*t
+    ripples = field(x*8 + np.sin(phase)*.6, y*8 + np.cos(phase)*.6)
+    lights = .54 + .46*np.sin(theta*7 + phase + ripples*1.8)
+    ring = np.exp(-((r-.88+(ripples-.5)*.13)/.095)**2)
+    mist = smooth((.92-r)*5)*ripples*.12
+    return image(.35+lights*.43, (ring*(.094+lights*.19)+mist)*smooth((1-r)*19), ARCANE)
+
+
+def pounce(t):
+    # Forward-moving dirt and turf behind a heavy, directional landing.
+    n = field((x-t*.45)*11, y*11 + 14)
+    front = .27+.67*smooth(t*2.7)
+    lobes = np.hypot(x*1.02-t*.12, y*1.27)
+    swell = np.exp(-((lobes-front+(n-.5)*.18)/(.085+t*.09))**2)
+    direction = smooth((x+.5)*1.8)
+    soil = swell*(.27+n*.72)*(.29+direction*.71)
+    return image(.18+n*.55, soil*smooth((1-r)*13)*(1-t)**1.2,
+                 [(49,44,39), (95,79,57), (144,125,82), (216,192,130)])
+
+
+def roar(t):
+    # Compressed air racing outward in two fronts, with a little lip flutter.
+    theta = np.arctan2(y, x)
+    n = field(x*14+t*3, y*14+t*3)
+    ripple = np.sin(theta*6+2*r-t*6)*.065 + (n-.5)*.08
+    front = .27+.67*smooth(t*2.35)
+    wave = np.exp(-((r-front+ripple)/(.043+t*.074))**2)
+    echo = np.exp(-((r-front*.63+ripple)/(.055+t*.063))**2)
+    return image(.23+n*.49, (wave*.78+echo*.32)*(.53+n*.31)*smooth((1-r)*18)*(1-t),
+                 [(47,58,61), (97,113,114), (171,192,184), (229,237,215)])
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
                    ('cold-cone', cold_cone), ('ion-trail', ion_trail),
-                   ('grit-wave', grit_wave)]:
+                   ('grit-wave', grit_wave), ('arcane-refraction', arcane),
+                   ('arcane-shield', shield_cone), ('life-transfer', transfer),
+                   ('arcane-bind', bind), ('pounce-turf', pounce), ('roar-pressure', roar)]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

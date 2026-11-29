@@ -22,7 +22,7 @@ export function buffView(b: Buff): BuffView {
     (b.draconicFlight || b.source === 'dragonWings' || b.source === 'shelteringWings')
   )
     view.visual = 'dragonWings';
-  if (b.kind === 'absorption' && b.scaleArmor) view.visual = 'scaleArmor';
+  if (b.kind === 'absorption' && b.absorptionVisual) view.visual = b.absorptionVisual;
   if (b.kind === 'damageTaken' && b.source === 'zoneAllyDef' && b.mult < 1)
     view.visual = 'fieldProtection';
   const owner = b.kind === 'curse' ? curseOwner(b.source) : undefined;

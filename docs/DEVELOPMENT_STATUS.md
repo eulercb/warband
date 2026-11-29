@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                  | Development work                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest the elemental cue refinements across Mage, Druid and Ranger.                   |
-| Next                   | Review Mage arcane, Druid nature and Sorcerer draconic and wild effects in that order, then resume Warlock basics, specials and subclasses.   |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest the Mage arcane and Moon Druid follow-up.                                      |
+| Next                   | Review Druid nature, then Sorcerer draconic and wild effects, then resume Warlock basics, specials and subclasses.                            |
 | Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
 | After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 

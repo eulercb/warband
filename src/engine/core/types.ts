@@ -235,9 +235,11 @@ export type BuffKind =
   | 'parryReady' // one incoming damage reduction, consumed on contact
   | 'rebuke'; // one counterburst; mult = damage, payload host-only
 
+export type AbsorptionVisual = 'scaleArmor' | 'arcaneShield' | 'arcaneWard' | 'transferBarrier';
+
 export interface Buff {
   draconicFlight?: boolean;
-  scaleArmor?: boolean;
+  absorptionVisual?: AbsorptionVisual;
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -329,7 +331,7 @@ export interface BuffView {
     | 'phaseShift'
     | 'dragonWings'
     | 'moltenRetort'
-    | 'scaleArmor'
+    | AbsorptionVisual
     | 'fieldProtection';
   /** Optional public curse owner; old snapshots omit it. */
   ownerId?: EntityId;

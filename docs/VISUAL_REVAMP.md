@@ -1197,3 +1197,40 @@ In-game phone captures: [Crystalline Edge](images/crystalline-edge-material-phon
 [Conducting Lance](images/conducting-lance-material-phone.png),
 [Staggering Eruption](images/staggering-eruption-material-phone.png), and
 [Detonating Roll](images/detonating-roll-material-phone.png).
+
+### Mage arcane and Moon Druid follow-up
+
+Sol 6.2 High reviewed the full Mage kit, including the eight subclass
+abilities, their grands and Honed variants, and both identities and passives
+per subclass. The material treatment follows the delivery and live state.
+
+| Family                                                            | Delivery and linked variants                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arcane Bolt and Arcane Barrage                                    | Curved split wakes reveal the crystal and the separate Barrage lanes.                                                                                                                                                                                                                                                                    |
+| Fireball, Frost Nova and their grands                             | Retain the newly authored combustion, rime, Supernova cinders and Polar Vortex pull. Deep Freeze uses the live target ice; numerical-only ranks do not need a second cue.                                                                                                                                                                |
+| Blink, Flicker and Displacement Ward                              | Retain the established departure and arrival animation. Displacement Ward gains a refraction pulse on its existing delivery. Flicker extends range and uses those same endpoints.                                                                                                                                                        |
+| Lightning Bolt and Cone of Cold                                   | Retain the ion line and cold wake. Conducting Lance grows the resolved line width and Crystalline Edge changes reach and confirmed freeze.                                                                                                                                                                                               |
+| Sculpted Blast and Sculpted Retort                                | Held sculpting pose leads into violet refraction. Retort has a separate pink flash at its actual release center and the existing armed markers disappear when spent.                                                                                                                                                                     |
+| Arcane Shield, Siphoning Shield, Arcane Ward and Warding Reversal | A forward pressure sheet distinguishes the cone from the Ward's radial release. The body-bound shell reflects the active absorption pool. Siphoning still reports real healing and Reversal uses its actual radial shove.                                                                                                                |
+| Otiluke Bind and Sanctum Prison                                   | The incoming warning gives way to a transparent, moving cage. The grand uses denser pink panels and the existing per-enemy weakening marker. Forge uses the actual activation time of the retained field.                                                                                                                                |
+| Dimension Door and Guarded Door                                   | Refracted gates appear at the two real endpoints. Guarded Door keeps the live directional guard charge and the resolved extra reach.                                                                                                                                                                                                     |
+| Life Transfer and Rescuing Transfer                               | Teal ribbon connects the caster to actual recipients. A live barrier, effective healing, a real Grand Warding cleanse, and Rescuing Transfer readiness have separate cues. The cast can shield one player and cleanse another.                                                                                                           |
+| Evoker and Abjurer identities and passives                        | Arcane Cadence gets a live readiness mark. Binding Ward uses the actual accepted pool. Grand Warding reacts to actual dispel, guard and cleanse. Overchannel, Binding Dominion, and Arch-Evoker retain their existing damage and live slow or suppression feedback. Honed ranges and durations flow through resolved geometry and state. |
+
+Moon Druid Feral Pounce throws a forward sheet of dirt and small turf clumps
+from the actual landing in the travel direction. Its grand retains the
+separate crossing protection cue. Primal Roar shows two pressure fronts from
+the caster and a separate green-tinged release for the prepared bramble hit.
+The next Druid nature batch still owns the field and transformation review,
+including Moon and Land variants beyond these two fixes.
+
+The rest of the restoration proceeds with Druid nature, followed by Sorcerer
+draconic and wild magic, then Warlock. Keep this inventory pattern across
+future classes so healing, passive outcomes, and variants travel with their
+related attack and field work.
+
+In-game captures: [Life Transfer](images/life-transfer-material-phone.png),
+[Sanctum Prison](images/sanctum-prison-material-phone.png),
+[Sculpted Blast](images/sculpted-blast-material-phone.png),
+[Feral Pounce](images/feral-pounce-material-phone.png), and
+[Primal Roar](images/primal-roar-material-phone.png).

@@ -619,21 +619,26 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
   }
   if (pr.presentation === 'arcaneBarrage') {
     for (const side of [-1, 1])
-      g.poly([...at(4), ...at(-10, side * 7), ...at(-33, side * 5), ...at(-13, side * 2)]).fill({
-        color: side < 0 ? 0x80cfff : 0xc691ff,
-        alpha: 0.78,
-      });
+      g.moveTo(...at(4))
+        .quadraticCurveTo(...at(-9, side * 7), ...at(-35, side * 4))
+        .stroke({
+          color: side < 0 ? 0x80cfff : 0xc691ff,
+          alpha: 0.78,
+          width: Math.max(1.2, scale * 2),
+        });
     g.poly([...at(12), ...at(0, -5), ...at(-9), ...at(0, 5)]).fill({ color: 0xb395ff });
     g.poly([...at(11), ...at(0, -3), ...at(-4), ...at(0, 0.8)]).fill({ color: 0xf4e7ff });
     return;
   }
   if (pr.presentation === 'arcaneBolt') {
-    // A cut crystal and a split wake separate it from the fireball and arrows.
-    g.poly([...at(-6, -2), ...at(-24, -5.5), ...at(-14, -0.9)]).fill({
-      color: 0xa980ff,
-      alpha: 0.69,
-    });
-    g.poly([...at(-6, 2), ...at(-24, 5.5), ...at(-14, 0.9)]).fill({ color: 0xa980ff, alpha: 0.69 });
+    for (const side of [-1, 1])
+      g.moveTo(...at(-4, side * 3))
+        .quadraticCurveTo(...at(-14, side * 6), ...at(-26, side * 2))
+        .stroke({
+          color: side > 0 ? 0xb08cfb : 0x83c8fc,
+          alpha: 0.72,
+          width: Math.max(1.0, scale * 1.7),
+        });
     g.poly([...at(10), ...at(0, -5), ...at(-11), ...at(0, 5)])
       .fill({ color: 0xab7cff })
       .stroke({ color: 0x623aa7, width: Math.max(0.8, 1.2 * scale) });
@@ -1075,35 +1080,43 @@ export function drawZone(
       drawZoneArming(g, z, screen, scale, 0xa994f1, r);
       return;
     }
-    const fade = zoneFadeAlpha(z.remaining, z.duration);
-    const height = r * 0.36;
-    const color = z.prison ? 0xf3c6ff : 0xae9cf4;
-    for (let i = 0; i < 8; i++) {
-      const a = (2 * Math.PI * i) / 8 + Math.PI / 8;
-      const next = a + Math.PI / 4;
+    const fade = Math.min(1, z.remaining / 0.32);
+    const height = r * (z.prison ? 0.53 : 0.41);
+    const color = z.prison ? 0xf1b4f2 : 0xb5c7ff;
+    const segments = z.prison ? 12 : 8;
+    for (let i = 0; i < segments; i++) {
+      const a = (2 * Math.PI * i) / segments + Math.PI / 8;
+      const next = a + (2 * Math.PI) / segments;
       const dx = Math.cos(a),
         dy = Math.sin(a);
       const px = x + dx * r,
         py = y + dy * r;
-      const nx = x + Math.cos(next) * r,
-        ny = y + Math.sin(next) * r;
-      const bend = r * 0.18;
+      const qx = x + Math.cos(next) * r,
+        qy = y + Math.sin(next) * r;
+      const split = i % 2 ? 0.89 : 0.94;
+      const tx = x + dx * r * split,
+        ty = y + dy * r * split - height;
+      const ux = x + Math.cos(next) * r * (i % 2 ? 0.94 : 0.89);
+      const uy = y + Math.sin(next) * r * (i % 2 ? 0.94 : 0.89) - height;
+      const glow = 0.62 + Math.sin(i * 1.7 - time * 4.6) * 0.22;
+      g.poly([px, py, qx, qy, ux, uy, tx, ty]).fill({
+        color,
+        alpha: fade * (dy > 0 ? 0.095 : 0.13) * glow,
+      });
       g.moveTo(px, py)
-        .quadraticCurveTo(px + dx * bend, py - height, px - dx * bend, py - height)
-        .stroke({ color, width: Math.max(2, scale * 4), alpha: fade * 0.86 });
+        .lineTo(tx, ty)
+        .lineTo(ux, uy)
+        .stroke({ color, alpha: fade * glow * 0.89, width: Math.max(1.4, scale * 2.4) });
       g.moveTo(px, py)
-        .quadraticCurveTo(
-          x + Math.cos((a + next) / 2) * r * 1.08,
-          y + Math.sin((a + next) / 2) * r * 1.08,
-          nx,
-          ny,
-        )
-        .stroke({ color, width: Math.max(1.5, scale * 2), alpha: fade * 0.52 });
+        .lineTo(qx, qy)
+        .stroke({ color, width: Math.max(1, scale * 1.8), alpha: fade * 0.46 });
       if (z.prison) {
-        g.moveTo(px - dy * bend, py + dx * bend - height * 0.28)
-          .lineTo(px - dx * bend, py - dy * bend - height * 0.55)
-          .lineTo(px + dy * bend, py - dx * bend - height * 0.28)
-          .stroke({ color: 0xf4b5ec, width: Math.max(1.5, scale * 2), alpha: fade * 0.76 });
+        const mx = (tx + ux) * 0.5;
+        const my = (ty + uy) * 0.5;
+        g.moveTo(mx - scale * 3, my - scale * 2)
+          .lineTo(mx, my + scale * 3)
+          .lineTo(mx + scale * 3, my - scale * 2)
+          .stroke({ color: 0xffb6ea, alpha: fade * glow, width: Math.max(1.3, scale * 1.8) });
       }
     }
     drawZoneMarks(g, z, x, y, r, fade);
