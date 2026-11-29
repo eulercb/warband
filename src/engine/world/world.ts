@@ -1,3 +1,4 @@
+import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
 import { weaponWindup } from '../content/weaponTiming';
@@ -1409,7 +1410,10 @@ export class World {
         const was = p.castTimer;
         // item 9 — a SLUGGISH hero's cast bar advances slower (dt / factor), so a
         // boss curse / venom that catches a caster mid-spell delays the payoff.
-        p.castTimer = Math.max(0, p.castTimer - dt / castTimeFactor(p));
+        p.castTimer = Math.max(
+          0,
+          p.castTimer - dt / (mobileReleaseTime(p.castAbility) ? 1 : castTimeFactor(p)),
+        );
         if (was > 0 && p.castTimer === 0 && p.castSlot) {
           const slot = p.castSlot;
           const reserved = p.castAbility;
@@ -1472,7 +1476,7 @@ export class World {
       }
 
       const stunned = hasBuff(p, 'stun');
-      const casting = p.castTimer > 0;
+      const casting = p.castTimer > 0 && !mobileReleaseTime(p.castAbility);
       // item 2: a committed dash/leap owns the hero for its brief glide — normal
       // walking and firing another ability are held until it lands (like a cast).
       const gliding = p.glide != null;
@@ -1631,9 +1635,11 @@ export class World {
     p.rechargeLocks ??= {};
     p.rechargeLocks[p.classId] ??= {};
     p.rechargeLocks[p.classId]![slot] = rechargeFloor(ab, slot, p.castMult);
-    if (ab.castTime && ab.castTime > 0) {
+    const mobileTime = mobileReleaseTime(ab);
+    const prepareTime = mobileTime || (ab.castTime ?? 0) * p.castMult;
+    if (prepareTime > 0) {
       delete p.weaponWindup;
-      p.castTimer = ab.castTime * p.castMult;
+      p.castTimer = prepareTime;
       p.castTimerMax = p.castTimer; // full duration, so the render's cast bar is accurate under Focus
       p.castSlot = slot;
       ab.guidanceOrigin = takeGuidanceOrigin(this, p, ab);
@@ -4491,6 +4497,7 @@ export class World {
       }),
       ...(p.castAbility?.visualStyle === 'mageSculpt' && { sculpting: true }),
       castTimerMax: p.castTimerMax,
+      mobileRelease: mobileReleaseTime(p.castAbility) ? p.castAbility?.visualStyle : undefined,
       drawingProjectile: p.castAbility?.kind === 'projectile' || undefined,
       drawProjectileCount: p.castAbility?.projCount,
       druidPounce:

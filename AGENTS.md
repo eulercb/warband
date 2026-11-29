@@ -297,3 +297,12 @@ weapon, check the draw or wind-up, grip, travel through the hit area, and
 follow-through. Verify that damage and riders happen at visible contact and
 that identity or grand overlays use the same delivery. Review whether a new
 defensive payoff fits the class before reusing a directional block.
+
+Before closing a visual pass, check the full delivery for each base skill and
+grand. Inspect caster preparation, release, travel or recipient cue, impact,
+and persistent state. Run the authored visual alongside the generic overlay
+and remove superseded connectors, outlines or duplicate tells. Check that
+base and grand outcomes are visibly distinct at phone zoom. When adding
+anticipation, preserve the ability's movement contract. For mobile delivery,
+exercise movement through preparation and check that the real effect starts
+on release.

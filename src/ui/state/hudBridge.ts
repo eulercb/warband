@@ -32,7 +32,7 @@ export function pushHud(state: RenderState, source: InputSource): void {
     fieldTransplants: lp?.fieldTransplants,
     shadowReprise: lp?.shadowReprise,
     infernalAperture: lp?.infernalAperture,
-    casting: (lp?.castTimer ?? 0) > 0,
+    casting: !lp?.mobileRelease && (lp?.castTimer ?? 0) > 0,
     inputSource: source,
     buffs: lp?.buffs ?? [],
     score: lp?.score ?? 0,

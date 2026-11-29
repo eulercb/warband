@@ -303,7 +303,7 @@ export function drawPlayer(
  * the body, so it reads on the sprite and rig paths and on mobile alike.
  */
 function drawCastRing(g: Graphics, x: number, y: number, r: number, p: PlayerView): void {
-  if (p.castTimer <= 0 || p.castTimerMax <= 0) return;
+  if (p.mobileRelease || p.castTimer <= 0 || p.castTimerMax <= 0) return;
   const frac = clamp(1 - p.castTimer / p.castTimerMax, 0, 1); // 0 at cast-start → 1 at finish
   const ringR = r + 5;
   g.circle(x, y, ringR).stroke({ width: 3, color: 0x0b1a33, alpha: 0.55 }); // faint track
@@ -594,6 +594,21 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
     g.poly([...at(focus ? 12 : 7), ...at(-2, -wing), ...at(-9, 0), ...at(-2, wing)])
       .fill({ color: focus ? 0xad78de : 0xe59e92 })
       .stroke({ color: 0xffe6dd, width: 1.15 });
+    return;
+  }
+  if (pr.presentation === 'clericJudgment') {
+    g.moveTo(...at(-32))
+      .quadraticCurveTo(...at(-13, -7), ...at(4))
+      .quadraticCurveTo(...at(-13, 7), ...at(-32))
+      .fill({ color: 0xf0aa60, alpha: 0.76 });
+    g.moveTo(...at(-16))
+      .lineTo(...at(14))
+      .stroke({ color: 0xfff7c7, width: Math.max(3, scale * 4.2), cap: 'round' });
+    for (const side of [-1, 1]) {
+      g.moveTo(...at(-2, side * 11))
+        .quadraticCurveTo(...at(1, side * 4), ...at(9))
+        .stroke({ color: 0xffdda0, width: Math.max(2, scale * 2.5), cap: 'round' });
+    }
     return;
   }
   if (
@@ -1269,27 +1284,40 @@ export function drawZone(
   if (z.natureArt === 'consecration' || z.natureArt === 'consecrationBastion') {
     const bastion = z.natureArt === 'consecrationBastion';
     const fade = zoneFadeAlpha(z.remaining, z.duration);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 23; i++) {
       const a = i * 2.399963;
-      const d = r * (0.51 + (i % 5) * 0.098);
-      const px = x + Math.cos(a) * d,
-        py = y + Math.sin(a) * d;
-      const glow = 0.58 + Math.sin(time * 2.7 + i) * 0.23;
-      const h = Math.max(5, r * (0.09 + glow * 0.12));
-      g.moveTo(px - h * 0.4, py)
-        .quadraticCurveTo(px, py - h * 0.3, px + h * 0.4, py)
-        .stroke({ color: 0xf4d39d, width: 1.35, alpha: fade * 0.7 });
-      g.moveTo(px, py)
-        .quadraticCurveTo(px + h * 0.13, py - h * 0.63, px - h * 0.04, py - h)
-        .stroke({
-          color: bastion ? 0xffae73 : 0xffedb8,
-          width: Math.max(1.6, scale * 2.6),
-          alpha: fade * glow,
-        });
+      const d = r * Math.sqrt((i + 0.24) / 23);
+      const phase = (time * (0.29 + (i % 4) * 0.07) + i * 0.19) % 1;
+      const px = x + Math.cos(a) * d;
+      const py = y + Math.sin(a) * d - phase * r * 0.2;
+      const w = Math.max(2.25, r * (0.026 - phase * 0.015));
+      const opacity = fade * (0.58 + Math.sin(phase * Math.PI) * 0.36);
+      g.ellipse(px, py, w * 2.7, w * 1.65).fill({
+        color: bastion ? 0xf4a167 : 0xffdf9c,
+        alpha: opacity * 0.23,
+      });
+      g.ellipse(px, py, w, w * 0.69).fill({ color: bastion ? 0xffdc92 : 0xfff1bc, alpha: opacity });
     }
     return;
   }
   if (z.natureArt === 'snare') {
+    if (z.armFrom && (z.armRemaining ?? 0) > 0) {
+      const t = 1 - (z.armRemaining ?? 0) / (z.armTotal || 1);
+      const delta = torusSub(z.armFrom, z.pos);
+      const px = x + delta.x * scale * (1 - t);
+      const py = y + delta.y * scale * (1 - t) - Math.sin(t * Math.PI) * 38 * scale;
+      const size = Math.max(5, 10 * scale);
+      const spin = t * Math.PI * 3;
+      const sx = Math.cos(spin) * size;
+      const sy = Math.sin(spin) * size;
+      g.ellipse(px, py, size * 0.71, size * 0.47)
+        .fill({ color: 0x715443, alpha: 0.94 })
+        .stroke({ color: 0xffd7a4, width: 2 });
+      g.moveTo(px - sx, py - sy)
+        .quadraticCurveTo(px - sy, py + sx, px + sx, py + sy)
+        .stroke({ color: 0xffe8b8, width: 2.5, cap: 'round' });
+      return;
+    }
     const fade = zoneFadeAlpha(z.remaining, z.duration);
     const arming = (z.armRemaining ?? 0) > 0;
     const armed = arming ? 1 - (z.armRemaining ?? 0) / (z.armTotal || 1) : 1;

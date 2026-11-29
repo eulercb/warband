@@ -167,6 +167,7 @@ export interface RigDriveCtx {
   // Player
   state?: PlayerState;
   guarding?: boolean;
+  mobileRelease?: import('../../engine/core/types').PlayerView['mobileRelease'];
   castSlot?: AbilitySlot | null;
   drawingProjectile?: boolean;
   drawProjectileCount?: number;

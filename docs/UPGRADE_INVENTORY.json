@@ -2762,7 +2762,7 @@
             { "path": "abilities.a2.range", "before": 400, "after": null },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" },
+            { "path": "abilities.a2.visualStyle", "before": "rangerRain", "after": "fireball" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -2781,7 +2781,7 @@
             { "path": "abilities.a2.range", "before": 400, "after": null },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" },
+            { "path": "abilities.a2.visualStyle", "before": "rangerRain", "after": "fireball" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -3856,7 +3856,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" },
+            { "path": "abilities.a2.visualStyle", "before": "rangerRain", "after": "clericHeal" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -3871,7 +3871,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" },
+            { "path": "abilities.a2.visualStyle", "before": "rangerRain", "after": "clericHeal" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -6614,12 +6614,14 @@
           "once": [
             { "path": "abilities.basic.damage", "before": 16, "after": 34 },
             { "path": "abilities.basic.pierce", "before": null, "after": 1 },
-            { "path": "abilities.basic.projSpeed", "before": 560, "after": 810 }
+            { "path": "abilities.basic.projSpeed", "before": 560, "after": 810 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "clericJudgment" }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 16, "after": 34 },
             { "path": "abilities.basic.pierce", "before": null, "after": 1 },
-            { "path": "abilities.basic.projSpeed", "before": 560, "after": 810 }
+            { "path": "abilities.basic.projSpeed", "before": 560, "after": 810 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "clericJudgment" }
           ]
         }
       ]
@@ -14637,7 +14639,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Volley narrows to a 14° fan and gains +4 damage per arrow, trading wide coverage for focused pressure",
+      "description": "Volley tightens its parallel lanes and gains +4 damage per arrow",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,

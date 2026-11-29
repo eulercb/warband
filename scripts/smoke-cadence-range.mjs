@@ -81,7 +81,13 @@ try {
       const endpoint = p.pos.x;
       p.pos = { x: 600, y: 400 };
       w.step(0, new Map([[p.peerId, command('a2', 2)]]));
+      const committedCooldown = p.cooldowns.a2;
+      if (w.groundZones.length !== 0)
+        throw new Error('Rain of Arrows activated before its bow release');
+      for (let seq = 3; seq < 63 && !w.groundZones.length; seq++)
+        w.step(1 / 60, new Map([[p.peerId, command(null, seq)]]));
       const zone = w.groundZones.at(-1);
+      if (!zone) throw new Error('Rain of Arrows did not place a zone after its bow release');
       const cd = effectiveRecharge(p.abilities.a2, p.cooldownMult, p.castMult);
       const description = describeAbility(p.abilities.a2, {
         cooldownMult: p.cooldownMult,
@@ -97,7 +103,7 @@ try {
         zoneX: zone.pos.x,
         radius: zone.radius,
         duration: p.abilities.a2.zoneDuration,
-        cooldown: p.cooldowns.a2,
+        cooldown: committedCooldown,
         cd,
         description,
         canvases: document.querySelectorAll('canvas').length,

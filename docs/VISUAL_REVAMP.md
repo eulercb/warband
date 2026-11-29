@@ -1532,3 +1532,36 @@ Gameplay captures show the [Tentacle rise](images/motion-tentacle-rise-phone.png
 and [slam](images/motion-tentacle-phone.png), the [Quarry Shot draw](images/motion-quarry-draw-phone.png),
 [wolf Pounce](images/motion-pounce-phone.png), [Snare](images/motion-snare-phone.png),
 [Nature’s Bond](images/motion-bond-phone.png), and [Zealotry over Bastion](images/motion-cleric-phone.png).
+
+### Mobile Ranger release and Cleric readability
+
+**Ranger.** Quarry Shot and Volley use mobile bow preparation. The pose starts
+on input, and the projectiles leave at release from the hero’s current
+position. Volley sends a row of parallel arrows. Concentrated Volley narrows
+the lane spacing, while Multishot keeps its fan. Rain of Arrows and Stand as
+One share a bow draw and overhead release. Stand as One sends its payload up
+over the caster’s release position before the field activates. Hail winds the
+free hand around the body into a thorn scatter. Snare uses an overhand throw
+with a spinning trap bundle that opens into the field.
+
+**Warlock.** Tentacle of the Deep and Dread Reach give the rise more time and
+keep the brighter recoil visible longer. Damage and riders still land on
+the slam.
+
+**Cleric.** Heal and Blessing use traveling light particles and a brighter
+recipient effect in place of the old connection line. Judgment’s long
+cross-tipped shot contrasts with Smite. Sanctuary and Consecrated Bastion
+show particles rising from the illuminated ground. Zealotry’s wings have
+separate shoulder and wrist movement, layered feathers, and visible shafts.
+
+The repository closeout checks base and grand outcomes at phone zoom and
+follows each visual through preparation, release, travel, contact and
+persistent state. It also verifies that movement still works for a mobile
+ability while its animation prepares the actual release. The next class
+pass remains the Cleric’s Light subclass.
+
+Phone captures show the [longer Tentacle recoil](images/readability-tentacle.png),
+[Stand as One’s overhead payload](images/readability-stand.png),
+[Snare’s traveling bundle](images/readability-snare.png),
+[Hail of Thorns](images/readability-hail.png), and
+[Cleric recipient effects, Judgment, Sanctuary and wings](images/readability-cleric.png).
