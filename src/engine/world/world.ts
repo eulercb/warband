@@ -4397,7 +4397,7 @@ export class World {
       this.scene === null
         ? {
             spiritCompanion: {
-              alpha: p.charUpgradeIds?.includes('rg_beastmaster_g_a'),
+              ...(p.charUpgradeIds?.includes('rg_beastmaster_g_a') && { alpha: true }),
               pos: { ...p.spiritCompanion.pos },
               facing: p.spiritCompanion.facing,
               ...(p.spiritCompanion.flankers

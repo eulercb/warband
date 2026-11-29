@@ -414,10 +414,12 @@ describe('replication and graphics', () => {
     commandCompanion(p, boss, 'boss', 1, true);
     const view = w.serialize().players[0].spiritCompanion!;
     expect(view).toMatchObject({ attacking: true, bondReady: true });
-    expect(Object.keys(view).sort()).toEqual(['alpha', 'attacking', 'bondReady', 'facing', 'pos']);
+    expect(Object.keys(view).sort()).toEqual(['attacking', 'bondReady', 'facing', 'pos']);
     expect(view.pos).not.toBe(p.spiritCompanion!.pos);
     const plain = JSON.parse(JSON.stringify(w.serialize())) as Snapshot;
     expect(plain.players[0].spiritCompanion).not.toHaveProperty('order');
+    p.charUpgradeIds = ['rg_beastmaster_g_a'];
+    expect(w.serialize().players[0].spiritCompanion?.alpha).toBe(true);
     tickBuffs(p, 6);
     updateCompanions(w, 0);
     expect(w.serialize().players[0].spiritCompanion?.bondReady).toBe(false);
