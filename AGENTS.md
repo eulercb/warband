@@ -275,3 +275,9 @@ record what changed or was retained across the base kit, both subclasses,
 and alternate forms. Check locomotion, preparation, contact, recovery and
 victory for alternate forms as well as their spell effects. Leave any
 unverified family as an explicit roadmap item with a follow-up.
+
+When removing a field's old outline, inspect the full render stack, including
+aim, ownership, identity recast and off-screen cues. Mark the live source
+compactly and keep the intended destination readable. When a strike is a
+traveling sweep, use the same phase for contact, the weapon or paw, and its
+trail. Check both early and late targets and the complete follow-through.

@@ -18,7 +18,13 @@ export function drawMoonBear(
   strike?: AnimalStrike,
   swipeStrike?: AnimalStrike,
   cheer?: number,
-  special?: { gesture: DruidGesture; strength: number; angle?: number; halfAngle?: number },
+  special?: {
+    gesture: DruidGesture;
+    strength: number;
+    angle?: number;
+    halfAngle?: number;
+    sweepProgress?: number;
+  },
 ): void {
   const r = Math.max(11, 24 * scale);
   const elapsed = (beat?: AnimalStrike) => (beat ? time * 1000 - beat.started : Infinity);
@@ -26,10 +32,15 @@ export function drawMoonBear(
   const beat = cast > 0 ? strike : swipeStrike;
   const aim = motion?.facing ?? Math.atan2(p.aim.y, p.aim.x);
   const power = special?.strength ?? 0;
-  const maul = special?.gesture === 'maul' ? power : 0;
+  const maul =
+    special?.gesture === 'maul'
+      ? special.sweepProgress === undefined
+        ? power
+        : 0.38 + power * 0.62
+      : 0;
   const halfAngle = special?.halfAngle ?? Math.PI / 4;
   // Damage is already committed at release. Advance immediately into follow-through.
-  const sweep = Math.min(1, 0.48 + (1 - maul) * 1.65);
+  const sweep = special?.sweepProgress ?? Math.min(1, 0.48 + (1 - maul) * 1.65);
   const landing = special?.gesture === 'land' ? power * power : 0;
   const maulAngle = (special?.angle ?? aim) - halfAngle + 2 * halfAngle * sweep;
   const facing =

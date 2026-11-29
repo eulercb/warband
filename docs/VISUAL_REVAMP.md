@@ -1297,3 +1297,44 @@ In-game phone captures: [Healing Spring and protection](images/druid-spring-wate
 [Shared Renewal and the recovery grove](images/druid-renewal-grove-phone.png),
 [Feral Pounce touchdown](images/druid-bear-touchdown-phone.png), and
 [Eternal Season replanting](images/druid-eternal-season-phone.png).
+
+### Sorcerer materials and Druid corrections
+
+Encircling Maul uses the combat sweep sequence on native and retained Forge
+delivery. A committed clockwise turn starts in the aimed direction and
+covers 360° in 0.58s, dealing the original damage once per foe when its
+sector is swept. The paw, body and trail use the same duration. Ordinary
+Dire Maul retains its immediate contact. Eternal Season now marks its
+selected field with a small pair of leaves. The old ring came from the
+recast overlay and was unrelated to the field material. The destination and
+off-camera aiming cues remain available.
+
+A full Sorcerer kit audit by Sol 6.2 High paired starting skills and linked
+grands, both specializations, their passives and identities, and rank-visible
+changes.
+
+| Family reviewed                                              | Decision                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chaos Bolt, Chaos Lance, and Unbound Chaos                   | Keep the distinct piercing lanes and banked convergence. Read prepared stacks and actual projectile direction.                                                                                            |
+| Meteor and Extinction                                        | Keep the separate charge lanes, molten impact, and confirmed freeze material.                                                                                                                             |
+| Mirror Image and Legion of Mirrors                           | Keep actual images on the recipient and the shatter on contact.                                                                                                                                           |
+| Arcane Phase, Phase Shift, and Chaos Crossing                | Keep endpoint and phase cues, the live departure echo and the aimed launch or detonation.                                                                                                                 |
+| Chaos Surge and Focused Chaos                                | Keep the guided flight and grand's distinct nucleus.                                                                                                                                                      |
+| Tides of Chaos and Gravitic Tides                            | New turbulent outward wave and separate contracting material on the actual pull. Resolved radius and Crossing origin drive both.                                                                          |
+| Wild Ward and Sheltering Chaos                               | New live field material and rising motes. The active protection badges continue to identify recipients, including at full health.                                                                         |
+| Bend Luck and Loaded Fate                                    | Keep the live readiness and target-owned mark, with the established cast-wide payout.                                                                                                                     |
+| Spell Weave                                                  | Crossed strands show stored readiness. Successful consumption releases a separate woven pulse.                                                                                                            |
+| Dragon Breath and Driving Breath                             | Keep the accepted continuous, subdivided flames and advancing pressure front.                                                                                                                             |
+| Dragon Wings, Sheltering Wings, Surge Ascent and True Dragon | Keep source-driven, back-mounted wings and exact flight lifetime across recipients.                                                                                                                       |
+| Chromatic Bolt and Chromatic Hindrance                       | Three refracted wakes replace the solid fan, including all retained Surge lanes. Hindrance retains its separate warm arcs and actual slow status.                                                         |
+| Draconic Scales, Molten Reprisal and Wyrm's Pursuit          | Scales sheds textured embers and keeps actual armor and prepared Surge. The separate armed retort emits a hotter burst at the resolved hit center. Pursuit keeps its live control and readiness feedback. |
+
+Honed sizes and durations follow the resolved area or state, including Tides
+radius, Scales armor lifetime, Chromatic Bolt speed, Ward lifetime and Bend
+Luck readiness. Warlock basic and starting specials with their grands are next,
+followed by Warlock subclass visual work.
+
+In-game phone captures: [Encircling Maul](images/encircling-maul-timed-phone.png),
+[Gravitic Tides](images/gravitic-tides-material-phone.png),
+[Sheltering Chaos](images/wild-ward-material-phone.png), and
+[Molten Reprisal](images/molten-reprisal-material-phone.png).

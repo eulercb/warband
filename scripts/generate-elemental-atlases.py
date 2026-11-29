@@ -276,6 +276,42 @@ def leaf_burst(t):
     return image(.36+n*.48, wave*leaf*smooth((1-r)*16)*(1-t)**1.1, GROVE)
 
 
+CHAOS = [(36,23,72), (88,41,133), (165,81,176), (218,151,227), (255,228,201)]
+WARD_CHAOS = [(34,36,75), (70,66,123), (113,135,148), (175,227,184)]
+
+
+def scale_embers(t):
+    n = field(x*18 + 4, y*18-t*6)
+    crust = field(x*11+n*2, y*11+n*2)
+    front = .41+.57*smooth(t*2.8)
+    sparks = np.exp(-((r-front+(n-.5)*.22)/(.13+t*.09))**2)
+    cells = smooth((crust-.32)*3)
+    alpha = sparks*cells*smooth((1-r)*17)*(1-t)**1.3
+    return image(.25+n*.45+cells*.21-t*.15, alpha, FIRE)
+
+
+def chaos_tide(t, pull=False):
+    theta = np.arctan2(y,x)
+    n = field(x*12+t*3, y*12-t*4)
+    twist = theta*4 + r*13*(1 if pull else -1) + t*10
+    coils = smooth((np.sin(twist + n*2.7)-.1)*1.8)
+    front = .95-.69*t if pull else .40+.57*smooth(t*2.8)
+    belt = np.exp(-((r-front+(n-.5)*.18)/(.17+t*.05))**2)
+    detail = field(x*27+n*4, y*28+t*3)
+    alpha = belt*(.19+coils*.8)*(.52+detail*.47)*smooth((1-r)*16)*(1-t)**1.22
+    return image(.28+coils*.45+detail*.2, alpha, CHAOS)
+
+
+def wild_ward(t):
+    theta=np.arctan2(y,x)
+    phase=t*2*np.pi
+    n=field(x*5+np.cos(phase)*.52,y*5+np.sin(phase)*.52)
+    tide = .5+.5*np.sin(theta*5 + r*8 + phase + n*4)
+    veins = np.exp(-((n-.52)/.083)**2)
+    floor=smooth((.98-r+(n-.5)*.13)*6)*smooth((1-r)*19)
+    return image(.23+tide*.45+veins*.24, floor*(.11+veins*.19+tide*.11), WARD_CHAOS)
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
@@ -284,7 +320,9 @@ for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('arcane-shield', shield_cone), ('life-transfer', transfer),
                    ('arcane-bind', bind), ('pounce-turf', pounce), ('roar-pressure', roar), ('root-bed', roots),
                    ('briar-bed', lambda t: roots(t, True)), ('spring-water', spring_field),
-                   ('recovery-grove', grove_field), ('leaf-burst', leaf_burst)]:
+                   ('recovery-grove', grove_field), ('leaf-burst', leaf_burst),
+                   ('scale-embers', scale_embers), ('chaos-tide', chaos_tide),
+                   ('gravitic-tide', lambda t: chaos_tide(t, True)), ('wild-ward', wild_ward)]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

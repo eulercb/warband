@@ -601,20 +601,21 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
     const colors = [0xff825c, 0x9ae3c2, 0x9f9bfd];
     for (let i = 0; i < colors.length; i++) {
       const wing = (i - 1) * 5;
-      g.poly([
-        ...at(12),
-        ...at(1, wing + 2),
-        ...at(-24 - i * 7, wing * 1.38),
-        ...at(-6, wing - 2),
-      ]).fill({ color: colors[i], alpha: 0.8 });
+      const width = Math.max(1.4, 2.3 * scale);
+      g.moveTo(...at(8))
+        .quadraticCurveTo(...at(-6, wing * 1.8), ...at(-30 - i * 4, -wing * 0.57))
+        .stroke({ color: colors[i], width: width * 2.6, alpha: 0.27, cap: 'round' });
+      g.moveTo(...at(10))
+        .quadraticCurveTo(...at(-7, wing * 1.8), ...at(-31 - i * 4, -wing * 0.57))
+        .stroke({ color: colors[i], width, alpha: 0.94, cap: 'round' });
     }
-    g.poly([...at(13), ...at(-1, -3), ...at(-11), ...at(-1, 3)]).fill(0xfff2e0);
-    if (hindrance)
-      g.poly([...at(4), ...at(-3, -7), ...at(-13), ...at(-3, 7)]).stroke({
-        color: 0xffddb7,
-        alpha: 0.91,
-        width: 1.4,
-      });
+    g.poly([...at(13), ...at(0, -3), ...at(-10), ...at(0, 3)]).fill(0xfff2e0);
+    if (hindrance) {
+      for (const side of [-1, 1])
+        g.moveTo(...at(7, side * 2))
+          .quadraticCurveTo(...at(-4, side * 11), ...at(-15, side * 3))
+          .stroke({ color: 0xffd7ad, alpha: 0.89, width: 1.4, cap: 'round' });
+    }
     return;
   }
   if (pr.presentation === 'arcaneBarrage') {
@@ -1072,30 +1073,27 @@ export function drawZone(
     }
     const fade = zoneFadeAlpha(z.remaining, z.duration);
     const shelter = z.supportKinds?.includes('protect');
+    const age = z.duration - z.remaining;
     for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4 + time * 0.24;
-      const dx = Math.cos(a),
-        dy = Math.sin(a);
-      const px = x + dx * r,
-        py = y + dy * r;
-      const wing = r * (shelter ? 0.24 : 0.17);
-      const rise = r * (0.1 + 0.07 * Math.sin(time * 5 + i));
-      g.poly([
-        px,
-        py - rise,
-        px - dy * wing - dx * wing,
-        py + dx * wing - dy * wing,
-        x + dx * r * 0.52,
-        y + dy * r * 0.52,
-        px + dy * wing - dx * wing,
-        py - dx * wing - dy * wing,
-      ])
-        .fill({ color: i % 2 ? 0x9858b0 : 0x7abca5, alpha: fade * 0.43 })
+      const a = i * 2.399963 + time * 0.29;
+      const reach = r * (0.71 + (i % 4) * 0.075);
+      const px = x + Math.cos(a) * reach;
+      const py = y + Math.sin(a) * reach;
+      const ripple = (age / ZONE_TICK_INTERVAL + i * 0.12) % 1;
+      const lift = r * (0.07 + ripple * 0.21);
+      const curl = r * (0.043 + (i % 3) * 0.02);
+      g.moveTo(px - curl, py)
+        .quadraticCurveTo(px + curl * 1.75, py - lift * 0.38, px, py - lift)
         .stroke({
-          color: shelter ? 0xf2cfac : 0xe7a8e2,
-          alpha: fade * 0.81,
-          width: Math.max(1.2, scale * 2),
+          color: shelter ? 0xffdead : 0xbcd4f4,
+          alpha: fade * (0.85 - ripple * 0.51),
+          width: Math.max(1, scale * 1.8),
+          cap: 'round',
         });
+      g.circle(px, py - lift, Math.max(1.3, scale * 2.25)).fill({
+        color: i % 2 ? 0xe9b9fb : 0xb8f4ca,
+        alpha: fade * (1 - ripple * 0.71),
+      });
     }
     drawZoneMarks(g, z, x, y, r, fade);
     return;
