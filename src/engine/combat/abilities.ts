@@ -747,7 +747,7 @@ export function resolvePlayerAbility(
     charge.closeBurst = { ...ab.closeBurst, nature: ab.druidDelivery === 'roar' };
     applyBuff(p, charge);
   }
-  ab.guidanceOrigin = takeGuidanceOrigin(world, p, ab);
+  ab.guidanceOrigin ??= takeGuidanceOrigin(world, p, ab);
   const aimAngle = angleOf(ab.flowAim ?? ab.palmSweepCast?.aim ?? p.aim);
   const color = CLASS_COLORS[p.classId] ?? 0xffffff;
   ab.guidanceCast = launchGuidance(world, p, ab, slot, ab.flowAim ?? p.aim);
@@ -988,10 +988,25 @@ export function resolvePlayerAbility(
           );
         }
         if (ab.buffDamageMult) {
-          applyBuff(
-            target,
-            makeBuff('damageDealt', ab.buffDamageMult, ab.buffDuration ?? 4, 'selfBuffDmg'),
+          const buff = makeBuff(
+            'damageDealt',
+            ab.buffDamageMult,
+            ab.buffDuration ?? 4,
+            'selfBuffDmg',
           );
+          if (ab.visualStyle === 'darkBlessing' || ab.visualStyle === 'eternalPact') {
+            buff.blessingVisual = ab.visualStyle;
+            emitSkillArea(world, p.id, 0xc96683, {
+              kind: 'circle',
+              style: ab.visualStyle,
+              origin: { ...target.pos },
+              radius: 48,
+              range: 0,
+              angle: 0,
+              halfAngle: 0,
+            });
+          }
+          applyBuff(target, buff);
         }
         if (ab.buffMoveMult) {
           applyBuff(
@@ -1504,7 +1519,9 @@ export function resolveBurstAt(
                   ab.visualStyle === 'mageWard' ||
                   ab.visualStyle === 'frostNova' ||
                   ab.visualStyle === 'fireball' ||
-                  ab.visualStyle === 'draconicScales'
+                  ab.visualStyle === 'draconicScales' ||
+                  ab.visualStyle === 'hellishRebuke' ||
+                  ab.visualStyle === 'infernalCataclysm'
                 ? ab.visualStyle
                 : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
@@ -2017,6 +2034,12 @@ function armRebuke(p: Player, ab: PlayerAbilityDef): void {
     direct: ab.rebukeDirect,
     sculpted: ab.visualStyle === 'mageSculpt' || undefined,
     molten: ab.visualStyle === 'draconicScales' || undefined,
+    infernal:
+      ab.visualStyle === 'infernalCataclysm'
+        ? 'infernalRetort'
+        : ab.visualStyle === 'hellishRebuke'
+          ? 'hellishRetort'
+          : undefined,
     invuln: ab.rebukeInvuln,
   };
   applyBuff(p, buff);

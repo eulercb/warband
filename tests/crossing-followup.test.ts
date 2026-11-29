@@ -493,8 +493,13 @@ it('Phase escapes first; the next guided cast launches and steers toward a live 
         ],
       ]),
     );
+  p.phaseOrigin!.remaining = 0.08;
   press(true);
-  expect(w.serialize().players[0].meteorChargeAtOrigin).toBe(true);
+  expect(p.castTimer).toBeGreaterThan(0.12);
+  expect(w.serialize().players[0].echoWindup).toEqual({ pos: departure, angle: 0 });
+  for (let i = 0; i < 12; i++) press(false);
+  expect(p.phaseOrigin).toBeUndefined();
+  expect(w.serialize().players[0].echoWindup?.pos).toEqual(departure);
   for (let i = 0; i < 100 && p.castTimer > 0; i++) press(false);
   expect(p.phaseOrigin).toBeUndefined();
   const c = p.guidance!,

@@ -65,6 +65,10 @@ interface Illusion {
   ground?: Node['ground'];
 }
 
+function castPoseSlot(slot: PlayerView['castSlot']) {
+  return slot === 'sub1' || slot === 'sub2' ? 'a1' : slot;
+}
+
 function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cast' }>) {
   if (!rig) return;
   if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
@@ -147,7 +151,7 @@ export class RigLayer {
           );
       if (e.t === 'blink') this.nodes.get(e.id)?.rig.triggerBlink(e.presentation === 'mage');
       if (e.t !== 'cast') continue;
-      driveCast(this.nodes.get(e.sourceId)?.rig, e);
+      if (!e.echoOrigin) driveCast(this.nodes.get(e.sourceId)?.rig, e);
     }
   }
 
@@ -162,6 +166,10 @@ export class RigLayer {
     nowMs: number,
     dtMs: number,
     wolfForms?: ReadonlySet<EntityId>,
+    druidGestures?: ReadonlyMap<
+      EntityId,
+      { started: number; angle?: number; halfAngle?: number; duration?: number }
+    >,
   ): void {
     this.seen.clear();
     const scale = camera.scale;
@@ -227,9 +235,18 @@ export class RigLayer {
       const bodyScr = flying ? { x: scr.x, y: scr.y - PLAYER_RADIUS * scale * 0.45 } : scr;
       const pose =
         cheer != null && p.state === 'alive' ? celebrationPose(p.classId, cheer) : undefined;
-      const facing = Math.atan2(p.aim.y, p.aim.x) + (pose?.turn ?? 0);
+      const sweep = druidGestures?.get(p.id);
+      const maulProgress = sweep?.duration
+        ? Math.min(1, (nowMs - sweep.started) / sweep.duration)
+        : undefined;
+      const facing =
+        maulProgress !== undefined && sweep?.angle !== undefined
+          ? sweep.angle + (sweep.halfAngle ?? Math.PI) * (2 * maulProgress - 1)
+          : Math.atan2(p.aim.y, p.aim.x) + (pose?.turn ?? 0);
       node.rig.view.visible = !wolfForms?.has(p.id);
-      node.rig.view.alpha = p.buffs.some((b) => b.visual === 'phaseShift' && b.remaining > 0)
+      node.rig.view.alpha = p.buffs.some(
+        (b) => (b.visual === 'phaseShift' || b.visual === 'infernalPhase') && b.remaining > 0,
+      )
         ? 0.48
         : 1;
       node.rig.presentWeaponWindup(cheer == null ? p.weaponWindup : undefined, dtMs / 1000);
@@ -245,13 +262,14 @@ export class RigLayer {
         guarding: p.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0),
         // A charged cast drives the cast pose. Sub slots have no dedicated pose, so they
         // fall back to the a1 cast pose; the cast bar over the head carries the progress.
-        castSlot: p.castSlot === 'sub1' || p.castSlot === 'sub2' ? 'a1' : p.castSlot,
-        castT: castProgress(p),
+        castSlot: p.echoWindup ? undefined : castPoseSlot(p.castSlot),
+        castT: p.echoWindup ? undefined : castProgress(p),
         sculpting: p.sculpting,
         drawingProjectile: p.drawingProjectile,
         drawProjectileCount: p.drawProjectileCount,
         rangerRoll: p.rangerRoll,
         druidPounce: p.druidPounce,
+        maulProgress,
         aim: p.aim,
         cheer: pose,
       });
@@ -300,7 +318,7 @@ export class RigLayer {
       const count = Math.min(5, Math.ceil(mirror?.mult ?? 0));
       for (let i = 0; i < count; i++) {
         const side = i % 2 === 0 ? 1 : -1;
-        const angle = aim + Math.PI + side * (0.55 + Math.floor(i / 2) * 0.54);
+        const angle = Math.PI * 0.5 + side * (0.55 + Math.floor(i / 2) * 0.54);
         const distance = 41 + Math.floor(i / 2) * 17;
         const pos = wrapPos({
           x: p.pos.x + Math.cos(angle) * distance,
@@ -325,6 +343,11 @@ export class RigLayer {
         );
         copy.retiring = now + 210;
         driveCast(copy.rig, release);
+      } else if (p.echoWindup) {
+        const { pos, angle } = p.echoWindup;
+        const copy = this.illusion(key, p.id, spec, pos, angle, true);
+        copy.retiring = undefined;
+        live.add(key);
       } else if (p.guidanceOrigin) {
         const dir = sub(p.guidanceOrigin.target, p.guidanceOrigin.pos);
         const copy = this.illusion(
@@ -445,13 +468,8 @@ export class RigLayer {
             guarding:
               !copy.phase &&
               owner.buffs.some((buff) => buff.kind === 'frontGuard' && buff.remaining > 0),
-            castSlot:
-              !copy.phase && owner.castSlot
-                ? owner.castSlot === 'sub1' || owner.castSlot === 'sub2'
-                  ? 'a1'
-                  : owner.castSlot
-                : undefined,
-            castT: copy.phase ? undefined : castProgress(owner),
+            castSlot: copy.phase === !!owner.echoWindup ? castPoseSlot(owner.castSlot) : undefined,
+            castT: copy.phase === !!owner.echoWindup ? castProgress(owner) : undefined,
           },
         );
       }

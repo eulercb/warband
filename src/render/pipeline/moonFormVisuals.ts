@@ -156,7 +156,7 @@ export function drawMoonBear(
   if (Math.max(swipe, maul) > 0.03) {
     leg(0.55, maul > 0 ? 1 : -far);
     // A short set of near-body claw ribbons follows the paw across the chest.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; special?.sweepProgress === undefined && i < 3; i++) {
       const reach = 1.3 + i * 0.13 + maul * 0.93;
       const y = maul > 0 ? 0.52 - sweep * 0.64 : -far * (0.86 - swingPhase * 1.68);
       g.moveTo(...at(reach - 0.12, y + far * 0.69, 0.83 - i * 0.08))

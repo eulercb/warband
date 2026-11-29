@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                  | Development work                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Sorcerer illusion and steering cues, plus the first Warlock delivery effects.  |
-| Next                   | Finish Warlock starting specials with Hellish Rebuke and Dark One’s Blessing and their grands, then review both subclasses.                   |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Phase wind-up, Encircling Maul, and the Warlock’s Rebuke and Blessing visuals. |
+| Next                   | Review the Warlock’s Fiend subclass delivery, including skills, identities and grands, then Great Old One.                                    |
 | Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
 | After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 

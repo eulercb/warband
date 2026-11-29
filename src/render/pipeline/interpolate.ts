@@ -130,6 +130,13 @@ export class SnapshotInterpolator {
       p.form = current?.form;
       if (current) {
         p.guidanceOrigin = current.guidanceOrigin;
+        if (p.echoWindup || current.echoWindup) {
+          p.castSlot = current.castSlot;
+          p.castTimer = current.castTimer;
+          p.castTimerMax = current.castTimerMax;
+          p.meteorCharge = current.meteorCharge;
+        }
+        p.echoWindup = current.echoWindup;
         p.buffs = p.buffs
           .filter((b) => b.kind !== 'mirrorImages')
           .concat(current.buffs.filter((b) => b.kind === 'mirrorImages'));

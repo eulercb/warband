@@ -1369,3 +1369,32 @@ ownership, and recast overlays.
 Phone captures from the running game include [Mirror Image](images/illusions-warlock-mirror.png),
 the [Arcane Phase echo](images/illusions-warlock-phase.png), [steered Tides](images/illusions-warlock-burst.png),
 and [Warlock Hex](images/illusions-warlock-warlock.png).
+
+### Warlock retorts and cast synchronization
+
+**Sorcerer.** Mirror Image copies hold slots relative to the protected hero’s
+position. Turning changes their facing without rotating the formation. An
+Arcane Phase echo reserves the wind-up origin and direction when a guided cast
+starts. The reserved echo performs the charge and release even when the
+original Phase window would have expired. An interrupted cast clears the
+wind-up, letting the echo fade.
+
+**Moon Druid.** Encircling Maul’s trail now retains the sweep duration in the
+render handoff. Its leading edge, bear paw or humanoid casting hand, and damage
+sweep share the same heading progression. The humanoid Druid pivots through the
+full circle with the free hand extended and the staff held close.
+
+**Warlock.** Hellish Rebuke throws a low burst of infernal fire on cast, leaves
+two raised embers while the retort is armed, and snaps back in hooked lashes
+when the charge is used. Infernal Cataclysm uses brighter fire and briefly
+renders the Warlock translucent when a successful retort grants protection.
+Dark One’s Blessing gathers embers inward and leaves animated traces during its
+empowerment. Eternal Pact adds a wider, warmer mantle while its mitigation is
+active. The Warlock’s damage, timing, and buffs keep their existing values.
+
+The next pass covers the Warlock’s Fiend subclass skills, identities, and
+grands, with the Great Old One subclass following it.
+
+Browser captures show the [Phase echo](images/cast-sync-phase-phone.png), the
+[humanoid Maul](images/cast-sync-maul-desktop.png), the [bear Maul](images/cast-sync-bear-phone.png),
+[Infernal Cataclysm](images/cast-sync-rebuke-phone.png), and [Eternal Pact](images/cast-sync-blessing-phone.png).

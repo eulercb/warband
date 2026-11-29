@@ -119,6 +119,33 @@ describe('pilot ability coherence', () => {
   });
 
   it.each([false, true])(
+    'reports the live Warlock specials and their grands, upgraded=%s',
+    (grand) => {
+      const { w, p } = setup('warlock', grand ? ['wa_gk_a2_a', 'wa_gk_a3_b'] : []);
+      resolvePlayerAbility(w, p, 'a2', ZERO);
+      const style = grand ? 'infernalRetort' : 'hellishRetort';
+      const areaStyles = () => w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []));
+      expect(areaStyles()).toContain(grand ? 'infernalCataclysm' : 'hellishRebuke');
+      expect(w.serialize().players[0].buffs).toContainEqual(
+        expect.objectContaining({ kind: 'rebuke', visual: style }),
+      );
+      w.onPlayerDamaged(p);
+      expect(areaStyles()).toContain(style);
+      const after = w.serialize().players[0].buffs;
+      expect(after.some((b) => b.visual === 'infernalPhase')).toBe(grand);
+      expect(after.some((b) => b.visual === style)).toBe(false);
+
+      resolvePlayerAbility(w, p, 'a3', ZERO);
+      expect(w.serialize().players[0].buffs).toContainEqual(
+        expect.objectContaining({
+          kind: 'damageDealt',
+          visual: grand ? 'eternalPact' : 'darkBlessing',
+        }),
+      );
+    },
+  );
+
+  it.each([false, true])(
     'Mage Hand Bolt prepares only on a positive impact, composed=%s',
     (composed) => {
       const { w, p, boss } = setup('rogue', [], 'ro_trickster_bolt');

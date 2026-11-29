@@ -2054,6 +2054,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
       addN(ab, 'radius', 30);
       ab.rebukeCurseBonus = Math.max(ab.rebukeCurseBonus ?? 0, 0.15);
       ab.rebukeInvuln = 0.6;
+      if (ab.visualStyle === 'hellishRebuke') ab.visualStyle = 'infernalCataclysm';
       if (ab.kind === 'pbaoe') ab.rebukeDuration = Math.max(ab.rebukeDuration ?? 0, 3);
     },
   ),
@@ -2069,6 +2070,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
       addN(ab, 'buffDamageMult', 0.25);
       setMin(ab, 'buffDefMult', 0.8);
       addN(ab, 'buffDuration', 1);
+      if (ab.visualStyle === 'darkBlessing') ab.visualStyle = 'eternalPact';
     },
   ),
 ];

@@ -493,8 +493,8 @@ export class CreatureRig {
     if (this.spec.spine) this.updateSpine(R);
 
     const stance = this.facing;
-    if (this.fullTurn && !downed && !this.preparingWeapon) {
-      this.facing = this.bladeAngle();
+    if (!downed && (ctx.maulProgress !== undefined || (this.fullTurn && !this.preparingWeapon))) {
+      this.facing = ctx.maulProgress !== undefined ? facing : this.bladeAngle();
       this.cos = Math.cos(this.facing);
       this.sin = Math.sin(this.facing);
     }
@@ -1028,7 +1028,14 @@ export class CreatureRig {
       }
       if (this.mageGesture && !downed) {
         const beat = this.rangedRelease;
-        if (this.mageGesture === 'bendLuck' && arm.side === -1) {
+        if (this.mageGesture === 'hellishRebuke' || this.mageGesture === 'infernalCataclysm') {
+          const spread = arm.side * R * beat * 1.56;
+          hand.x += this.cos * R * beat * 0.45 - this.sin * spread;
+          hand.y += this.sin * R * beat * 0.45 + this.cos * spread - R * beat * 0.82;
+        } else if (this.mageGesture === 'darkBlessing' || this.mageGesture === 'eternalPact') {
+          hand.x += R * beat * (this.cos * 0.51 + this.sin * arm.side * 0.44);
+          hand.y += R * beat * (this.sin * 0.51 - this.cos * arm.side * 0.44 - 1.25);
+        } else if (this.mageGesture === 'bendLuck' && arm.side === -1) {
           hand.x += (this.cos * 0.38 - this.sin) * R * beat;
           hand.y += (this.sin * 0.38 + this.cos - 1.62) * R * beat;
         } else if (this.mageGesture === 'sorcererMirror') {
@@ -1047,12 +1054,20 @@ export class CreatureRig {
           hand.y += (this.sin + this.cos * spread - 1.14) * R * beat;
         }
       }
-      if (arm.side === 1 && this.druidGesture === 'maul' && !downed) {
+      if (ctx.maulProgress !== undefined && !downed) {
+        // Off hand sweeps outward as the Druid pivots; staff hand braces close.
+        const reach = 2.04 + Math.sin(ctx.maulProgress * Math.PI) * 0.48;
+        if (arm.side === 1) hand = grip;
+        else {
+          hand.x = R * (this.cos * reach + this.sin * 0.34);
+          hand.y = R * (this.sin * reach - this.cos * 0.34 - 0.92);
+        }
+      } else if (arm.side === 1 && this.druidGesture === 'maul' && !downed) {
         const beat = this.rangedRelease;
         hand.x -= this.sin * R * beat * 0.74;
         hand.y += R * beat * (this.cos * 0.74 - 0.5);
       }
-      if (arm.side === -1 && this.druidGesture && !downed) {
+      if (ctx.maulProgress === undefined && arm.side === -1 && this.druidGesture && !downed) {
         const beat = this.rangedRelease;
         if (this.druidGesture === 'maul') {
           const sweep = clamp(this.attackAge / 0.32, 0, 1) * 2 - 1;

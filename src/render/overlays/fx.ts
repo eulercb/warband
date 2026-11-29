@@ -91,6 +91,12 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
+    case 'hellishRebuke':
+    case 'infernalCataclysm':
+    case 'hellishRetort':
+    case 'infernalRetort':
+    case 'darkBlessing':
+    case 'eternalPact':
     case 'moltenReprisal':
     case 'mageSupernova':
     case 'sorcererMeteor':
@@ -1196,23 +1202,15 @@ export class Fx {
     a.age = 0;
     a.color = color;
     a.sourceId =
-      (area.style === 'daggerSlash' || area.style === 'monkPalm') && area.halfAngle >= Math.PI
+      area.sweepDuration ||
+      ((area.style === 'daggerSlash' || area.style === 'monkPalm') && area.halfAngle >= Math.PI)
         ? sourceId
         : undefined;
     // Deep-copy the geometry (events are transient / reused).
     a.area = {
-      kind: area.kind,
-      daggerHand: area.daggerHand,
-      daggerDuration: area.daggerDuration,
-      style: area.style,
+      ...area,
       contacts: area.contacts?.map((hit) => ({ ...hit, pos: { ...hit.pos } })),
-      stoppedByCover: area.stoppedByCover,
-      reach: area.reach,
-      origin: { x: area.origin.x, y: area.origin.y },
-      angle: area.angle,
-      range: area.range,
-      radius: area.radius,
-      halfAngle: area.halfAngle,
+      origin: { ...area.origin },
     };
   }
 
@@ -1575,6 +1573,53 @@ export class Fx {
               color: i % 2 ? 0xffe3ab : 0xffa566,
               width: Math.max(1.2, R * 0.022 * fade),
               alpha: fade * fade * (material ? 0.83 : 1),
+              cap: 'round',
+            });
+        }
+        return;
+      }
+      if (
+        area.style === 'hellishRebuke' ||
+        area.style === 'infernalCataclysm' ||
+        area.style === 'hellishRetort' ||
+        area.style === 'infernalRetort' ||
+        area.style === 'darkBlessing' ||
+        area.style === 'eternalPact'
+      ) {
+        const retaliating = area.style === 'hellishRetort' || area.style === 'infernalRetort';
+        const grand =
+          area.style === 'infernalRetort' ||
+          area.style === 'infernalCataclysm' ||
+          area.style === 'eternalPact';
+        const blessing = area.style === 'darkBlessing' || area.style === 'eternalPact';
+        const ember = grand ? 0xffba78 : 0xe36a9a;
+        const material = this.drawMaterial(
+          blessing ? 'scale-embers' : 'fireball-burst',
+          c,
+          R,
+          retaliating ? 0.55 : 0,
+          t,
+          undefined,
+          grand ? 0xff9563 : 0xcf668f,
+          R,
+          (blessing ? 0.7 : 0.56) * (1 - t * 0.42),
+        );
+        // A retort snaps out in hooked lashes. The blessing curls in and rises.
+        for (let i = 0; i < (retaliating ? 9 : 13); i++) {
+          const heading = i * 2.399963 + t * (blessing ? 1.55 : 0.25);
+          const travel = R * (blessing ? 0.68 - t * 0.35 : Math.min(0.98, 0.52 + t * 1.5));
+          const dx = Math.cos(heading),
+            dy = Math.sin(heading);
+          const length = R * (0.12 + (i % 3) * 0.07) * fade;
+          const curl = length * (retaliating ? 0.8 : 0.33);
+          const x = c.x + dx * travel,
+            y = c.y + dy * travel - (blessing ? R * t * 0.95 : 0);
+          g.moveTo(x - dx * length, y - dy * length)
+            .quadraticCurveTo(x + dy * curl, y - dx * curl - length * 0.34, x, y)
+            .stroke({
+              color: i % 4 === 0 ? 0xffe1bc : ember,
+              width: Math.max(1.4, length * 0.15),
+              alpha: fade * (material ? 0.81 : 1),
               cap: 'round',
             });
         }
@@ -1982,8 +2027,30 @@ export class Fx {
           ? Math.min(1, a.age / area.sweepDuration)
           : Math.min(1, 0.83 + a.age / 0.24);
         const lead = a0 + span * progress;
+        if (area.sweepDuration) {
+          const swipeFade = Math.max(0, 1 - (a.age - area.sweepDuration) / 0.1);
+          for (let i = 0; i < 3; i++) {
+            const radius = R * (0.73 + i * 0.13);
+            const from = lead - Math.min(span * progress, 0.77 - i * 0.12);
+            const tip = lead - i * 0.035;
+            if (tip <= from) continue;
+            for (let step = 0; step < 5; step++) {
+              const start = from + ((tip - from) * step) / 5;
+              const end = from + ((tip - from) * (step + 1)) / 5;
+              g.moveTo(o.x + Math.cos(start) * radius, o.y + Math.sin(start) * radius)
+                .arc(o.x, o.y, radius, start, end)
+                .stroke({
+                  color: i === 2 ? 0xffeaff : 0xcba8e9,
+                  width: Math.max(1.3, R * (0.039 + step * 0.004)),
+                  alpha: swipeFade * (0.22 + step * 0.17),
+                  cap: 'round',
+                });
+            }
+          }
+          return;
+        }
         const rim = R * 0.96;
-        for (let i = 0; !area.sweepDuration && i < 5; i++) {
+        for (let i = 0; i < 5; i++) {
           const from = a0 + span * (i / 5);
           const to = from + span * (0.08 + (i % 2) * 0.035);
           g.moveTo(o.x + Math.cos(from) * rim, o.y + Math.sin(from) * rim)
