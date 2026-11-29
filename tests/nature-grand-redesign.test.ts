@@ -1,7 +1,7 @@
 import { MOON_CLAW_DELAY, resolveMoonClaws } from '../src/engine/combat/moonForm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
-import { resolvePlayerAbility } from '../src/engine/combat/abilities';
+import { advanceMeleeSequences, resolvePlayerAbility } from '../src/engine/combat/abilities';
 import {
   applyBuff,
   BOSS_INVULN_SOURCE,
@@ -361,6 +361,51 @@ describe('Druid subclass visual delivery', () => {
           (event) => event.t === 'skillArea' && event.area.style === 'druidFrostContact',
         ),
       ).toBe(!immune);
+    },
+  );
+
+  it.each([false, true])(
+    'sweeps Encircling Maul clockwise and hits each foe once, composed=%s',
+    (composed) => {
+      const { w, p } = setup('druid', ['dr_moon_maul_g'], ['dr_moon_maul']);
+      if (composed) {
+        const ab = p.subAbilities!.sub1!;
+        p.subAbilities!.sub1 = recompose(decompose(ab), ab);
+      }
+      w.boss!.pos = { x: 900, y: 400 };
+      const target = (angle: number) => ({
+        id: w.allocId(),
+        pos: { x: p.pos.x + Math.cos(angle) * 70, y: p.pos.y + Math.sin(angle) * 70 },
+        hp: 1000,
+        maxHp: 1000,
+        radius: 10,
+        moveSpeed: 0,
+        buffs: [],
+        targetId: null,
+        attackCd: 0,
+      });
+      const early = target(Math.PI / 4);
+      const late = target((7 * Math.PI) / 4);
+      w.adds.push(early, late);
+      resolvePlayerAbility(w, p, 'sub1', zero);
+      expect(
+        w.events.find((e) => e.t === 'skillArea' && e.area.style === 'druidMaul'),
+      ).toMatchObject({
+        area: { halfAngle: Math.PI, sweepDuration: 0.58 },
+      });
+      expect(early.hp).toBe(1000);
+      expect(late.hp).toBe(1000);
+      p.aim = { x: -1, y: 0 };
+      w.elapsed += 0.15;
+      advanceMeleeSequences(w);
+      expect(early.hp).toBeLessThan(1000);
+      expect(late.hp).toBe(1000);
+      const hp = early.hp;
+      w.elapsed += 0.44;
+      advanceMeleeSequences(w);
+      expect(early.hp).toBe(hp);
+      expect(late.hp).toBe(hp);
+      expect(w.meleeSequences).toHaveLength(0);
     },
   );
 

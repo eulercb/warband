@@ -168,6 +168,7 @@ interface SupportFlash {
   kinds: SupportCueKind[];
   natureRelay?: boolean;
   mageTransfer?: boolean;
+  spellWeave?: boolean;
   age: number;
 }
 
@@ -193,6 +194,10 @@ export const MATERIAL_TEXTURE_NAMES = [
   'spring-water',
   'recovery-grove',
   'leaf-burst',
+  'scale-embers',
+  'chaos-tide',
+  'gravitic-tide',
+  'wild-ward',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -329,6 +334,7 @@ export class Fx {
             if (!existing.kinds.includes(e.kind)) existing.kinds.push(e.kind);
             existing.natureRelay ||= e.natureRelay;
             existing.mageTransfer ||= e.mageTransfer;
+            existing.spellWeave ||= e.spellWeave;
           } else {
             if (this.supportFlashes.length >= 32) this.supportFlashes.shift();
             this.supportFlashes.push({
@@ -339,6 +345,7 @@ export class Fx {
               kinds: [e.kind],
               natureRelay: e.natureRelay,
               mageTransfer: e.mageTransfer,
+              spellWeave: e.spellWeave,
               age: 0,
             });
           }
@@ -937,7 +944,7 @@ export class Fx {
 
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
-      if (zone.natureArt) {
+      if (zone.natureArt || zone.wildWard) {
         const art = {
           vines: 'root-bed',
           briar: 'briar-bed',
@@ -947,7 +954,7 @@ export class Fx {
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
         this.drawMaterial(
-          art[zone.natureArt],
+          zone.natureArt ? art[zone.natureArt] : 'wild-ward',
           camera.worldToScreen(zone.pos),
           size,
           0,
@@ -978,7 +985,24 @@ export class Fx {
       const from = { x: to.x + offset.x * camera.scale, y: to.y + offset.y * camera.scale };
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
-      if (f.natureRelay) {
+      if (f.spellWeave) {
+        const progress = f.age / 0.7;
+        this.drawMaterial(
+          'gravitic-tide',
+          to,
+          Math.max(21, camera.scale * 31),
+          -0.6,
+          progress,
+          undefined,
+          0xffd7c3,
+        );
+        for (const side of [-1, 1]) {
+          const y = to.y - progress * 24;
+          g.moveTo(to.x - side * 17, y + 9)
+            .quadraticCurveTo(to.x + side * 13, y, to.x + side * 5, y - 18)
+            .stroke({ color: side > 0 ? 0xffd4ad : 0xe3b9ff, width: 2, alpha: fade });
+        }
+      } else if (f.natureRelay) {
         this.drawMaterial('leaf-burst', to, Math.max(20, camera.scale * 28), 0, f.age / 0.7);
         for (let i = 0; i < 6; i++) {
           const phase = Math.min(1, (i / 5) * 0.82 + f.age);
@@ -1040,7 +1064,7 @@ export class Fx {
         g.moveTo(from.x, from.y)
           .lineTo(to.x, to.y)
           .stroke({ color, width: 1.5, alpha: 0.55 * fade });
-      if (!f.mageTransfer)
+      if (!f.mageTransfer && !f.spellWeave)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
@@ -1552,47 +1576,57 @@ export class Fx {
       }
       if (area.style === 'draconicScales' || area.style === 'moltenReprisal') {
         const retort = area.style === 'moltenReprisal';
-        const reach = R * (0.58 + 0.41 * t);
-        for (let i = 0; i < 12; i++) {
-          const angle = (i * Math.PI) / 6 + t * 0.29;
+        const material = this.drawMaterial(
+          'scale-embers',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          retort ? 0xffb875 : 0xffffff,
+        );
+        for (let i = 0; i < (material ? 8 : 12); i++) {
+          const angle = i * 2.399963 + area.angle;
+          const reach = R * (0.34 + (i % 4) * 0.085 + t * 0.34);
           const dx = Math.cos(angle),
             dy = Math.sin(angle);
           const x = c.x + dx * reach,
-            y = c.y + dy * reach;
-          const wing = R * (retort ? 0.11 : 0.082) * (1 - t * 0.48);
-          g.poly([
-            x + dx * wing,
-            y + dy * wing,
-            x - dy * wing,
-            y + dx * wing,
-            x - dx * wing * 1.9,
-            y - dy * wing * 1.9,
-            x + dy * wing,
-            y - dx * wing,
-          ])
-            .fill({ color: retort ? 0xe87243 : 0xa15c49, alpha: fade * 0.84 })
-            .stroke({ color: retort ? 0xffb05c : 0xffd3a2, alpha: fade * 0.89, width: 1.6 });
+            y = c.y + dy * reach - Math.sin(t * Math.PI) * R * 0.11;
+          const wing = R * (0.035 + (i % 3) * 0.015) * (1 - t * 0.64);
+          g.moveTo(x - dx * wing, y - dy * wing)
+            .quadraticCurveTo(x - dy * wing, y + dx * wing, x + dx * wing, y + dy * wing)
+            .quadraticCurveTo(x + dy * wing, y - dx * wing, x - dx * wing, y - dy * wing)
+            .fill({ color: i % 3 ? 0xe78a52 : 0xffdc95, alpha: fade * 0.85 });
         }
         return;
       }
       if (area.style === 'chaosTides' || area.style === 'graviticTides') {
         const pull = area.style === 'graviticTides';
-        for (let i = 0; i < 9; i++) {
-          const a = (i * 2 * Math.PI) / 9 + (pull ? t : -t) * 1.52;
-          const edge = R * (pull ? 0.94 - t * 0.64 : 0.47 + t * 0.51);
-          const tail = edge * (pull ? 1.18 : 0.63);
-          const tip = a + (pull ? 0.31 : -0.26);
-          g.moveTo(c.x + Math.cos(a) * tail, c.y + Math.sin(a) * tail)
+        const material = this.drawMaterial(
+          pull ? 'gravitic-tide' : 'chaos-tide',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          pull ? 0xc1d4ff : 0xffffff,
+        );
+        for (let i = 0; i < (material ? 7 : 12); i++) {
+          const a = i * 2.399963 + t * (pull ? -2.1 : 1.8);
+          const edge = R * (pull ? 0.91 - t * 0.69 : 0.42 + t * 0.52);
+          const back = edge * (pull ? 1.23 : 0.74);
+          const tip = a + (pull ? -0.22 : 0.19);
+          g.moveTo(c.x + Math.cos(a) * back, c.y + Math.sin(a) * back)
             .quadraticCurveTo(
-              c.x + Math.cos(a + 0.54) * edge,
-              c.y + Math.sin(a + 0.54) * edge,
+              c.x + Math.cos(a + 0.27) * edge,
+              c.y + Math.sin(a + 0.27) * edge,
               c.x + Math.cos(tip) * edge,
               c.y + Math.sin(tip) * edge,
             )
             .stroke({
-              color: i % 2 ? 0xffbe9f : 0xdfabf4,
-              width: Math.max(2, R * 0.055 * fade),
-              alpha: fade * 0.88,
+              color: i % 2 ? 0xffc4b8 : 0xe7c1ff,
+              width: Math.max(1.1, R * (material ? 0.017 : 0.036) * fade),
+              alpha: fade * (material ? 0.71 : 0.96),
               cap: 'round',
             });
         }
@@ -1938,9 +1972,12 @@ export class Fx {
       }
       if (area.style === 'druidMaul') {
         const span = area.halfAngle * 2;
-        const lead = a0 + span * Math.min(1, 0.83 + a.age / 0.24);
+        const progress = area.sweepDuration
+          ? Math.min(1, a.age / area.sweepDuration)
+          : Math.min(1, 0.83 + a.age / 0.24);
+        const lead = a0 + span * progress;
         const rim = R * 0.96;
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; !area.sweepDuration && i < 5; i++) {
           const from = a0 + span * (i / 5);
           const to = from + span * (0.08 + (i % 2) * 0.035);
           g.moveTo(o.x + Math.cos(from) * rim, o.y + Math.sin(from) * rim)

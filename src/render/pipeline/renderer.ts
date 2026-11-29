@@ -127,7 +127,13 @@ export class Renderer {
   private moonForms = new Set<number>();
   private druidGestures = new Map<
     number,
-    { gesture: DruidGesture; started: number; angle?: number; halfAngle?: number }
+    {
+      gesture: DruidGesture;
+      started: number;
+      angle?: number;
+      halfAngle?: number;
+      duration?: number;
+    }
   >();
   private animalStrikes = new Map<string, AnimalStrike>();
   private animalMotion = new Map<string, AnimalMotion>();
@@ -289,7 +295,7 @@ export class Renderer {
     }
     this.moonForms = moonForms;
     for (const [id, pose] of this.druidGestures)
-      if (now - pose.started >= 500) this.druidGestures.delete(id);
+      if (now - pose.started >= (pose.duration ?? 500)) this.druidGestures.delete(id);
     for (const e of state.events) {
       if (e.t === 'fightStart') this.druidGestures.clear();
       if (e.t === 'cast' && e.druidGesture)
@@ -301,6 +307,7 @@ export class Renderer {
           started: now,
           angle: e.area.angle,
           halfAngle: e.area.halfAngle,
+          duration: e.area.sweepDuration && e.area.sweepDuration * 1000,
         });
       }
       if (e.t === 'skillArea' && e.area.style === 'druidPounce')
@@ -394,6 +401,28 @@ export class Renderer {
         1,
         0.78 * Math.min(1, 0.55 + freeze.remaining * 3),
       );
+    }
+    for (const player of state.players) {
+      if (
+        player.state !== 'alive' ||
+        !player.buffs.some((buff) => buff.kind === 'wildWeave' && buff.remaining > 0)
+      )
+        continue;
+      const at = this.camera.worldToScreen(player.pos);
+      const r = Math.max(12, this.camera.scale * 19);
+      const phase = now * 0.0023;
+      const g = this.enemyStatusLayer;
+      for (const side of [-1, 1]) {
+        const d = Math.sin(phase) * r * 0.22;
+        g.moveTo(at.x - r * 0.82, at.y - side * r * 0.32 + d)
+          .quadraticCurveTo(
+            at.x,
+            at.y + side * r * 0.51,
+            at.x + r * 0.82,
+            at.y - side * r * 0.32 - d,
+          )
+          .stroke({ color: side > 0 ? 0xffd0aa : 0xd4afff, alpha: 0.86, width: 1.6, cap: 'round' });
+      }
     }
     for (const player of state.players) {
       const surge = player.buffs.find((b) => b.kind === 'spellSurge' && b.remaining > 0);
@@ -1317,7 +1346,10 @@ export class Renderer {
             gesture: pose.gesture,
             angle: pose.angle,
             halfAngle: pose.halfAngle,
-            strength: Math.max(0, 1 - (nowMs - pose.started) / 500),
+            strength: Math.max(0, 1 - (nowMs - pose.started) / (pose.duration ?? 500)),
+            sweepProgress: pose.duration
+              ? Math.min(1, (nowMs - pose.started) / pose.duration)
+              : undefined,
           },
         );
       }

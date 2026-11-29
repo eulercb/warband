@@ -1657,6 +1657,7 @@ export interface SkillArea {
   crystalline?: boolean;
   daggerHand?: 0 | 1;
   daggerDuration?: number;
+  sweepDuration?: number;
   origin: Vec2; // cone/line emanation point, or circle center
   angle: number; // radians — cone/line facing (unused for circle)
   range: number; // cone range / line length
@@ -1676,6 +1677,7 @@ export type GameEvent =
       kind: SupportCueKind;
       natureRelay?: boolean;
       mageTransfer?: boolean;
+      spellWeave?: boolean;
     }
   | {
       t: 'hit';

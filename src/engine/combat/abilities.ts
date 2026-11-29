@@ -1108,6 +1108,10 @@ function resolveMeleeDelivery(
   ab: PlayerAbilityDef,
   moving: boolean,
 ): void {
+  if (ab.druidDelivery === 'maul' && (ab.halfAngleDeg ?? 0) >= 180) {
+    beginMeleeSequence(world, p, ab, 'druidMaul');
+    return;
+  }
   const style = ab.basicPresentation;
   if (ab.flurryBarrage) {
     if (moving) {
@@ -1194,7 +1198,7 @@ export interface MeleeSequence {
   ownerClass: Player['classId'];
   epoch: number | undefined;
   force?: Map<Boss | Add, Vec2>;
-  style: 'daggerSlash' | 'monkPalm';
+  style: 'daggerSlash' | 'monkPalm' | 'druidMaul';
   beat: number;
   lead: 0 | 1;
   flow?: import('../core/types').Buff;
@@ -1239,16 +1243,19 @@ function beginMeleeSequence(
 ): void {
   const angle = angleOf(ab.flowAim ?? p.aim);
   const monk = style === 'monkPalm';
+  const maul = style === 'druidMaul';
   const halfAngleDeg = ab.halfAngleDeg ?? 42;
   const spin = !monk && halfAngleDeg >= 180;
   const focused = !!ab.flurryLaneHalfWidth;
-  const share = ab.flurryBarrage
-    ? 1 / 3
-    : monk
-      ? focused
-        ? FOCUSED_FLURRY_SHARE
-        : FLURRY_SHARE
-      : DAGGER_DAMAGE_SHARE;
+  const share = maul
+    ? 1
+    : ab.flurryBarrage
+      ? 1 / 3
+      : monk
+        ? focused
+          ? FOCUSED_FLURRY_SHARE
+          : FLURRY_SHARE
+        : DAGGER_DAMAGE_SHARE;
   const lead = monk ? (p.monkLeadHand ?? 0) : 0;
   if (monk) p.monkLeadHand = lead === 0 ? 1 : 0;
   const payload = {
@@ -1275,14 +1282,27 @@ function beginMeleeSequence(
     started: world.elapsed,
     covered: 0,
     dealt: 0,
-    duration: monk
-      ? p.cooldowns.basic || FLURRY_INTERVAL * FOCUSED_FLURRY_STRIKES
-      : Math.min(WHIRLING_BLADES_SECONDS, p.cooldowns.basic || WHIRLING_BLADES_SECONDS),
+    duration: maul
+      ? 0.58
+      : monk
+        ? p.cooldowns.basic || FLURRY_INTERVAL * FOCUSED_FLURRY_STRIKES
+        : Math.min(WHIRLING_BLADES_SECONDS, p.cooldowns.basic || WHIRLING_BLADES_SECONDS),
     previousPos: { ...p.pos },
     hits: [[], []],
   };
   world.meleeSequences.push(follow);
-  emitSequenceArea(world, p, payload, angle, lead, style, spin ? follow.duration : undefined);
+  if (maul)
+    emitSkillArea(world, p.id, CLASS_COLORS[p.classId], {
+      kind: 'cone',
+      style,
+      origin: { ...p.pos },
+      angle: angle + Math.PI,
+      halfAngle: Math.PI,
+      range: payload.range,
+      radius: 0,
+      sweepDuration: follow.duration,
+    });
+  else emitSequenceArea(world, p, payload, angle, lead, style, spin ? follow.duration : undefined);
   if (!spin)
     follow.dealt = resolveConeAt(
       world,
@@ -1346,7 +1366,8 @@ export function advanceMeleeSequences(world: World): void {
     const travel = covered - cast.covered;
     if (travel <= 0) return true;
     const band = { ...ab, halfAngleDeg: (travel * 90) / Math.PI };
-    for (const hand of [0, 1] as const) {
+    const hands = cast.style === 'druidMaul' ? ([0] as const) : ([0, 1] as const);
+    for (const hand of hands) {
       const heading = angle + cast.covered + travel / 2 + hand * Math.PI;
       cast.dealt += resolveConeAt(
         world,

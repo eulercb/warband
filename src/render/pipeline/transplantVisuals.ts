@@ -26,7 +26,13 @@ export function drawFieldTransplant(
 ): void {
   const color = t.blocked ? 0xa1a6a3 : 0x85e6a1,
     r = t.radius * scale;
-  g.circle(from.x, from.y, r + 5).stroke({ color, width: 2, alpha: 0.7 });
+  for (const side of [-1, 1]) {
+    const x = from.x + side * 5;
+    g.moveTo(x - side * 3, from.y + 3)
+      .quadraticCurveTo(x, from.y - 5, x + side * 7, from.y - 6)
+      .quadraticCurveTo(x + side * 5, from.y + 2, x - side * 3, from.y + 3)
+      .fill({ color, alpha: 0.83 });
+  }
   const edge = viewport ? transplantEdge(to, viewport) : null;
   if (edge) {
     const angle = Math.atan2(to.y - edge.y, to.x - edge.x),

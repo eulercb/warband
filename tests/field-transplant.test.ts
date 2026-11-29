@@ -406,3 +406,25 @@ describe('Land field transplantation', () => {
     }
   });
 });
+
+it('marks the original live field without restoring a range outline', () => {
+  const g = new Graphics();
+  drawFieldTransplant(
+    g,
+    {
+      reach: 400,
+      slot: 'a1',
+      zoneId: 1,
+      from: zero,
+      to: { x: 300, y: 300 },
+      radius: 70,
+      remaining: 2,
+      blocked: null,
+    },
+    zero,
+    { x: 300, y: 300 },
+    1,
+  );
+  expect(g.getLocalBounds().minX).toBeGreaterThan(-25);
+  g.destroy();
+});

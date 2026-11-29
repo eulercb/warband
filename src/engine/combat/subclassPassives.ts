@@ -216,6 +216,7 @@ export function onSubclassDirectHit(
       from: { ...p.pos },
       pos: { ...p.pos },
       kind: 'haste',
+      spellWeave: true,
     });
     return;
   }

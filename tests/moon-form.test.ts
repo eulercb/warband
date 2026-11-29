@@ -559,6 +559,19 @@ describe('lifecycle, controls and replicated form', () => {
       halfAngle: Math.PI,
     });
     expect(g.context.instructions.length).toBeGreaterThan(front);
+    const rotationalBounds = [0, 0.5, 0.96].map((sweepProgress) => {
+      g.clear();
+      drawMoonBear(g, p, ZERO, 2, 2, motion, undefined, undefined, undefined, {
+        gesture: 'maul',
+        strength: 1 - sweepProgress,
+        angle: Math.PI,
+        halfAngle: Math.PI,
+        sweepProgress,
+      });
+      return g.getLocalBounds().maxX;
+    });
+    expect(rotationalBounds[0]).toBeGreaterThan(rotationalBounds[1]);
+    expect(rotationalBounds[2]).toBeGreaterThan(rotationalBounds[1]);
     g.destroy();
   });
 });
