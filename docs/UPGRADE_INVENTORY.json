@@ -293,7 +293,8 @@
             "a2.name",
             "a2.range",
             "a2.rechargeBase",
-            "a2.rescueHealBonus"
+            "a2.rescueHealBonus",
+            "a2.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -312,7 +313,8 @@
             "a2.name",
             "a2.range",
             "a2.rechargeBase",
-            "a2.rescueHealBonus"
+            "a2.rescueHealBonus",
+            "a2.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -331,7 +333,8 @@
             "a2.name",
             "a2.range",
             "a2.rechargeBase",
-            "a2.rescueHealBonus"
+            "a2.rescueHealBonus",
+            "a2.visualStyle"
           ],
           "reseatPreserves": true
         }
@@ -2800,11 +2803,16 @@
             { "path": "abilities.a2.impactRadius", "before": null, "after": 110 },
             { "path": "abilities.a2.kind", "before": "groundZone", "after": "projectile" },
             { "path": "abilities.a2.name", "before": "Sanctuary", "after": "Fireball" },
+            { "path": "abilities.a2.natureArt", "before": "consecration", "after": null },
             { "path": "abilities.a2.overflowShield", "before": true, "after": null },
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 140, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" },
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "clericSanctuary",
+              "after": "fireball"
+            },
             { "path": "abilities.a2.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "sanctuary", "after": null },
             { "path": "abilities.a2.zoneTickHeal", "before": 14, "after": null }
@@ -2821,11 +2829,16 @@
             { "path": "abilities.a2.impactRadius", "before": null, "after": 110 },
             { "path": "abilities.a2.kind", "before": "groundZone", "after": "projectile" },
             { "path": "abilities.a2.name", "before": "Sanctuary", "after": "Fireball" },
+            { "path": "abilities.a2.natureArt", "before": "consecration", "after": null },
             { "path": "abilities.a2.overflowShield", "before": true, "after": null },
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 140, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" },
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "clericSanctuary",
+              "after": "fireball"
+            },
             { "path": "abilities.a2.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "sanctuary", "after": null },
             { "path": "abilities.a2.zoneTickHeal", "before": 14, "after": null }
@@ -3171,7 +3184,8 @@
             { "path": "abilities.a3.kind", "before": "buffAlly", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 400, "after": 240 }
+            { "path": "abilities.a3.range", "before": 400, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.25, "after": null },
@@ -3182,7 +3196,8 @@
             { "path": "abilities.a3.kind", "before": "buffAlly", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 400, "after": 240 }
+            { "path": "abilities.a3.range", "before": 400, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
           ]
         },
         {
@@ -3499,7 +3514,8 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Heal", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 400, "after": null },
-            { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null }
+            { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.balanceDamageScale", "before": 0.8, "after": null },
@@ -3512,7 +3528,8 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Heal", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 400, "after": null },
-            { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null }
+            { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": null }
           ]
         },
         {
@@ -3806,7 +3823,8 @@
             { "path": "abilities.a2.kind", "before": "selfBuff", "after": "heal" },
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Field Dressing" },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3820,7 +3838,8 @@
             { "path": "abilities.a2.kind", "before": "selfBuff", "after": "heal" },
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Field Dressing" },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ]
         },
         {
@@ -3837,6 +3856,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -3851,6 +3871,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 0.8, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.75, "after": null },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" },
             { "path": "abilities.a2.zoneDuration", "before": 3, "after": null },
             { "path": "abilities.a2.zoneKind", "before": "rainOfArrows", "after": null },
             { "path": "abilities.a2.zoneTickDamage", "before": 12, "after": null }
@@ -3871,7 +3892,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 3, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.6, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": "frostNova", "after": null }
+            { "path": "abilities.a2.visualStyle", "before": "frostNova", "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3884,7 +3905,7 @@
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
             { "path": "abilities.a2.slowDuration", "before": 3, "after": null },
             { "path": "abilities.a2.slowMult", "before": 0.6, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": "frostNova", "after": null }
+            { "path": "abilities.a2.visualStyle", "before": "frostNova", "after": "clericHeal" }
           ]
         },
         {
@@ -3902,7 +3923,8 @@
             { "path": "abilities.a2.name", "before": "Leap", "after": "Field Dressing" },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3915,7 +3937,8 @@
             { "path": "abilities.a2.name", "before": "Leap", "after": "Field Dressing" },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ]
         },
         {
@@ -3931,7 +3954,8 @@
             { "path": "abilities.a2.name", "before": "Shadowstep", "after": "Field Dressing" },
             { "path": "abilities.a2.prepareCrit", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 240, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3942,7 +3966,8 @@
             { "path": "abilities.a2.name", "before": "Shadowstep", "after": "Field Dressing" },
             { "path": "abilities.a2.prepareCrit", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 240, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ]
         },
         {
@@ -3962,7 +3987,8 @@
             },
             { "path": "abilities.a2.prepareFlow", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 250, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3977,7 +4003,8 @@
             },
             { "path": "abilities.a2.prepareFlow", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 250, "after": 400 },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
           ]
         },
         {
@@ -4000,7 +4027,11 @@
             { "path": "abilities.a2.prepareSurge", "before": 8, "after": null },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": "sorcererMirror", "after": null }
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "sorcererMirror",
+              "after": "clericHeal"
+            }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -4018,7 +4049,11 @@
             { "path": "abilities.a2.prepareSurge", "before": 8, "after": null },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": "sorcererMirror", "after": null }
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "sorcererMirror",
+              "after": "clericHeal"
+            }
           ]
         },
         {
@@ -4036,7 +4071,7 @@
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": null }
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -4049,7 +4084,7 @@
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": null }
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": "clericHeal" }
           ]
         }
       ]
@@ -4167,6 +4202,7 @@
             { "path": "abilities.a3.radius", "before": null, "after": 120 },
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4184,6 +4220,7 @@
             { "path": "abilities.a3.radius", "before": null, "after": 120 },
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4490,7 +4527,8 @@
             { "path": "abilities.a3.kind", "before": "buffAlly", "after": "dash" },
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 400, "after": 250 }
+            { "path": "abilities.a3.range", "before": 400, "after": 250 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.25, "after": null },
@@ -4502,7 +4540,8 @@
             { "path": "abilities.a3.kind", "before": "buffAlly", "after": "dash" },
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 400, "after": 250 }
+            { "path": "abilities.a3.range", "before": 400, "after": 250 },
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
           ]
         },
         {
@@ -6643,12 +6682,22 @@
           "subSkills": [],
           "prefix": [],
           "once": [
+            {
+              "path": "abilities.a2.natureArt",
+              "before": "consecration",
+              "after": "consecrationBastion"
+            },
             { "path": "abilities.a2.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a2.slowMult", "before": null, "after": 0.65 },
             { "path": "abilities.a2.zoneTickDamage", "before": null, "after": 12 },
             { "path": "abilities.a2.zoneTickHeal", "before": 14, "after": 20 }
           ],
           "atCap": [
+            {
+              "path": "abilities.a2.natureArt",
+              "before": "consecration",
+              "after": "consecrationBastion"
+            },
             { "path": "abilities.a2.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a2.slowMult", "before": null, "after": 0.65 },
             { "path": "abilities.a2.zoneTickDamage", "before": null, "after": 12 },
@@ -8517,7 +8566,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Your spirit wolf commands wind up in 0.15s and deal +50% against controlled quarry instead of +25%, at the same 2.5s command interval; Roll blocks one frontal hit for 3s and direct Beast strikes gain +20% controlled-target damage",
+      "description": "Your spirit wolf commands wind up in 0.15s and deal +50% against controlled quarry instead of +25%, at the same 2.5s command interval; Roll grants 30% movement speed for 3s and direct Beast strikes gain +20% controlled-target damage",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -8527,18 +8576,12 @@
           "subSkills": ["rg_beast_pounce"],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ]
         },
         {
@@ -8546,18 +8589,12 @@
           "subSkills": ["rg_beast_snare"],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ]
         },
         {
@@ -8565,18 +8602,12 @@
           "subSkills": ["rg_beast_bond"],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            }
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 }
           ]
         },
         {
@@ -8584,19 +8615,13 @@
           "subSkills": ["rg_beast_bite"],
           "prefix": [],
           "once": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            },
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.2 }
           ],
           "atCap": [
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 3 }
-            },
+            { "path": "abilities.a3.buffDuration", "before": null, "after": 3 },
+            { "path": "abilities.a3.buffMoveMult", "before": null, "after": 1.3 },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.2 }
           ]
         }
@@ -14645,7 +14670,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Pounce cleanses and guards the first living ally actually crossed for 3s along a 45u corridor",
+      "description": "Pounce cleanses and gives 35% movement speed for 3s to the first living ally crossed along a 45u corridor",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -14658,14 +14683,14 @@
             {
               "path": "subAbilities.sub1.crossingGuard",
               "before": null,
-              "after": { "width": 45, "duration": 3 }
+              "after": { "width": 45, "duration": 3, "moveMult": 1.35 }
             }
           ],
           "atCap": [
             {
               "path": "subAbilities.sub1.crossingGuard",
               "before": null,
-              "after": { "width": 45, "duration": 3 }
+              "after": { "width": 45, "duration": 3, "moveMult": 1.35 }
             }
           ]
         }
@@ -14764,7 +14789,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Savage Bite gains +8 damage and prepares a parry for 2s on a connecting hit",
+      "description": "Savage Bite gains +8 damage and drains 35% of its damage as health",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -14775,11 +14800,11 @@
           "prefix": [],
           "once": [
             { "path": "subAbilities.sub1.damage", "before": 44, "after": 52 },
-            { "path": "subAbilities.sub1.parryOnHit", "before": null, "after": 2 }
+            { "path": "subAbilities.sub1.lifestealFrac", "before": 0.2, "after": 0.35 }
           ],
           "atCap": [
             { "path": "subAbilities.sub1.damage", "before": 44, "after": 52 },
-            { "path": "subAbilities.sub1.parryOnHit", "before": null, "after": 2 }
+            { "path": "subAbilities.sub1.lifestealFrac", "before": 0.2, "after": 0.35 }
           ]
         }
       ]

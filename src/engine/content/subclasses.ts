@@ -292,7 +292,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Quarry Shot',
           '🎯',
           'A shot for 48 that pierces two additional enemies',
-          proj('Quarry Shot', 6, 48, { projSpeed: 780, pierce: 2, visualStyle: 'quarryArrow' }),
+          proj('Quarry Shot', 6, 48, {
+            projSpeed: 780,
+            pierce: 2,
+            visualStyle: 'quarryArrow',
+            castTime: 0.34,
+          }),
         ),
         sk(
           'rg_hunter_stand',
@@ -322,6 +327,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             spreadDeg: 40,
             pierce: 1,
             visualStyle: 'hunterVolley',
+            castTime: 0.28,
           }),
         ),
       ],

@@ -58,6 +58,8 @@ it.each([
   '%s starts %s damage and its reach cue on the same tick',
   (classId, style, ticks, skill, grand) => {
     const { world, player, boss, step } = encounter(classId, skill, grand);
+    if (classId === 'ranger') player.hp = player.maxHp / 2;
+    const before = player.hp;
     step(!skill, !!skill);
     expect(world.serialize().players[0].weaponWindup).toMatchObject({
       style,
@@ -77,8 +79,10 @@ it.each([
     );
     expect(area).toMatchObject({ area: { style, angle: 0 } });
     if (classId === 'bard') expect(boss.shove?.vx).toBeGreaterThan(0);
-    if (classId === 'ranger')
-      expect(player.buffs.some((buff) => buff.kind === 'parryReady')).toBe(true);
+    if (classId === 'ranger') {
+      expect(player.hp - before).toBeCloseTo((10000 - boss.hp) * 0.35);
+      expect(player.buffs.some((buff) => buff.kind === 'parryReady')).toBe(false);
+    }
   },
 );
 

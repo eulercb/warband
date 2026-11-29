@@ -1517,7 +1517,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'rescueStrike':
       return `successful low-HP rescue readies recipient's next direct hit for +${pct((e.strike.mult - 1) * 100)}% damage within ${s(e.strike.duration)}`;
     case 'crossingGuard':
-      return `first living ally crossed within ${n(e.guard.width)}u is cleansed and gains one frontal block for ${s(e.guard.duration)}`;
+      return `first living ally crossed within ${n(e.guard.width)}u is cleansed and gains ${e.guard.moveMult ? `+${n((e.guard.moveMult - 1) * 100)}% movement speed` : 'one frontal block'} for ${s(e.guard.duration)}`;
     case 'warCry':
       return `challenge ${n(e.cry.radius)}u for ${s(e.cry.duration)}, foe attacks 20% weaker; next connecting melee readies a +30% counter`;
     case 'venomCoating':
@@ -3375,6 +3375,7 @@ function capEffect(e: EffectComponent): EffectComponent {
       return {
         ...e,
         guard: {
+          ...e.guard,
           width: clamp(round5(e.guard.width), 25, 65),
           duration: clamp(round1(e.guard.duration), 2, 6),
         },

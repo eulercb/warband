@@ -1266,27 +1266,61 @@ export function drawZone(
     return;
   }
 
+  if (z.natureArt === 'consecration' || z.natureArt === 'consecrationBastion') {
+    const bastion = z.natureArt === 'consecrationBastion';
+    const fade = zoneFadeAlpha(z.remaining, z.duration);
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.399963;
+      const d = r * (0.51 + (i % 5) * 0.098);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const glow = 0.58 + Math.sin(time * 2.7 + i) * 0.23;
+      const h = Math.max(5, r * (0.09 + glow * 0.12));
+      g.moveTo(px - h * 0.4, py)
+        .quadraticCurveTo(px, py - h * 0.3, px + h * 0.4, py)
+        .stroke({ color: 0xf4d39d, width: 1.35, alpha: fade * 0.7 });
+      g.moveTo(px, py)
+        .quadraticCurveTo(px + h * 0.13, py - h * 0.63, px - h * 0.04, py - h)
+        .stroke({
+          color: bastion ? 0xffae73 : 0xffedb8,
+          width: Math.max(1.6, scale * 2.6),
+          alpha: fade * glow,
+        });
+    }
+    return;
+  }
   if (z.natureArt === 'snare') {
     const fade = zoneFadeAlpha(z.remaining, z.duration);
     const arming = (z.armRemaining ?? 0) > 0;
     const armed = arming ? 1 - (z.armRemaining ?? 0) / (z.armTotal || 1) : 1;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 7; i++) {
       const a = i * 2.399963;
       const d = r * (0.46 + (i % 4) * 0.14);
       const px = x + Math.cos(a) * d,
         py = y + Math.sin(a) * d;
-      const s = r * (0.075 + 0.024 * armed);
-      g.moveTo(px - s, py)
-        .quadraticCurveTo(px, py - s * 0.82, px + s, py)
-        .quadraticCurveTo(px, py + s * 0.77, px - s, py)
-        .stroke({
-          color: 0xe0c79c,
-          width: Math.max(1.5, scale * 2),
-          alpha: arming ? 0.65 : fade * 0.9,
-        });
-      g.moveTo(px + s * 0.4, py)
-        .lineTo(px + s * 1.16, py - s * 0.58)
-        .stroke({ color: 0xc2cd96, width: 1.6, alpha: arming ? 0.65 : fade });
+      const size = r * (0.085 + 0.029 * armed);
+      const front = size * (0.55 + Math.sin(time * 3.2 + i) * 0.14);
+      const alpha = arming ? 0.42 + armed * 0.31 : fade * 0.87;
+      g.moveTo(px - size * 1.35, py + size * 0.23)
+        .lineTo(px + size * 1.24, py + size * 0.23)
+        .stroke({ color: 0x926d4d, width: Math.max(1.6, scale * 2.6), alpha });
+      for (const side of [-1, 1]) {
+        g.moveTo(px + side * size, py)
+          .quadraticCurveTo(
+            px + side * size * 0.63,
+            py - front * 1.2,
+            px + side * size * 0.12,
+            py - front,
+          )
+          .stroke({ color: 0xdaca9e, width: Math.max(1.5, scale * 2.4), alpha, cap: 'round' });
+        for (let tooth = 0; tooth < 3; tooth++) {
+          const tx = px + side * size * (0.9 - tooth * 0.24);
+          const ty = py - front * (0.27 + tooth * 0.26);
+          g.moveTo(tx, ty)
+            .lineTo(tx - side * size * 0.12, ty + size * 0.27)
+            .stroke({ color: 0xe7d8ad, width: 1.4, alpha, cap: 'round' });
+        }
+      }
     }
     return;
   }

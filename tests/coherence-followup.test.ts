@@ -18,7 +18,7 @@ import { previewAbilityTable, previewSubAbility } from '../src/engine/content/ch
 const ZERO = { x: 0, y: 0 };
 afterEach(() => setForgeSeed(null));
 function setup(
-  classId: 'rogue' | 'warlock' | 'ranger',
+  classId: 'rogue' | 'warlock' | 'ranger' | 'cleric',
   upgrades: string[] = [],
   skill?: string,
   monsterId: MonsterId = 'lich',
@@ -450,3 +450,58 @@ it.each([false, true])(
     );
   },
 );
+
+it.each([false, true])(
+  'shows the Cleric support results with and without their grands, grand=%s',
+  (grand) => {
+    const { w, p } = setup('cleric', grand ? ['cl_gk_a1_a', 'cl_gk_a2_b', 'cl_gk_a3_b'] : []);
+    p.hp *= 0.25;
+    resolvePlayerAbility(w, p, 'a1', ZERO);
+    expect(
+      w.events.some(
+        (e) => e.t === 'skillArea' && e.area.style === (grand ? 'clericMiracle' : 'clericHeal'),
+      ),
+    ).toBe(true);
+    resolvePlayerAbility(w, p, 'a2', ZERO);
+    expect(w.serialize().groundZones[0].natureArt).toBe(
+      grand ? 'consecrationBastion' : 'consecration',
+    );
+    resolvePlayerAbility(w, p, 'a3', ZERO);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'clericBlessing')).toBe(
+      true,
+    );
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'celestialWings')).toBe(grand);
+  },
+);
+
+it.each([false, true])(
+  'Pack Crossing speeds the crossed ally without a frontal block, composed=%s',
+  (composed) => {
+    const { w, p } = setup('ranger', ['rg_beast_pounce_g'], 'rg_beast_pounce');
+    if (composed) {
+      const payload = p.subAbilities!.sub1!;
+      p.subAbilities!.sub1 = recompose(decompose(payload), payload);
+    }
+    const other = new World({
+      monsterId: 'lich',
+      seed: 31,
+      players: [{ peerId: 'b', name: 'Ally', classId: 'knight' }],
+    }).players[0];
+    other.id = w.allocId();
+    other.pos = { x: p.pos.x + 50, y: p.pos.y };
+    w.players.push(other);
+    applyBuff(other, makeBuff('root', 0, 5, 'test'));
+    resolvePlayerAbility(w, p, 'sub1', p.aim);
+    expect(w.serialize().players[0].rangerPounce).toBe(true);
+    for (let i = 0; i < 30 && p.glide; i++) w.step(0.02, new Map());
+    expect(other.buffs.some((b) => b.kind === 'root' || b.kind === 'frontGuard')).toBe(false);
+    expect(other.buffs.find((b) => b.source === 'packCrossing')?.mult).toBe(1.35);
+  },
+);
+
+it('Alpha’s Fury makes Roll a chase tool without granting a frontal charge', () => {
+  const { w, p } = setup('ranger', ['rg_beastmaster_g_a'], 'rg_beast_bite');
+  resolvePlayerAbility(w, p, 'a3', p.aim);
+  expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+  expect(p.buffs.find((b) => b.kind === 'moveSpeed')).toMatchObject({ mult: 1.3, remaining: 3 });
+});

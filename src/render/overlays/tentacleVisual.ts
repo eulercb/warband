@@ -23,10 +23,12 @@ export function drawTentacleArms(
     const tip = radius * (impact ? 0.62 + motion * 0.38 : 0.5 + motion * 0.2);
     const at = (u: number) => {
       const distance = base + (tip - base) * u;
-      const bend = Math.sin(u * Math.PI * 1.75) * curl * Math.sin(u * Math.PI);
+      const phase = progress * (impact ? 5.8 : 3.4) - u * 5.4 + i * 0.73;
+      const bend = Math.sin(phase) * curl * Math.sin(u * Math.PI);
+      const ripple = Math.sin(phase - 0.8) * Math.sin(u * Math.PI) * radius * motion * 0.095;
       return {
         x: center.x + dx * distance - dy * bend,
-        y: center.y + dy * distance + dx * bend - lift * radius * Math.sin(u * 1.7),
+        y: center.y + dy * distance + dx * bend - lift * radius * Math.sin(u * 1.7) + ripple,
       };
     };
     const left: number[] = [];
@@ -34,9 +36,13 @@ export function drawTentacleArms(
     for (let j = 0; j <= 12; j++) {
       const u = j / 12;
       const p = at(u);
-      const width = radius * (0.019 + motion * 0.045) * (1 - u * 0.92);
-      left.push(p.x - dy * width, p.y + dx * width);
-      right.unshift(p.x + dy * width, p.y - dx * width);
+      const next = at(u + 0.012);
+      const length = Math.hypot(next.x - p.x, next.y - p.y) || 1;
+      const width = radius * (0.022 + motion * 0.044) * (1 - u * 0.93);
+      const nx = ((next.y - p.y) / length) * width;
+      const ny = ((next.x - p.x) / length) * width;
+      left.push(p.x - nx, p.y + ny);
+      right.unshift(p.x + nx, p.y - ny);
     }
     g.poly([...left, ...right]).fill({ color: grand ? 0xb688c9 : 0x7ab5b7, alpha: fade * 0.91 });
     for (let j = 1; j <= 4; j++) {

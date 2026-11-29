@@ -126,6 +126,7 @@ export class SnapshotInterpolator {
       p.drawingProjectile = current?.drawingProjectile;
       p.drawProjectileCount = current?.drawProjectileCount;
       p.rangerRoll = current?.rangerRoll;
+      p.rangerPounce = current?.rangerPounce;
       p.druidPounce = current?.druidPounce;
       p.form = current?.form;
       if (current) {

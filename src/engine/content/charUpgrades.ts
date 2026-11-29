@@ -1601,6 +1601,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
       'groundZone',
       (ab) => {
         addN(ab, 'zoneTickDamage', 12);
+        ab.natureArt = 'consecrationBastion';
         setMin(ab, 'slowMult', 0.65);
         ab.slowDuration = Math.max(ab.slowDuration ?? 0, 1);
         addN(ab, 'zoneTickHeal', 6);
@@ -2502,11 +2503,12 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'rg_beastmaster_g_a',
     'Alpha’s Fury',
     '🐺',
-    'Your spirit wolf commands wind up in 0.15s and deal +50% against controlled quarry instead of +25%, at the same 2.5s command interval; Roll blocks one frontal hit for 3s and direct Beast strikes gain +20% controlled-target damage',
+    'Your spirit wolf commands wind up in 0.15s and deal +50% against controlled quarry instead of +25%, at the same 2.5s command interval; Roll grants 30% movement speed for 3s and direct Beast strikes gain +20% controlled-target damage',
     (a) => {
-      if (a.a3.kind === 'dash' || a.a3.kind === 'blink')
-        a.a3.frontGuard = { charges: 1, duration: 3 };
-      else amplify(a.a3, 0.2, 0.1);
+      if (a.a3.kind === 'dash' || a.a3.kind === 'blink') {
+        a.a3.buffMoveMult = Math.max(a.a3.buffMoveMult ?? 1, 1.3);
+        a.a3.buffDuration = Math.max(a.a3.buffDuration ?? 0, 3);
+      } else amplify(a.a3, 0.2, 0.1);
     },
     (ab) => {
       if (isStrike(ab)) addN(ab, 'controlDamageBonus', 0.2);
@@ -4121,9 +4123,9 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'rg_beast_pounce',
     'Pack Crossing',
     '🐺',
-    'Pounce cleanses and guards the first living ally actually crossed for 3s along a 45u corridor',
+    'Pounce cleanses and gives 35% movement speed for 3s to the first living ally crossed along a 45u corridor',
     natureGrand('dash', (ab) => {
-      ab.crossingGuard = { width: 45, duration: 3 };
+      ab.crossingGuard = { width: 45, duration: 3, moveMult: 1.35 };
     }),
   ),
   gsk(
@@ -4150,10 +4152,10 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'rg_beast_bite',
     'Defiant Bite',
     '🦷',
-    'Savage Bite gains +8 damage and prepares a parry for 2s on a connecting hit',
+    'Savage Bite gains +8 damage and drains 35% of its damage as health',
     natureGrand('meleeCone', (ab) => {
       addN(ab, 'damage', 8);
-      ab.parryOnHit = Math.max(ab.parryOnHit ?? 0, 2);
+      addN(ab, 'lifestealFrac', 0.15);
     }),
   ),
   gsk(

@@ -257,6 +257,8 @@ export class RigLayer {
         : 1;
       node.rig.presentWeaponWindup(cheer == null ? p.weaponWindup : undefined, dtMs / 1000);
       node.rig.update(bodyScr, facing, scale, dtMs, timeSec, {
+        celestialWings:
+          flying && p.buffs.some((b) => b.visual === 'celestialWings' && b.remaining > 0),
         dragonWings: flying && p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0),
         scaleArmor:
           (p.buffs.find((b) => b.visual === 'scaleArmor' && b.remaining > 0)?.mult ?? 0) /

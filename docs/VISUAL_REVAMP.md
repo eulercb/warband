@@ -1498,3 +1498,37 @@ Gameplay captures include the [Tentacle slam](images/ranger-tentacle-tentacle-ph
 [Snare](images/ranger-tentacle-snare-phone.png),
 [Pack Tactics](images/ranger-tentacle-pack-phone.png), and
 [Rescuing Bond](images/ranger-tentacle-bond-phone.png).
+
+### Ranger motion, Tentacle deformation and Cleric starting specials
+
+- **Warlock — Tentacle of the Deep.** A moving bend travels along each arm.
+  Cross-sections follow the changing centerline and suckers travel with it.
+  The tips uncurl into the hit area, then recoil and sink. The established
+  wind-up and impact timing still drive the actual damage.
+- **Ranger — ranged delivery.** Quarry Shot and Volley have 0.34s and 0.28s
+  draws respectively. Their real release starts the projectile. Hail carries
+  hooked thorn branches and leaf fragments. Snare places hinged jaws and
+  teeth across the footprint. Nature’s Bond sends leaves between the caster
+  and receiver, and depicts the actual healing at the receiver.
+- **Ranger — Beast Master.** Pounce uses wolf form through the leap and
+  landing. Pack Crossing cleanses the first crossed ally and grants 35%
+  movement speed for 3s. Alpha’s Fury grants 30% speed for 3s after Roll.
+  Defiant Bite’s lifesteal is 35%. These are the authored Ranger cases that
+  previously granted a directional block or parry.
+- **Cleric — starting specials.** Heal and Miracle show light rising from
+  the healed recipient. Sanctuary lights the field with warm candles,
+  with warmer flames in Consecrated Bastion. Blessing gathers gold around
+  the recipient. Zealotry projects animated feathered wings while the
+  granted flight is active.
+
+For follow-up visual work, check motion at preparation, contact and recovery
+in the browser. An effect’s silhouette should develop across those stages.
+For weapon attacks, check grip, wind-up, weapon travel, and the hit against
+the visible contact. This is part of the repository’s visual closeout.
+
+Next is the Cleric subclass pass, starting with Light.
+
+Gameplay captures show the [Tentacle rise](images/motion-tentacle-rise-phone.png)
+and [slam](images/motion-tentacle-phone.png), the [Quarry Shot draw](images/motion-quarry-draw-phone.png),
+[wolf Pounce](images/motion-pounce-phone.png), [Snare](images/motion-snare-phone.png),
+[Nature’s Bond](images/motion-bond-phone.png), and [Zealotry over Bastion](images/motion-cleric-phone.png).

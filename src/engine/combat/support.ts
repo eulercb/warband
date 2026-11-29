@@ -296,7 +296,30 @@ export function healSupportAlly(
       applyBuff(p, makeBuff('harmony', 0, 8, 'bardHarmony'));
     return 0;
   }
-  supportCue(world, p, target, 'heal', ab.visualStyle === 'mageTransfer');
+  supportCue(
+    world,
+    p,
+    target,
+    'heal',
+    ab.visualStyle === 'mageTransfer',
+    ab.visualStyle === 'beastBond',
+  );
+  if (ab.visualStyle === 'clericHeal')
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xffe7a8,
+      area: {
+        kind: 'circle',
+        style: ab.cleanseOnHeal ? 'clericMiracle' : 'clericHeal',
+        origin: { ...target.pos },
+        radius: 34,
+        range: 0,
+        angle: 0,
+        halfAngle: 0,
+      },
+    });
   if (ab.visualStyle === 'beastBond')
     world.events.push({
       t: 'skillArea',
@@ -443,8 +466,13 @@ export function guardCrossedAlly(
     .sort((a, b) => dist(from, a.pos) - dist(from, b.pos) || a.id - b.id)[0];
   if (!ally) return false;
   cleanseMovement(ally);
-  grantFrontGuard(ally, 1, guard.duration);
-  supportCue(world, p, ally, 'protect');
+  if (guard.moveMult) {
+    applyBuff(ally, makeBuff('moveSpeed', guard.moveMult, guard.duration, 'packCrossing'));
+    supportCue(world, p, ally, 'haste');
+  } else {
+    grantFrontGuard(ally, 1, guard.duration);
+    supportCue(world, p, ally, 'protect');
+  }
   return true;
 }
 
