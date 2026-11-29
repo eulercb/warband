@@ -412,6 +412,33 @@ describe('Druid subclass visual delivery', () => {
     expect(w.serialize().groundZones[0]?.naturePaths).toBeUndefined();
   });
 
+  it('shows Pack Shelter on its ally and a field root on a foe only when active', () => {
+    const w = new World({
+      seed: 31,
+      monsterId: 'lich',
+      players: [
+        {
+          peerId: 'a',
+          name: 'A',
+          classId: 'druid',
+          subSkills: ['dr_moon_roar'],
+          charUpgrades: ['dr_moon_roar_g'],
+        },
+        { peerId: 'b', name: 'B', classId: 'knight' },
+      ],
+    });
+    const [p, ally] = w.players;
+    w.scene = null;
+    w.obstacles = [];
+    p.pos = { x: 500, y: 400 };
+    ally.pos = { x: 545, y: 400 };
+    resolvePlayerAbility(w, p, 'sub1', zero);
+    const views = w.serialize().players;
+    expect(views[0].buffs.some((b) => b.visual === 'natureWard')).toBe(false);
+    expect(views[1].buffs.some((b) => b.visual === 'natureWard' && b.mult === 0.8)).toBe(true);
+    applyBuff(w.boss!, makeBuff('root', 0, 1, 'zoneRoot'));
+    expect(w.serialize().bosses[0].buffs.some((b) => b.visual === 'natureRoot')).toBe(true);
+  });
   it('reports actual nature protection and an effective Feral cleanse', () => {
     const bloom = setup('druid', ['dr_gk_a2_a'], ['dr_moon_maul']);
     resolvePlayerAbility(bloom.w, bloom.p, 'a2', zero);

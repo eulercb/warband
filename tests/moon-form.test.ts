@@ -547,6 +547,18 @@ describe('lifecycle, controls and replicated form', () => {
       strength: 0.8,
       angle: 0,
     });
+    drawMoonBear(g, p, ZERO, 2, 2, motion, undefined, undefined, undefined, {
+      gesture: 'land',
+      strength: 0.89,
+      angle: Math.PI / 2,
+    });
+    drawMoonBear(g, p, ZERO, 2, 2, motion, undefined, undefined, undefined, {
+      gesture: 'maul',
+      strength: 0.53,
+      angle: Math.PI / 2,
+      halfAngle: Math.PI,
+    });
+    expect(g.context.instructions.length).toBeGreaterThan(front);
     g.destroy();
   });
 });
