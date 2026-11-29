@@ -57,6 +57,13 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'doorDepart':
     case 'doorArrive':
       return 0.7;
+    case 'deepTentacle':
+    case 'dreadReach':
+      return 0.9;
+    case 'clericHeal':
+    case 'clericMiracle':
+    case 'clericBlessing':
+      return 0.92;
     case 'blinkDepart':
       return BLINK_DEPART_TTL;
     case 'blinkArrive':
@@ -98,8 +105,6 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'drivingHail':
     case 'quarryShatter':
     case 'beastPounce':
-    case 'deepTentacle':
-    case 'dreadReach':
     case 'entropyFold':
     case 'entropyUnfold':
     case 'thoughtBreak':
@@ -189,6 +194,7 @@ interface SupportFlash {
   pos: Vec2;
   kinds: SupportCueKind[];
   natureRelay?: boolean;
+  radiant?: boolean;
   mageTransfer?: boolean;
   spellWeave?: boolean;
   age: number;
@@ -356,6 +362,7 @@ export class Fx {
           if (existing) {
             if (!existing.kinds.includes(e.kind)) existing.kinds.push(e.kind);
             existing.natureRelay ||= e.natureRelay;
+            existing.radiant ||= e.radiant;
             existing.mageTransfer ||= e.mageTransfer;
             existing.spellWeave ||= e.spellWeave;
           } else {
@@ -367,6 +374,7 @@ export class Fx {
               pos: { ...e.pos },
               kinds: [e.kind],
               natureRelay: e.natureRelay,
+              radiant: e.radiant,
               mageTransfer: e.mageTransfer,
               spellWeave: e.spellWeave,
               age: 0,
@@ -997,9 +1005,10 @@ export class Fx {
           spring: 'spring-water',
           grove: 'recovery-grove',
           snare: 'briar-bed',
-          consecration: 'recovery-grove',
-          consecrationBastion: 'recovery-grove',
+          consecration: 'arcane-refraction',
+          consecrationBastion: 'arcane-refraction',
         } as const;
+        const holy = zone.natureArt === 'consecration' || zone.natureArt === 'consecrationBastion';
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
         this.drawMaterial(
@@ -1017,9 +1026,9 @@ export class Fx {
           0,
           (time * 0.58 + zone.id * 0.17) % 1,
           undefined,
-          0xffffff,
+          holy ? (zone.natureArt === 'consecrationBastion' ? 0xffba6d : 0xffe5a0) : 0xffffff,
           size,
-          fade * (pit ? 0.48 : zone.natureArt === 'snare' ? 0.36 : 1),
+          fade * (holy ? 0.64 : pit ? 0.48 : zone.natureArt === 'snare' ? 0.36 : 1),
           true,
         );
       }
@@ -1042,7 +1051,33 @@ export class Fx {
       const from = { x: to.x + offset.x * camera.scale, y: to.y + offset.y * camera.scale };
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
-      if (f.spellWeave) {
+      if (f.radiant) {
+        const progress = Math.min(1, f.age / 0.7);
+        const lift = Math.sin(progress * Math.PI) * 29 * camera.scale;
+        for (let i = 0; i < 10; i++) {
+          const u = Math.max(0, Math.min(1, progress * 2.8 - i * 0.079));
+          const turn = i * 2.399963;
+          const spread = Math.sin(u * Math.PI) * 13 * camera.scale;
+          const x = from.x + (to.x - from.x) * u + Math.cos(turn) * spread;
+          const y = from.y + (to.y - from.y) * u + Math.sin(turn) * spread - lift - 10;
+          const size = (2.6 + (i % 3) * 1.15) * Math.max(0.8, camera.scale);
+          g.ellipse(x, y, size, size * 0.6).fill({
+            color: i % 3 === 0 ? 0xfffcdf : 0xffcb75,
+            alpha: 0.92 * fade,
+          });
+        }
+        this.drawMaterial(
+          'arcane-refraction',
+          to,
+          Math.max(35, 48 * camera.scale),
+          0,
+          progress,
+          undefined,
+          0xffe1a9,
+          Math.max(48, 61 * camera.scale),
+          fade * 0.8,
+        );
+      } else if (f.spellWeave) {
         const progress = f.age / 0.7;
         this.drawMaterial(
           'gravitic-tide',
@@ -1121,7 +1156,7 @@ export class Fx {
         g.moveTo(from.x, from.y)
           .lineTo(to.x, to.y)
           .stroke({ color, width: 1.5, alpha: 0.55 * fade });
-      if (!f.mageTransfer && !f.spellWeave && !f.natureRelay)
+      if (!f.mageTransfer && !f.spellWeave && !f.natureRelay && !f.radiant)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
@@ -1670,7 +1705,7 @@ export class Fx {
           const d = R * (0.63 + (i % 4) * 0.085 + Math.min(0.1, t * 0.35));
           const x = c.x + Math.cos(angle) * d;
           const y = c.y + Math.sin(angle) * d - Math.sin(t * Math.PI) * R * 0.16;
-          const w = Math.max(1.5, R * 0.023 * fade);
+          const w = Math.max(2.1, R * 0.027 * fade);
           g.ellipse(x, y, w, w * 0.63).fill({
             color: grand ? 0xffd1ee : 0xc8f1e1,
             alpha: fade ** 2,

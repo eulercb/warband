@@ -959,3 +959,25 @@ it('keeps the remote wind-up and charge together when a Phase echo releases', ()
   expect(done.echoWindup).toBeUndefined();
   expect(done.meteorCharge).toBeUndefined();
 });
+
+it('uses the newest mobile preparation pose and clears it on the release frame', () => {
+  const interp = new SnapshotInterpolator();
+  const idle = mkPlayer({ id: 1 });
+  const prepared: PlayerView = {
+    ...idle,
+    castSlot: 'sub1',
+    castTimer: 0.15,
+    castTimerMax: 0.31,
+    mobileRelease: 'quarryArrow',
+  };
+  pushAt(interp, mkSnapshot({ tick: 1, players: [idle] }), 0);
+  pushAt(interp, mkSnapshot({ tick: 2, players: [prepared] }), 30);
+  expect(render(interp, -10).players[0]).toMatchObject({
+    mobileRelease: 'quarryArrow',
+    castTimer: 0.15,
+  });
+  pushAt(interp, mkSnapshot({ tick: 3, players: [idle] }), 60);
+  const released = render(interp, 20).players[0];
+  expect(released.mobileRelease).toBeUndefined();
+  expect(released.castTimer).toBe(0);
+});

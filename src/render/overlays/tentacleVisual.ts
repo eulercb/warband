@@ -12,7 +12,7 @@ export function drawTentacleArms(
 ): void {
   const motion = impact ? 1 - progress : progress;
   const lift = impact ? Math.sin(progress * Math.PI) * 0.13 : Math.sin(progress * 1.57) * 0.45;
-  const fade = impact ? motion : Math.min(0.96, progress * 2.1);
+  const fade = impact ? Math.pow(motion, 0.52) : Math.min(1, progress * 3.3);
   for (let i = 0; i < (grand ? 9 : 7); i++) {
     const a = i * 2.399963;
     const dx = Math.cos(a);
@@ -38,13 +38,13 @@ export function drawTentacleArms(
       const p = at(u);
       const next = at(u + 0.012);
       const length = Math.hypot(next.x - p.x, next.y - p.y) || 1;
-      const width = radius * (0.022 + motion * 0.044) * (1 - u * 0.93);
+      const width = radius * (0.031 + motion * 0.051) * (1 - u * 0.93);
       const nx = ((next.y - p.y) / length) * width;
       const ny = ((next.x - p.x) / length) * width;
       left.push(p.x - nx, p.y + ny);
       right.unshift(p.x + nx, p.y - ny);
     }
-    g.poly([...left, ...right]).fill({ color: grand ? 0xb688c9 : 0x7ab5b7, alpha: fade * 0.91 });
+    g.poly([...left, ...right]).fill({ color: grand ? 0xcf9be0 : 0x94d7c7, alpha: fade * 0.91 });
     for (let j = 1; j <= 4; j++) {
       const p = at(j * 0.16);
       const width = Math.max(1, radius * (0.026 - j * 0.003) * (0.5 + motion * 0.5));

@@ -137,6 +137,12 @@ export class SnapshotInterpolator {
           p.castTimerMax = current.castTimerMax;
           p.meteorCharge = current.meteorCharge;
         }
+        if (p.mobileRelease || current.mobileRelease) {
+          p.castSlot = current.castSlot;
+          p.castTimer = current.castTimer;
+          p.castTimerMax = current.castTimerMax;
+        }
+        p.mobileRelease = current.mobileRelease;
         p.echoWindup = current.echoWindup;
         p.tentacleWindup = current.tentacleWindup;
         p.buffs = p.buffs

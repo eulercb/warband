@@ -505,3 +505,65 @@ it('Alpha’s Fury makes Roll a chase tool without granting a frontal charge', (
   expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
   expect(p.buffs.find((b) => b.kind === 'moveSpeed')).toMatchObject({ mult: 1.3, remaining: 3 });
 });
+
+it.each([
+  ['rg_hunter_mark', 'quarryArrow'],
+  ['rg_hunter_volley', 'hunterVolley'],
+  ['rg_hunter_stand', 'rangerStand'],
+  ['rg_hunter_hail', 'thornHail'],
+  ['rg_beast_snare', 'rangerSnare'],
+] as const)(
+  'keeps the Ranger moving through %s preparation and releases afterward',
+  (skill, style) => {
+    const { w, p, boss } = setup('ranger', [], skill);
+    boss.pos.x = p.pos.x + 400;
+    const tick = (pressed = false) =>
+      w.step(
+        0.02,
+        new Map([
+          [
+            'a',
+            {
+              seq: w.tick,
+              move: p.aim,
+              aim: p.aim,
+              buttons: {
+                basic: false,
+                a1: false,
+                a2: false,
+                a3: false,
+                revive: false,
+                sub1: pressed,
+              },
+            },
+          ],
+        ]),
+      );
+    tick(true);
+    const before = p.pos.x;
+    expect(p.subAbilities!.sub1!.castTime ?? 0).toBe(0);
+    for (let i = 0; i < 6; i++) tick();
+    expect(p.pos.x).toBeGreaterThan(before + 10);
+    expect(w.serialize().players[0].mobileRelease).toBe(style);
+    expect(w.projectiles).toHaveLength(0);
+    expect(w.groundZones).toHaveLength(0);
+    expect(boss.hp).toBe(10000);
+    for (let i = 0; i < 25 && p.castTimer > 0; i++) tick();
+    expect(w.serialize().players[0].mobileRelease).toBeUndefined();
+    expect(w.events.some((e) => e.t === 'cast' && e.visualStyle === style)).toBe(true);
+    if (style === 'hunterVolley') {
+      expect(w.projectiles).toHaveLength(5);
+      expect(new Set(w.projectiles.map((shot) => shot.vel.y))).toEqual(new Set([0]));
+      expect(new Set(w.projectiles.map((shot) => shot.pos.y)).size).toBe(5);
+    }
+  },
+);
+
+it('gives Judgment an authored projectile and Cleric Heal a radiant recipient cue', () => {
+  const { w, p } = setup('cleric', ['cl_gk_basic_b']);
+  p.hp *= 0.25;
+  resolvePlayerAbility(w, p, 'basic', ZERO);
+  expect(w.serialize().projectiles[0].presentation).toBe('clericJudgment');
+  resolvePlayerAbility(w, p, 'a1', ZERO);
+  expect(w.events.some((e) => e.t === 'support' && e.kind === 'heal' && e.radiant)).toBe(true);
+});

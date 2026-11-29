@@ -1568,6 +1568,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
         addN(ab, 'damage', 18);
         addN(ab, 'projSpeed', 250);
         addN(ab, 'pierce', 1);
+        ab.visualStyle = 'clericJudgment';
       },
       [],
       true,
@@ -4113,7 +4114,7 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'rg_hunter_volley',
     'Concentrated Volley',
     '🏹',
-    'Volley narrows to a 14° fan and gains +4 damage per arrow, trading wide coverage for focused pressure',
+    'Volley tightens its parallel lanes and gains +4 damage per arrow',
     natureGrand('projectile', (ab) => {
       ab.spreadDeg = 14;
       addN(ab, 'damage', 4);

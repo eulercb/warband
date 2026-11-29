@@ -865,14 +865,15 @@ export function resolvePlayerAbility(
       const maxRange = ab.maxRange ?? PROJECTILE_MAX_RANGE;
       const salvo = meteorSalvo(ab);
       const focus = unboundAim(p, ab, count);
+      const lanes = volleyLaneSpacing(ab);
       for (let i = 0; i < count; i++) {
         const t = count > 1 ? i / (count - 1) - 0.5 : 0; // -0.5..0.5
-        const a = aimAngle + (salvo || focus ? 0 : t * spread);
+        const a = aimAngle + (salvo || focus || lanes ? 0 : t * spread);
         const dir = fromAngle(a);
         spawnPlayerProjectile(world, p, kind, dir, {
           speed,
           salvo,
-          lateral: salvo || focus ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          lateral: (i - (count - 1) / 2) * (salvo || focus ? METEOR_LANE_SPACING : lanes),
           focus,
           returningSource: ab,
           companionCommand: ab.companionCommand,
@@ -1676,6 +1677,7 @@ function applyForgeBuffs(
   src: string,
   world: World,
   source: Player,
+  visualStyle: PlayerAbilityDef['visualStyle'],
 ): void {
   for (const e of effects) {
     if (e.kind !== 'buff' || e.target !== who) continue;
@@ -1683,6 +1685,7 @@ function applyForgeBuffs(
       buffDefMult: e.defMult,
       buffDamageMult: e.dmgMult,
       buffMoveMult: e.moveMult,
+      visualStyle,
     });
     if (e.defMult != null)
       applyBuff(target, makeBuff('damageTaken', e.defMult, e.duration, `${src}Def`));
@@ -1741,6 +1744,7 @@ function spawnComposedZone(
     ? { ...p.pos }
     : clampToArena(world, vadd(p.pos, vscale(castAim, range)), z.radius);
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos); // item 12
+  if (z.zoneKind === 'rainOfArrows' && range === 0) arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: z.natureArt,
     wildWard: z.wildWard,
@@ -1805,13 +1809,13 @@ function resolveComposedAbility(
   const applyFlight = (target: Player): void => {
     if (flightEff && flightEff.kind === 'flight') {
       applyBuff(target, makeBuff('flight', 0, flightEff.duration, flightSource(ab.visualStyle)));
-      buffCues(world, p, target, { grantsFlight: flightEff.duration });
+      buffCues(world, p, target, { grantsFlight: flightEff.duration, visualStyle: ab.visualStyle });
     }
   };
   // Buff the caster with any self-targeted buffs, and heal the caster on-use.
   const buffSelf = (): void => {
     for (const target of chorus ? nearbySupportAllies(world, p, ab.range ?? 420) : [p]) {
-      applyForgeBuffs(target, effects, 'self', 'forgeSelf', world, p);
+      applyForgeBuffs(target, effects, 'self', 'forgeSelf', world, p, ab.visualStyle);
       applyFlight(target);
     }
   };
@@ -1827,7 +1831,7 @@ function resolveComposedAbility(
     if (!rallies && !flightEff) return;
     for (const a of aliveAllies(world)) {
       if (dist(origin, a.pos) > range) continue;
-      applyForgeBuffs(a, effects, 'allies', 'forgeAlly', world, p);
+      applyForgeBuffs(a, effects, 'allies', 'forgeAlly', world, p, ab.visualStyle);
       applyFlight(a);
     }
   };
@@ -1880,13 +1884,14 @@ function resolveComposedAbility(
           : undefined;
       const salvo = meteorSalvo(ab);
       const focus = unboundAim(p, ab, count);
+      const lanes = volleyLaneSpacing(ab);
       for (let i = 0; i < count; i++) {
         const t = count > 1 ? i / (count - 1) - 0.5 : 0;
-        const a = aimAngle + (salvo || focus ? 0 : t * spread);
+        const a = aimAngle + (salvo || focus || lanes ? 0 : t * spread);
         spawnPlayerProjectile(world, p, kind, fromAngle(a), {
           speed,
           salvo,
-          lateral: salvo || focus ? (i - (count - 1) / 2) * METEOR_LANE_SPACING : 0,
+          lateral: (i - (count - 1) / 2) * (salvo || focus ? METEOR_LANE_SPACING : lanes),
           focus,
           returningSource: ab,
           companionCommand: ab.companionCommand,
@@ -2086,6 +2091,7 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
   // item 12 — a ranged (non-centered) cast telegraphs: an indicator flies from the
   // caster to `pos` while the zone arms, so players read where it will land.
   const arm = centered ? { armTime: 0, armFrom: p.pos } : zoneArm(p.pos, pos);
+  if (ab.visualStyle === 'rangerStand') arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: ab.natureArt,
     wildWard: ab.visualStyle === 'wildWard' || undefined,
@@ -2193,6 +2199,11 @@ function usesArcaneBarrage(p: Player, ab: PlayerAbilityDef): boolean {
   return (ab.projCount ?? 1) > 1 && !!p.charUpgradeIds?.includes('mg_gk_basic_a');
 }
 
+function volleyLaneSpacing(ab: PlayerAbilityDef): number {
+  if (ab.visualStyle !== 'hunterVolley') return 0;
+  return (ab.spreadDeg ?? 40) < 20 ? 12 : 25;
+}
+
 function spawnPlayerProjectile(
   world: World,
   p: Player,
@@ -2255,6 +2266,9 @@ function spawnPlayerProjectile(
     }),
     ...(o.returningSource?.visualStyle === 'quarryArrow' && {
       presentation: o.impactRadius > 0 ? ('shatteringQuarry' as const) : ('quarryArrow' as const),
+    }),
+    ...(o.returningSource?.visualStyle === 'clericJudgment' && {
+      presentation: 'clericJudgment' as const,
     }),
     ...(o.returningSource?.visualStyle === 'hunterVolley' && {
       presentation:

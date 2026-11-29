@@ -1102,6 +1102,7 @@ export interface Projectile {
     | 'rendingThought'
     | 'quarryArrow'
     | 'shatteringQuarry'
+    | 'clericJudgment'
     | 'hunterVolley'
     | 'concentratedVolley'
     | 'hellfireMeteor';
@@ -1735,6 +1736,7 @@ export type GameEvent =
       pos: Vec2;
       kind: SupportCueKind;
       natureRelay?: boolean;
+      radiant?: boolean;
       mageTransfer?: boolean;
       spellWeave?: boolean;
     }
@@ -1958,6 +1960,7 @@ export interface PlayerView {
   sculpting?: boolean;
   meteorCharge?: number;
   echoWindup?: { pos: Vec2; angle: number };
+  mobileRelease?: import('../content/classes').PlayerAbilityDef['visualStyle'];
   tentacleWindup?: { radius: number; grand: boolean };
   /** The current cast's full duration (castTime × castMult) so the render can show an
    * accurate progress ring even under Focus; 0 when not casting. */

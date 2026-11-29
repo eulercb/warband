@@ -303,6 +303,7 @@ export function healSupportAlly(
     'heal',
     ab.visualStyle === 'mageTransfer',
     ab.visualStyle === 'beastBond',
+    ab.visualStyle === 'clericHeal',
   );
   if (ab.visualStyle === 'clericHeal')
     world.events.push({

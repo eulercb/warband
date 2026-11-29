@@ -296,7 +296,6 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             projSpeed: 780,
             pierce: 2,
             visualStyle: 'quarryArrow',
-            castTime: 0.34,
           }),
         ),
         sk(
@@ -305,6 +304,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Cover your position with slowing arrows; allies in the field move 20% faster',
           zone('Stand as One', 14, {
+            visualStyle: 'rangerStand',
             range: 0,
             radius: 170,
             zoneDuration: 4,
@@ -321,13 +321,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'rg_hunter_volley',
           'Volley',
           '🏹',
-          'Five arrows, 16 each, piercing one additional enemy each',
+          'Five arrows in parallel lanes, 16 each, piercing one additional enemy each',
           proj('Volley', 7, 16, {
             projCount: 5,
             spreadDeg: 40,
             pierce: 1,
             visualStyle: 'hunterVolley',
-            castTime: 0.28,
           }),
         ),
       ],
@@ -356,6 +355,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🪤',
           'Snares foes to 25% speed for 4s',
           zone('Snare', 10, {
+            visualStyle: 'rangerSnare',
             slowMult: 0.25,
             slowDuration: 1.5,
             zoneTickDamage: 6,
@@ -1405,7 +1405,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             slowMult: 0.4,
             slowDuration: 2,
             visualStyle: 'deepTentacle',
-            castTime: 0.32,
+            castTime: 0.52,
           }),
         ),
         sk(

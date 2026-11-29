@@ -370,7 +370,10 @@ export class CreatureRig {
     const dt = clamp(dtMs, 1, 100) / 1000;
     const R = this.baseRadius * scale;
     this.cheerPose = ctx.cheer;
-    this.bowDraw = ctx.drawingProjectile ? (ctx.castT ?? 0) : 0;
+    this.mobileRelease = ctx.mobileRelease;
+    this.mobileProgress = ctx.castT ?? 0;
+    const rain = ctx.mobileRelease === 'rangerRain' || ctx.mobileRelease === 'rangerStand';
+    this.bowDraw = ctx.drawingProjectile || rain ? (ctx.castT ?? 0) : 0;
     this.palmAges[0] += dt;
     this.palmAges[1] += dt;
     this.lightningAge += dt;
@@ -609,25 +612,54 @@ export class CreatureRig {
     };
     if (ctx.dragonWings && !downed) drawDragonWings(this.gBehind, project, R, timeSec);
     if (ctx.celestialWings && !downed) {
-      const flap = Math.sin(timeSec * 11);
+      const flap = Math.sin(timeSec * 10);
+      const fold = Math.sin(timeSec * 10 - 0.76);
       for (const side of [-1, 1]) {
-        const root = project(-0.48, side * 0.46, 1.55);
-        for (let i = 0; i < 7; i++) {
-          const u = i / 6;
-          const shoulder = project(-0.57 - u * 0.58, side * (0.68 + u * 0.56), 1.55 + flap * 0.09);
+        const root = project(-0.48, side * 0.48, 1.39);
+        const joint = project(-0.78, side * (1.68 + flap * 0.21), 2.13 + flap * 0.44);
+        const wrist = project(-1.45, side * (2.8 + fold * 0.34), 1.91 + fold * 0.78);
+        for (let i = 0; i < 12; i++) {
+          const u = i / 11;
+          const base = {
+            x: joint.x + (wrist.x - joint.x) * u * 0.9,
+            y: joint.y + (wrist.y - joint.y) * u * 0.9,
+          };
           const tip = project(
-            -1.57 - u * 0.71,
-            side * (2.2 - u * 0.83),
-            2.55 - u * 1.28 + flap * (0.36 - u * 0.21),
+            -1.82 - u * 1.15,
+            side * (1.24 + u * (2.0 + fold * 0.3)),
+            1.05 + u * 0.49 + (flap * 0.28 + fold * 0.54) * (0.35 + u * 0.75),
           );
-          const width = R * (0.13 + 0.06 * u);
+          const length = Math.hypot(tip.x - base.x, tip.y - base.y) || 1;
+          const width = R * (0.14 + 0.11 * u);
+          const nx = ((tip.y - base.y) / length) * width;
+          const ny = ((base.x - tip.x) / length) * width;
           this.gBehind
-            .moveTo(root.x, root.y)
-            .quadraticCurveTo(shoulder.x - width, shoulder.y - width, tip.x, tip.y)
-            .quadraticCurveTo(shoulder.x + width, shoulder.y + width, root.x, root.y)
-            .fill({ color: i % 2 ? 0xffe6b0 : 0xfff8df, alpha: 0.91 })
-            .stroke({ color: 0xeac28c, width: 0.85, alpha: 0.63 });
+            .moveTo(base.x, base.y)
+            .quadraticCurveTo(
+              base.x * 0.52 + tip.x * 0.48 + nx,
+              base.y * 0.52 + tip.y * 0.48 + ny,
+              tip.x,
+              tip.y,
+            )
+            .quadraticCurveTo(
+              base.x * 0.58 + tip.x * 0.42 - nx,
+              base.y * 0.58 + tip.y * 0.42 - ny,
+              base.x,
+              base.y,
+            )
+            .fill({ color: i % 2 ? 0xffe8b8 : 0xfff7dd, alpha: 0.96 })
+            .stroke({ color: 0xa68169, width: 0.85, alpha: 0.77 });
+          this.gBehind
+            .moveTo(base.x, base.y)
+            .lineTo(tip.x * 0.8 + base.x * 0.2, tip.y * 0.8 + base.y * 0.2)
+            .stroke({ color: 0xc6aa84, width: 0.85, alpha: 0.66 });
         }
+        this.gBehind
+          .moveTo(root.x, root.y)
+          .quadraticCurveTo(joint.x, joint.y - R * 0.42, wrist.x, wrist.y)
+          .quadraticCurveTo(joint.x + R * 0.11, joint.y + R * 0.53, root.x, root.y)
+          .fill({ color: 0xffefd1, alpha: 0.96 })
+          .stroke({ color: 0xe6bd87, width: 1.45, alpha: 0.95 });
       }
     }
     if (ctx.scaleArmor && !downed) drawScaleArmor(this.gDecor, project, R, ctx.scaleArmor);
@@ -1325,7 +1357,7 @@ export class CreatureRig {
                   ? -0.84
                   : 0;
     const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease;
-    const rainLift = garment === 'ranger' && this.rangedSlot === 'a2' ? this.rangedRelease : 0;
+    const rainLift = garment === 'ranger' ? this.rainLift : 0;
     const angle =
       turningWeapon && !this.blade
         ? rest + Math.atan2(Math.sin(delta), Math.cos(delta)) * active
@@ -1654,16 +1686,36 @@ export class CreatureRig {
     );
   }
 
+  private mobileRelease?: RigDriveCtx['mobileRelease'];
+  private mobileProgress = 0;
+
   private get rangedRelease(): number {
     if (this.attackAge < 0) return 0;
     const t = clamp((this.attackAge - 0.06) / (RANGED_RELEASE_DURATION - 0.06), 0, 1);
     return 1 - t * t * (3 - 2 * t);
   }
 
+  private get rainLift(): number {
+    if (this.mobileRelease === 'rangerRain' || this.mobileRelease === 'rangerStand')
+      return this.mobileProgress * (this.mobileRelease === 'rangerStand' ? 1 : 0.65);
+    return this.rangedSlot === 'a2' ? this.rangedRelease : 0;
+  }
+
   private rangerHand(side: -1 | 1, r: number): Vec2 {
+    const throwing = this.mobileRelease === 'rangerSnare' || this.mageGesture === 'rangerSnare';
+    const thorns = this.mobileRelease === 'thornHail' || this.mageGesture === 'thornHail';
+    if (side === -1 && (throwing || thorns)) {
+      const progress = this.mobileProgress;
+      const beat = this.mobileRelease ? 0 : this.rangedRelease;
+      const phase = progress * Math.PI * 0.89;
+      const angle = throwing ? -2.4 + beat * 2.1 + phase * 0.35 : -1.9 + phase - beat * 0.53;
+      const hand = this.bodyPoint({ x: Math.cos(angle) * 1.63, y: Math.sin(angle) * 1.4 }, r);
+      hand.y -= r * (0.66 + Math.sin(phase) * 0.8 + beat * 0.34);
+      return this.fitRaisedHand(hand, side, r);
+    }
     const shot = this.rangedSlot === 'basic' || this.rangedSlot === 'a1';
     const release = shot ? this.rangedRelease : 0;
-    const rain = this.rangedSlot === 'a2' ? this.rangedRelease : 0;
+    const rain = this.rainLift;
     const pull = this.bowDraw * 1.32 + release * 0.55;
     const reach = this.carryBlend;
     const point = this.bodyPoint(

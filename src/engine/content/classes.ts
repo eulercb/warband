@@ -78,6 +78,10 @@ export interface PlayerAbilityDef {
     | 'thornHail'
     | 'quarryArrow'
     | 'hunterVolley'
+    | 'rangerRain'
+    | 'rangerStand'
+    | 'rangerSnare'
+    | 'clericJudgment'
     | 'beastPounce'
     | 'beastBond'
     | 'clericHeal'
@@ -608,6 +612,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Rain of Arrows',
+        visualStyle: 'rangerRain',
         kind: 'groundZone',
         cooldown: 12,
         damage: 0,
