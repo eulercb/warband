@@ -693,7 +693,14 @@ export class Renderer {
     }
 
     this.fx.update(dtMs);
-    this.fx.draw(this.fxLayer, this.camera, state.players, state.groundZones, now / 1000);
+    this.fx.draw(
+      this.fxLayer,
+      this.camera,
+      state.players,
+      state.groundZones,
+      now / 1000,
+      state.guidedBursts,
+    );
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.
@@ -1085,15 +1092,7 @@ export class Renderer {
         );
       const o = p.guidanceOrigin;
       if (!o) continue;
-      const at = this.camera.worldToScreen(o.pos),
-        delta = sub(o.target, o.pos),
-        target = { x: at.x + delta.x * this.camera.scale, y: at.y + delta.y * this.camera.scale };
-      const angle = Math.atan2(target.y - at.y, target.x - at.x);
-      drawGuidance(g, at, angle, (o.remaining / 4) * 1.25, this.camera.scale, 24);
-      g.circle(target.x, target.y, 7).stroke({ color: 0xffdc89, width: 2 });
-      g.moveTo(at.x, at.y)
-        .lineTo(target.x, target.y)
-        .stroke({ color: 0xffdc89, width: 1, alpha: 0.3 });
+      const at = this.camera.worldToScreen(o.pos);
       const edge = {
         x: Math.max(16, Math.min(this.app.screen.width - 16, at.x)),
         y: Math.max(115, Math.min(this.app.screen.height - 145, at.y)),

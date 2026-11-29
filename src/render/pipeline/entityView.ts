@@ -596,6 +596,30 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
       .stroke({ color: 0xffe6dd, width: 1.15 });
     return;
   }
+  if (pr.presentation === 'eldritchBlast' || pr.presentation === 'fiendPactBolt') {
+    const pact = pr.presentation === 'fiendPactBolt';
+    for (const side of [-1, 1]) {
+      g.moveTo(...at(-32, side * 5))
+        .quadraticCurveTo(...at(-14, side * 12), ...at(-3, side * 3))
+        .quadraticCurveTo(...at(2, side * 7), ...at(11))
+        .stroke({
+          color: pact ? 0xff9e85 : 0xad88f0,
+          width: Math.max(1.4, scale * 2.4),
+          alpha: 0.88,
+          cap: 'round',
+        });
+    }
+    g.moveTo(...at(-10))
+      .quadraticCurveTo(...at(-1, -9), ...at(12))
+      .quadraticCurveTo(...at(-1, 9), ...at(-10))
+      .fill({ color: pact ? 0x6f2448 : 0x40205e })
+      .stroke({ color: pact ? 0xffd2a7 : 0xc9aef7, width: 1.3 });
+    g.moveTo(...at(7))
+      .lineTo(...at(-4, -2))
+      .lineTo(...at(-1, 2))
+      .stroke({ color: 0xffe3e8, width: 1.7 });
+    return;
+  }
   if (pr.presentation === 'chromaticBolt' || pr.presentation === 'chromaticHindrance') {
     const hindrance = pr.presentation === 'chromaticHindrance';
     const colors = [0xff825c, 0x9ae3c2, 0x9f9bfd];
@@ -1171,6 +1195,23 @@ export function drawZone(
 
   if (z.kind === 'rainOfArrows' && z.side === 'player') {
     drawArrowRain(g, z, x, y, r, fade, time);
+    return;
+  }
+
+  if (style === 'hex') {
+    const clasp = z.followsTarget ? 0xf5a0ca : 0xbb83ce;
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.399963 + time * (z.followsTarget ? 0.65 : 0.12);
+      const d = r * (0.73 + (i % 3) * 0.095);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const size = Math.max(3, r * 0.06);
+      g.moveTo(px - size, py)
+        .quadraticCurveTo(px, py - size * 1.35, px + size, py - size * 0.3)
+        .quadraticCurveTo(px + size * 0.61, py + size * 0.62, px - size, py)
+        .fill({ color: clasp, alpha: fade * (0.62 + Math.sin(time * 5 + i) * 0.2) });
+    }
+    drawZoneMarks(g, z, x, y, r, fade);
     return;
   }
 

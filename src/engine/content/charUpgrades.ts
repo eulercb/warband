@@ -1336,6 +1336,7 @@ const GRAND: CharUpgradeDef[] = [
     '😈',
     'Eldritch Blast forks into two 18-damage bolts in a 12° fan with +12% lifesteal',
     ({ abilities: a }) => {
+      if (a.basic.visualStyle === 'eldritchBlast') a.basic.visualStyle = 'fiendPactBolt';
       addN(a.basic, 'damage', -4);
       addN(a.basic, 'projCount', 1);
       a.basic.spreadDeg = Math.max(a.basic.spreadDeg ?? 0, 12);

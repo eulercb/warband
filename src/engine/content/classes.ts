@@ -66,6 +66,8 @@ export interface PlayerAbilityDef {
     | 'mageBind'
     | 'mageTransfer'
     | 'natureMend'
+    | 'eldritchBlast'
+    | 'fiendPactBolt'
     | 'brambleSpear'
     | 'sorcererMeteor'
     | 'sorcererMirror'
@@ -1186,6 +1188,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       basic: {
         slot: 'basic',
         name: 'Eldritch Blast',
+        visualStyle: 'eldritchBlast',
         kind: 'projectile',
         cooldown: 0.55,
         damage: 22,

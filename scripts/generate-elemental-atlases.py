@@ -312,6 +312,17 @@ def wild_ward(t):
     return image(.23+tide*.45+veins*.24, floor*(.11+veins*.19+tide*.11), WARD_CHAOS)
 
 
+def hex_field(t):
+    pulse=t*2*np.pi
+    n=field(x*6+np.sin(pulse)*.45, y*6+np.cos(pulse)*.45)
+    veins=field(x*14+n*4,y*14+n*4)
+    fissure=np.exp(-((veins-.52)/.07)**2)
+    base=smooth((.97-r+(n-.5)*.17)*6)*smooth((1-r)*21)
+    shimmer=.65+.3*np.sin(pulse+n*5)
+    return image(.24+n*.32+fissure*.35, base*(.1+fissure*.27)*shimmer,
+                 [(31,21,49),(75,32,97),(142,66,139),(215,135,193)])
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
@@ -322,7 +333,7 @@ for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('briar-bed', lambda t: roots(t, True)), ('spring-water', spring_field),
                    ('recovery-grove', grove_field), ('leaf-burst', leaf_burst),
                    ('scale-embers', scale_embers), ('chaos-tide', chaos_tide),
-                   ('gravitic-tide', lambda t: chaos_tide(t, True)), ('wild-ward', wild_ward)]:
+                   ('gravitic-tide', lambda t: chaos_tide(t, True)), ('wild-ward', wild_ward), ('hex-field', hex_field)]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

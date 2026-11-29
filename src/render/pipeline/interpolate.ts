@@ -128,6 +128,12 @@ export class SnapshotInterpolator {
       p.rangerRoll = current?.rangerRoll;
       p.druidPounce = current?.druidPounce;
       p.form = current?.form;
+      if (current) {
+        p.guidanceOrigin = current.guidanceOrigin;
+        p.buffs = p.buffs
+          .filter((b) => b.kind !== 'mirrorImages')
+          .concat(current.buffs.filter((b) => b.kind === 'mirrorImages'));
+      }
     }
     // Client-side prediction override for the local player.
     if (opts.predictedLocalPos && opts.localPlayerId != null) {

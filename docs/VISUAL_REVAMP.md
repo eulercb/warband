@@ -1338,3 +1338,34 @@ In-game phone captures: [Encircling Maul](images/encircling-maul-timed-phone.png
 [Gravitic Tides](images/gravitic-tides-material-phone.png),
 [Sheltering Chaos](images/wild-ward-material-phone.png), and
 [Molten Reprisal](images/molten-reprisal-material-phone.png).
+
+### Illusion copies, Chaos Crossing and Warlock opening
+
+**Mirror Image and Legion of Mirrors.** Each active charge draws a translucent
+copy with the protected hero's rig, gear silhouette, facing and motions.
+Copies of transformed allies use the relevant animal shape. The hit event
+identifies the protected hero. A spent copy recoils and breaks into fragments
+at its own location, while unused copies fade without impact.
+
+**Chaos Crossing.** Guided projectiles have paired heading filaments. A
+steered Tides nucleus carries turbulent material and sparse footprint accents,
+with warmer markings when detonation is queued. Arcane Phase's stored point
+uses a stationary Sorcerer copy that faces the live world aim. The authoritative
+release carries the actual origin and heading so the copy performs the cast
+there, then fades. Cancelling or expiring the origin dissolves the copy.
+The large origin ring, center arrow, and straight targeting connector are removed.
+
+**Warlock opening slice.** Eldritch Blast now has a dark lens and hooked wake.
+Pact of the Fiend uses warmer twin bolts. Hex has a living fissure texture
+within the actual field, and Word of Ruin shows its active pursuit with
+warmer, faster marks before it anchors. Hellish Rebuke, Dark One's Blessing
+and their grands come next, followed by the Fiend and Great Old One subclasses.
+
+Eternal Season and Chaos Crossing revealed the same review gap. The check now
+follows each identity from preparation through activation, retargeting,
+cancellation and expiry, with special attention to separate targeting,
+ownership, and recast overlays.
+
+Phone captures from the running game include [Mirror Image](images/illusions-warlock-mirror.png),
+the [Arcane Phase echo](images/illusions-warlock-phase.png), [steered Tides](images/illusions-warlock-burst.png),
+and [Warlock Hex](images/illusions-warlock-warlock.png).

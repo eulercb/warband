@@ -4583,6 +4583,7 @@ export class World {
         prison: z.prison,
         natureArt: z.natureArt,
         naturePaths: z.naturePaths,
+        followsTarget: (z.followId !== undefined && (z.zoneFollow ?? 0) > 0) || undefined,
         natureFollowing:
           (!!z.natureArt && z.followAcquired && (z.zoneFollow ?? 0) > 0) || undefined,
         natureCanopy: (!!z.natureArt && (z.allyBuff?.defMult ?? 1) < 1) || undefined,

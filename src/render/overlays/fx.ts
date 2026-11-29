@@ -30,6 +30,7 @@ import type {
   Vec2,
   SupportCueKind,
   ZoneView,
+  GuidedBurstView,
 } from '../../engine/core/types';
 import type { Camera } from '../pipeline/camera';
 import { clamp } from '../../engine/core/math';
@@ -198,6 +199,7 @@ export const MATERIAL_TEXTURE_NAMES = [
   'chaos-tide',
   'gravitic-tide',
   'wild-ward',
+  'hex-field',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -477,6 +479,7 @@ export class Fx {
           break;
         }
         case 'mirrorShatter': {
+          if (e.targetId !== undefined) break;
           this.spawnAreaFlash(
             {
               kind: 'circle',
@@ -491,20 +494,8 @@ export class Fx {
           );
           break;
         }
-        case 'phaseOrigin': {
-          this.spawnFloater(e.from, 'CAST ORIGIN', 0xffdc89);
-          for (const pos of [e.from, e.to])
-            this.spawnBurst(pos, {
-              startR: 8,
-              endR: 40,
-              ttl: 0.4,
-              color: 0xffdc89,
-              alpha0: 0.7,
-              filled: false,
-              lineWidth: 2,
-            });
+        case 'phaseOrigin':
           break;
-        }
         case 'spellGuidance': {
           this.spawnFloater(e.pos, 'STEER SPELL', 0xffdc89);
           break;
@@ -932,6 +923,7 @@ export class Fx {
     players?: readonly { id: number; pos: Vec2 }[],
     zones?: readonly ZoneView[],
     time = 0,
+    guidedBursts?: readonly GuidedBurstView[],
   ): void {
     // PixiJS Graphics is retained-mode: every circle/fill below APPENDS geometry.
     // Clear first so we fully redraw the live bursts each frame — otherwise every
@@ -942,9 +934,27 @@ export class Fx {
     for (const pool of Object.values(this.materialMeshes))
       for (const mesh of pool) mesh.visible = false;
 
+    for (const burst of guidedBursts ?? []) {
+      const radius = burst.radius * camera.scale;
+      const life = Math.max(0.24, Math.min(1, burst.remaining * 3));
+      this.drawMaterial(
+        'chaos-tide',
+        camera.worldToScreen(burst.pos),
+        radius,
+        burst.angle,
+        0.2 + (0.5 + Math.sin(time * 7) * 0.5) * 0.32,
+        undefined,
+        burst.queued ? 0xffd5c1 : 0xfff0ff,
+        radius,
+        life * 0.82,
+        true,
+      );
+    }
+
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
-      if (zone.natureArt || zone.wildWard) {
+      const hex = zone.side === 'player' && zone.curseStyle === 'hex';
+      if (zone.natureArt || zone.wildWard || hex) {
         const art = {
           vines: 'root-bed',
           briar: 'briar-bed',
@@ -954,7 +964,7 @@ export class Fx {
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
         this.drawMaterial(
-          zone.natureArt ? art[zone.natureArt] : 'wild-ward',
+          zone.natureArt ? art[zone.natureArt] : hex ? 'hex-field' : 'wild-ward',
           camera.worldToScreen(zone.pos),
           size,
           0,
@@ -1295,23 +1305,19 @@ export class Fx {
       }
       const R = area.radius * s;
       if (area.style === 'mirrorShatter') {
-        for (let i = 0; i < 7; i++) {
-          const heading = area.angle + (i - 3) * 0.36;
+        this.drawMaterial('arcane-refraction', c, R, area.angle, t, undefined, 0xe9c9ff);
+        for (let i = 0; i < 9; i++) {
+          const heading = area.angle + (i - 4) * 0.42;
           const dx = Math.cos(heading),
             dy = Math.sin(heading);
-          const edge = R * (0.55 + t * 1.35);
-          const px = c.x + edge * dx,
-            py = c.y + edge * dy;
-          g.poly([
-            px + 6 * dx,
-            py + 6 * dy,
-            px + 4 * dy,
-            py - 4 * dx,
-            px - 5 * dx,
-            py - 5 * dy,
-            px - 2 * dy,
-            py + 2 * dx,
-          ]).fill({ color: i % 2 ? 0xe7f4ff : 0xb7a1f5, alpha: fade * 0.86 });
+          const reach = R * (0.2 + t * (1.1 + (i % 3) * 0.24));
+          const x = c.x + dx * reach,
+            y = c.y + dy * reach - Math.sin(t * Math.PI) * 9;
+          const length = 3 + (i % 3) * 3 * fade;
+          g.moveTo(x - dx * length, y - dy * length)
+            .lineTo(x + dy * length * 0.46, y - dx * length * 0.46)
+            .lineTo(x + dx * length * 0.58, y + dy * length * 0.58)
+            .stroke({ color: i % 2 ? 0xffffff : 0xcbadfa, width: 1.7, alpha: fade * 0.93 });
         }
         return;
       }

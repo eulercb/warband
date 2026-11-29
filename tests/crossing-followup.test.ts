@@ -499,6 +499,9 @@ it('Phase escapes first; the next guided cast launches and steers toward a live 
   expect(p.phaseOrigin).toBeUndefined();
   const c = p.guidance!,
     q = w.projectiles.find((q) => q.guidance === c)!;
+  expect(w.events.find((event) => event.t === 'cast' && event.slot === 'a1')).toMatchObject({
+    echoOrigin: { pos: departure, angle: 0 },
+  });
   expect(c.origin).toEqual(departure);
   expect(
     w.projectiles.filter((shot) => shot.guidance === c).map((shot) => shot.pos.y - departure.y),

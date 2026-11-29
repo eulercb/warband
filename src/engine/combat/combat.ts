@@ -655,6 +655,7 @@ export function damagePlayer(sink: EventSink, target: Player, base: number, orig
     const approach = sub(origin, target.pos);
     sink.events.push({
       t: 'mirrorShatter',
+      targetId: target.id,
       pos: { ...target.pos },
       angle: Math.atan2(approach.y, approach.x),
     });
