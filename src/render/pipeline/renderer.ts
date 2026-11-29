@@ -562,7 +562,10 @@ export class Renderer {
       );
       const phase = player.buffs.some((b) => b.visual === 'infernalPhase' && b.remaining > 0);
       const infernal = ready?.visual === 'hellishRetort' || ready?.visual === 'infernalRetort';
-      if (!infernal && !blessing && !phase) continue;
+      const barrier = player.buffs.find(
+        (b) => b.remaining > 0 && (b.visual === 'fiendBarrier' || b.visual === 'soulBastion'),
+      );
+      if (!infernal && !blessing && !phase && !barrier) continue;
       const { x, y } = this.camera.worldToScreen(player.pos);
       const r = Math.max(9, this.camera.scale * 15);
       const g = this.enemyStatusLayer;
@@ -575,27 +578,47 @@ export class Renderer {
             .quadraticCurveTo(px + side * r * 0.36, y - r * 1.08, px, y - r * 0.34)
             .fill({ color: ready.visual === 'infernalRetort' ? 0xffaa62 : 0xe780a3, alpha: 0.87 });
         }
+        const { x: dx, y: dy } = player.aim;
         if (blessing || phase) {
-          const flutter = Math.sin(now * 0.009 + side) * r * 0.22;
+          // Flame roots turn with the hero; only their tips flicker in screen space.
           const mantle = blessing?.visual === 'eternalPact';
-          const reach = mantle || phase ? 1.65 : 1.19;
-          const px = x + side * r * 0.83;
-          const bottom = y + r * (mantle ? 0.65 : 0.21);
-          g.moveTo(px, y - r * 0.94)
-            .bezierCurveTo(
-              x + side * r * reach,
-              y - r * 0.56,
-              px,
-              bottom,
-              x + side * (r * reach + flutter),
-              bottom,
-            )
-            .stroke({
-              color: phase ? 0xffe3bb : mantle ? 0xffa16f : 0xc65786,
-              width: Math.max(2, r * (mantle ? 0.22 : 0.15)),
-              alpha: 0.78,
-              cap: 'round',
-            });
+          const px = x - dy * side * r * 0.94 - dx * r * 0.2;
+          const py = y + dx * side * r * 0.57 - dy * r * 0.2 - r * 0.36;
+          for (let i = 0; i < (mantle ? 3 : 2); i++) {
+            const sway = Math.sin(now * 0.012 + side + i * 1.7);
+            const h = r * (0.66 + i * 0.26 + sway * 0.14);
+            const offset = (i - 0.5) * r * 0.24;
+            const qx = px - dy * offset,
+              qy = py + dx * offset;
+            g.moveTo(qx - r * 0.17, qy)
+              .quadraticCurveTo(qx - r * 0.26, qy - h * 0.48, qx + sway * r * 0.31, qy - h)
+              .quadraticCurveTo(qx + r * 0.29, qy - h * 0.44, qx + r * 0.12, qy)
+              .fill({ color: phase ? 0xffe3bb : mantle ? 0xff955f : 0xd364a2, alpha: 0.73 });
+          }
+        }
+        if (barrier) {
+          const bastion =
+            barrier.visual === 'soulBastion' &&
+            player.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
+          const px = x + r * (dx * (bastion ? 1.1 : 0.35) - dy * side * 0.95);
+          const py = y + r * (dy * (bastion ? 1.1 : 0.35) + dx * side * 0.65 - 0.45);
+          const size = r * (bastion ? 0.7 : 0.4);
+          g.poly([
+            px,
+            py - size,
+            px + size * 0.63,
+            py - size * 0.26,
+            px + size * 0.44,
+            py + size * 0.52,
+            px,
+            py + size,
+            px - size * 0.5,
+            py + size * 0.33,
+            px - size * 0.62,
+            py - size * 0.4,
+          ])
+            .fill({ color: 0x301c31, alpha: 0.88 })
+            .stroke({ color: bastion ? 0xffbb73 : 0xd98a94, width: 1.35, alpha: 0.9 });
         }
       }
     }

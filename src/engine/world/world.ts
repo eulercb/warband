@@ -3268,7 +3268,7 @@ export class World {
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
       if (dist(p.pos, boss.pos) <= AFFIX_BARBED_RADIUS + p.radius) {
-        damagePlayer(this, p, dmg);
+        damagePlayer(this, p, dmg, undefined, boss.pos);
         hitAny = true;
       }
     }

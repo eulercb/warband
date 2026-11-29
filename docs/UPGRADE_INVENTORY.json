@@ -15450,6 +15450,11 @@
               "path": "subAbilities.sub1.frontGuard",
               "before": null,
               "after": { "charges": 1, "duration": 4 }
+            },
+            {
+              "path": "subAbilities.sub1.visualStyle",
+              "before": "darkResilience",
+              "after": "soulBastion"
             }
           ],
           "atCap": [
@@ -15463,6 +15468,11 @@
               "path": "subAbilities.sub1.frontGuard",
               "before": null,
               "after": { "charges": 1, "duration": 4 }
+            },
+            {
+              "path": "subAbilities.sub1.visualStyle",
+              "before": "darkResilience",
+              "after": "soulBastion"
             }
           ]
         }

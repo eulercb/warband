@@ -1398,3 +1398,32 @@ grands, with the Great Old One subclass following it.
 Browser captures show the [Phase echo](images/cast-sync-phase-phone.png), the
 [humanoid Maul](images/cast-sync-maul-desktop.png), the [bear Maul](images/cast-sync-bear-phone.png),
 [Infernal Cataclysm](images/cast-sync-rebuke-phone.png), and [Eternal Pact](images/cast-sync-blessing-phone.png).
+
+### Fiend subclass and Mirror Image burst coverage
+
+**Mirror Image.** Targeted boss impacts and the Barbed retaliation burst
+now pass their impact center to the direct-contact protection. This gives
+them the same 60% reduction and shatter as other direct hits without treating
+a radial blast as a frontal hit. Persistent hazards still bypass copies.
+
+**Dark One’s Blessing.** The curved marks were meant as a mantle of infernal
+embers. The underlying empowerment now reads as flames rooted beside the
+hero that turn with their aim. Eternal Pact adds taller, warmer flames.
+Infernal Pact adds separately visible armor while the added absorption lasts.
+
+**Fiend.** Hurl Flame has a hooked flame and Hellfire Meteor has a cinder core
+and a matching impact. Fire Pit uses rising embers and a low ground texture.
+Devouring Pit adds heated stones near the protected footprint. Infernal Claim
+collapses fire inward from the marked target. Infernal Ward shows stored
+protection as armor. Dark Resilience streams embers from the cursed foes it
+actually damages, and Soul Bastion moves the armor forward while its frontal
+charge is armed. Infernal Aperture uses two directional lava seams and a basalt
+barricade, with a distinct ember projectile for its recast. Its placement and
+cover mechanics and the Fiend’s skill values are unchanged.
+
+The next pass covers the Warlock’s Great Old One subclass.
+
+Browser captures show [Dark One’s Blessing](images/fiend-blessing-phone.png),
+[Devouring Pit](images/fiend-pit-phone.png),
+[Infernal Aperture](images/fiend-aperture-desktop.png), and
+[Soul Bastion’s siphon](images/fiend-siphon-phone.png).

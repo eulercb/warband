@@ -596,6 +596,26 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
       .stroke({ color: 0xffe6dd, width: 1.15 });
     return;
   }
+  if (pr.presentation === 'hurlFlame' || pr.presentation === 'hellfireMeteor') {
+    const meteor = pr.presentation === 'hellfireMeteor';
+    const plume = meteor ? 1.3 : 0.87;
+    g.moveTo(...at(-38 * plume, -3))
+      .quadraticCurveTo(...at(-15, -13 * plume), ...at(4, -7 * plume))
+      .quadraticCurveTo(...at(16, 0), ...at(5, 7 * plume))
+      .quadraticCurveTo(...at(-9, 10 * plume), ...at(-35 * plume, 4))
+      .quadraticCurveTo(...at(-18, 0), ...at(-38 * plume, -3))
+      .fill({ color: meteor ? 0xc84436 : 0xd95573, alpha: 0.88 });
+    g.moveTo(...at(-17, 1))
+      .lineTo(...at(2, -6 * plume))
+      .lineTo(...at(9, -1))
+      .lineTo(...at(4, 5 * plume))
+      .fill({ color: meteor ? 0x422235 : 0xffba79 });
+    g.moveTo(...at(6, -3))
+      .lineTo(...at(1, 2))
+      .lineTo(...at(-10, 1))
+      .stroke({ color: 0xffd4a1, width: 1.7, cap: 'round' });
+    return;
+  }
   if (pr.presentation === 'eldritchBlast' || pr.presentation === 'fiendPactBolt') {
     const pact = pr.presentation === 'fiendPactBolt';
     for (const side of [-1, 1]) {
@@ -1183,7 +1203,21 @@ export function drawZone(
   // travelling from the caster + a filling target ring) instead of the live zone,
   // so players read where it will land before it bites.
   if ((z.armRemaining ?? 0) > 0 && z.armTotal && z.armFrom) {
-    if (z.kind === 'rainOfArrows' && z.side === 'player') drawRainApproach(g, z, x, y, r, scale);
+    if (style === 'searing') {
+      const progress = 1 - (z.armRemaining ?? 0) / z.armTotal;
+      for (let i = 0; i < 8; i++) {
+        const a = i * 2.399963;
+        const reach = r * (0.25 + (i % 5) * 0.14);
+        const px = x + Math.cos(a) * reach,
+          py = y + Math.sin(a) * reach;
+        const h = r * (0.025 + progress * (0.08 + (i % 3) * 0.03));
+        g.moveTo(px - h * 0.43, py)
+          .lineTo(px + h * 0.29, py - h)
+          .lineTo(px + h * 0.42, py - h * 0.19)
+          .fill({ color: i % 3 === 0 ? 0xffbd85 : 0xc36570, alpha: 0.48 + progress * 0.42 });
+      }
+    } else if (z.kind === 'rainOfArrows' && z.side === 'player')
+      drawRainApproach(g, z, x, y, r, scale);
     else drawZoneArming(g, z, screen, scale, color, r);
     return;
   }
@@ -1198,6 +1232,38 @@ export function drawZone(
     return;
   }
 
+  if (style === 'searing') {
+    const guarding = z.supportKinds?.includes('protect') ?? false;
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.399963;
+      const pulse = (time * (0.75 + (i % 3) * 0.18) + i * 0.17) % 1;
+      const reach = r * (0.36 + (i % 6) * 0.103);
+      const px = x + Math.cos(a) * reach,
+        py = y + Math.sin(a) * reach;
+      const h = r * (0.09 + (i % 3) * 0.037) * pulse;
+      g.moveTo(px - h * 0.32, py)
+        .quadraticCurveTo(px - h * 0.44, py - h * 0.63, px + h * 0.28, py - h)
+        .quadraticCurveTo(px + h * 0.02, py - h * 0.45, px + h * 0.4, py)
+        .fill({ color: i % 3 === 0 ? 0xffc780 : 0xe1684d, alpha: fade * (1 - pulse * 0.85) });
+      if (guarding && i % 2 === 0) {
+        const bx = x + Math.cos(a) * r * 0.89,
+          by = y + Math.sin(a) * r * 0.89;
+        g.poly([
+          bx - r * 0.05,
+          by,
+          bx - r * 0.02,
+          by - r * 0.12,
+          bx + r * 0.05,
+          by - r * 0.09,
+          bx + r * 0.06,
+          by + r * 0.02,
+        ])
+          .fill({ color: 0x5a3547, alpha: fade })
+          .stroke({ color: 0xe69d74, alpha: fade * 0.9, width: 1.6 });
+      }
+    }
+    return;
+  }
   if (style === 'hex') {
     const clasp = z.followsTarget ? 0xf5a0ca : 0xbb83ce;
     for (let i = 0; i < 7; i++) {

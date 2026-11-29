@@ -1032,6 +1032,10 @@ export class CreatureRig {
           const spread = arm.side * R * beat * 1.56;
           hand.x += this.cos * R * beat * 0.45 - this.sin * spread;
           hand.y += this.sin * R * beat * 0.45 + this.cos * spread - R * beat * 0.82;
+        } else if (this.mageGesture === 'hurlFlame' && arm.side === -1) {
+          const pitch = R * beat;
+          hand.x += this.cos * pitch * 2.06 + this.sin * pitch * 0.28;
+          hand.y += this.sin * pitch * 2.06 - this.cos * pitch * 0.28 - pitch * 0.56;
         } else if (this.mageGesture === 'darkBlessing' || this.mageGesture === 'eternalPact') {
           hand.x += R * beat * (this.cos * 0.51 + this.sin * arm.side * 0.44);
           hand.y += R * beat * (this.sin * 0.51 - this.cos * arm.side * 0.44 - 1.25);

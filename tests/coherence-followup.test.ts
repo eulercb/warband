@@ -306,3 +306,16 @@ describe('pilot ability coherence', () => {
     expect(staticFlyer.boss.hp).toBeLessThan(staticFlyer.boss.maxHp);
   });
 });
+
+it.each([false, true])(
+  'serializes Hurl Flame and its impact from live payloads, grand=%s',
+  (grand) => {
+    const { w, p } = setup('warlock', grand ? ['wa_fiend_hurl_g'] : [], 'wa_fiend_hurl');
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    expect(w.serialize().projectiles[0].presentation).toBe(grand ? 'hellfireMeteor' : 'hurlFlame');
+    impact(w);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'hellfireMeteor')).toBe(
+      grand,
+    );
+  },
+);

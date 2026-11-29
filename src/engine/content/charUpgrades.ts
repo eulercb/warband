@@ -4359,6 +4359,7 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'Dark Resilience blocks one frontal hit for 4s, gains 15 initial protection and siphons +10 from one cursed foe',
     (ab) => {
       ab.frontGuard = { charges: 1, duration: 4 };
+      ab.visualStyle = 'soulBastion';
       if (ab.absorption)
         ab.absorption = {
           ...ab.absorption,

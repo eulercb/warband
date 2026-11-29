@@ -1312,7 +1312,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Hurl Flame',
           '🔥',
           'Charge a hellfire bolt for 56 that drinks 15% as health',
-          proj('Hurl Flame', 6.5, 56, { lifestealFrac: 0.15, castTime: 0.5 }),
+          proj('Hurl Flame', 6.5, 56, {
+            lifestealFrac: 0.15,
+            castTime: 0.5,
+            visualStyle: 'hurlFlame',
+          }),
         ),
         sk(
           'wa_fiend_pit',
@@ -1344,6 +1348,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'A 6s barrier: 30 protection; siphon up to 2 nearby personally cursed enemies for 20 damage each and +20 protection per hit; shared 50%-max-HP cap',
           buff('Dark Resilience', 12, {
+            visualStyle: 'darkResilience',
             absorption: {
               amount: 30,
               balanceAmount: 0,

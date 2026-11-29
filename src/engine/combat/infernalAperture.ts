@@ -160,6 +160,7 @@ export function tryApertureEmber(w: World, p: Player, slot: ExtSlot, fresh: bool
     side: 'player',
     ownerId: p.id,
     damage: a.emberDamage,
+    presentation: 'hurlFlame',
     impactRadius: 0,
     hitRadius: 8,
     lifetime: 3,
