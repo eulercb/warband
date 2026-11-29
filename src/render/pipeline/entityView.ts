@@ -932,17 +932,30 @@ function drawNatureField(
   if (z.armFrom && z.armTotal && (z.armRemaining ?? 0) > 0) {
     const t = clamp(1 - (z.armRemaining ?? 0) / z.armTotal, 0, 1);
     const delta = torusSub(z.armFrom, z.pos);
-    const px = x + delta.x * scale * (1 - t);
-    const py = y + delta.y * scale * (1 - t) - Math.sin(t * Math.PI) * 36;
-    g.poly([px - 7, py + 2, px - 3, py - 6, px + 7, py - 3, px + 3, py + 6])
-      .fill({ color: 0xe2b871 })
-      .stroke({ width: 1.25, color: 0x48392c });
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 0.4;
-      g.ellipse(x + Math.cos(a) * r * 0.84, y + Math.sin(a) * r * 0.84, 3.8, 2.5).fill({
-        color: 0xc4d497,
-        alpha: 0.55 + t * 0.36,
-      });
+    const leaf = spring ? 0x9ce3ce : briar ? 0xd8ae80 : 0xb7d689;
+    const flight = (phase: number) => ({
+      x: x + delta.x * scale * (1 - phase),
+      y: y + delta.y * scale * (1 - phase) - Math.sin(phase * Math.PI) * 36,
+    });
+    for (let i = 3; i >= 0; i--) {
+      const at = flight(Math.max(0, t - i * 0.07));
+      const size = Math.max(3, 7 * scale) * (1 - i * 0.16);
+      g.moveTo(at.x - size, at.y)
+        .quadraticCurveTo(at.x - size * 0.28, at.y - size * 1.28, at.x + size, at.y - size * 0.29)
+        .quadraticCurveTo(at.x + size * 0.4, at.y + size, at.x - size, at.y)
+        .fill({ color: leaf, alpha: 0.96 - i * 0.2 });
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = (i * 2 * Math.PI) / 7;
+      const x0 = x + Math.cos(a) * r * 0.97;
+      const y0 = y + Math.sin(a) * r * 0.97;
+      const growth = Math.max(0, t * 1.25 - (i % 3) * 0.11);
+      const lift = Math.max(2, r * 0.18 * growth);
+      const bow = Math.cos(a) * lift * 0.68;
+      g.moveTo(x0, y0 - lift)
+        .quadraticCurveTo(x0 - bow, y0 - lift * 0.33, x0, y0)
+        .quadraticCurveTo(x0 + bow * 0.8, y0 - lift * 0.38, x0, y0 - lift)
+        .fill({ color: leaf, alpha: 0.38 + growth * 0.47 });
     }
     return;
   }
@@ -1077,7 +1090,7 @@ export function drawZone(
   if (z.mageBind) {
     const arming = (z.armRemaining ?? 0) > 0;
     if (arming) {
-      drawZoneArming(g, z, screen, scale, 0xa994f1, r);
+      drawFacetFormation(g, z, screen, scale, z.prison ? 0xf1b4f2 : 0xb5c7ff);
       return;
     }
     const fade = Math.min(1, z.remaining / 0.32);
@@ -1214,6 +1227,52 @@ function drawZoneMarks(
  * differently. Camera is a linear pan/zoom, so the caster's screen point is the
  * zone's screen plus the scaled world offset.
  */
+function drawFacetFormation(
+  g: Graphics,
+  z: ZoneView,
+  screen: Vec2,
+  scale: number,
+  color: number,
+): void {
+  const t = clamp(1 - (z.armRemaining ?? 0) / (z.armTotal ?? 1), 0, 1);
+  const r = z.radius * scale;
+  const { x, y } = screen;
+  const count = z.prison ? 12 : 8;
+  // Anchors reveal the true footprint immediately. Panels rise between them as the spell arms.
+  for (let i = 0; i < count; i++) {
+    const a = (i * 2 * Math.PI) / count + Math.PI / 8;
+    const dx = Math.cos(a),
+      dy = Math.sin(a);
+    const px = x + r * dx,
+      py = y + r * dy;
+    const lift = r * (z.prison ? 0.53 : 0.41) * Math.max(0, t * 1.3 - (i % 3) * 0.13);
+    const inset = lift * 0.17;
+    const s = Math.max(3, Math.min(6, r * 0.06));
+    g.moveTo(px - dy * s, py + dx * s)
+      .lineTo(px - dx * s, py - dy * s)
+      .lineTo(px + dy * s, py - dx * s)
+      .stroke({ color, width: 1.5, alpha: 0.61 + 0.33 * t });
+    g.moveTo(px, py)
+      .lineTo(px - dx * inset - dy * inset, py - lift - dy * inset + dx * inset)
+      .lineTo(px - dx * inset + dy * inset, py - lift - dy * inset - dx * inset)
+      .lineTo(px, py)
+      .fill({ color, alpha: 0.23 * t })
+      .stroke({ color, width: Math.max(1.15, scale * 1.6), alpha: 0.79 * t });
+  }
+  if (!z.armFrom) return;
+  const delta = torusSub(z.armFrom, z.pos);
+  for (let i = 3; i >= 0; i--) {
+    const phase = Math.max(0, t - i * 0.065);
+    const px = x + delta.x * scale * (1 - phase);
+    const py = y + delta.y * scale * (1 - phase) - Math.sin(phase * Math.PI) * r * 0.28;
+    const size = Math.max(3, 7 * scale) * (1 - i * 0.18);
+    g.poly([px, py - size, px + size * 0.66, py, px, py + size, px - size * 0.66, py]).fill({
+      color,
+      alpha: 0.95 - i * 0.22,
+    });
+  }
+}
+
 function drawZoneArming(
   g: Graphics,
   z: ZoneView,
@@ -1224,23 +1283,26 @@ function drawZoneArming(
 ): void {
   const { x, y } = screen;
   const progress = Math.min(1, Math.max(0, 1 - (z.armRemaining ?? 0) / (z.armTotal ?? 1)));
-  const fx = x + (z.armFrom!.x - z.pos.x) * scale; // caster's screen point
-  const fy = y + (z.armFrom!.y - z.pos.y) * scale;
-  const ix = fx + (x - fx) * progress; // travelling marker
-  const iy = fy + (y - fy) * progress;
+  const delta = torusSub(z.armFrom ?? z.pos, z.pos);
+  const ix = x + delta.x * scale * (1 - progress);
+  const iy = y + delta.y * scale * (1 - progress);
 
-  // Faint guide line caster → target.
-  g.moveTo(fx, fy)
-    .lineTo(x, y)
-    .stroke({ width: Math.max(1, 1.2 * scale), color, alpha: 0.22 });
-
-  // Target ring + a sweeping arc that fills as the AoE arms.
-  g.circle(x, y, r).stroke({ width: 2, color, alpha: 0.45 });
-  const start = -Math.PI / 2;
-  const end = start + progress * Math.PI * 2;
-  g.moveTo(x + Math.cos(start) * r, y + Math.sin(start) * r)
-    .arc(x, y, r, start, end)
-    .stroke({ width: Math.max(2, 3 * scale), color, alpha: 0.9 });
+  if (z.side === 'boss') {
+    g.circle(x, y, r).stroke({ width: 2, color, alpha: 0.45 });
+    const start = -Math.PI / 2;
+    const end = start + progress * Math.PI * 2;
+    g.moveTo(x + Math.cos(start) * r, y + Math.sin(start) * r)
+      .arc(x, y, r, start, end)
+      .stroke({ width: Math.max(2, 3 * scale), color, alpha: 0.9 });
+  } else {
+    // Reserve distinct visual landmarks for abilities without an authored formation.
+    for (let i = 0; i < 8; i++) {
+      const start = (i * Math.PI) / 4;
+      g.moveTo(x + Math.cos(start) * r, y + Math.sin(start) * r)
+        .arc(x, y, r, start, start + 0.09 + progress * 0.28)
+        .stroke({ color, width: Math.max(1.2, scale * 2), alpha: 0.54 + progress * 0.28 });
+    }
+  }
 
   // The travelling indicator — per-kind so classes read distinctly.
   const m = Math.max(4, 7 * scale);

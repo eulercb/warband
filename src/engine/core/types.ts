@@ -2017,7 +2017,18 @@ export interface FontRescueView {
   pos: Vec2;
   radius: number;
 }
+export interface DoorPassageView {
+  id: number;
+  from: Vec2;
+  to: Vec2;
+  remaining: number;
+  radius: number;
+  usedBy?: EntityId[];
+}
+
 export interface Snapshot {
+  doorPassages?: DoorPassageView[];
+
   refuges?: RefugeView[];
   fontRescues?: FontRescueView[];
   tick: number;
@@ -2050,6 +2061,7 @@ export interface Snapshot {
  * `Snapshot` with local context.
  */
 export interface RenderState {
+  doorPassages?: DoorPassageView[];
   refuges?: RefugeView[];
   fontRescues?: FontRescueView[];
   tick: number;

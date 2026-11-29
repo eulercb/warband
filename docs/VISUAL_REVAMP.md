@@ -1234,3 +1234,32 @@ In-game captures: [Life Transfer](images/life-transfer-material-phone.png),
 [Sculpted Blast](images/sculpted-blast-material-phone.png),
 [Feral Pounce](images/feral-pounce-material-phone.png), and
 [Primal Roar](images/primal-roar-material-phone.png).
+
+### Shared Threshold and field formation
+
+- **Mage → Abjurer → Dimension Door → Shared Threshold** replaces the former
+  Guarded Door grand on the same upgrade ID. The initial exchange and +40u
+  reach are preserved. A successful, separated cast opens two gates for four
+  seconds. Each living ally, including the caster, can walk into either gate
+  once. A traveler lands in a clear pocket near the other gate. Heroes who start
+  inside step out before re-entering. Blocked exits spend no traversal. Passing
+  through adds no block, immunity, enemy displacement or spell proc.
+- **Otiluke Bind and Sanctum Prison** send a short arc of moving facets while
+  perimeter anchors rise into the cage. Anchors show the real boundary from the
+  beginning. The live cage replaces them on activation. The projection uses the
+  short path across wrapped arena edges.
+- **Druid planted fields** use an arcing seed and staggered growth at the
+  footprint. Existing plant, briar and spring families choose their own colors.
+  Pursuing Rain keeps its arrow delivery. Generic player-field formation uses
+  separated surface marks and a traveling payload. Boss hazards keep their
+  warning footprint and timing.
+- Use the payload's material, path, and activation cue to communicate placement.
+  Reserve a full outline for a warning that requires it for readability.
+
+This combines the Mage follow-up with the Druid formation work. The next Druid
+batch covers live field material, Moon and Land variants, and passive and grand
+payoffs. Sorcerer and Warlock follow in the established order.
+
+In-game phone captures: [Shared Threshold](images/shared-threshold-phone.png),
+[Sanctum Prison forming](images/sanctum-formation-phone.png), and
+[Wall of Thorns forming](images/briar-formation-phone.png).

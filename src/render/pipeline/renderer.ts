@@ -923,6 +923,34 @@ export class Renderer {
   private drawZones(state: RenderState, time: number): void {
     const g = this.zonesLayer;
     g.clear();
+    for (const passage of state.doorPassages ?? []) {
+      const r = passage.radius * this.camera.scale;
+      const used = state.localPlayerId !== null && passage.usedBy?.includes(state.localPlayerId);
+      const alpha = Math.min(1, passage.remaining / 0.55) * (used ? 0.36 : 1);
+      for (const endpoint of [passage.from, passage.to]) {
+        const at = this.camera.worldToScreen(endpoint);
+        const h = r * (1.25 + 0.07 * Math.sin(time * 5));
+        g.ellipse(at.x, at.y, r, r * 0.62)
+          .fill({ color: 0x514cb7, alpha: alpha * 0.27 })
+          .stroke({ color: 0xaea2ff, width: 1.9, alpha: alpha * 0.82 });
+        g.moveTo(at.x - r * 0.67, at.y)
+          .lineTo(at.x - r * 0.67, at.y - h * 0.72)
+          .quadraticCurveTo(at.x, at.y - h * 1.33, at.x + r * 0.67, at.y - h * 0.72)
+          .lineTo(at.x + r * 0.67, at.y)
+          .stroke({
+            color: 0xbde9ff,
+            width: Math.max(1.7, r * 0.1),
+            alpha: alpha * 0.88,
+            cap: 'round',
+          });
+        for (const dir of [-1, 1]) {
+          g.moveTo(at.x - r * 0.26, at.y + dir * r * 0.2)
+            .lineTo(at.x, at.y + dir * r * 0.36)
+            .lineTo(at.x + r * 0.26, at.y + dir * r * 0.2)
+            .stroke({ color: 0xd8cbff, width: 1.4, alpha: alpha * 0.9 });
+        }
+      }
+    }
     for (const rescue of state.fontRescues ?? [])
       drawFontFootprint(g, this.camera.worldToScreen(rescue.pos), rescue.radius, this.camera.scale);
     for (const z of state.groundZones) {

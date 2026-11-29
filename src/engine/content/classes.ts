@@ -127,6 +127,7 @@ export interface PlayerAbilityDef {
    * dimension-shuffle peel (Mage Dimension Door). Absent = a plain blink.
    */
   swap?: boolean;
+  sharedDoor?: boolean;
   /**
    * item 9 — SLUGGISH: a wind-up / cast-time factor (≥ 1) this ability inflicts on
    * enemies it affects, stretching their telegraphed wind-up (Warlock Hex, Rogue
@@ -1557,6 +1558,7 @@ export function describeAbility(
     parts.push(
       'arrival foes return to departure; departure foes scatter outward; moved foes slowed 35% for 2s; roots resist relocation',
     );
+  if (def.swap && def.sharedDoor) parts.push('4s paired doors; each ally can step through once');
   // item 13 — a signature crit lean.
   if (def.critChanceBonus) parts.push(`+${n(def.critChanceBonus * 100)}% crit`);
   if (def.critMultBonus) parts.push(`+${Math.round(def.critMultBonus * 100) / 100}× crit dmg`);
