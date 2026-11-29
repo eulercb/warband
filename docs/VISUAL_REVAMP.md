@@ -1427,3 +1427,36 @@ Browser captures show [Dark One’s Blessing](images/fiend-blessing-phone.png),
 [Devouring Pit](images/fiend-pit-phone.png),
 [Infernal Aperture](images/fiend-aperture-desktop.png), and
 [Soul Bastion’s siphon](images/fiend-siphon-phone.png).
+
+### Great Old One psychic delivery
+
+- **Mind Blast and Rending Thought.** A pale pupil travels in a split psychic
+  wake. The piercing grand has paired pink trails. The target shows a
+  flickering echo while Mind Blast’s actual curse payoff slows its wind-up.
+- **Tentacle of the Deep and Dread Reach.** Tendrils rise into the real burst
+  footprint as the Warlock pulls upward. Dread Reach gives the lash a brighter
+  fringe when it carries the extra wind-up delay.
+- **Dissonant Whispers and Whispers That Follow.** An expanding whisper appears
+  at the destination first. Murmurs drift across the active field and quicken
+  while it follows its caught target. Curse, slow, and weakness badges still
+  show the conditions used by Dread Insight.
+- **Entropic Ward and Prophetic Ward.** Space folds at departure and unfolds at
+  arrival. The grand's eye-shaped guard faces the aim and lasts while its
+  frontal charge is ready.
+- **Elder Mind and Whispered Doom.** The forecast eye shows which of the two
+  reads is active. Its projected footprints and HUD hints remain in place.
+  Doom shows the prepared Surge by the caster, a shatter at the interrupted
+  boss, and the existing recovery badge while the boss resists another break.
+
+**Arena follow-up.** Recheck dark Warlock effects against the revised arena
+surfaces. Fire Pit's arming cue grows at the destination, with no travel cue.
+Evaluate how clearly that destination reads on the revised terrain before
+deciding whether a separate travel cue would help.
+
+The next class pass returns to the Ranger’s subclass skills, pet states,
+identities, and linked grands, building on the existing starting specials.
+
+Gameplay captures show [Whispers That Follow](images/great-old-one-dread-phone.png),
+[Prophetic Ward](images/great-old-one-ward-phone.png),
+[Elder Mind](images/great-old-one-elder-phone.png), and
+[Whispered Doom](images/great-old-one-doom-phone.png).

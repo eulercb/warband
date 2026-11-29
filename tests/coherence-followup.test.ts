@@ -319,3 +319,41 @@ it.each([false, true])(
     );
   },
 );
+
+it.each([false, true])(
+  'serializes Great Old One skill art from the actual grand payload, grand=%s',
+  (grand) => {
+    const blast = 'wa_goo_blast';
+    const tentacle = 'wa_goo_tentacle';
+    const blink = 'wa_goo_flee';
+    const upgrades = (skill: string) => (grand ? [skill + '_g'] : []);
+    const projectile = setup('warlock', upgrades(blast), blast);
+    resolvePlayerAbility(projectile.w, projectile.p, 'sub1', ZERO);
+    expect(projectile.w.serialize().projectiles[0].presentation).toBe(
+      grand ? 'rendingThought' : 'mindBlast',
+    );
+    const burst = setup('warlock', upgrades(tentacle), tentacle);
+    resolvePlayerAbility(burst.w, burst.p, 'sub1', ZERO);
+    expect(burst.w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []))).toContain(
+      grand ? 'dreadReach' : 'deepTentacle',
+    );
+    const ward = setup('warlock', upgrades(blink), blink);
+    resolvePlayerAbility(ward.w, ward.p, 'sub1', ZERO);
+    expect(ward.w.events.flatMap((e) => (e.t === 'blink' ? [e.presentation] : []))).toContain(
+      'entropy',
+    );
+    expect(ward.w.serialize().players[0].buffs.some((b) => b.visual === 'propheticWard')).toBe(
+      grand,
+    );
+  },
+);
+
+it('keeps the Entropic Ward presentation on a composed blink', () => {
+  const blink = 'wa_goo_flee';
+  const { w, p } = setup('warlock', [blink + '_g'], blink);
+  const payload = p.subAbilities!.sub1!;
+  p.subAbilities!.sub1 = recompose(decompose(payload), payload);
+  resolvePlayerAbility(w, p, 'sub1', ZERO);
+  expect(w.events.flatMap((e) => (e.t === 'blink' ? [e.presentation] : []))).toContain('entropy');
+  expect(w.serialize().players[0].buffs.some((b) => b.visual === 'propheticWard')).toBe(true);
+});

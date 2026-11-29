@@ -302,6 +302,7 @@ describe('Mind Blast curse ownership and Mage cadence', () => {
       expect(buffMult(boss, 'damageDealt')).toBe(0.85);
       expect(boss.buffs.find((b) => b.source === 'mindBlastWindup')?.remaining).toBe(3);
       expect(boss.buffs.find((b) => b.source === 'mindBlastWindup')?.mult).toBe(1.4);
+      expect(w.serialize().bosses[0].buffs.some((b) => b.visual === 'mindWindup')).toBe(true);
       applyBuff(boss, makeBuff('damageDealt', 0.8, 4, `curseWeakness:${other.id}:dread`));
       expect(buffMult(boss, 'damageDealt')).toBe(0.8); // strongest equivalent weakness, not multiplied
       tickBuffs(boss, 4);

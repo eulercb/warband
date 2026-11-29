@@ -959,12 +959,14 @@ export function resolvePlayerAbility(
         id: p.id,
         from,
         to: { ...p.pos },
+        ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
         ...(ab.visualStyle === 'sorcererPhase' && {
           presentation: 'phase' as const,
           phased: !!ab.phaseShift,
         }),
         ...(p.classId === 'mage' &&
-          ab.visualStyle !== 'sorcererPhase' && {
+          ab.visualStyle !== 'sorcererPhase' &&
+          ab.visualStyle !== 'entropicWard' && {
             presentation:
               ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
                 ? ('door' as const)
@@ -1507,23 +1509,27 @@ export function resolveBurstAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (ab.visualStyle === 'chaosTides'
-          ? ab.pull
-            ? 'graviticTides'
-            : 'chaosTides'
-          : ab.visualStyle === 'mageWard' && ab.knockback
-            ? 'mageReversal'
-            : ab.visualStyle === 'frostNova' && ab.pull
-              ? 'magePolarVortex'
-              : ab.visualStyle === 'mageSculpt' ||
-                  ab.visualStyle === 'mageWard' ||
-                  ab.visualStyle === 'frostNova' ||
-                  ab.visualStyle === 'fireball' ||
-                  ab.visualStyle === 'draconicScales' ||
-                  ab.visualStyle === 'hellishRebuke' ||
-                  ab.visualStyle === 'infernalCataclysm'
-                ? ab.visualStyle
-                : undefined) ??
+        (ab.visualStyle === 'deepTentacle'
+          ? ab.castSlow && ab.castSlow > 1
+            ? 'dreadReach'
+            : 'deepTentacle'
+          : ab.visualStyle === 'chaosTides'
+            ? ab.pull
+              ? 'graviticTides'
+              : 'chaosTides'
+            : ab.visualStyle === 'mageWard' && ab.knockback
+              ? 'mageReversal'
+              : ab.visualStyle === 'frostNova' && ab.pull
+                ? 'magePolarVortex'
+                : ab.visualStyle === 'mageSculpt' ||
+                    ab.visualStyle === 'mageWard' ||
+                    ab.visualStyle === 'frostNova' ||
+                    ab.visualStyle === 'fireball' ||
+                    ab.visualStyle === 'draconicScales' ||
+                    ab.visualStyle === 'hellishRebuke' ||
+                    ab.visualStyle === 'infernalCataclysm'
+                  ? ab.visualStyle
+                  : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
@@ -1962,12 +1968,14 @@ function resolveComposedAbility(
           id: p.id,
           from,
           to: { ...p.pos },
+          ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
           ...(ab.visualStyle === 'sorcererPhase' && {
             presentation: 'phase' as const,
             phased: !!ab.phaseShift,
           }),
           ...(p.classId === 'mage' &&
-            ab.visualStyle !== 'sorcererPhase' && {
+            ab.visualStyle !== 'sorcererPhase' &&
+            ab.visualStyle !== 'entropicWard' && {
               presentation:
                 ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
                   ? ('door' as const)
@@ -2240,6 +2248,9 @@ function spawnPlayerProjectile(
         o.castSlow && o.castSlow >= 1.4
           ? ('chromaticHindrance' as const)
           : ('chromaticBolt' as const),
+    }),
+    ...(o.returningSource?.visualStyle === 'mindBlast' && {
+      presentation: (o.pierce ?? 0) > 0 ? ('rendingThought' as const) : ('mindBlast' as const),
     }),
     ...(o.returningSource?.visualStyle === 'hurlFlame' && {
       presentation: o.impactRadius > 0 ? ('hellfireMeteor' as const) : ('hurlFlame' as const),

@@ -749,6 +749,64 @@ export class Renderer {
       );
     }
 
+    for (const player of state.players) {
+      if (player.state !== 'alive') continue;
+      const guarded = player.buffs.some(
+        (b) => b.visual === 'propheticWard' && b.mult > 0 && b.remaining > 0,
+      );
+      const ready =
+        player.classId === 'warlock' &&
+        player.buffs.some((b) => b.kind === 'spellSurge' && b.remaining > 0);
+      if (!guarded && !ready) continue;
+      const { x, y } = this.camera.worldToScreen(player.pos);
+      const { x: dx, y: dy } = player.aim;
+      const r = Math.max(8, PLAYER_RADIUS * this.camera.scale);
+      const g = this.enemyStatusLayer;
+      if (guarded) {
+        const px = x + dx * r * 1.4,
+          py = y + dy * r * 1.4 - r * 0.43;
+        const width = r * 0.9;
+        g.moveTo(px - width, py)
+          .quadraticCurveTo(px, py - r, px + width, py)
+          .quadraticCurveTo(px, py + r * 0.6, px - width, py)
+          .fill({ color: 0x4b346a, alpha: 0.84 })
+          .stroke({ color: 0xbdede1, width: 2 });
+        g.ellipse(px, py - r * 0.08, Math.max(2, r * 0.21), r * 0.28).fill({
+          color: 0xd0f9e9,
+          alpha: 0.95,
+        });
+      }
+      if (ready) {
+        for (const side of [-1, 1]) {
+          const px = x + side * r * 1.38;
+          const py = y - r * (0.83 + 0.15 * Math.sin(now * 0.009 + side));
+          g.moveTo(px - r * 0.22, py - r * 0.22)
+            .lineTo(px + r * 0.14, py)
+            .lineTo(px - r * 0.11, py + r * 0.34)
+            .stroke({ color: 0xf2bdec, width: 2.4, cap: 'round' });
+        }
+      }
+    }
+
+    for (const enemy of [...state.bosses, ...state.adds]) {
+      if (enemy.hp <= 0 || !enemy.buffs.some((b) => b.visual === 'mindWindup' && b.remaining > 0))
+        continue;
+      const { x, y } = this.camera.worldToScreen(enemy.pos);
+      const r = Math.max(
+        11,
+        this.camera.scale *
+          ('monsterId' in enemy ? getMonster(enemy.monsterId).radius : ADD_RADIUS),
+      );
+      const g = this.enemyStatusLayer;
+      for (const side of [-1, 1]) {
+        const px = x + side * r * 0.58;
+        const py = y - r * (0.88 + Math.sin(now * 0.007) * 0.12);
+        g.moveTo(px - r * 0.23, py)
+          .quadraticCurveTo(px, py - r * 0.24, px + r * 0.23, py)
+          .stroke({ color: 0xc9a9f0, width: 2.1, alpha: 0.86 });
+      }
+    }
+
     // Disruptive status badges stay above action arrows and other actor symbols.
     for (const player of state.players) {
       drawSilenceMarker(
@@ -1268,8 +1326,20 @@ export class Renderer {
     g.clear();
     this.foresightLayer.clear();
     for (const boss of state.bosses) {
-      drawForesight(this.foresightLayer, boss, this.camera);
+      const foresight = this.foresightLayer;
+      drawForesight(foresight, boss, this.camera);
       if (boss.telegraph) this.fx.drawTelegraph(g, boss.telegraph, this.camera);
+      const read = boss.forethought;
+      const index = boss.revealed?.index ?? (read?.preview ? read.index : undefined);
+      if (!index) continue;
+      const b = this.camera.worldToScreen(boss.pos);
+      const y = b.y - getMonster(boss.monsterId).radius * this.camera.scale - 45;
+      for (let i = 0; i < 2; i++) {
+        const active = i === index - 1;
+        foresight
+          .circle(b.x - 4 + i * 8, y, active ? 2.45 : 1.65)
+          .fill({ color: 0xd3a5ff, alpha: active ? 1 : 0.37 });
+      }
     }
     // World-level corruption telegraphs (rain / vents / collapsing ring) that
     // aren't owned by any boss action — drawn with the same countdown fill.

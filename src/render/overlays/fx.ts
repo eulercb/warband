@@ -91,6 +91,11 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
+    case 'deepTentacle':
+    case 'dreadReach':
+    case 'entropyFold':
+    case 'entropyUnfold':
+    case 'thoughtBreak':
     case 'fiendSiphon':
     case 'fiendClaim':
     case 'hellfireMeteor':
@@ -536,6 +541,19 @@ export class Fx {
           break;
         }
         case 'blink': {
+          if (e.presentation === 'entropy') {
+            const travel = torusSub(e.to, e.from);
+            const angle = Math.atan2(travel.y, travel.x);
+            for (const [pos, style] of [
+              [e.from, 'entropyFold'],
+              [e.to, 'entropyUnfold'],
+            ] as const)
+              this.spawnAreaFlash(
+                { kind: 'circle', style, origin: pos, angle, radius: 38, range: 0, halfAngle: 0 },
+                0xafdddb,
+              );
+            break;
+          }
           if (e.presentation === 'phase') {
             const travel = torusSub(e.to, e.from);
             const angle = Math.atan2(travel.y, travel.x);
@@ -964,7 +982,8 @@ export class Fx {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
       const hex = zone.side === 'player' && zone.curseStyle === 'hex';
       const pit = zone.side === 'player' && zone.curseStyle === 'searing';
-      if (zone.natureArt || zone.wildWard || hex || pit) {
+      const dread = zone.side === 'player' && zone.curseStyle === 'dread';
+      if (zone.natureArt || zone.wildWard || hex || pit || dread) {
         const art = {
           vines: 'root-bed',
           briar: 'briar-bed',
@@ -980,7 +999,9 @@ export class Fx {
               ? 'hex-field'
               : pit
                 ? 'volcanic-eruption'
-                : 'wild-ward',
+                : dread
+                  ? 'chaos-tide'
+                  : 'wild-ward',
           camera.worldToScreen(zone.pos),
           size,
           0,
@@ -1585,6 +1606,78 @@ export class Fx {
               alpha: fade * fade * (material ? 0.83 : 1),
               cap: 'round',
             });
+        }
+        return;
+      }
+      if (area.style === 'deepTentacle' || area.style === 'dreadReach') {
+        const reach = area.style === 'dreadReach';
+        this.drawMaterial('chaos-tide', c, R, 0, t, undefined, 0xa8dfe0, R, fade * 0.34);
+        for (let i = 0; i < (reach ? 9 : 7); i++) {
+          const a = i * 2.399963;
+          const dx = Math.cos(a),
+            dy = Math.sin(a);
+          const lash = Math.sin(t * Math.PI) * R * (0.13 + (i % 3) * 0.07);
+          const radius = R * (0.62 + (i % 3) * 0.13);
+          const px = c.x + dx * radius,
+            py = c.y + dy * radius;
+          g.moveTo(px - dx * R * 0.31, py - dy * R * 0.31)
+            .bezierCurveTo(
+              px - dy * lash,
+              py + dx * lash,
+              px + dy * lash,
+              py - dx * lash - R * 0.22,
+              px + dx * lash * 0.2,
+              py + dy * lash * 0.2 - R * 0.14,
+            )
+            .stroke({
+              color: reach ? 0xb684c7 : 0x729fa1,
+              width: Math.max(4, R * 0.07 * fade),
+              alpha: fade,
+              cap: 'round',
+            })
+            .stroke({
+              color: reach ? 0xf4c4ed : 0x96dbd1,
+              width: Math.max(1.5, R * 0.027),
+              alpha: fade * 0.89,
+              cap: 'round',
+            });
+          for (let j = 0; j < 3; j++)
+            g.circle(
+              px - dx * R * j * 0.055,
+              py - dy * R * j * 0.055 - lash * 0.47,
+              Math.max(1, R * 0.016),
+            ).fill({ color: reach ? 0xffd7f0 : 0xc1f1dc, alpha: fade * 0.72 });
+        }
+        return;
+      }
+      if (
+        area.style === 'entropyFold' ||
+        area.style === 'entropyUnfold' ||
+        area.style === 'thoughtBreak'
+      ) {
+        const folding = area.style === 'entropyFold';
+        const broken = area.style === 'thoughtBreak';
+        const spread = folding ? 1 - t * 0.94 : 0.2 + t * 0.93;
+        this.drawMaterial(
+          'arcane-refraction',
+          c,
+          R * (0.72 + spread * 0.28),
+          area.angle,
+          t,
+          undefined,
+          broken ? 0xf5b1de : 0xa2ece4,
+          R,
+          fade * 0.53,
+        );
+        for (let i = 0; i < (broken ? 8 : 6); i++) {
+          const a = i * 2.399963 + area.angle;
+          const x = c.x + Math.cos(a) * R * spread,
+            y = c.y + Math.sin(a) * R * spread;
+          const w = R * (0.065 + (i % 3) * 0.032);
+          g.moveTo(x - w * 1.3, y + w * 0.3)
+            .lineTo(x + w, y - w * 0.84)
+            .lineTo(x + w * 0.19, y + w * 1.6)
+            .fill({ color: broken ? 0xffcbf1 : 0xb3eae0, alpha: fade * 0.9 });
         }
         return;
       }
