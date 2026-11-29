@@ -1,3 +1,4 @@
+import { drawTentacleArms } from '../overlays/tentacleVisual';
 import { drawDragonWings } from '../rig/draconicArmor';
 import type { DruidGesture } from '../../engine/core/types';
 import {
@@ -440,6 +441,16 @@ export class Renderer {
       }
     }
     for (const player of state.players) {
+      if (player.tentacleWindup && player.castTimer > 0) {
+        drawTentacleArms(
+          this.enemyStatusLayer,
+          this.camera.worldToScreen(player.pos),
+          player.tentacleWindup.radius * this.camera.scale,
+          1 - player.castTimer / player.castTimerMax,
+          player.tentacleWindup.grand,
+          false,
+        );
+      }
       if (!player.meteorCharge || player.castTimer <= 0) continue;
       const origin = player.echoWindup;
       const at = this.camera.worldToScreen(origin?.pos ?? player.pos);

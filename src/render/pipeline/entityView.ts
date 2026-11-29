@@ -596,6 +596,39 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
       .stroke({ color: 0xffe6dd, width: 1.15 });
     return;
   }
+  if (
+    pr.presentation === 'quarryArrow' ||
+    pr.presentation === 'shatteringQuarry' ||
+    pr.presentation === 'hunterVolley' ||
+    pr.presentation === 'concentratedVolley'
+  ) {
+    const quarry = pr.presentation === 'quarryArrow' || pr.presentation === 'shatteringQuarry';
+    const shatter = pr.presentation === 'shatteringQuarry';
+    const focus = pr.presentation === 'concentratedVolley';
+    const reach = quarry ? 28 : 20;
+    const color = shatter ? 0xeecdb1 : focus ? 0xffd28f : 0xd5e7b3;
+    g.moveTo(...at(-reach - 13))
+      .lineTo(...at(-reach * 0.66))
+      .stroke({ color, alpha: 0.33, width: 2, cap: 'round' });
+    g.moveTo(...at(-reach, 0))
+      .lineTo(...at(9, 0))
+      .stroke({ color: 0xffeac0, width: 1.9 });
+    for (const side of [-1, 1]) {
+      g.moveTo(...at(-reach, side * 4))
+        .lineTo(...at(-reach * 0.63, side * 1))
+        .stroke({ color, width: focus ? 2.7 : 1.7, alpha: 0.85 });
+      g.moveTo(...at(shatter ? -2 : 2, side * (quarry ? 5 : 3)))
+        .lineTo(...at(11))
+        .stroke({ color, width: quarry ? 2.45 : 1.9 });
+    }
+    if (shatter)
+      g.circle(...at(1), Math.max(2, scale * 4)).stroke({
+        color: 0xffedb8,
+        width: 1.45,
+        alpha: 0.86,
+      });
+    return;
+  }
   if (pr.presentation === 'mindBlast' || pr.presentation === 'rendingThought') {
     const rending = pr.presentation === 'rendingThought';
     g.moveTo(...at(-15))
@@ -951,6 +984,28 @@ function drawArrowRain(
   fade: number,
   time: number,
 ): void {
+  if (z.supportKinds?.includes('haste')) {
+    const sheltered = z.supportKinds.includes('protect');
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.5) * Math.PI) / 4;
+      const px = x + Math.cos(a) * r * 0.91,
+        py = y + Math.sin(a) * r * 0.91;
+      const stem = Math.max(5, r * 0.13);
+      const flutter = Math.sin(time * 7 + i) * stem * 0.24;
+      g.moveTo(px - stem * 0.21, py + stem * 0.12)
+        .lineTo(px + stem * 0.31, py - stem)
+        .stroke({ color: 0xd5bb84, width: 1.55, alpha: 0.85 * fade });
+      g.moveTo(px + stem * 0.31, py - stem)
+        .quadraticCurveTo(
+          px + stem * 0.73,
+          py - stem * 0.99 + flutter,
+          px + stem * 0.97,
+          py - stem * 0.57 + flutter,
+        )
+        .lineTo(px + stem * 0.19, py - stem * 0.58)
+        .fill({ color: sheltered ? 0xffcf85 : 0xbeeba4, alpha: 0.92 * fade });
+    }
+  }
   const elapsed = z.duration - z.remaining;
   const impact =
     elapsed < ZONE_TICK_INTERVAL - 1e-5
@@ -1211,6 +1266,30 @@ export function drawZone(
     return;
   }
 
+  if (z.natureArt === 'snare') {
+    const fade = zoneFadeAlpha(z.remaining, z.duration);
+    const arming = (z.armRemaining ?? 0) > 0;
+    const armed = arming ? 1 - (z.armRemaining ?? 0) / (z.armTotal || 1) : 1;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.399963;
+      const d = r * (0.46 + (i % 4) * 0.14);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const s = r * (0.075 + 0.024 * armed);
+      g.moveTo(px - s, py)
+        .quadraticCurveTo(px, py - s * 0.82, px + s, py)
+        .quadraticCurveTo(px, py + s * 0.77, px - s, py)
+        .stroke({
+          color: 0xe0c79c,
+          width: Math.max(1.5, scale * 2),
+          alpha: arming ? 0.65 : fade * 0.9,
+        });
+      g.moveTo(px + s * 0.4, py)
+        .lineTo(px + s * 1.16, py - s * 0.58)
+        .stroke({ color: 0xc2cd96, width: 1.6, alpha: arming ? 0.65 : fade });
+    }
+    return;
+  }
   if (z.natureArt) {
     drawNatureField(g, z, x, y, r, scale, time);
     if (!(z.armRemaining && z.armRemaining > 0))

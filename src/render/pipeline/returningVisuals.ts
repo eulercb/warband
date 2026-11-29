@@ -14,7 +14,11 @@ export function drawReturningShot(g: Graphics, p: ProjectileView, s: Vec2, scale
           : 0xc9f4ff
         : p.returnPhase === 'back'
           ? 0x8cf0d1
-          : 0xf2ce82;
+          : p.presentation === 'quarryArrow'
+            ? 0xe8edb2
+            : p.presentation === 'hunterVolley' || p.presentation === 'concentratedVolley'
+              ? 0xffca87
+              : 0xf2ce82;
   const at = (along: number, across: number) => ({
     x: s.x + (along * x - across * y) * scale,
     y: s.y + (along * y + across * x) * scale,
@@ -30,7 +34,12 @@ export function drawReturningShot(g: Graphics, p: ProjectileView, s: Vec2, scale
   line(-15, 0, 9, 0);
   line(3, -5, 9, 0);
   line(9, 0, 3, 5);
-  if (p.returnTurn) g.circle(s.x, s.y, 12 * scale).stroke({ color, width: 2, alpha: 0.65 });
+  if (p.returnTurn) {
+    line(-8, -8, -16, -13);
+    line(-8, 8, -16, 13);
+    line(-12, -4, -24, -6);
+    line(-12, 4, -24, 6);
+  }
   if (p.returnPhase === 'back') {
     line(-5, -5, 1, 0);
     line(1, 0, -5, 5);

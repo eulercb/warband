@@ -1,3 +1,4 @@
+import { drawTentacleArms } from './tentacleVisual';
 import { drawMeleeReach, isBladeArea } from './meleeVisual';
 import {
   BLINK_ARRIVE_TTL,
@@ -91,6 +92,12 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
+    case 'beastBond':
+    case 'rescuingBond':
+    case 'thornHail':
+    case 'drivingHail':
+    case 'quarryShatter':
+    case 'beastPounce':
     case 'deepTentacle':
     case 'dreadReach':
     case 'entropyFold':
@@ -989,6 +996,7 @@ export class Fx {
           briar: 'briar-bed',
           spring: 'spring-water',
           grove: 'recovery-grove',
+          snare: 'briar-bed',
         } as const;
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
@@ -1009,7 +1017,7 @@ export class Fx {
           undefined,
           0xffffff,
           size,
-          fade * (pit ? 0.48 : 1),
+          fade * (pit ? 0.48 : zone.natureArt === 'snare' ? 0.36 : 1),
           true,
         );
       }
@@ -1609,44 +1617,89 @@ export class Fx {
         }
         return;
       }
-      if (area.style === 'deepTentacle' || area.style === 'dreadReach') {
-        const reach = area.style === 'dreadReach';
-        this.drawMaterial('chaos-tide', c, R, 0, t, undefined, 0xa8dfe0, R, fade * 0.34);
-        for (let i = 0; i < (reach ? 9 : 7); i++) {
-          const a = i * 2.399963;
-          const dx = Math.cos(a),
-            dy = Math.sin(a);
-          const lash = Math.sin(t * Math.PI) * R * (0.13 + (i % 3) * 0.07);
-          const radius = R * (0.62 + (i % 3) * 0.13);
-          const px = c.x + dx * radius,
-            py = c.y + dy * radius;
-          g.moveTo(px - dx * R * 0.31, py - dy * R * 0.31)
-            .bezierCurveTo(
-              px - dy * lash,
-              py + dx * lash,
-              px + dy * lash,
-              py - dx * lash - R * 0.22,
-              px + dx * lash * 0.2,
-              py + dy * lash * 0.2 - R * 0.14,
-            )
+      if (area.style === 'apexContact') {
+        const dx = Math.cos(area.angle),
+          dy = Math.sin(area.angle);
+        for (const side of [-1, 1]) {
+          const x = c.x - dy * side * R * (0.22 + t * 0.4);
+          const y = c.y + dx * side * R * (0.22 + t * 0.4);
+          g.moveTo(x - dx * R * 0.65, y - dy * R * 0.65)
+            .quadraticCurveTo(x, y, x + dx * R * 0.82, y + dy * R * 0.82)
             .stroke({
-              color: reach ? 0xb684c7 : 0x729fa1,
-              width: Math.max(4, R * 0.07 * fade),
-              alpha: fade,
-              cap: 'round',
-            })
-            .stroke({
-              color: reach ? 0xf4c4ed : 0x96dbd1,
-              width: Math.max(1.5, R * 0.027),
-              alpha: fade * 0.89,
+              color: 0xffe4ac,
+              alpha: fade ** 2,
+              width: Math.max(1.4, R * 0.11),
               cap: 'round',
             });
-          for (let j = 0; j < 3; j++)
-            g.circle(
-              px - dx * R * j * 0.055,
-              py - dy * R * j * 0.055 - lash * 0.47,
-              Math.max(1, R * 0.016),
-            ).fill({ color: reach ? 0xffd7f0 : 0xc1f1dc, alpha: fade * 0.72 });
+        }
+        return;
+      }
+      if (area.style === 'beastBond' || area.style === 'rescuingBond') {
+        const rescue = area.style === 'rescuingBond';
+        this.drawMaterial(
+          'leaf-burst',
+          c,
+          R,
+          0,
+          t,
+          undefined,
+          rescue ? 0xffdd9a : 0xc4efae,
+          R,
+          fade * 0.63,
+        );
+        for (let i = 0; i < 7; i++) {
+          const a = i * 2.399963 + t * 0.85;
+          const x = c.x + Math.cos(a) * R * (0.45 + t * 0.4);
+          const y = c.y + Math.sin(a) * R * 0.45 - t * R * 0.74;
+          const w = Math.max(2.8, R * (0.12 + (i % 3) * 0.026));
+          g.moveTo(x - w, y)
+            .quadraticCurveTo(x, y - w * 1.5, x + w, y - w * 0.52)
+            .quadraticCurveTo(x + w * 0.25, y + w * 0.61, x - w, y)
+            .fill({ color: rescue ? 0xffdda5 : 0xc3e9a6, alpha: fade * 0.88 });
+        }
+        return;
+      }
+      if (area.style === 'deepTentacle' || area.style === 'dreadReach') {
+        const grand = area.style === 'dreadReach';
+        this.drawMaterial('chaos-tide', c, R, 0, t, undefined, 0xb0e5de, R, fade * 0.43);
+        drawTentacleArms(g, c, R, t, grand, true);
+        for (let i = 0; i < 12; i++) {
+          const angle = i * 2.399963;
+          const d = R * (0.63 + (i % 4) * 0.085 + Math.min(0.1, t * 0.35));
+          const x = c.x + Math.cos(angle) * d;
+          const y = c.y + Math.sin(angle) * d - Math.sin(t * Math.PI) * R * 0.16;
+          const w = Math.max(1.5, R * 0.023 * fade);
+          g.ellipse(x, y, w, w * 0.63).fill({
+            color: grand ? 0xffd1ee : 0xc8f1e1,
+            alpha: fade ** 2,
+          });
+        }
+        return;
+      }
+      if (
+        area.style === 'thornHail' ||
+        area.style === 'drivingHail' ||
+        area.style === 'quarryShatter' ||
+        area.style === 'beastPounce'
+      ) {
+        const hail = area.style === 'thornHail' || area.style === 'drivingHail';
+        const driving = area.style === 'drivingHail';
+        const pounce = area.style === 'beastPounce';
+        for (let i = 0; i < (driving ? 19 : 14); i++) {
+          const angle = area.angle + i * 2.399963;
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+          const d = R * (0.68 + 0.25 * Math.min(1, t * 3) + (i % 4) * 0.023);
+          const length = R * ((driving ? 0.3 : 0.19) + (i % 3) * 0.026) * fade;
+          const x = c.x + dx * d,
+            y = c.y + dy * d - (pounce ? R * 0.2 * Math.sin(t * Math.PI) : 0);
+          g.moveTo(x - dx * length + dy * length * 0.22, y - dy * length - dx * length * 0.22)
+            .quadraticCurveTo(x - dx * length * 0.7, y - dy * length * 0.7, x, y)
+            .lineTo(x - dx * length - dy * length * 0.13, y - dy * length + dx * length * 0.13)
+            .fill({
+              color: hail ? (driving ? 0xffd99a : 0xbbe29a) : pounce ? 0xc5b391 : 0xe8d4b4,
+              alpha: fade * 0.92,
+            });
         }
         return;
       }

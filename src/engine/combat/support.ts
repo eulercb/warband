@@ -297,6 +297,22 @@ export function healSupportAlly(
     return 0;
   }
   supportCue(world, p, target, 'heal', ab.visualStyle === 'mageTransfer');
+  if (ab.visualStyle === 'beastBond')
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xbdeba5,
+      area: {
+        kind: 'circle',
+        style: rescue && ab.rescueStrike ? 'rescuingBond' : 'beastBond',
+        origin: { ...target.pos },
+        radius: 30,
+        angle: 0,
+        range: 0,
+        halfAngle: 0,
+      },
+    });
   if (ab.kind === 'heal') {
     const boons = ab.components
       ? ab.components.effects.filter((e) => e.kind === 'buff' && e.target === 'allies')
