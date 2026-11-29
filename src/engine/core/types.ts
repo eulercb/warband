@@ -242,6 +242,7 @@ export interface Buff {
   draconicFlight?: boolean;
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
+  blessingVisual?: 'darkBlessing' | 'eternalPact';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -265,6 +266,7 @@ export interface Buff {
     direct?: boolean;
     sculpted?: boolean;
     molten?: boolean;
+    infernal?: 'hellishRetort' | 'infernalRetort';
     invuln?: number;
   };
   closeBurst?: CloseBurst & { nature?: boolean };
@@ -333,6 +335,11 @@ export interface BuffView {
     | 'phaseShift'
     | 'dragonWings'
     | 'moltenRetort'
+    | 'hellishRetort'
+    | 'infernalRetort'
+    | 'infernalPhase'
+    | 'darkBlessing'
+    | 'eternalPact'
     | AbsorptionVisual
     | 'fieldProtection'
     | 'natureWard'
@@ -1623,6 +1630,12 @@ export interface SkillArea {
     | 'drivingBreath'
     | 'draconicScales'
     | 'moltenReprisal'
+    | 'hellishRebuke'
+    | 'infernalCataclysm'
+    | 'hellishRetort'
+    | 'infernalRetort'
+    | 'darkBlessing'
+    | 'eternalPact'
     | 'mageBlinkWard'
     | 'mageCold'
     | 'mageSculpt'
@@ -1900,7 +1913,7 @@ export interface PlayerView {
   castTimer: number;
   sculpting?: boolean;
   meteorCharge?: number;
-  meteorChargeAtOrigin?: boolean;
+  echoWindup?: { pos: Vec2; angle: number };
   /** The current cast's full duration (castTime × castMult) so the render can show an
    * accurate progress ring even under Focus; 0 when not casting. */
   castTimerMax: number;

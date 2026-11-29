@@ -3074,7 +3074,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 140, "after": null },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -3089,7 +3089,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 140, "after": null },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": "fireball" }
           ]
         }
       ]
@@ -3346,7 +3346,8 @@
             { "path": "abilities.a3.kind", "before": "selfBuff", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Dark One's Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": null, "after": 240 }
+            { "path": "abilities.a3.range", "before": null, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": null },
@@ -3356,7 +3357,8 @@
             { "path": "abilities.a3.kind", "before": "selfBuff", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Dark One's Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": null, "after": 240 }
+            { "path": "abilities.a3.range", "before": null, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
           ]
         }
       ]
@@ -4033,7 +4035,8 @@
             { "path": "abilities.a2.radius", "before": 140, "after": null },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -4045,7 +4048,8 @@
             { "path": "abilities.a2.radius", "before": 140, "after": null },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rebukeDuration", "before": 3, "after": null },
-            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 }
+            { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.visualStyle", "before": "hellishRebuke", "after": null }
           ]
         }
       ]
@@ -4623,7 +4627,8 @@
               "after": "Step of the Wind"
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": null, "after": 250 }
+            { "path": "abilities.a3.range", "before": null, "after": 250 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": null },
@@ -4638,7 +4643,8 @@
               "after": "Step of the Wind"
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": null, "after": 250 }
+            { "path": "abilities.a3.range", "before": null, "after": 250 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
           ]
         }
       ]
@@ -7708,13 +7714,23 @@
             { "path": "abilities.a2.damage", "before": 30, "after": 55 },
             { "path": "abilities.a2.radius", "before": 140, "after": 170 },
             { "path": "abilities.a2.rebukeCurseBonus", "before": null, "after": 0.15 },
-            { "path": "abilities.a2.rebukeInvuln", "before": null, "after": 0.6 }
+            { "path": "abilities.a2.rebukeInvuln", "before": null, "after": 0.6 },
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "hellishRebuke",
+              "after": "infernalCataclysm"
+            }
           ],
           "atCap": [
             { "path": "abilities.a2.damage", "before": 30, "after": 55 },
             { "path": "abilities.a2.radius", "before": 140, "after": 170 },
             { "path": "abilities.a2.rebukeCurseBonus", "before": null, "after": 0.15 },
-            { "path": "abilities.a2.rebukeInvuln", "before": null, "after": 0.6 }
+            { "path": "abilities.a2.rebukeInvuln", "before": null, "after": 0.6 },
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "hellishRebuke",
+              "after": "infernalCataclysm"
+            }
           ]
         }
       ]
@@ -7745,13 +7761,15 @@
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": 1.55 },
             { "path": "abilities.a3.buffDefMult", "before": null, "after": 0.8 },
             { "path": "abilities.a3.buffDuration", "before": 6, "after": 7 },
-            { "path": "abilities.a3.cooldown", "before": 14, "after": 10.5 }
+            { "path": "abilities.a3.cooldown", "before": 14, "after": 10.5 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": "eternalPact" }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": 1.55 },
             { "path": "abilities.a3.buffDefMult", "before": null, "after": 0.8 },
             { "path": "abilities.a3.buffDuration", "before": 6, "after": 7 },
-            { "path": "abilities.a3.cooldown", "before": 14, "after": 10.5 }
+            { "path": "abilities.a3.cooldown", "before": 14, "after": 10.5 },
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": "eternalPact" }
           ]
         }
       ]

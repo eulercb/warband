@@ -932,3 +932,30 @@ it('clears a projectile draw when the release event outruns the interpolated pos
   expect(release.events).toHaveLength(1);
   expect(release.players[0].drawingProjectile).toBeUndefined();
 });
+
+it('keeps the remote wind-up and charge together when a Phase echo releases', () => {
+  const interp = new SnapshotInterpolator();
+  const echoWindup = { pos: { x: 80, y: 120 }, angle: 0.7 };
+  const idle = mkPlayer({ id: 1 });
+  const winding: PlayerView = {
+    ...idle,
+    castSlot: 'a1',
+    castTimer: 0.12,
+    castTimerMax: 0.35,
+    meteorCharge: 3,
+    echoWindup,
+  };
+  pushAt(interp, mkSnapshot({ tick: 1, players: [idle] }), 0);
+  pushAt(interp, mkSnapshot({ tick: 2, players: [winding] }), 30);
+  expect(render(interp, -10).players[0]).toMatchObject({
+    castSlot: 'a1',
+    castTimer: 0.12,
+    meteorCharge: 3,
+    echoWindup,
+  });
+  pushAt(interp, mkSnapshot({ tick: 3, players: [idle] }), 60);
+  const done = render(interp, 20).players[0];
+  expect(done.castTimer).toBe(0);
+  expect(done.echoWindup).toBeUndefined();
+  expect(done.meteorCharge).toBeUndefined();
+});

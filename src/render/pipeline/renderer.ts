@@ -320,6 +320,7 @@ export class Renderer {
           started: now,
         });
     }
+    this.fx.update(dtMs);
     this.fx.processEvents(state.events, this.camera);
     this.sprites.ingestEvents(state.events, now);
     this.rigs.ingestEvents(state.events);
@@ -347,7 +348,7 @@ export class Renderer {
     this.drawAimPreview(state);
     this.drawEntities(state, now); // geometry for flag-off, non-rig actors
     this.sprites.update(state, this.camera, now, dtMs); // sprites for flag-on actors
-    this.rigs.update(state, this.camera, now, dtMs, this.wolfForms); // articulated rigs for rig-opted actors
+    this.rigs.update(state, this.camera, now, dtMs, this.wolfForms, this.druidGestures); // articulated rigs for rig-opted actors
     this.updateLights(dtMs); // cull + project the shared light set (after rig glows settle)
     this.drawOverlays(state, now); // vector bars/rings for sprite- and rig-driven actors
     this.drawProjectiles(state); // geometry for flag-off projectiles
@@ -440,10 +441,9 @@ export class Renderer {
     }
     for (const player of state.players) {
       if (!player.meteorCharge || player.castTimer <= 0) continue;
-      const origin = player.meteorChargeAtOrigin ? player.guidanceOrigin : undefined;
+      const origin = player.echoWindup;
       const at = this.camera.worldToScreen(origin?.pos ?? player.pos);
-      const aim = origin ? sub(origin.target, origin.pos) : player.aim;
-      const angle = Math.atan2(aim.y, aim.x);
+      const angle = origin?.angle ?? Math.atan2(player.aim.y, player.aim.x);
       const dx = Math.cos(angle),
         dy = Math.sin(angle);
       const charge = 1 - player.castTimer / player.castTimerMax;
@@ -552,6 +552,51 @@ export class Renderer {
           .poly([px, y - r, px + r * 0.39, y, px, y + r * 0.48, px - r * 0.39, y])
           .fill({ color: molten ? 0xc05742 : 0xc599ef, alpha: 0.8 })
           .stroke({ color: molten ? 0xffba81 : 0xffdffc, width: 1.6, alpha: 0.92 });
+      }
+    }
+    for (const player of state.players) {
+      if (player.state !== 'alive') continue;
+      const ready = player.buffs.find((b) => b.kind === 'rebuke' && b.remaining > 0);
+      const blessing = player.buffs.find(
+        (b) => b.remaining > 0 && (b.visual === 'darkBlessing' || b.visual === 'eternalPact'),
+      );
+      const phase = player.buffs.some((b) => b.visual === 'infernalPhase' && b.remaining > 0);
+      const infernal = ready?.visual === 'hellishRetort' || ready?.visual === 'infernalRetort';
+      if (!infernal && !blessing && !phase) continue;
+      const { x, y } = this.camera.worldToScreen(player.pos);
+      const r = Math.max(9, this.camera.scale * 15);
+      const g = this.enemyStatusLayer;
+      for (const side of [-1, 1]) {
+        if (infernal) {
+          const tip = Math.sin(now * 0.013 + side) * r * 0.15;
+          const px = x + side * r * 1.6;
+          g.moveTo(px, y - r * 0.34)
+            .quadraticCurveTo(px + side * r * 0.76, y - r * 0.78, px + side * tip, y - r * 1.65)
+            .quadraticCurveTo(px + side * r * 0.36, y - r * 1.08, px, y - r * 0.34)
+            .fill({ color: ready.visual === 'infernalRetort' ? 0xffaa62 : 0xe780a3, alpha: 0.87 });
+        }
+        if (blessing || phase) {
+          const flutter = Math.sin(now * 0.009 + side) * r * 0.22;
+          const mantle = blessing?.visual === 'eternalPact';
+          const reach = mantle || phase ? 1.65 : 1.19;
+          const px = x + side * r * 0.83;
+          const bottom = y + r * (mantle ? 0.65 : 0.21);
+          g.moveTo(px, y - r * 0.94)
+            .bezierCurveTo(
+              x + side * r * reach,
+              y - r * 0.56,
+              px,
+              bottom,
+              x + side * (r * reach + flutter),
+              bottom,
+            )
+            .stroke({
+              color: phase ? 0xffe3bb : mantle ? 0xffa16f : 0xc65786,
+              width: Math.max(2, r * (mantle ? 0.22 : 0.15)),
+              alpha: 0.78,
+              cap: 'round',
+            });
+        }
       }
     }
     for (const player of state.players) {
@@ -692,7 +737,6 @@ export class Renderer {
       );
     }
 
-    this.fx.update(dtMs);
     this.fx.draw(
       this.fxLayer,
       this.camera,

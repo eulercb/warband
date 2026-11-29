@@ -68,6 +68,10 @@ export interface PlayerAbilityDef {
     | 'natureMend'
     | 'eldritchBlast'
     | 'fiendPactBolt'
+    | 'hellishRebuke'
+    | 'infernalCataclysm'
+    | 'darkBlessing'
+    | 'eternalPact'
     | 'brambleSpear'
     | 'sorcererMeteor'
     | 'sorcererMirror'
@@ -1219,6 +1223,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Hellish Rebuke',
+        visualStyle: 'hellishRebuke',
         rebukeDuration: 3,
         kind: 'pbaoe',
         cooldown: 9,
@@ -1229,6 +1234,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: "Dark One's Blessing",
+        visualStyle: 'darkBlessing',
         kind: 'selfBuff',
         cooldown: 14,
         damage: 0,

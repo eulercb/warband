@@ -154,6 +154,7 @@ export interface RigSpec {
  * caller (or a test) can drive a rig with just a colour.
  */
 export interface RigDriveCtx {
+  maulProgress?: number;
   dragonWings?: boolean;
   scaleArmor?: number;
   color: number; // entity tint (class / monster colour)

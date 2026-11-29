@@ -431,3 +431,43 @@ it('renders queued, steered and ballistic burst footprints and no legacy relay r
   fx.draw(g, camera);
   expect(g.context.instructions.length).toBe(0);
 });
+
+it('keeps the Encircling Maul trail on the moving sweep rather than drawing the standard Maul arc', () => {
+  const g = new Graphics();
+  const fx = new Fx(new Container());
+  const camera = new Camera(1280, 800);
+  const origin = { x: 320, y: 240 };
+  fx.processEvents(
+    [
+      {
+        t: 'skillArea',
+        sourceId: 1,
+        side: 'player',
+        color: 0xffffff,
+        area: {
+          kind: 'cone',
+          style: 'druidMaul',
+          origin,
+          angle: Math.PI,
+          halfAngle: Math.PI,
+          radius: 0,
+          range: 93,
+          sweepDuration: 0.58,
+        },
+      },
+    ],
+    camera,
+  );
+  fx.update(145);
+  fx.draw(g, camera);
+  const center = camera.worldToScreen(origin);
+  const first = g.getLocalBounds();
+  expect(first.minX).toBeGreaterThan(center.x - 8);
+  expect(first.maxY).toBeGreaterThan(center.y + 50);
+  fx.update(290);
+  fx.draw(g, camera);
+  const third = g.getLocalBounds();
+  expect(third.maxX).toBeLessThan(center.x + 8);
+  expect(third.minY).toBeLessThan(center.y - 50);
+  g.destroy();
+});

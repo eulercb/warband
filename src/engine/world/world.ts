@@ -1,6 +1,5 @@
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
-import { guidedSpell } from '../content/guidanceRules';
 import { weaponWindup } from '../content/weaponTiming';
 import { advanceMeleeSequences, type MeleeSequence } from '../combat/abilities';
 import { visitRhapsodyRallies } from '../combat/support';
@@ -34,6 +33,7 @@ import {
   burstControls,
   burstViews,
   originView,
+  takeGuidanceOrigin,
   tryDiscardOrigin,
   tryDetonateBurst,
 } from '../combat/guidance';
@@ -1636,6 +1636,7 @@ export class World {
       p.castTimer = ab.castTime * p.castMult;
       p.castTimerMax = p.castTimer; // full duration, so the render's cast bar is accurate under Focus
       p.castSlot = slot;
+      ab.guidanceOrigin = takeGuidanceOrigin(this, p, ab);
       p.castAbility = ab;
       p.cooldowns[slot] = nextCd;
       this.events.push({
@@ -2511,7 +2512,7 @@ export class World {
           ? 'mageRetort'
           : ward.retaliation.molten
             ? 'moltenReprisal'
-            : undefined,
+            : ward.retaliation.infernal,
         range: 0,
         angle: 0,
         halfAngle: 0,
@@ -4440,7 +4441,12 @@ export class World {
       castTimer: p.castTimer,
       ...(p.castAbility?.meteorSalvoCount && {
         meteorCharge: p.castAbility.meteorSalvoCount,
-        meteorChargeAtOrigin: guidedSpell(p.castAbility),
+      }),
+      ...(p.castAbility?.guidanceOrigin && {
+        echoWindup: {
+          pos: { ...p.castAbility.guidanceOrigin },
+          angle: Math.atan2(p.castAbility.flowAim!.y, p.castAbility.flowAim!.x),
+        },
       }),
       ...(p.castAbility?.visualStyle === 'mageSculpt' && { sculpting: true }),
       castTimerMax: p.castTimerMax,
