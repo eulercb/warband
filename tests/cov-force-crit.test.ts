@@ -448,7 +448,7 @@ describe('Dimension Door', () => {
       enter();
       p.buffs = p.buffs.filter((buff) => buff.kind !== kind);
     }
-    p.glide = { dir: RIGHT, remaining: 30, ab: p.abilities!.a3 };
+    p.glide = { dir: RIGHT, remaining: 30, leap: false, ab: p.abilities!.a3 };
     enter();
     p.glide = null;
     p.shove = { vx: 10, vy: 0, remaining: 1 };
