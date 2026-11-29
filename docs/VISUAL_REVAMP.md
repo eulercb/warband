@@ -1155,3 +1155,45 @@ In-game captures from resolved casts:
 [Meteor](images/elemental-meteor-phone.png),
 [Frost Nova](images/elemental-nova-phone.png), and
 [Gust](images/elemental-gust-phone.png).
+
+### Elemental cues and class theme review
+
+The first refinement makes the textured material the dominant layer.
+Cone of Cold and Crystalline Edge replace the old shard fan with a cold
+front and drifting ice shavings. Frost Nova retains its broad crystalline
+facets, which serve as a recognizable silhouette inside its mist. Supernova
+changes its filled rays into thin trailing cinders. The directional cues
+on Polar Vortex, Cyclone and Tempest use short open traces carried by the
+flow. Erupting Earth's bright spokes give way to thinner cracks that grow
+through the moving lava and ash.
+
+The broader review also found two delivery types suitable for this batch.
+Mage Lightning Bolt and Conducting Lance get a turbulent ion wake sized to
+the resolved line and width. Cover stops the actual stroke, and exposed
+branches and contact sparks remain readable over the wake. Ranger Detonating
+Roll gets a dusty touchdown wave and smaller local grit. Rain of Arrows already
+reads as falling shafts without a painted ground disc and remains readable
+under its existing visual treatment.
+
+Sol 6.2 High inspected the renderers and prior captures and identified
+pressure-point effects for the follow-up queue. Mage, Druid and Sorcerer have
+completed their first skill-family visual passes. The themed review below
+covers their earlier delivery, status and field art. Ranger's full subclass
+visual work is still open.
+
+| Batch                      | Inventory and visual direction                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mage arcane                | Sculpted Blast and its answer or retaliation, Arcane Shield and Ward, Otiluke Bind and Sanctum Prison, and the bolt and blink grand branches. Use focused refraction for release, layered surfaces for barriers and a contained volume for the prison. Check Arcane Cadence readiness, shield contacts, field entry and actual weakening on enemies.             |
+| Druid nature               | Entangle, Wall of Thorns, Healing Spring, Regrowth, Wild Bloom and Eternal Season, plus Moon form and Land identity payoffs. Show roots gripping, brambles enclosing, and water or living growth following the healing cadence. Give Feral Pounce a directional touchdown, and give transplanted fields a readable departure and replant.                        |
+| Sorcerer draconic and wild | Scales and Molten Reprisal, Tides and Gravitic Tides, Wild Ward and Sheltering Chaos, Chromatic Bolt, identity and passive state cues. Preserve live wings and scale plates. Give retaliation, dispersal, pull and mitigation distinct delivery and recipient cues. Check Surge Ascent, Spell Weave, Bend Luck, and Chaos Crossing at ready, contact and expiry. |
+| Ranger and later kits      | Recheck Frostvolley contact, return arrows, Pursuing Rain's acquisition and anchoring, and pet readiness in the Ranger subclass pass. Resume Warlock basics and starting specials with their grands after the Mage, Druid and Sorcerer theme batches. Carry the same audit into the other classes, then into boss and arena work.                                |
+
+For each row, compare native and retained Forge delivery, both identity
+choices when relevant, and ordinary or Honed ranks that add or extend visible
+behavior. Record the resolved readiness, delivery, contact and expiry in a
+desktop and phone fight. Use co-op for fields, status sharing and overlaps.
+
+In-game phone captures: [Crystalline Edge](images/crystalline-edge-material-phone.png),
+[Conducting Lance](images/conducting-lance-material-phone.png),
+[Staggering Eruption](images/staggering-eruption-material-phone.png), and
+[Detonating Roll](images/detonating-roll-material-phone.png).

@@ -132,9 +132,43 @@ def eruption(t):
     return image(.16 + fissures * (.72 - t*.62), (floor * fissures * .89 + ash * t * .76) * (1-t), FIRE)
 
 
+def cold_cone(t):
+    side = v * 2 - 1
+    drift = u - t * .87
+    broad = field(drift * 5 + side, side * 5 + t * 2)
+    spray = field(drift * 22 + broad * 2, side * 12 + broad * 4)
+    stream = smooth((broad*.66 + spray*.34 - .23)*2.4)
+    width = smooth((1-abs(side))*5) * smooth(u*15)
+    front = smooth((1-u)*17) * smooth((u - t * .67 + .22 + broad*.16) * 9)
+    return image(.32 + stream*.62, stream*width*front*(1-t)**1.25, ICE)
+
+
+def ion_trail(t):
+    bend = .18 * np.sin(x * 26 + t * 9) + .12 * np.sin(x * 48 - t * 11)
+    n = field(x * 13 - t * 4, y * 11 + t * 3)
+    plasma = np.exp(-((y-bend) / (.21 + n*.29 + t*.12))**2)
+    corona = np.exp(-((y+bend*.7)/(.48+t*.2))**2) * n
+    ends = smooth((1-abs(x))*10) * smooth((1-abs(y))*4)
+    return image(.42 + plasma*.52, (plasma*.59 + corona*.52)*ends*(1-t)**1.45,
+                 [(44,49,124), (96,103,199), (115,192,252), (221,251,255)])
+
+
+def grit_wave(t):
+    n = field(x * 8 + t * 2, y * 8 - t)
+    grit = field(x * 27 + n * 4, y * 27 - n * 2)
+    front = .43 + .54 * smooth(t * 2.1)
+    wave = np.exp(-((r - front + (n-.5)*.18) / (.11 + t*.08))**2)
+    dust = smooth((front - r + (n-.5)*.15) * 8)
+    alpha = (wave * (.23 + grit*.71) + dust * n*.21) * smooth((1-r)*16) * (1-t)**1.2
+    return image(.24 + n*.42 + wave*.2, alpha,
+                 [(52,45,40), (113,87,63), (182,150,104), (239,212,153)])
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
-                   ('wind-vortex', vortex), ('volcanic-eruption', eruption)]:
+                   ('wind-vortex', vortex), ('volcanic-eruption', eruption),
+                   ('cold-cone', cold_cone), ('ion-trail', ion_trail),
+                   ('grit-wave', grit_wave)]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

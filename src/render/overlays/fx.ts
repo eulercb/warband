@@ -171,6 +171,9 @@ export const MATERIAL_TEXTURE_NAMES = [
   'wind-gust',
   'wind-vortex',
   'volcanic-eruption',
+  'cold-cone',
+  'ion-trail',
+  'grit-wave',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -1094,6 +1097,7 @@ export class Fx {
     progress: number,
     halfAngle?: number,
     tint = 0xffffff,
+    height = size,
   ): boolean {
     const texture = this.materialTextures[material];
     const type = halfAngle === undefined ? 'radial' : 'wedge';
@@ -1138,7 +1142,7 @@ export class Fx {
     mesh.visible = true;
     mesh.tint = tint;
     mesh.position.set(origin.x, origin.y);
-    mesh.scale.set(size);
+    mesh.scale.set(size, height);
     mesh.rotation = angle;
     this.materialUsed[type]++;
     return true;
@@ -1273,7 +1277,7 @@ export class Fx {
       }
       if (area.style === 'druidEarth') {
         const material = this.drawMaterial('volcanic-eruption', c, R, 0, t);
-        drawMoltenRupture(g, c, R, t, fade * (material ? 0.67 : 1));
+        drawMoltenRupture(g, c, R, t, fade, material);
         return;
       }
       if (area.style === 'druidFrostContact') {
@@ -1358,25 +1362,35 @@ export class Fx {
         return;
       }
       if (area.style === 'mageSupernova') {
-        if (!this.drawMaterial('fireball-burst', c, R, area.angle, t, undefined, 0xffedbb))
-          drawElementalBurst(g, c, R, t, false, area.angle);
-        for (let i = 0; i < 10; i++) {
-          const a = (i * Math.PI) / 5;
-          const tip = R * (0.84 + t * 0.12);
-          const inner = R * (0.47 + t * 0.19);
-          const tipX = c.x + Math.cos(a) * tip,
-            tipY = c.y + Math.sin(a) * tip;
-          const ix = c.x + Math.cos(a) * inner,
-            iy = c.y + Math.sin(a) * inner;
-          const arm = R * (0.022 + 0.03 * fade);
-          g.poly([
-            ix - Math.sin(a) * arm,
-            iy + Math.cos(a) * arm,
-            tipX,
-            tipY,
-            ix + Math.sin(a) * arm,
-            iy - Math.cos(a) * arm,
-          ]).fill({ color: i % 2 ? 0xffe3ab : 0xffa566, alpha: fade * 0.85 });
+        const material = this.drawMaterial(
+          'fireball-burst',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          0xffedbb,
+        );
+        if (!material) drawElementalBurst(g, c, R, t, false, area.angle);
+        for (let i = 0; i < 8; i++) {
+          const a = area.angle + i * 2.399963;
+          const tip = R * (0.73 + t * 0.23 + (i % 3) * 0.02);
+          const tail = tip - R * (0.09 + fade * (0.15 + (i % 2) * 0.09));
+          const dx = Math.cos(a),
+            dy = Math.sin(a);
+          g.moveTo(c.x + dx * tail, c.y + dy * tail)
+            .quadraticCurveTo(
+              c.x + dx * tip * 0.91 - dy * R * 0.018,
+              c.y + dy * tip * 0.91 + dx * R * 0.018,
+              c.x + dx * tip,
+              c.y + dy * tip,
+            )
+            .stroke({
+              color: i % 2 ? 0xffe3ab : 0xffa566,
+              width: Math.max(1.2, R * 0.022 * fade),
+              alpha: fade * fade * (material ? 0.83 : 1),
+              cap: 'round',
+            });
         }
         return;
       }
@@ -1429,7 +1443,7 @@ export class Fx {
         return;
       }
       if (area.style === 'magePolarVortex') {
-        this.drawMaterial(
+        const material = this.drawMaterial(
           'wind-vortex',
           c,
           R * (1 - t * 0.48),
@@ -1438,27 +1452,7 @@ export class Fx {
           undefined,
           0xb8eaff,
         );
-        for (let i = 0; i < 12; i++) {
-          const a = i * 2.399963 - t * 3.6;
-          const radius = R * (0.68 + (i % 4) * 0.105) * (1 - t * 0.72);
-          const x = c.x + Math.cos(a) * radius,
-            y = c.y + Math.sin(a) * radius;
-          g.moveTo(
-            c.x + Math.cos(a + 0.65) * radius * 1.08,
-            c.y + Math.sin(a + 0.65) * radius * 1.08,
-          )
-            .quadraticCurveTo(
-              x,
-              y,
-              c.x + Math.cos(a - 0.3) * radius * 0.52,
-              c.y + Math.sin(a - 0.3) * radius * 0.52,
-            )
-            .stroke({
-              color: i % 2 ? 0x92d7f5 : 0xe3f5ff,
-              alpha: fade * 0.86,
-              width: Math.max(2, R * 0.034),
-            });
-        }
+        drawWindMotes(g, c, R, t, true, true, material);
         return;
       }
       if (area.style === 'druidPounce' || area.style === 'druidTransplant') {
@@ -1504,43 +1498,25 @@ export class Fx {
           area.angle + t * (pull ? 5.3 : -1.7),
           t,
         );
-        for (let i = 0; i < 13; i++) {
-          const angle = i * 2.399963 + t * (pull ? -2.5 : 3.0);
-          const layer = 0.58 + (i % 5) * 0.092;
-          const front = R * layer * (pull ? 1 - t * 0.59 : 0.69 + t * 0.31);
-          const tail = front * (pull ? 1.15 : 0.68);
-          const point = (a: number, r: number): [number, number] => [
-            c.x + Math.cos(a) * r,
-            c.y + Math.sin(a) * r,
-          ];
-          const sweep = pull ? -0.95 : 0.67;
-          g.moveTo(...point(angle - sweep, tail))
-            .quadraticCurveTo(...point(angle - sweep * 0.54, front * 1.11), ...point(angle, front))
-            .quadraticCurveTo(
-              ...point(angle - sweep * 0.29, front * 0.79),
-              ...point(angle - sweep, tail),
-            )
-            .fill({
-              color: i % 3 === 0 ? 0xe9dcb3 : pull ? 0xb2d4c9 : 0xa5c28d,
-              alpha: fade * (material ? 0.39 : 0.8),
-            });
-        }
+        drawWindMotes(g, c, R, t, pull, false, material);
         return;
       }
       if (area.style === 'rollBurst') {
+        const material = this.drawMaterial('grit-wave', c, R, area.angle, t);
         const fronts = Math.min(1, 0.57 + t * 1.55);
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < (material ? 11 : 18); i++) {
           const angle = i * 2.399963 + area.origin.x * 0.07;
           const outer = R * (0.62 + (i % 5) * 0.083) * fronts;
           const x = c.x + Math.cos(angle) * outer;
           const y = c.y + Math.sin(angle) * outer;
-          const size = Math.max(2.5, R * (0.035 + (i % 3) * 0.012)) * (1 - t * 0.5);
+          const size =
+            Math.max(2.5, R * (0.035 + (i % 3) * 0.012)) * (1 - t * 0.5) * (material ? 0.73 : 1);
           g.poly([x - size, y, x + size * 0.24, y - size * 1.35, x + size, y + size * 0.55]).fill({
             color: i % 3 === 0 ? 0xffd58b : 0xb68156,
-            alpha: fade,
+            alpha: fade * (material ? 0.72 : 1),
           });
         }
-        if (t < 0.65) {
+        if (!material && t < 0.65) {
           const core = (1 - t / 0.65) * R * 0.18;
           g.poly([
             c.x - core,
@@ -1642,7 +1618,25 @@ export class Fx {
       }
       if (area.style === 'mageShield' || area.style === 'mageCold') {
         const shield = area.style === 'mageShield';
-        if (!shield) this.drawMaterial('wind-gust', o, R, area.angle, t, area.halfAngle, 0xb7dfff);
+        if (!shield && this.drawMaterial('cold-cone', o, R, area.angle, t, area.halfAngle)) {
+          for (let i = 0; i < (area.crystalline ? 13 : 9); i++) {
+            const jitter = (((i * 0.618) % 1) - 0.5) * 1.82;
+            const heading = area.angle + area.halfAngle * jitter;
+            const d = R * (0.3 + (i % 6) * 0.065 + t * 0.29);
+            const x = o.x + Math.cos(heading) * d,
+              y = o.y + Math.sin(heading) * d;
+            const length = Math.max(2, R * (0.014 + (i % 3) * 0.008));
+            g.moveTo(x, y)
+              .lineTo(x + Math.cos(heading - 0.14) * length, y + Math.sin(heading - 0.14) * length)
+              .stroke({
+                color: i % 3 ? 0xb7e7fc : 0xebfcff,
+                width: i % 3 ? 1 : 1.7,
+                alpha: fade * (0.44 + (i % 3) * 0.14),
+                cap: 'round',
+              });
+          }
+          return;
+        }
         const shards = shield ? 5 : 13;
         for (let i = 0; i < shards; i++) {
           const across = (2 * i) / (shards - 1) - 1;
@@ -1818,6 +1812,16 @@ export class Fx {
     });
     const segments = Math.max(2, Math.min(24, Math.ceil(length / 32)));
     const end = at(length, 0);
+    const plasma = this.drawMaterial(
+      'ion-trail',
+      at(length * 0.5, 0),
+      length * 0.5,
+      area.angle,
+      1 - residue,
+      undefined,
+      0xffffff,
+      halfWidth,
+    );
     if (trace > 0) {
       const arc = (offset: number): Graphics => {
         g.moveTo(origin.x, origin.y);
@@ -1833,7 +1837,7 @@ export class Fx {
         return g.lineTo(end.x, end.y);
       };
       if (flash > 0) {
-        arc(0).stroke({ width: 12, color, alpha: flash * 0.22 });
+        arc(0).stroke({ width: 12, color, alpha: flash * (plasma ? 0.13 : 0.22) });
         arc(0).stroke({ width: 4, color: 0x87bfff, alpha: flash * 0.85 });
         arc(0).stroke({ width: 1.6, color: 0xf1fbff, alpha: flash });
         arc(2).stroke({ width: 1, color: 0xc2a9ff, alpha: flash * 0.75 });
@@ -1957,12 +1961,50 @@ function drawPressureFronts(
   }
 }
 
-function drawMoltenRupture(g: Graphics, c: Vec2, r: number, t: number, fade: number): void {
-  for (let i = 0; i < 9; i++) {
+function drawWindMotes(
+  g: Graphics,
+  c: Vec2,
+  r: number,
+  t: number,
+  pull: boolean,
+  ice: boolean,
+  material: boolean,
+): void {
+  const fade = 1 - t;
+  for (let i = 0; i < (material ? 10 : 13); i++) {
+    const angular = (pull ? -1 : 1) * (ice ? 3.6 : 2.9);
+    const heading = i * 2.399963 + t * angular;
+    const radius = r * (0.54 + (i % 6) * 0.083) * (pull ? 1 - t * 0.68 : 0.6 + t * 0.4);
+    const sweep = Math.sign(angular) * (material ? 0.23 + (i % 3) * 0.095 : 0.63);
+    const at = (angle: number, reach: number): [number, number] => [
+      c.x + Math.cos(angle) * reach,
+      c.y + Math.sin(angle) * reach,
+    ];
+    g.moveTo(...at(heading - sweep, radius * (pull ? 1.13 : 0.86)))
+      .quadraticCurveTo(...at(heading - sweep * 0.46, radius), ...at(heading, radius))
+      .stroke({
+        color: ice ? 0xdcfaff : i % 3 ? 0xd6dba5 : 0xf3e0af,
+        width: Math.max(1, r * (material ? 0.01 : 0.026) * (0.86 + (i % 3) * 0.12)),
+        alpha: fade * (material ? 0.61 : 0.93),
+        cap: 'round',
+      });
+  }
+}
+
+function drawMoltenRupture(
+  g: Graphics,
+  c: Vec2,
+  r: number,
+  t: number,
+  fade: number,
+  material: boolean,
+): void {
+  for (let i = 0; i < (material ? 6 : 9); i++) {
     const a = i * 2.399963;
     const dx = Math.cos(a);
     const dy = Math.sin(a);
-    const length = r * (0.78 + (i % 3) * 0.1);
+    const length = r * (0.72 + (i % 3) * 0.13) * (material ? 0.79 + t * 0.21 : 1);
+    const weight = material ? 0.47 : 1;
     const out = ((i % 2) - 0.5) * r * 0.14;
     const at = (forward: number, side = 0): [number, number] => [
       c.x + dx * forward - dy * side,
@@ -1979,16 +2021,25 @@ function drawMoltenRupture(g: Graphics, c: Vec2, r: number, t: number, fade: num
         .lineTo(...points[1])
         .lineTo(...points[2])
         .lineTo(...points[3])
-        .stroke({ color, width: Math.max(1.2, width), alpha: fade * alpha, cap: 'round' });
+        .stroke({
+          color,
+          width: Math.max(1.2, width * weight),
+          alpha: fade * alpha * weight,
+          cap: 'round',
+        });
     }
     g.moveTo(...points[1])
       .lineTo(...at(length * 0.52, out * 2.4))
       .lineTo(...at(length * 0.7, out * 2.1))
-      .stroke({ color: 0xff9253, alpha: fade * 0.8, width: Math.max(1.5, r * 0.024) });
+      .stroke({
+        color: 0xff9253,
+        alpha: fade * 0.8 * weight,
+        width: Math.max(1.1, r * 0.024 * weight),
+      });
     const [x, base] = at(length * (0.36 + (i % 4) * 0.15));
     const plume = Math.sin(t * Math.PI) * r;
     const y = base - plume * (0.14 + (i % 4) * 0.089);
-    const size = Math.max(2.5, r * (0.036 + (i % 3) * 0.022));
+    const size = Math.max(2.5, r * (0.031 + (i % 3) * 0.018)) * (material ? 0.74 : 1);
     g.poly([
       x - size,
       y,
