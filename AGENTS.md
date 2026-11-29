@@ -255,3 +255,11 @@ jet and eruption should read differently. Inspect tight and wide angles for
 UV distortion and compare multiple frames on the actual cast; a wider mesh
 alone can still expose long interpolation seams. Preserve actionable hit reach,
 cast timing and visible status duration while iterating on the material.
+
+At the start of a material-art pass, inventory the base delivery, linked grands,
+identity grants, passives and ranks that visibly change delivery or state.
+Track each as improved, retained for a concrete readability reason, or deferred
+to a named batch. Compare texture and accents together at gameplay zoom.
+Keep secondary geometry only when it adds readable structure, direction,
+contact, protection or timing. Confirm that temporary art follows the actual
+recipient and expires with the state, including ordinary upgrade extensions.
