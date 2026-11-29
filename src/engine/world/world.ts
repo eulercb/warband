@@ -2377,6 +2377,21 @@ export class World {
     applyBuff(target, makeBuff('thoughtBreakRecovery', 1, 8, 'thoughtBreakRecovery'));
     this.enterRecover(target);
     this.events.push({
+      t: 'skillArea',
+      sourceId: source.id,
+      side: 'player',
+      color: 0xf8c8ed,
+      area: {
+        kind: 'circle',
+        style: 'thoughtBreak',
+        origin: { ...target.pos },
+        radius: Math.max(26, target.radius),
+        angle: 0,
+        range: 0,
+        halfAngle: 0,
+      },
+    });
+    this.events.push({
       t: 'cast',
       ability: 'Thought broken',
       sourceId: target.id,

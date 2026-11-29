@@ -71,6 +71,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       frontGuard.duration,
       frontGuard.counter,
       frontGuard.projection,
+      ab.visualStyle === 'entropicWard' || undefined,
     );
   if (ab.steadfastDuration) {
     p.buffs = p.buffs.filter((b) => b.kind !== 'root');

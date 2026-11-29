@@ -249,6 +249,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
+  propheticWard?: boolean;
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -344,6 +345,8 @@ export interface BuffView {
     | 'hellishRetort'
     | 'infernalRetort'
     | 'infernalPhase'
+    | 'propheticWard'
+    | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
     | AbsorptionVisual
@@ -1091,6 +1094,8 @@ export interface Projectile {
     | 'eldritchBlast'
     | 'fiendPactBolt'
     | 'hurlFlame'
+    | 'mindBlast'
+    | 'rendingThought'
     | 'hellfireMeteor';
   reflected?: boolean;
   guidance?: GuidanceCast;
@@ -1643,6 +1648,11 @@ export interface SkillArea {
     | 'drivingBreath'
     | 'draconicScales'
     | 'fiendSiphon'
+    | 'deepTentacle'
+    | 'dreadReach'
+    | 'entropyFold'
+    | 'entropyUnfold'
+    | 'thoughtBreak'
     | 'fiendClaim'
     | 'hellfireMeteor'
     | 'moltenReprisal'
@@ -1767,7 +1777,7 @@ export type GameEvent =
       id: EntityId;
       from: Vec2;
       to: Vec2;
-      presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase';
+      presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase' | 'entropy';
       warded?: boolean;
       phased?: boolean;
     }

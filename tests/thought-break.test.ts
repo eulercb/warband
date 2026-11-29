@@ -108,6 +108,9 @@ describe('Native Whispered Doom committed-action break', () => {
       expect(b.buffs.some((x) => x.kind === 'thoughtBreakRecovery')).toBe(true);
       expect(w.serialize().bosses[0].telegraph).toBeNull();
       expect(w.events.some((e) => e.t === 'cast' && e.ability === 'Thought broken')).toBe(true);
+      expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'thoughtBreak')).toBe(
+        true,
+      );
     },
   );
   it('basics preserve preparation, unsurgered hits do not cancel, and the prepared instant Rebuke retains +20% damage', () => {

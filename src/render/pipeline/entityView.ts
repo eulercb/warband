@@ -596,6 +596,25 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
       .stroke({ color: 0xffe6dd, width: 1.15 });
     return;
   }
+  if (pr.presentation === 'mindBlast' || pr.presentation === 'rendingThought') {
+    const rending = pr.presentation === 'rendingThought';
+    g.moveTo(...at(-15))
+      .quadraticCurveTo(...at(-1, -11), ...at(11))
+      .quadraticCurveTo(...at(-1, 11), ...at(-15))
+      .fill({ color: 0x443153 })
+      .stroke({ color: rending ? 0xf5bbeb : 0xa0e6db, width: 1.55 });
+    g.ellipse(...at(1), Math.max(2, scale * 3.0), Math.max(2, scale * 2.7)).fill(0xe5fff1);
+    for (const side of [-1, 1])
+      g.moveTo(...at(-31, side * 6))
+        .quadraticCurveTo(...at(-21, -side * 5), ...at(-8, side * 4))
+        .stroke({
+          color: rending ? 0xe9a3eb : 0xa3dadc,
+          width: rending ? 2.3 : 1.5,
+          alpha: 0.81,
+          cap: 'round',
+        });
+    return;
+  }
   if (pr.presentation === 'hurlFlame' || pr.presentation === 'hellfireMeteor') {
     const meteor = pr.presentation === 'hellfireMeteor';
     const plume = meteor ? 1.3 : 0.87;
@@ -1203,6 +1222,24 @@ export function drawZone(
   // travelling from the caster + a filling target ring) instead of the live zone,
   // so players read where it will land before it bites.
   if ((z.armRemaining ?? 0) > 0 && z.armTotal && z.armFrom) {
+    if (style === 'dread') {
+      const progress = 1 - (z.armRemaining ?? 0) / z.armTotal;
+      const pulse = (0.27 + progress * 0.67) * r;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = x + Math.cos(a) * pulse,
+          py = y + Math.sin(a) * pulse;
+        g.moveTo(px - r * 0.065, py)
+          .quadraticCurveTo(px, py - r * 0.07, px + r * 0.065, py)
+          .quadraticCurveTo(px, py + r * 0.05, px - r * 0.065, py)
+          .stroke({
+            color: 0xd5a7ed,
+            width: Math.max(1.4, scale * 2.4),
+            alpha: 0.63 + progress * 0.28,
+          });
+      }
+      return;
+    }
     if (style === 'searing') {
       const progress = 1 - (z.armRemaining ?? 0) / z.armTotal;
       for (let i = 0; i < 8; i++) {
@@ -1232,6 +1269,26 @@ export function drawZone(
     return;
   }
 
+  if (style === 'dread') {
+    const follow = !!z.followsTarget;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.399963 + time * (follow ? 1.4 : 0.25);
+      const wave = Math.sin(time * 3.8 + i * 1.3);
+      const d = r * (0.57 + (i % 4) * 0.105 + wave * 0.035);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const w = Math.max(4, r * 0.09);
+      g.moveTo(px - w, py + w * 0.19)
+        .quadraticCurveTo(px, py + wave * w * 0.83, px + w, py - w * 0.33)
+        .stroke({
+          color: follow ? 0xf7bbeb : 0xc2a8ed,
+          width: Math.max(1.8, w * 0.23),
+          alpha: fade * 0.8,
+          cap: 'round',
+        });
+    }
+    return;
+  }
   if (style === 'searing') {
     const guarding = z.supportKinds?.includes('protect') ?? false;
     for (let i = 0; i < 12; i++) {
