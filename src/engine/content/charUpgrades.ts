@@ -3694,14 +3694,14 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
   ),
   gsk(
     'mg_abjurer_teleport',
-    'Guarded Door',
+    'Shared Threshold',
     '🚪',
-    'Dimension Door reaches 40u farther and blocks one frontal damage hit for 4s',
+    'Dimension Door reaches 40u farther and leaves both doors open for 4s. Each ally can step through once, including you',
     casterGrand(
       'blink',
       (ab) => {
         addN(ab, 'range', 40);
-        casterGuard(ab, 1, 4);
+        ab.sharedDoor = true;
       },
       ['swap'],
     ),

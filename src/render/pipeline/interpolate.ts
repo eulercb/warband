@@ -158,6 +158,7 @@ export class SnapshotInterpolator {
       adds,
       projectiles,
       groundZones,
+      doorPassages: carry.doorPassages,
       refuges: carry.refuges?.map((r) => ({ ...r, pos: { ...r.pos } })),
       fontRescues: carry.fontRescues?.map((r) => ({ ...r, pos: { ...r.pos } })),
       guidedBursts: carry.guidedBursts?.map((b) => ({

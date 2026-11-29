@@ -941,7 +941,7 @@ export function resolvePlayerAbility(
       // — but a root still locks it (blink/teleport are on the root contract).
       const from = { ...p.pos };
       const target = blinkArrival(world, p, ab);
-      if (ab.swap) dimensionDoor(world, p, target, ab.radius ?? 220);
+      if (ab.swap) dimensionDoor(world, p, target, ab.radius ?? 220, ab.sharedDoor);
       else p.pos = clampToArena(world, target, p.radius);
       dispelArrivalField(world, p, ab, from);
       armPhaseOrigin(world, p, ab, from);
@@ -1903,7 +1903,7 @@ function resolveComposedAbility(
       if (d.kind === 'blink') {
         const from = { ...p.pos };
         const target = blinkArrival(world, p, ab);
-        if (ab.swap) dimensionDoor(world, p, target, ab.radius ?? 220);
+        if (ab.swap) dimensionDoor(world, p, target, ab.radius ?? 220, ab.sharedDoor);
         else p.pos = clampToArena(world, target, p.radius);
         dispelArrivalField(world, p, ab, from);
         armPhaseOrigin(world, p, ab, from);

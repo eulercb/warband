@@ -13276,7 +13276,7 @@
     },
     {
       "id": "mg_abjurer_teleport_g",
-      "name": "Guarded Door",
+      "name": "Shared Threshold",
       "category": "subclass-skill-grand",
       "classId": "mage",
       "exclude": [],
@@ -13287,7 +13287,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Dimension Door reaches 40u farther and blocks one frontal damage hit for 4s",
+      "description": "Dimension Door reaches 40u farther and leaves both doors open for 4s. Each ally can step through once, including you",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -13297,20 +13297,12 @@
           "subSkills": ["mg_abjurer_teleport"],
           "prefix": [],
           "once": [
-            {
-              "path": "subAbilities.sub1.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4 }
-            },
-            { "path": "subAbilities.sub1.range", "before": 300, "after": 340 }
+            { "path": "subAbilities.sub1.range", "before": 300, "after": 340 },
+            { "path": "subAbilities.sub1.sharedDoor", "before": null, "after": true }
           ],
           "atCap": [
-            {
-              "path": "subAbilities.sub1.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4 }
-            },
-            { "path": "subAbilities.sub1.range", "before": 300, "after": 340 }
+            { "path": "subAbilities.sub1.range", "before": 300, "after": 340 },
+            { "path": "subAbilities.sub1.sharedDoor", "before": null, "after": true }
           ]
         }
       ]

@@ -263,3 +263,9 @@ to a named batch. Compare texture and accents together at gameplay zoom.
 Keep secondary geometry only when it adds readable structure, direction,
 contact, protection or timing. Confirm that temporary art follows the actual
 recipient and expires with the state, including ordinary upgrade extensions.
+
+For ranged field formation, audit targeting, in-flight delivery, and active
+state as one sequence. Give each authored payload a suitable travel cue and
+show the real footprint from commitment to activation. Broken landmarks
+should still communicate placement promptly. Keep readable enemy warnings
+and follow the short wrapped path for travel markers.

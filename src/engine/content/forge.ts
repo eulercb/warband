@@ -96,6 +96,7 @@ export interface Delivery {
   surgeTwin?: boolean;
   /** Dimension Door endpoint exchange; only valid on blink delivery. */
   swap?: boolean;
+  sharedDoor?: boolean;
 }
 
 /**
@@ -306,7 +307,10 @@ export function decompose(def: Omit<PlayerAbilityDef, 'slot'>): AbilityComponent
   if (def.impactRadius != null) delivery.impactRadius = def.impactRadius;
   if (def.maxRange != null) delivery.maxRange = def.maxRange;
   if (def.surgeTwin) delivery.surgeTwin = true;
-  if (def.swap && kind === 'blink') delivery.swap = true;
+  if (def.swap && kind === 'blink') {
+    delivery.swap = true;
+    delivery.sharedDoor = def.sharedDoor;
+  }
   if (def.phaseShift && kind === 'blink') delivery.phaseShift = def.phaseShift;
   if (def.iframes != null) delivery.iframes = def.iframes;
   // pbaoe / dash-landing radius rides the delivery; a groundZone's radius rides
@@ -718,7 +722,10 @@ export function recompose(
   if (d.impactRadius != null) def.impactRadius = d.impactRadius;
   if (d.maxRange != null) def.maxRange = d.maxRange;
   if (d.surgeTwin && d.kind === 'projectile') def.surgeTwin = true;
-  if (d.swap && d.kind === 'blink') def.swap = true;
+  if (d.swap && d.kind === 'blink') {
+    def.swap = true;
+    def.sharedDoor = d.sharedDoor;
+  }
   if (d.kind === 'blink' && d.phaseShift) def.phaseShift = d.phaseShift;
   if (d.iframes != null) def.iframes = d.iframes;
 
@@ -1002,7 +1009,7 @@ export function componentValue(comp: AbilityComponents): number {
   const fan = Math.max(1, comp.delivery.projCount ?? 1);
   let v = comp.delivery.kind === 'selfBuff' ? (comp.delivery.iframes ?? 0) * 30 : 0;
   v += (comp.delivery.lightningWidth ?? 0) * fan;
-  if (comp.delivery.swap && comp.delivery.kind === 'blink') v += 30;
+  if (comp.delivery.swap && comp.delivery.kind === 'blink') v += comp.delivery.sharedDoor ? 43 : 30;
   for (const e of comp.effects) {
     v +=
       effectValue(e, fan) *
@@ -1278,6 +1285,7 @@ export function describeComposed(
     parts.push(
       'arrival foes return to departure; departure foes scatter outward; moved foes slowed 35% for 2s; roots resist relocation',
     );
+  if (d.swap && d.sharedDoor) parts.push('4s paired doors; each ally can step through once');
   if (d.phaseShift)
     parts.push(`phase through enemies and evade damage for ${s(d.phaseShift)} after arrival`);
   else if ((d.kind === 'selfBuff' || d.kind === 'blink' || d.kind === 'dash') && d.iframes)

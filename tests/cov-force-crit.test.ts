@@ -1,3 +1,4 @@
+import { advanceDoorPassages } from '../src/engine/combat/dimensionDoor';
 import { decompose, recompose } from '../src/engine/content/forge';
 import { isBurstControl } from '../src/engine/core/control';
 import { dist } from '../src/engine/core/torus';
@@ -327,6 +328,135 @@ describe('Dimension Door', () => {
       expect(dist(p.pos, boss.pos)).toBeGreaterThan(p.radius + boss.radius);
     });
   }
+  it.each([false, true])(
+    'keeps a paired threshold for one deliberate return, composed=%s',
+    (composed) => {
+      const { w, p, boss } = door();
+      const ability = { ...p.abilities!.a3, sharedDoor: true };
+      p.abilities!.a3 = composed ? recompose(decompose(ability), ability) : ability;
+      resolvePlayerAbility(w, p, 'a3', ZERO);
+      const [gate] = w.doorPassages;
+      expect(gate.from).toEqual({ x: 500, y: 500 });
+      expect(gate.to).toEqual(p.pos);
+      expect(boss.pos).toEqual(gate.from);
+      expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+      const walk = (x: number, y: number) => {
+        const previous = { ...p.pos };
+        p.pos = { x, y };
+        const move = { x: Math.sign(x - previous.x), y: Math.sign(y - previous.y) };
+        advanceDoorPassages(
+          w,
+          DT,
+          new Map([
+            [
+              p.peerId,
+              {
+                seq: 1,
+                move,
+                aim: RIGHT,
+                buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
+              },
+            ],
+          ]),
+          new Map([[p.id, previous]]),
+        );
+      };
+      walk(gate.to.x + 8, gate.to.y);
+      expect(p.pos.x).toBe(gate.to.x + 8);
+      walk(gate.to.x + 36, gate.to.y);
+      walk(gate.to.x + 28, gate.to.y);
+      expect(dist(p.pos, gate.from)).toBeLessThanOrEqual(96);
+      expect(dist(p.pos, boss.pos)).toBeGreaterThan(p.radius + boss.radius);
+      expect(w.serialize().doorPassages?.[0].usedBy).toEqual([p.id]);
+      walk(gate.from.x + 60, gate.from.y);
+      walk(gate.from.x + 30, gate.from.y);
+      expect(p.pos.x).toBe(gate.from.x + 30);
+      advanceDoorPassages(w, 4, new Map());
+      expect(w.doorPassages).toEqual([]);
+    },
+  );
+  it('thinks independently about each ally and only spends a safe threshold', () => {
+    const w = new World({
+      seed: 31,
+      monsterId: 'lich',
+      players: [
+        {
+          peerId: 'a',
+          name: 'A',
+          classId: 'mage',
+          subSkills: ['mg_abjurer_teleport'],
+          charUpgrades: ['mg_abjurer_teleport_g'],
+        },
+        { peerId: 'b', name: 'B', classId: 'knight' },
+      ],
+    });
+    w.scene = null;
+    w.obstacles = [];
+    w.terrain = [];
+    const [mage, ally] = w.players;
+    mage.pos = { x: 500, y: 500 };
+    mage.aim = RIGHT;
+    ally.pos = { x: 450, y: 500 };
+    w.boss!.pos = { x: 1000, y: 700 };
+    expect(mage.subAbilities!.sub1?.sharedDoor).toBe(true);
+    expect(mage.subAbilities!.sub1?.frontGuard).toBeUndefined();
+    resolvePlayerAbility(w, mage, 'sub1', ZERO);
+    const gate = w.doorPassages[0];
+    mage.pos = { x: gate.to.x + 85, y: gate.to.y + 70 };
+    const command = {
+      seq: 1,
+      move: RIGHT,
+      aim: RIGHT,
+      buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
+    };
+    for (let i = 0; i < 6 && !gate.used.has(ally.id); i++)
+      w.step(DT, new Map([[ally.peerId, { ...command, seq: i + 1 }]]));
+    expect(gate.used.has(ally.id)).toBe(true);
+    expect(gate.used.has(mage.id)).toBe(false);
+    expect(dist(ally.pos, gate.to)).toBeLessThan(55);
+  });
+  it('does not spend a passage for involuntary, disabled or obstructed entry', () => {
+    const { w, p } = door();
+    p.abilities!.a3.sharedDoor = true;
+    resolvePlayerAbility(w, p, 'a3', ZERO);
+    const [gate] = w.doorPassages;
+    const command = {
+      seq: 1,
+      move: { x: -1, y: 0 },
+      aim: RIGHT,
+      buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
+    };
+    const enter = (move = command.move, traveled = 8) => {
+      p.pos = { x: gate.to.x + 28, y: gate.to.y };
+      gate.inside.delete(p.id);
+      advanceDoorPassages(
+        w,
+        DT,
+        new Map([[p.peerId, { ...command, move }]]),
+        new Map([[p.id, { x: p.pos.x + traveled, y: p.pos.y }]]),
+      );
+      expect(p.pos.x).toBe(gate.to.x + 28);
+      expect(gate.used.size).toBe(0);
+    };
+    enter(ZERO);
+    enter(command.move, 80);
+    p.state = 'downed';
+    enter();
+    p.state = 'alive';
+    for (const kind of ['root', 'stun'] as const) {
+      applyBuff(p, makeBuff(kind, 0, 5, 'test'));
+      enter();
+      p.buffs = p.buffs.filter((buff) => buff.kind !== kind);
+    }
+    p.glide = { dir: RIGHT, remaining: 30, ab: p.abilities!.a3 };
+    enter();
+    p.glide = null;
+    p.shove = { vx: 10, vy: 0, remaining: 1 };
+    enter();
+    p.shove = null;
+    w.obstacles = [{ id: 100, pos: gate.from, radius: 140, kind: 'rock', variant: 0 }];
+    enter();
+  });
   it('keeps rooted/steadfast foes and dead enemies unchanged, without blocking the caster landing', () => {
     const { w, p, boss } = door();
     applyBuff(boss, makeBuff('root', 0, 5, 'test'));

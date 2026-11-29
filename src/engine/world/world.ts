@@ -1,3 +1,4 @@
+import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
 import { guidedSpell } from '../content/guidanceRules';
 import { weaponWindup } from '../content/weaponTiming';
@@ -582,6 +583,7 @@ export class World {
   projectiles: Projectile[] = [];
   guidedBursts: import('../core/types').GuidanceCast[] = [];
   groundZones: GroundZone[] = [];
+  doorPassages: DoorPassage[] = [];
   /** Telegraphed delayed strikes not tied to a boss (corruption rain / vents). */
   pendingStrikes: PendingStrike[] = [];
   meleeSequences: MeleeSequence[] = [];
@@ -1311,7 +1313,11 @@ export class World {
     for (const p of this.players) advanceWeaponSwing(this, p);
     const boundEnemies = new Map<Boss | Add, GroundZone>();
     recordBoundEnemies(this, boundEnemies);
+    const doorWalkOrigins = this.doorPassages.length
+      ? new Map(this.players.map((p) => [p.id, { ...p.pos }]))
+      : undefined;
     this.applyInputs(dt, inputs);
+    advanceDoorPassages(this, dt, inputs, doorWalkOrigins);
     this.stepGlides(dt); // item 2: advance in-progress dash/leap glides host-side
     this.stepShoves(dt); // Hero slides advance here; enemy impulses combine after hits.
     this.checkDownedTransitions();
@@ -4560,6 +4566,16 @@ export class World {
           returnTurn: (p.returningShot?.turnFlash ?? 0) > 0 || undefined,
         })),
       apparitions: apparitionViews(this),
+      doorPassages: this.doorPassages.length
+        ? this.doorPassages.map(({ id, from, to, radius, remaining, used }) => ({
+            id,
+            from: { ...from },
+            to: { ...to },
+            radius,
+            remaining,
+            usedBy: [...used],
+          }))
+        : undefined,
       groundZones: this.groundZones.map((z) => ({
         wildWard: z.wildWard,
         mageBind: z.mageBind,
