@@ -636,9 +636,16 @@ export function damageEcho(
 /**
  * Damage a player (from boss/adds/zones). `base` should already include boss
  * damage scaling + soft-enrage. Honors i-frames and damage-taken buffs.
+ * An impact center marks direct, non-directional contact for images only.
  * Returns damage actually dealt (0 if dodged). Downed/dead take no damage.
  */
-export function damagePlayer(sink: EventSink, target: Player, base: number, origin?: Vec2): number {
+export function damagePlayer(
+  sink: EventSink,
+  target: Player,
+  base: number,
+  origin?: Vec2,
+  impactCenter?: Vec2,
+): number {
   if (target.state !== 'alive') return 0;
   if (hasBuff(target, 'invuln')) {
     sink.events.push({ t: 'dodge', id: target.id, pos: { ...target.pos } });
@@ -650,9 +657,10 @@ export function damagePlayer(sink: EventSink, target: Player, base: number, orig
     buffMult(target, 'auraBulwark') *
     target.damageTakenMult;
   const blocked = blockFromFront(target, origin, incoming);
-  const exposed = blocked ? 0 : mirrorDamage(target, origin, incoming);
-  if (origin && exposed > 0 && exposed < incoming) {
-    const approach = sub(origin, target.pos);
+  const contact = origin ?? impactCenter;
+  const exposed = blocked ? 0 : mirrorDamage(target, contact, incoming);
+  if (contact && exposed > 0 && exposed < incoming) {
+    const approach = sub(contact, target.pos);
     sink.events.push({
       t: 'mirrorShatter',
       targetId: target.id,

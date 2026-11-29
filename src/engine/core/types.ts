@@ -236,7 +236,13 @@ export type BuffKind =
   | 'rebuke'; // one counterburst; mult = damage, payload host-only
 
 export type AbsorptionVisual =
-  'scaleArmor' | 'arcaneShield' | 'arcaneWard' | 'transferBarrier' | 'natureBarrier';
+  | 'scaleArmor'
+  | 'arcaneShield'
+  | 'arcaneWard'
+  | 'transferBarrier'
+  | 'natureBarrier'
+  | 'fiendBarrier'
+  | 'soulBastion';
 
 export interface Buff {
   draconicFlight?: boolean;
@@ -1063,7 +1069,12 @@ export interface Projectile {
   unboundThread?: boolean;
   meteorSalvo?: { control: Map<EntityId, number>; freeze: Set<EntityId> };
   impactStyle?:
-    'fireball' | 'druidEarth' | 'mageSupernova' | 'sorcererMeteor' | 'sorcererExtinction';
+    | 'fireball'
+    | 'druidEarth'
+    | 'mageSupernova'
+    | 'sorcererMeteor'
+    | 'sorcererExtinction'
+    | 'hellfireMeteor';
   presentation?:
     | 'arcaneBolt'
     | 'arcaneBarrage'
@@ -1078,7 +1089,9 @@ export interface Projectile {
     | 'chromaticBolt'
     | 'chromaticHindrance'
     | 'eldritchBlast'
-    | 'fiendPactBolt';
+    | 'fiendPactBolt'
+    | 'hurlFlame'
+    | 'hellfireMeteor';
   reflected?: boolean;
   guidance?: GuidanceCast;
   aimPoint?: Vec2;
@@ -1629,6 +1642,9 @@ export interface SkillArea {
     | 'dragonBreath'
     | 'drivingBreath'
     | 'draconicScales'
+    | 'fiendSiphon'
+    | 'fiendClaim'
+    | 'hellfireMeteor'
     | 'moltenReprisal'
     | 'hellishRebuke'
     | 'infernalCataclysm'

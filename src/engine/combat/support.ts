@@ -30,6 +30,10 @@ const ABSORPTION_ART: Partial<
   mageWard: 'arcaneWard',
   mageTransfer: 'transferBarrier',
   natureMend: 'natureBarrier',
+  darkResilience: 'fiendBarrier',
+  soulBastion: 'soulBastion',
+  darkBlessing: 'fiendBarrier',
+  eternalPact: 'fiendBarrier',
 };
 
 const RALLY_PASSAGE_SECONDS = 3;
@@ -122,7 +126,24 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       const before = enemy.hp;
       if ('monsterId' in enemy) damageBoss(world, p, enemy, siphon!.amount);
       else damageAdd(world, p, enemy, siphon!.amount);
-      return enemy.hp < before;
+      if (enemy.hp >= before) return false;
+      const pull = sub(p.pos, enemy.pos);
+      world.events.push({
+        t: 'skillArea',
+        sourceId: p.id,
+        side: 'player',
+        color: 0xe48398,
+        area: {
+          kind: 'line',
+          style: 'fiendSiphon',
+          origin: { ...enemy.pos },
+          angle: Math.atan2(pull.y, pull.x),
+          range: Math.hypot(pull.x, pull.y),
+          halfAngle: 0,
+          radius: 0,
+        },
+      });
+      return true;
     });
     const amount = ab.absorption.amount + (siphon ? marked.length * siphon.amount : 0);
     for (const ally of targets) {

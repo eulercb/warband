@@ -894,3 +894,33 @@ it('Distant Leap extends Phase Shift in either upgrade order and describes the r
   const reverse = setup('sorcerer', ['so_leap', 'so_gk_a3_b']).p.abilities!.a3;
   expect(reverse.phaseShift).toBeCloseTo(1.05);
 });
+
+it('spends a Mirror Image on a targeted burst while leaving ongoing damage and directional guards alone', () => {
+  const { w, p } = setup('sorcerer');
+  const boss = w.boss!;
+  resolvePlayerAbility(w, p, 'a2', zero);
+  applyBuff(p, makeBuff('frontGuard', 1, 5, 'test'));
+  w.events.length = 0;
+  expect(damagePlayer(w, p, 20)).toBe(20);
+  expect(p.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(3);
+  const hp = p.hp;
+  resolveBossAbility(
+    w,
+    boss,
+    { id: 'burst', name: 'Burst', shape: 'circleAtTarget', damage: 20, cooldown: 2, windup: 0 },
+    {
+      kind: 'windup',
+      abilityId: null,
+      remaining: 0,
+      total: 0,
+      targetId: p.id,
+      targetPos: p.pos,
+      aimAngle: 0,
+      channelAccum: 0,
+    },
+  );
+  expect(hp - p.hp).toBeCloseTo(8 * w.bossDamageScalar());
+  expect(p.buffs.find((b) => b.kind === 'mirrorImages')?.mult).toBe(2);
+  expect(p.buffs.find((b) => b.kind === 'frontGuard')?.mult).toBe(1);
+  expect(w.events.filter((e) => e.t === 'mirrorShatter')).toHaveLength(1);
+});

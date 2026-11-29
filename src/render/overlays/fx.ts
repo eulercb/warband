@@ -91,6 +91,9 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
+    case 'fiendSiphon':
+    case 'fiendClaim':
+    case 'hellfireMeteor':
     case 'hellishRebuke':
     case 'infernalCataclysm':
     case 'hellishRetort':
@@ -960,7 +963,8 @@ export class Fx {
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
       const hex = zone.side === 'player' && zone.curseStyle === 'hex';
-      if (zone.natureArt || zone.wildWard || hex) {
+      const pit = zone.side === 'player' && zone.curseStyle === 'searing';
+      if (zone.natureArt || zone.wildWard || hex || pit) {
         const art = {
           vines: 'root-bed',
           briar: 'briar-bed',
@@ -970,7 +974,13 @@ export class Fx {
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
         this.drawMaterial(
-          zone.natureArt ? art[zone.natureArt] : hex ? 'hex-field' : 'wild-ward',
+          zone.natureArt
+            ? art[zone.natureArt]
+            : hex
+              ? 'hex-field'
+              : pit
+                ? 'volcanic-eruption'
+                : 'wild-ward',
           camera.worldToScreen(zone.pos),
           size,
           0,
@@ -978,7 +988,7 @@ export class Fx {
           undefined,
           0xffffff,
           size,
-          fade,
+          fade * (pit ? 0.48 : 1),
           true,
         );
       }
@@ -1578,6 +1588,39 @@ export class Fx {
         }
         return;
       }
+      if (area.style === 'fiendClaim' || area.style === 'hellfireMeteor') {
+        const meteor = area.style === 'hellfireMeteor';
+        const reach = R * (meteor ? 0.95 : 1.02);
+        this.drawMaterial(
+          meteor ? 'volcanic-eruption' : 'fireball-burst',
+          c,
+          reach,
+          0,
+          t,
+          undefined,
+          meteor ? 0xff9e63 : 0xd56a80,
+          reach,
+          fade * 0.65,
+        );
+        for (let i = 0; i < (meteor ? 13 : 9); i++) {
+          const angle = i * 2.399963;
+          const r = R * (meteor ? 0.3 + t * 0.68 : 0.8 - t * 0.42);
+          const x = c.x + Math.cos(angle) * r;
+          const y = c.y + Math.sin(angle) * r - R * Math.sin(t * Math.PI) * (meteor ? 0.32 : 0.16);
+          const w = R * (0.028 + (i % 3) * 0.01);
+          g.poly([
+            x - w,
+            y,
+            x - w * 0.45,
+            y - w * 1.9,
+            x + w * 0.6,
+            y - w * 1.6,
+            x + w * 0.9,
+            y + w * 0.55,
+          ]).fill({ color: i % 3 === 0 ? 0xffbd77 : 0x8e484f, alpha: fade });
+        }
+        return;
+      }
       if (
         area.style === 'hellishRebuke' ||
         area.style === 'infernalCataclysm' ||
@@ -2092,6 +2135,24 @@ export class Fx {
       const ny = ux;
       const L = area.range * s;
       const hw = Math.max(2, area.radius * s);
+      if (area.style === 'fiendSiphon') {
+        for (let i = 0; i < 5; i++) {
+          const travel = clamp(t * 1.5 - i * 0.13, 0, 1);
+          const len = L * travel;
+          const wobble = Math.sin(travel * Math.PI * 2 + i) * 10 * s;
+          const x = o.x + ux * len + nx * wobble,
+            y = o.y + uy * len + ny * wobble;
+          g.moveTo(x - ux * 13 * s, y - uy * 13 * s)
+            .quadraticCurveTo(x + nx * 5 * s, y + ny * 5 * s, x, y)
+            .stroke({
+              color: i % 2 ? 0xffc691 : 0xe67c9a,
+              width: Math.max(1.8, s * 3),
+              alpha: fade * 0.9,
+              cap: 'round',
+            });
+        }
+        return;
+      }
       if (area.style === 'monkPalm') {
         linePoly(g, o.x, o.y, ux, uy, nx, ny, L, hw).fill({ color: 0x79b9a8, alpha: fade * 0.14 });
         const at = (d: number, width: number) => [

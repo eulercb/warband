@@ -1615,6 +1615,7 @@ function resolveInfernalClaim(world: World, p: Player, ab: PlayerAbilityDef): vo
   emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
     kind: 'circle',
     origin: center,
+    style: 'fiendClaim',
     angle: 0,
     range: 0,
     radius,
@@ -1637,6 +1638,8 @@ function resolveInfernalClaim(world: World, p: Player, ab: PlayerAbilityDef): vo
         primaryEffective * ab.claimWard,
       ),
       4,
+      false,
+      'fiendBarrier',
     );
 }
 
@@ -2238,6 +2241,9 @@ function spawnPlayerProjectile(
           ? ('chromaticHindrance' as const)
           : ('chromaticBolt' as const),
     }),
+    ...(o.returningSource?.visualStyle === 'hurlFlame' && {
+      presentation: o.impactRadius > 0 ? ('hellfireMeteor' as const) : ('hurlFlame' as const),
+    }),
     impactStyle: earth
       ? 'druidEarth'
       : o.returningSource?.visualStyle === 'fireball'
@@ -2248,7 +2254,9 @@ function spawnPlayerProjectile(
           ? o.freeze
             ? 'sorcererExtinction'
             : 'sorcererMeteor'
-          : undefined,
+          : o.returningSource?.visualStyle === 'hurlFlame'
+            ? 'hellfireMeteor'
+            : undefined,
     guidance: o.returningSource?.guidanceCast,
     id: world.allocId(),
     kind,
@@ -2621,7 +2629,7 @@ export function resolveBossAbility(
       const radius = ab.radius ?? 110;
       for (const p of alivePlayers) {
         if (pointInCircle(p.pos, center, radius, p.radius)) {
-          dealtToPlayers += damagePlayer(world, p, dmg);
+          dealtToPlayers += damagePlayer(world, p, dmg, undefined, center);
           bossHitRider(world, boss, p, ab);
         }
       }
