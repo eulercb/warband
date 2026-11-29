@@ -681,6 +681,15 @@ export function applyForcedMove(
  * stun checks are handled by the World before calling this. `moveDir` is the
  * player's current movement input (used by dashes).
  */
+const FLIGHT_ART: Partial<Record<NonNullable<PlayerAbilityDef['visualStyle']>, string>> = {
+  dragonWings: 'dragonWings',
+  clericBlessing: 'celestialWings',
+};
+
+function flightSource(style: PlayerAbilityDef['visualStyle']): string {
+  return (style && FLIGHT_ART[style]) ?? 'flight';
+}
+
 export function resolvePlayerAbility(
   world: World,
   p: Player,
@@ -1021,15 +1030,7 @@ export function resolvePlayerAbility(
         buffCues(world, p, target, ab);
         // item 7 — Dragon Wings & co. lift the caster into the air for a window.
         if (ab.grantsFlight) {
-          applyBuff(
-            target,
-            makeBuff(
-              'flight',
-              0,
-              ab.grantsFlight,
-              ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
-            ),
-          );
+          applyBuff(target, makeBuff('flight', 0, ab.grantsFlight, flightSource(ab.visualStyle)));
         }
       }
       break;
@@ -1057,16 +1058,21 @@ export function resolvePlayerAbility(
           );
         }
         buffCues(world, p, recipient, ab);
+        if (ab.visualStyle === 'clericBlessing')
+          emitSkillArea(world, p.id, 0xffe5a5, {
+            kind: 'circle',
+            style: 'clericBlessing',
+            origin: { ...recipient.pos },
+            radius: 35,
+            range: 0,
+            angle: 0,
+            halfAngle: 0,
+          });
         // item 7 — a rallying skill can lift its target into the air too.
         if (ab.grantsFlight) {
           applyBuff(
             recipient,
-            makeBuff(
-              'flight',
-              0,
-              ab.grantsFlight,
-              ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
-            ),
+            makeBuff('flight', 0, ab.grantsFlight, flightSource(ab.visualStyle)),
           );
         }
       }
@@ -1798,15 +1804,7 @@ function resolveComposedAbility(
   const flightEff = effects.find((e) => e.kind === 'flight');
   const applyFlight = (target: Player): void => {
     if (flightEff && flightEff.kind === 'flight') {
-      applyBuff(
-        target,
-        makeBuff(
-          'flight',
-          0,
-          flightEff.duration,
-          ab.visualStyle === 'dragonWings' ? 'dragonWings' : 'flight',
-        ),
-      );
+      applyBuff(target, makeBuff('flight', 0, flightEff.duration, flightSource(ab.visualStyle)));
       buffCues(world, p, target, { grantsFlight: flightEff.duration });
     }
   };

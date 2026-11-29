@@ -156,6 +156,7 @@ export interface RigSpec {
 export interface RigDriveCtx {
   maulProgress?: number;
   dragonWings?: boolean;
+  celestialWings?: boolean;
   scaleArmor?: number;
   color: number; // entity tint (class / monster colour)
   flash: number; // 0..1 hit-flash toward white

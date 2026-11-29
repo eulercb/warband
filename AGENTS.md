@@ -289,3 +289,11 @@ recast, guidance, persistent origin and off-screen layers together with the
 new spell art. Record each changed or retained overlay with a reason. Add a
 regression check where a retired ring, line or generic substitute had been
 drawn in a separate layer.
+
+For a visual pass, inspect preparation, contact and recovery at gameplay speed
+and zoom on desktop and phone. Capture at least two phases for animated
+silhouettes and check that they deform or articulate as intended. For a bow or
+weapon, check the draw or wind-up, grip, travel through the hit area, and
+follow-through. Verify that damage and riders happen at visible contact and
+that identity or grand overlays use the same delivery. Review whether a new
+defensive payoff fits the class before reusing a directional block.

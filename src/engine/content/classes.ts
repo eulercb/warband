@@ -80,6 +80,9 @@ export interface PlayerAbilityDef {
     | 'hunterVolley'
     | 'beastPounce'
     | 'beastBond'
+    | 'clericHeal'
+    | 'clericSanctuary'
+    | 'clericBlessing'
     | 'entropicWard'
     | 'darkResilience'
     | 'soulBastion'
@@ -379,8 +382,8 @@ export interface PlayerAbilityDef {
   relayHeal?: { fraction: number; radius: number };
   /** Successful low-health rescue readies the recipient's next direct hit. */
   rescueStrike?: { mult: number; duration: number };
-  /** First living ally actually crossed during a dash is cleansed and guarded. */
-  crossingGuard?: { width: number; duration: number };
+  /** First living ally actually crossed during a dash is cleansed and receives the crossing payoff. */
+  crossingGuard?: { width: number; duration: number; moveMult?: number };
   warCry?: { radius: number; duration: number };
   /** Single-target poison prepared for the next appropriate positive direct hit. */
   venomHonedStacks?: number;
@@ -717,6 +720,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Heal',
+        visualStyle: 'clericHeal',
         rescueHealBonus: 0.3,
         kind: 'heal',
         cooldown: 4,
@@ -727,6 +731,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Sanctuary',
+        visualStyle: 'clericSanctuary',
+        natureArt: 'consecration',
         kind: 'groundZone',
         cooldown: 14,
         damage: 0,
@@ -740,6 +746,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Blessing',
+        visualStyle: 'clericBlessing',
         kind: 'buffAlly',
         cooldown: 12,
         damage: 0,
@@ -1724,7 +1731,7 @@ export function describeAbility(
     );
   if (def.crossingGuard)
     parts.push(
-      `first living ally crossed within ${n(def.crossingGuard.width)}u is cleansed and gains one frontal block for ${s(def.crossingGuard.duration)}`,
+      `first living ally crossed within ${n(def.crossingGuard.width)}u is cleansed and gains ${def.crossingGuard.moveMult ? `+${n((def.crossingGuard.moveMult - 1) * 100)}% movement speed` : 'one frontal block'} for ${s(def.crossingGuard.duration)}`,
     );
   if (def.warCry)
     parts.push(

@@ -313,7 +313,7 @@ export class Renderer {
       }
       if (e.t === 'skillArea' && e.area.style === 'druidPounce')
         this.druidGestures.set(e.sourceId, { gesture: 'land', started: now, angle: e.area.angle });
-      if (e.t === 'skillArea' && e.area.style === 'savageBite')
+      if (e.t === 'skillArea' && (e.area.style === 'savageBite' || e.area.style === 'beastPounce'))
         this.rangerBites.set(e.sourceId, { angle: e.area.angle, started: now });
       if (e.t === 'animalStrike')
         this.animalStrikes.set(`${e.sourceId}:${e.animal}:${e.slot}`, {
@@ -334,7 +334,11 @@ export class Renderer {
       }
       const bite = this.rangerBites.get(p.id);
       if (bite && now - bite.started >= 580 && !won) this.rangerBites.delete(p.id);
-      if (this.rangerBites.has(p.id) || (!won && p.weaponWindup?.style === 'savageBite'))
+      if (
+        p.rangerPounce ||
+        this.rangerBites.has(p.id) ||
+        (!won && p.weaponWindup?.style === 'savageBite')
+      )
         this.wolfForms.add(p.id);
     }
     this.particles.processEvents(state.events);
@@ -1459,11 +1463,20 @@ export class Renderer {
       }
       if (this.wolfForms.has(p.id)) {
         const bite = this.rangerBites.get(p.id);
-        const aim = bite?.angle ?? p.weaponWindup?.angle ?? Math.atan2(p.aim.y, p.aim.x);
+        const aim =
+          p.druidPounce?.angle ??
+          bite?.angle ??
+          p.weaponWindup?.angle ??
+          Math.atan2(p.aim.y, p.aim.x);
         drawCompanion(
           g,
           { pos: p.pos, facing: aim, attacking: false, bondReady: false },
-          body,
+          p.rangerPounce
+            ? {
+                ...body,
+                y: body.y - Math.sin(Math.PI * (p.druidPounce?.progress ?? 0)) * 21 * scale,
+              }
+            : body,
           scale,
           1.68,
           (_, pos, facing) => track(`${p.id}:biteWolf`, pos, facing),

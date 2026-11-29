@@ -341,6 +341,7 @@ export interface BuffView {
     | 'sculptedRetort'
     | 'phaseShift'
     | 'dragonWings'
+    | 'celestialWings'
     | 'moltenRetort'
     | 'hellishRetort'
     | 'infernalRetort'
@@ -999,7 +1000,8 @@ export interface ZoneAllyBuff {
  * on fused projectiles; canonical shots never set it, so world.updateProjectiles
  * stays byte-identical when Forge is off.
  */
-export type NatureFieldArt = 'vines' | 'briar' | 'spring' | 'grove' | 'snare';
+export type NatureFieldArt =
+  'vines' | 'briar' | 'spring' | 'grove' | 'snare' | 'consecration' | 'consecrationBastion';
 
 export interface ProjectileImpact {
   natureArt?: NatureFieldArt;
@@ -1656,6 +1658,9 @@ export interface SkillArea {
     | 'fiendSiphon'
     | 'deepTentacle'
     | 'beastBond'
+    | 'clericHeal'
+    | 'clericMiracle'
+    | 'clericBlessing'
     | 'rescuingBond'
     | 'apexContact'
     | 'thornHail'
@@ -1960,6 +1965,7 @@ export interface PlayerView {
   drawingProjectile?: boolean;
   drawProjectileCount?: number;
   druidPounce?: { angle: number; progress: number };
+  rangerPounce?: boolean;
   rangerRoll?: { dir: Vec2; remaining: number; range: number };
   /** Live participation score (prior bosses + this fight), for HUD / pause menu. */
   score: number;

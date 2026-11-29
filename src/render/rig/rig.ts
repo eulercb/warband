@@ -608,6 +608,28 @@ export class CreatureRig {
       return { x: point.x, y: this.origin.y + (point.y - this.origin.y) * 0.63 - h * R };
     };
     if (ctx.dragonWings && !downed) drawDragonWings(this.gBehind, project, R, timeSec);
+    if (ctx.celestialWings && !downed) {
+      const flap = Math.sin(timeSec * 11);
+      for (const side of [-1, 1]) {
+        const root = project(-0.48, side * 0.46, 1.55);
+        for (let i = 0; i < 7; i++) {
+          const u = i / 6;
+          const shoulder = project(-0.57 - u * 0.58, side * (0.68 + u * 0.56), 1.55 + flap * 0.09);
+          const tip = project(
+            -1.57 - u * 0.71,
+            side * (2.2 - u * 0.83),
+            2.55 - u * 1.28 + flap * (0.36 - u * 0.21),
+          );
+          const width = R * (0.13 + 0.06 * u);
+          this.gBehind
+            .moveTo(root.x, root.y)
+            .quadraticCurveTo(shoulder.x - width, shoulder.y - width, tip.x, tip.y)
+            .quadraticCurveTo(shoulder.x + width, shoulder.y + width, root.x, root.y)
+            .fill({ color: i % 2 ? 0xffe6b0 : 0xfff8df, alpha: 0.91 })
+            .stroke({ color: 0xeac28c, width: 0.85, alpha: 0.63 });
+        }
+      }
+    }
     if (ctx.scaleArmor && !downed) drawScaleArmor(this.gDecor, project, R, ctx.scaleArmor);
     const windupT = this.windupAmount(ctx);
     const breathe = this.spec.idle

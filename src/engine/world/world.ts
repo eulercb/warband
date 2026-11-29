@@ -4501,6 +4501,7 @@ export class World {
               progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),
             }
           : undefined,
+      rangerPounce: p.glide?.ab.visualStyle === 'beastPounce' || undefined,
       rangerRoll:
         p.classId === 'ranger' && p.glide?.ab.slot === 'a3'
           ? {

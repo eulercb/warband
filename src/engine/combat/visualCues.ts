@@ -7,6 +7,7 @@ export function supportCue(
   target: Player,
   kind: SupportCueKind,
   mageTransfer?: boolean,
+  natureRelay?: boolean,
 ): void {
   world.events.push({
     t: 'support',
@@ -16,6 +17,7 @@ export function supportCue(
     pos: { ...target.pos },
     kind,
     ...(mageTransfer && { mageTransfer }),
+    ...(natureRelay && { natureRelay }),
   });
 }
 export function buffCues(

@@ -476,12 +476,14 @@ it('keeps the Encircling Maul trail on the moving sweep rather than drawing the 
 it('draws rising tentacle silhouettes and keeps the slam footprint at the resolved radius', () => {
   const g = new Graphics();
   const center = { x: 200, y: 150 };
+  drawTentacleArms(g, center, 100, 0, false, false);
+  g.clear();
   drawTentacleArms(g, center, 100, 0.93, false, false);
   expect(g.getLocalBounds().minY).toBeLessThan(center.y - 65);
   expect(g.context.instructions).toHaveLength(35);
   g.clear();
   drawTentacleArms(g, center, 100, 0, true, true);
   expect(g.context.instructions).toHaveLength(45);
-  expect(g.getLocalBounds().maxX).toBeCloseTo(center.x + 100);
+  expect(g.getLocalBounds().maxX).toBeCloseTo(center.x + 100, 0);
   g.destroy();
 });

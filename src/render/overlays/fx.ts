@@ -997,6 +997,8 @@ export class Fx {
           spring: 'spring-water',
           grove: 'recovery-grove',
           snare: 'briar-bed',
+          consecration: 'recovery-grove',
+          consecrationBastion: 'recovery-grove',
         } as const;
         const size = zone.radius * camera.scale;
         const fade = Math.min(1, (zone.duration - zone.remaining) / 0.24, zone.remaining / 0.35);
@@ -1119,7 +1121,7 @@ export class Fx {
         g.moveTo(from.x, from.y)
           .lineTo(to.x, to.y)
           .stroke({ color, width: 1.5, alpha: 0.55 * fade });
-      if (!f.mageTransfer && !f.spellWeave)
+      if (!f.mageTransfer && !f.spellWeave && !f.natureRelay)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
@@ -1677,6 +1679,31 @@ export class Fx {
         return;
       }
       if (
+        area.style === 'clericHeal' ||
+        area.style === 'clericMiracle' ||
+        area.style === 'clericBlessing'
+      ) {
+        const miracle = area.style === 'clericMiracle';
+        const blessing = area.style === 'clericBlessing';
+        this.drawMaterial('arcane-refraction', c, R, 0, t, undefined, 0xffdda1, R, fade * 0.58);
+        for (let i = 0; i < (miracle ? 10 : 6); i++) {
+          const a = i * 2.399963 + t;
+          const d = R * (0.21 + t * 0.55);
+          const x = c.x + Math.cos(a) * d;
+          const y = c.y + Math.sin(a) * d * 0.55 - t * R * 0.84;
+          const length = R * (blessing ? 0.44 : 0.22) * fade;
+          g.moveTo(x, y)
+            .quadraticCurveTo(x + length * 0.35, y - length * 0.68, x + length, y - length)
+            .stroke({
+              color: miracle ? 0xf9ffdc : 0xffdca2,
+              width: 2.3,
+              alpha: fade,
+              cap: 'round',
+            });
+        }
+        return;
+      }
+      if (
         area.style === 'thornHail' ||
         area.style === 'drivingHail' ||
         area.style === 'quarryShatter' ||
@@ -1685,21 +1712,53 @@ export class Fx {
         const hail = area.style === 'thornHail' || area.style === 'drivingHail';
         const driving = area.style === 'drivingHail';
         const pounce = area.style === 'beastPounce';
+        this.drawMaterial(
+          hail ? 'leaf-burst' : 'briar-bed',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          hail ? 0xcee8a7 : 0xe4c39a,
+          R * (pounce ? 0.85 : 1),
+          fade * 0.55,
+        );
         for (let i = 0; i < (driving ? 19 : 14); i++) {
-          const angle = area.angle + i * 2.399963;
-          const dx = Math.cos(angle),
-            dy = Math.sin(angle);
-          const d = R * (0.68 + 0.25 * Math.min(1, t * 3) + (i % 4) * 0.023);
-          const length = R * ((driving ? 0.3 : 0.19) + (i % 3) * 0.026) * fade;
+          const a = area.angle + i * 2.399963;
+          const dx = Math.cos(a),
+            dy = Math.sin(a);
+          const d = R * (0.56 + 0.39 * Math.min(1, t * 3) + (i % 4) * 0.015);
+          const length = R * ((driving ? 0.31 : 0.2) + (i % 3) * 0.026) * fade;
           const x = c.x + dx * d,
-            y = c.y + dy * d - (pounce ? R * 0.2 * Math.sin(t * Math.PI) : 0);
-          g.moveTo(x - dx * length + dy * length * 0.22, y - dy * length - dx * length * 0.22)
-            .quadraticCurveTo(x - dx * length * 0.7, y - dy * length * 0.7, x, y)
-            .lineTo(x - dx * length - dy * length * 0.13, y - dy * length + dx * length * 0.13)
-            .fill({
-              color: hail ? (driving ? 0xffd99a : 0xbbe29a) : pounce ? 0xc5b391 : 0xe8d4b4,
-              alpha: fade * 0.92,
+            y = c.y + dy * d - R * Math.sin(t * Math.PI) * (pounce ? 0.26 : 0.14);
+          if (hail) {
+            g.moveTo(x - dx * length, y - dy * length)
+              .quadraticCurveTo(
+                x - dx * length * 0.45 - dy * length * 0.5,
+                y - dy * length * 0.45 + dx * length * 0.5,
+                x,
+                y,
+              )
+              .stroke({
+                color: driving ? 0xffdd9d : 0xc9e4a2,
+                width: Math.max(1.6, length * 0.12),
+                alpha: fade,
+                cap: 'round',
+              });
+            g.moveTo(x - dx * length * 0.5, y - dy * length * 0.5)
+              .quadraticCurveTo(
+                x - dy * length * 0.36,
+                y + dx * length * 0.36,
+                x - dx * length * 0.28,
+                y - dy * length * 0.28,
+              )
+              .stroke({ color: 0x9bbe75, width: Math.max(1.2, length * 0.07), alpha: fade });
+          } else {
+            g.ellipse(x, y, Math.max(1, length * 0.26), Math.max(1, length * 0.15)).fill({
+              color: pounce ? 0xc2a785 : 0xebdbc1,
+              alpha: fade * 0.82,
             });
+          }
         }
         return;
       }
