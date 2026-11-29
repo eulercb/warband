@@ -408,7 +408,7 @@ it('field watermark is distinct from enemy badges, hostile circles suppress stra
   g.clear();
   drawZone(g, { ...base, side: 'player', curseStyle: 'hex' }, ZERO, 1);
   expect(instructions()).not.toEqual(hostile);
-  expect(g.context.instructions.filter((i) => i.action === 'fill')).toHaveLength(1);
+  expect(g.context.instructions.filter((i) => i.action === 'fill')).toHaveLength(7);
   g.clear();
   drawZone(g, base, ZERO, 1);
   expect(g.context.instructions.length).toBeGreaterThan(0);

@@ -728,7 +728,7 @@ it('shows the actual Mirror shatter and intangible Arcane Phase on the cast reci
   resolvePlayerAbility(w, p, 'a2', zero);
   expect(w.events.some((e) => e.t === 'mirrorShatter')).toBe(false);
   damagePlayer(w, p, 20, w.boss!.pos);
-  expect(w.events.some((e) => e.t === 'mirrorShatter')).toBe(true);
+  expect(w.events.find((e) => e.t === 'mirrorShatter')).toMatchObject({ targetId: p.id });
   resolvePlayerAbility(w, p, 'a3', zero);
   expect(w.events.findLast((e) => e.t === 'blink')).toMatchObject({
     presentation: 'phase',

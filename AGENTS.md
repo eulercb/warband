@@ -281,3 +281,11 @@ aim, ownership, identity recast and off-screen cues. Mark the live source
 compactly and keep the intended destination readable. When a strike is a
 traveling sweep, use the same phase for contact, the weapon or paw, and its
 trail. Check both early and late targets and the complete follow-through.
+
+Close visual passes with an identity-overlay check in the live renderer. Equip
+each relevant identity and walk its idle, armed, steering, committed, consumed,
+cancelled and expired states. Inspect aim, target badges, zone ownership,
+recast, guidance, persistent origin and off-screen layers together with the
+new spell art. Record each changed or retained overlay with a reason. Add a
+regression check where a retired ring, line or generic substitute had been
+drawn in a separate layer.

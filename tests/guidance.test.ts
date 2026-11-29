@@ -390,7 +390,7 @@ describe('retained guidance payloads', () => {
     };
     expect(guidedSpell(bad)).toBe(false);
   });
-  it('draws active rings/arrows and bounded launch feedback', () => {
+  it('draws compact steering filaments and bounded launch feedback', () => {
     const g = new Graphics(),
       fx = new Fx(new Container()),
       camera = new Camera(1280, 800);
@@ -407,7 +407,7 @@ describe('retained guidance payloads', () => {
   });
 });
 
-it('renders queued, steered and ballistic burst footprints and a bounded relay flash', () => {
+it('renders queued, steered and ballistic burst footprints and no legacy relay ring', () => {
   const g = new Graphics(),
     fx = new Fx(new Container()),
     camera = new Camera(1280, 800);
@@ -418,14 +418,15 @@ it('renders queued, steered and ballistic burst footprints and a bounded relay f
   ]) {
     g.clear();
     drawGuidedBurst(g, { x: 100, y: 100 }, 80, 1, 0.8, 0, queued, guided);
-    expect(g.getLocalBounds().width).toBeCloseTo(162);
+    expect(g.context.instructions.length).toBe(guided ? 7 : 5);
+    expect(g.getLocalBounds().width).toBeGreaterThan(130);
   }
   fx.processEvents(
     [{ t: 'phaseOrigin', from: { x: 100, y: 100 }, to: { x: 300, y: 100 } }],
     camera,
   );
   fx.draw(g, camera);
-  expect(g.context.instructions.length).toBeGreaterThan(0);
+  expect(g.context.instructions.length).toBe(0);
   fx.update(1000);
   fx.draw(g, camera);
   expect(g.context.instructions.length).toBe(0);

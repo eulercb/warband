@@ -756,6 +756,7 @@ export function resolvePlayerAbility(
     t: 'cast',
     ability: ab.name,
     visualStyle: ab.visualStyle,
+    ...(ab.guidanceOrigin && { echoOrigin: { pos: { ...ab.guidanceOrigin }, angle: aimAngle } }),
     rangedRelease:
       ab.kind === 'projectile'
         ? ab.basicPresentation === 'arcaneBolt' && usesArcaneBarrage(p, ab)
@@ -2191,6 +2192,10 @@ function spawnPlayerProjectile(
           : {}),
     ...(o.returningSource?.visualStyle === 'brambleSpear' && {
       presentation: 'brambleSpear' as const,
+    }),
+    ...((o.returningSource?.visualStyle === 'eldritchBlast' ||
+      o.returningSource?.visualStyle === 'fiendPactBolt') && {
+      presentation: o.returningSource.visualStyle,
     }),
     ...(o.returningSource?.visualStyle === 'sorcererMeteor' && {
       presentation: 'sorcererMeteor' as const,

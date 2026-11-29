@@ -1,3 +1,11 @@
+import { drawCompanion } from '../pipeline/companionVisuals';
+import { sub, wrapPos } from '../../engine/core/torus';
+import { drawMoonBear } from '../pipeline/moonFormVisuals';
+import {
+  advanceAnimalMotion,
+  type AnimalMotion,
+  type AnimalStrike,
+} from '../pipeline/animalMotion';
 import { celebrationPose } from './celebration';
 import { isBladeArea } from '../overlays/meleeVisual';
 /**
@@ -10,7 +18,7 @@ import { isBladeArea } from '../overlays/meleeVisual';
  * screen-y so rigs interleave correctly with sprites, geometry and projectiles.
  * The rig replaces only the BODY; bars / rings / glows stay in the overlay pass.
  */
-import { Container, Texture } from 'pixi.js';
+import { Container, Graphics, Texture } from 'pixi.js';
 import type {
   RenderState,
   EntityId,
@@ -40,8 +48,38 @@ interface Node {
   ground?: { world: Vec2; screen: Vec2; scale: number };
 }
 
+interface Illusion {
+  rig: CreatureRig;
+  animal: Graphics;
+  motion?: AnimalMotion;
+  strike?: AnimalStrike;
+  swipe?: AnimalStrike;
+  spec: RigSpec;
+  owner: number;
+  pos: Vec2;
+  angle: number;
+  phase: boolean;
+  retiring?: number;
+  broken?: boolean;
+  breakAngle?: number;
+  ground?: Node['ground'];
+}
+
+function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cast' }>) {
+  if (!rig) return;
+  if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
+    rig.triggerElemental(e.visualStyle);
+  else if (e.visualStyle === 'chaosLance') rig.triggerAttack(e.slot);
+  else if (e.visualStyle) rig.triggerMageGesture(e.visualStyle);
+  else if (e.druidGesture) rig.triggerDruidGesture(e.druidGesture);
+  else rig.triggerAttack(e.rangedRelease ? e.slot : undefined, e.rangedRelease === 'arcaneBarrage');
+}
+
 export class RigLayer {
   readonly container = new Container();
+  private readonly illusions = new Map<string, Illusion>();
+  private illusionEvents: GameEvent[] = [];
+  private nextIllusion = -1;
   private readonly nodes = new Map<EntityId, Node>();
   private readonly seen = new Set<EntityId>();
   private readonly sphereTex: Texture;
@@ -66,6 +104,7 @@ export class RigLayer {
   /** Trigger a weapon/attack swing on the caster's rig for each cast event;
    * a `victory` event starts the whole band's procedural victory dance. */
   ingestEvents(events: GameEvent[]): void {
+    this.illusionEvents = events;
     for (const e of events) {
       if (e.t === 'fightStart') this.victoryAtMs = null;
       if (e.t === 'victory') {
@@ -108,17 +147,7 @@ export class RigLayer {
           );
       if (e.t === 'blink') this.nodes.get(e.id)?.rig.triggerBlink(e.presentation === 'mage');
       if (e.t !== 'cast') continue;
-      const rig = this.nodes.get(e.sourceId)?.rig;
-      if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
-        rig?.triggerElemental(e.visualStyle);
-      else if (e.visualStyle === 'chaosLance') rig?.triggerAttack(e.slot);
-      else if (e.visualStyle) rig?.triggerMageGesture(e.visualStyle);
-      else if (e.druidGesture) rig?.triggerDruidGesture(e.druidGesture);
-      else
-        rig?.triggerAttack(
-          e.rangedRelease ? e.slot : undefined,
-          e.rangedRelease === 'arcaneBarrage',
-        );
+      driveCast(this.nodes.get(e.sourceId)?.rig, e);
     }
   }
 
@@ -230,6 +259,8 @@ export class RigLayer {
       this.seen.add(p.id);
     }
 
+    this.updateIllusions(state, camera, nowMs, dtMs, wolfForms);
+
     // Remove vanished rigs (death FX is handled by particles / the geometry ghost).
     for (const [id, node] of this.nodes) {
       if (this.seen.has(id)) continue;
@@ -242,6 +273,216 @@ export class RigLayer {
         this.bossGlows.delete(id);
       }
     }
+  }
+
+  private updateIllusions(
+    state: RenderState,
+    camera: Camera,
+    now: number,
+    dtMs: number,
+    wolfForms?: ReadonlySet<EntityId>,
+  ) {
+    const live = new Set<string>();
+    const events = this.illusionEvents;
+    this.illusionEvents = [];
+    const shatters = new Map<number, Extract<GameEvent, { t: 'mirrorShatter' }>[]>();
+    for (const e of events) {
+      if (e.t !== 'mirrorShatter' || e.targetId === undefined) continue;
+      const list = shatters.get(e.targetId) ?? [];
+      list.push(e);
+      shatters.set(e.targetId, list);
+    }
+    for (const p of state.players) {
+      const spec = classRigSpec(p.classId);
+      if (!spec || p.state !== 'alive') continue;
+      const aim = Math.atan2(p.aim.y, p.aim.x);
+      const mirror = p.buffs.find((b) => b.kind === 'mirrorImages' && b.remaining > 0);
+      const count = Math.min(5, Math.ceil(mirror?.mult ?? 0));
+      for (let i = 0; i < count; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const angle = aim + Math.PI + side * (0.55 + Math.floor(i / 2) * 0.54);
+        const distance = 41 + Math.floor(i / 2) * 17;
+        const pos = wrapPos({
+          x: p.pos.x + Math.cos(angle) * distance,
+          y: p.pos.y + Math.sin(angle) * distance,
+        });
+        const key = `${p.id}:mirror:${i}`;
+        live.add(key);
+        const copy = this.illusion(key, p.id, spec, pos, aim, false);
+        copy.retiring = undefined;
+        copy.broken = false;
+      }
+      const key = `${p.id}:phase`;
+      const release = events.find((e) => e.t === 'cast' && e.sourceId === p.id && e.echoOrigin);
+      if (release?.t === 'cast' && release.echoOrigin) {
+        const copy = this.illusion(
+          key,
+          p.id,
+          spec,
+          release.echoOrigin.pos,
+          release.echoOrigin.angle,
+          true,
+        );
+        copy.retiring = now + 210;
+        driveCast(copy.rig, release);
+      } else if (p.guidanceOrigin) {
+        const dir = sub(p.guidanceOrigin.target, p.guidanceOrigin.pos);
+        const copy = this.illusion(
+          key,
+          p.id,
+          spec,
+          p.guidanceOrigin.pos,
+          Math.atan2(dir.y, dir.x),
+          true,
+        );
+        copy.retiring = undefined;
+        live.add(key);
+      }
+    }
+    for (const [key, copy] of this.illusions) {
+      const owner = state.players.find((p) => p.id === copy.owner);
+      if (!live.has(key) && copy.retiring === undefined) {
+        copy.retiring = now;
+        const broken = !copy.phase && shatters.get(copy.owner)?.shift();
+        if (broken) {
+          copy.broken = true;
+          copy.breakAngle = broken.angle;
+          this.fx.processEvents([{ ...broken, targetId: undefined, pos: copy.pos }], camera);
+        }
+      }
+      const age = copy.retiring === undefined ? 0 : Math.max(0, now - copy.retiring);
+      const lifetime = copy.broken ? 190 : 350;
+      if (!owner || age >= lifetime) {
+        copy.rig.destroy();
+        copy.animal.destroy();
+        this.illusions.delete(key);
+        continue;
+      }
+      if (!copy.phase)
+        for (const e of events) {
+          if (!('sourceId' in e) || e.sourceId !== copy.owner) continue;
+          if (e.t === 'cast') driveCast(copy.rig, e);
+          if (e.t === 'animalStrike' && e.animal === 'bear') {
+            const beat = { angle: e.angle, started: now };
+            if (e.slot === 0) copy.strike = beat;
+            else copy.swipe = beat;
+          }
+          if (e.t === 'skillArea' && e.area.style === 'savageBite')
+            copy.strike = { angle: e.area.angle, started: now };
+          if (e.t === 'skillArea' && isBladeArea(e.area.style))
+            copy.rig.triggerBlade(
+              e.area.style,
+              e.area.angle,
+              e.area.halfAngle,
+              e.area.daggerHand,
+              e.area.daggerDuration,
+            );
+        }
+      const anchor = camera.worldToScreen(copy.pos);
+      const drift = copy.broken ? (age / lifetime) * 16 * camera.scale : 0;
+      const screen = {
+        x: anchor.x - Math.cos(copy.breakAngle ?? 0) * drift,
+        y: anchor.y - Math.sin(copy.breakAngle ?? 0) * drift - (age / lifetime) * 6,
+      };
+      if (copy.ground)
+        copy.rig.reprojectFeet(
+          copy.ground.screen,
+          camera.worldToScreen(copy.ground.world),
+          camera.scale / copy.ground.scale,
+        );
+      copy.ground = { world: { ...copy.pos }, screen: anchor, scale: camera.scale };
+      const alpha = (copy.phase ? 0.68 : 0.54) * (1 - age / lifetime);
+      const bear = !copy.phase && owner.form === 'moonBear';
+      const wolf = !copy.phase && !!wolfForms?.has(owner.id);
+      copy.rig.view.visible = !bear && !wolf;
+      copy.animal.visible = bear || wolf;
+      copy.rig.view.alpha = copy.animal.alpha = alpha;
+      copy.rig.view.zIndex = copy.animal.zIndex = Z_BIAS.player + screen.y - 0.25;
+      if (bear) {
+        copy.animal.clear();
+        copy.motion = advanceAnimalMotion(copy.motion, copy.pos, now, copy.angle);
+        drawMoonBear(
+          copy.animal,
+          owner,
+          screen,
+          camera.scale * 0.78,
+          now / 1000,
+          copy.motion,
+          copy.strike,
+          copy.swipe,
+        );
+      } else if (wolf) {
+        copy.animal.clear();
+        const motion = advanceAnimalMotion(copy.motion, copy.pos, now, copy.angle);
+        copy.motion = motion;
+        drawCompanion(
+          copy.animal,
+          { pos: copy.pos, facing: copy.angle, attacking: false, bondReady: false },
+          screen,
+          camera.scale,
+          1.25,
+          () => motion,
+          0,
+          () => copy.strike,
+          now,
+          { hero: true, preparing: owner.weaponWindup?.progress },
+        );
+      } else {
+        copy.rig.presentWeaponWindup(copy.phase ? undefined : owner.weaponWindup, dtMs / 1000);
+        copy.rig.update(
+          screen,
+          copy.angle,
+          camera.scale * (copy.phase ? 0.92 : 0.78),
+          dtMs,
+          now / 1000,
+          {
+            dragonWings:
+              !copy.phase && owner.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0),
+            color: 0xc4a4ff,
+            flash: copy.broken ? 1 - age / lifetime : 0,
+            enraged: false,
+            aim: { x: Math.cos(copy.angle), y: Math.sin(copy.angle) },
+            guarding:
+              !copy.phase &&
+              owner.buffs.some((buff) => buff.kind === 'frontGuard' && buff.remaining > 0),
+            castSlot:
+              !copy.phase && owner.castSlot
+                ? owner.castSlot === 'sub1' || owner.castSlot === 'sub2'
+                  ? 'a1'
+                  : owner.castSlot
+                : undefined,
+            castT: copy.phase ? undefined : castProgress(owner),
+          },
+        );
+      }
+    }
+    for (const misses of shatters.values())
+      for (const e of misses) this.fx.processEvents([{ ...e, targetId: undefined }], camera);
+  }
+
+  private illusion(
+    key: string,
+    owner: number,
+    spec: RigSpec,
+    pos: Vec2,
+    angle: number,
+    phase: boolean,
+  ): Illusion {
+    const old = this.illusions.get(key);
+    if (old?.spec === spec) {
+      old.pos = pos;
+      old.angle = angle;
+      return old;
+    }
+    old?.rig.destroy();
+    old?.animal.destroy();
+    const rig = new CreatureRig(spec, this.nextIllusion--, this.sphereTex, PLAYER_RADIUS, null);
+    const animal = new Graphics();
+    animal.tint = 0xcbb3ff;
+    this.container.addChild(rig.view, animal);
+    const copy = { rig, animal, spec, owner, pos, angle, phase };
+    this.illusions.set(key, copy);
+    return copy;
   }
 
   /**
@@ -283,6 +524,11 @@ export class RigLayer {
   }
 
   destroy(): void {
+    for (const copy of this.illusions.values()) {
+      copy.rig.destroy();
+      copy.animal.destroy();
+    }
+    this.illusions.clear();
     for (const glow of this.bossGlows.values()) this.lights?.remove(glow);
     this.bossGlows.clear();
     for (const [, node] of this.nodes) node.rig.destroy();

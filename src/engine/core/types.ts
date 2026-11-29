@@ -1069,7 +1069,9 @@ export interface Projectile {
     | 'chaosSurge'
     | 'focusedChaos'
     | 'chromaticBolt'
-    | 'chromaticHindrance';
+    | 'chromaticHindrance'
+    | 'eldritchBlast'
+    | 'fiendPactBolt';
   reflected?: boolean;
   guidance?: GuidanceCast;
   aimPoint?: Vec2;
@@ -1695,6 +1697,7 @@ export type GameEvent =
       t: 'cast';
       ability: string;
       visualStyle?: import('../content/classes').PlayerAbilityDef['visualStyle'];
+      echoOrigin?: { pos: Vec2; angle: number };
       rangedRelease?: 'projectile' | 'arrowRain' | 'arcaneBarrage';
       druidGesture?: DruidGesture;
       sourceId: EntityId;
@@ -1724,7 +1727,7 @@ export type GameEvent =
   | { t: 'dodge'; id: EntityId; pos: Vec2 }
   | { t: 'fontRescue'; pos: Vec2 }
   | { t: 'reflection'; pos: Vec2 }
-  | { t: 'mirrorShatter'; pos: Vec2; angle: number }
+  | { t: 'mirrorShatter'; pos: Vec2; angle: number; targetId?: EntityId }
   | { t: 'phaseOrigin'; from: Vec2; to: Vec2 }
   | { t: 'spellGuidance'; pos: Vec2 }
   | { t: 'silenceBreak'; pos: Vec2 }
@@ -2003,6 +2006,7 @@ export interface ZoneView {
   naturePaths?: boolean;
   natureCanopy?: boolean;
   natureFollowing?: boolean;
+  followsTarget?: boolean;
   rally?: boolean;
   revivalFont?: FontFamily;
   side?: Side;

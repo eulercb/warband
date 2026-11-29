@@ -6089,13 +6089,23 @@
             { "path": "abilities.basic.damage", "before": 22, "after": 18 },
             { "path": "abilities.basic.lifestealFrac", "before": 0.15, "after": 0.27 },
             { "path": "abilities.basic.projCount", "before": 1, "after": 2 },
-            { "path": "abilities.basic.spreadDeg", "before": null, "after": 12 }
+            { "path": "abilities.basic.spreadDeg", "before": null, "after": 12 },
+            {
+              "path": "abilities.basic.visualStyle",
+              "before": "eldritchBlast",
+              "after": "fiendPactBolt"
+            }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 22, "after": 18 },
             { "path": "abilities.basic.lifestealFrac", "before": 0.15, "after": 0.27 },
             { "path": "abilities.basic.projCount", "before": 1, "after": 2 },
-            { "path": "abilities.basic.spreadDeg", "before": null, "after": 12 }
+            { "path": "abilities.basic.spreadDeg", "before": null, "after": 12 },
+            {
+              "path": "abilities.basic.visualStyle",
+              "before": "eldritchBlast",
+              "after": "fiendPactBolt"
+            }
           ]
         }
       ]
