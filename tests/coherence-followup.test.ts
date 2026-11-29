@@ -18,7 +18,7 @@ import { previewAbilityTable, previewSubAbility } from '../src/engine/content/ch
 const ZERO = { x: 0, y: 0 };
 afterEach(() => setForgeSeed(null));
 function setup(
-  classId: 'rogue' | 'warlock',
+  classId: 'rogue' | 'warlock' | 'ranger',
   upgrades: string[] = [],
   skill?: string,
   monsterId: MonsterId = 'lich',
@@ -357,3 +357,96 @@ it('keeps the Entropic Ward presentation on a composed blink', () => {
   expect(w.events.flatMap((e) => (e.t === 'blink' ? [e.presentation] : []))).toContain('entropy');
   expect(w.serialize().players[0].buffs.some((b) => b.visual === 'propheticWard')).toBe(true);
 });
+
+it.each([false, true])(
+  'lands Tentacle damage at the end of the live input wind-up, grand=%s',
+  (grand) => {
+    const id = 'wa_goo_tentacle';
+    const { w, p, boss } = setup('warlock', grand ? [id + '_g'] : [], id);
+    const tick = (pressed = false) =>
+      w.step(
+        0.02,
+        new Map([
+          [
+            'a',
+            {
+              seq: w.tick,
+              move: ZERO,
+              aim: p.aim,
+              buttons: {
+                basic: false,
+                a1: false,
+                a2: false,
+                a3: false,
+                revive: false,
+                sub1: pressed,
+              },
+            },
+          ],
+        ]),
+      );
+    const before = boss.hp;
+    tick(true);
+    expect(w.serialize().players[0].tentacleWindup).toEqual({ radius: 150, grand });
+    for (let i = 0; i < 10; i++) tick();
+    expect(boss.hp).toBe(before);
+    expect(w.events.some((e) => e.t === 'skillArea')).toBe(false);
+    for (let i = 0; i < 20 && p.castTimer > 0; i++) tick();
+    expect(w.serialize().players[0].tentacleWindup).toBeUndefined();
+    expect(boss.hp).toBeLessThan(before);
+    expect(w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []))).toContain(
+      grand ? 'dreadReach' : 'deepTentacle',
+    );
+  },
+);
+
+it.each([false, true])(
+  'reports the live Ranger subclass delivery and authored grand variants, grand=%s',
+  (grand) => {
+    const ranger = (id: string) => setup('ranger', grand ? [id + '_g'] : [], id);
+    const mark = ranger('rg_hunter_mark');
+    resolvePlayerAbility(mark.w, mark.p, 'sub1', ZERO);
+    expect(mark.w.serialize().projectiles[0].presentation).toBe(
+      grand ? 'shatteringQuarry' : 'quarryArrow',
+    );
+    const volley = ranger('rg_hunter_volley');
+    resolvePlayerAbility(volley.w, volley.p, 'sub1', ZERO);
+    expect(volley.w.serialize().projectiles[0].presentation).toBe(
+      grand ? 'concentratedVolley' : 'hunterVolley',
+    );
+    const hail = ranger('rg_hunter_hail');
+    resolvePlayerAbility(hail.w, hail.p, 'sub1', ZERO);
+    expect(hail.w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []))).toContain(
+      grand ? 'drivingHail' : 'thornHail',
+    );
+    const snare = ranger('rg_beast_snare');
+    resolvePlayerAbility(snare.w, snare.p, 'sub1', ZERO);
+    expect(snare.w.serialize().groundZones[0].natureArt).toBe('snare');
+    const pounce = ranger('rg_beast_pounce');
+    resolvePlayerAbility(pounce.w, pounce.p, 'sub1', ZERO);
+    expect(pounce.w.serialize().players[0].druidPounce).toBeDefined();
+    for (let i = 0; i < 60 && pounce.p.glide; i++) pounce.w.step(0.02, new Map());
+    expect(pounce.w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []))).toContain(
+      'beastPounce',
+    );
+    const bond = ranger('rg_beast_bond');
+    bond.p.hp *= 0.25;
+    resolvePlayerAbility(bond.w, bond.p, 'sub1', ZERO);
+    expect(bond.w.events.flatMap((e) => (e.t === 'skillArea' ? [e.area.style] : []))).toContain(
+      grand ? 'rescuingBond' : 'beastBond',
+    );
+  },
+);
+
+it.each([false, true])(
+  'marks Apex Predator shots only on already controlled quarry, controlled=%s',
+  (controlled) => {
+    const { w, p, boss } = setup('ranger', ['rg_hunter_g_a'], 'rg_hunter_mark');
+    if (controlled) applyBuff(boss, makeBuff('moveSpeed', 0.7, 2, 'test'));
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    impact(w);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'apexContact')).toBe(
+      controlled,
+    );
+  },
+);

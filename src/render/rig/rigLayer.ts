@@ -74,9 +74,15 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
   if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
     rig.triggerElemental(e.visualStyle);
   else if (e.visualStyle === 'chaosLance') rig.triggerAttack(e.slot);
+  else if (e.visualStyle === 'quarryArrow' || e.visualStyle === 'hunterVolley')
+    rig.triggerAttack('a1');
   else if (e.visualStyle) rig.triggerMageGesture(e.visualStyle);
   else if (e.druidGesture) rig.triggerDruidGesture(e.druidGesture);
-  else rig.triggerAttack(e.rangedRelease ? e.slot : undefined, e.rangedRelease === 'arcaneBarrage');
+  else
+    rig.triggerAttack(
+      e.rangedRelease === 'arrowRain' ? 'a2' : e.rangedRelease ? e.slot : undefined,
+      e.rangedRelease === 'arcaneBarrage',
+    );
 }
 
 export class RigLayer {

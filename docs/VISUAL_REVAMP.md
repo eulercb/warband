@@ -1460,3 +1460,41 @@ Gameplay captures show [Whispers That Follow](images/great-old-one-dread-phone.p
 [Prophetic Ward](images/great-old-one-ward-phone.png),
 [Elder Mind](images/great-old-one-elder-phone.png), and
 [Whispered Doom](images/great-old-one-doom-phone.png).
+
+### Ranger subclasses and Tentacle slam
+
+**Warlock — Tentacle of the Deep and Dread Reach.** Tentacles now rise during a
+0.32s wind-up and slam together across the actual hit radius. The impact
+event drives the splash, damage and control. Existing cast speed and Surge
+still affect the wind-up. The slam damage and control values stay the same.
+
+**Ranger — Hunter.** Hail of Thorns sends thorns out along the push, with longer
+fragments for Driving Hail. Quarry Shot has a long shaft and a heavy point.
+Shattering Quarry breaks at impact. Volley and Concentrated Volley use their
+real fan patterns and distinct fletching. Stand as One adds visible field
+pennants among the falling arrows, with brighter banners for Sheltering Stand.
+Relentless Hunt replaces the turnaround ring with streaks that point into the
+return leg.
+
+**Ranger — Beast Master.** Pounce uses the live leap progress and a ground
+burst on landing. Pack Crossing still signals protection on the ally actually
+crossed. Snare places loops across its destination, and Clinging Snare uses
+the existing poison status once it follows a victim. Nature’s Bond grows
+leaves around the healed recipient, with a gold burst when Rescuing Bond
+actually readies its next hit. Savage Bite keeps its wolf transformation.
+The wolves signal an armed bite with forward trails. Pack Tactics puts a paw
+and three timing marks on the hunted target. The Pack’s acquisition,
+movement and damage are unchanged.
+
+The next class pass starts with the Cleric’s starting specials and grands.
+
+Apex Predator adds a brief streak on projectile contacts that actually gain
+the controlled-target bonus. Alpha’s Fury uses gold bite trails on the wolf’s
+armed attack.
+
+Gameplay captures include the [Tentacle slam](images/ranger-tentacle-tentacle-phone.png),
+[Shattering Quarry](images/ranger-tentacle-quarry-phone.png),
+[Sheltering Stand](images/ranger-tentacle-stand-phone.png),
+[Snare](images/ranger-tentacle-snare-phone.png),
+[Pack Tactics](images/ranger-tentacle-pack-phone.png), and
+[Rescuing Bond](images/ranger-tentacle-bond-phone.png).

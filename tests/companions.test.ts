@@ -414,7 +414,7 @@ describe('replication and graphics', () => {
     commandCompanion(p, boss, 'boss', 1, true);
     const view = w.serialize().players[0].spiritCompanion!;
     expect(view).toMatchObject({ attacking: true, bondReady: true });
-    expect(Object.keys(view).sort()).toEqual(['attacking', 'bondReady', 'facing', 'pos']);
+    expect(Object.keys(view).sort()).toEqual(['alpha', 'attacking', 'bondReady', 'facing', 'pos']);
     expect(view.pos).not.toBe(p.spiritCompanion!.pos);
     const plain = JSON.parse(JSON.stringify(w.serialize())) as Snapshot;
     expect(plain.players[0].spiritCompanion).not.toHaveProperty('order');
@@ -451,10 +451,14 @@ describe('replication and graphics', () => {
     drawCompanion(g, pet, { x: 50, y: 50 }, 0.3);
     expect(g.context.instructions.length).toBeGreaterThan(0);
     const ordinaryCircles = circle.mock.calls.length;
+    const attackTrail = vi.spyOn(g, 'quadraticCurveTo');
     g.clear();
     circle.mockClear();
     drawCompanion(g, { ...pet, attacking: true, bondReady: true }, ZERO, 2);
-    expect(circle.mock.calls.length).toBe(ordinaryCircles + 2);
+    expect(circle.mock.calls.length).toBe(ordinaryCircles + 1);
+    expect(attackTrail.mock.calls.length).toBeGreaterThanOrEqual(2);
+    g.clear();
+    drawCompanion(g, { ...pet, alpha: true, attacking: true }, ZERO, 2);
     g.clear();
     const gait = (facing: number) => () => ({
       pos: ZERO,

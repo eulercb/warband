@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
@@ -545,5 +545,21 @@ it.each([false, true])(
     }
     expect(contact).toBe(grand);
     expect(w.serialize().players[0].rangerRoll).toBeUndefined();
+  },
+);
+
+it.each(['quarryArrow', 'hunterVolley', 'concentratedVolley'] as const)(
+  'renders the %s return without a hard turnaround ring',
+  (presentation) => {
+    const { w } = setup(skills[0], ['rg_hunter_g_b']);
+    input(w, { a1: true });
+    input(w, {}, zero, 0.31);
+    const shot = w.serialize().projectiles[0];
+    const g = new Graphics();
+    const circle = vi.spyOn(g, 'circle');
+    drawReturningShot(g, { ...shot, presentation, returnPhase: 'out', returnTurn: true }, zero, 1);
+    expect(g.context.instructions.length).toBeGreaterThan(8);
+    expect(circle).not.toHaveBeenCalled();
+    g.destroy();
   },
 );

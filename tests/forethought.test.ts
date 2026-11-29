@@ -297,6 +297,8 @@ describe('Elder Mind forethought', () => {
     const { w, p, b } = setup('wa_goo_tentacle');
     curse(p, b);
     use(w, p, 'sub1');
+    expect(b.forethought).toBeUndefined();
+    (w as unknown as { tickTimers(dt: number): void }).tickTimers(p.castTimer);
     expect(b.forethought).toBeDefined();
     update(w, b);
     const next = b.forethought!.abilityId;

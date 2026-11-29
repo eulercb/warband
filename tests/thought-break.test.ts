@@ -100,6 +100,8 @@ describe('Native Whispered Doom committed-action break', () => {
       else use(w, p, 'sub1');
       expect(p.buffs.some((x) => x.kind === 'spellSurge')).toBe(true);
       use(w, p, skill === 'wa_goo_blast' || skill === 'wa_goo_tentacle' ? 'sub1' : 'a2');
+      if (skill === 'wa_goo_tentacle')
+        (w as unknown as { tickTimers(dt: number): void }).tickTimers(p.castTimer);
       impact(w);
       expect(b.action.kind).toBe('recover');
       expect(b.action.abilityId).toBeNull();

@@ -42,22 +42,16 @@ export function drawCompanion(
     const x = screen.x + d.x * scale,
       y = screen.y + d.y * scale;
     const radius = (q.radius + 12) * scale;
-    g.moveTo(screen.x, screen.y).lineTo(x, y).stroke({ color: 0x7ae7ce, width: 1.5, alpha: 0.4 });
-    g.circle(x, y, radius).stroke({ color: 0x7ae7ce, width: 1, alpha: 0.4 });
-    g.moveTo(x, y - radius - 4)
-      .arc(
-        x,
-        y,
-        radius + 4,
-        -Math.PI / 2,
-        -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, q.remaining / q.duration)),
-      )
-      .stroke({ color: 0xffdc79, width: 3, alpha: 0.9 });
-    g.poly([x - 7, y - radius - 8, x, y - radius - 2, x + 7, y - radius - 8]).stroke({
-      color: 0xffdc79,
-      width: 2,
-      alpha: 1,
-    });
+    const y0 = y - radius - 8;
+    const ttl = Math.max(0, Math.min(1, q.remaining / q.duration));
+    g.ellipse(x, y0 + 1, 6.6, 4.2).fill({ color: 0xffdc79, alpha: 0.58 + ttl * 0.41 });
+    for (let i = 0; i < 3; i++) {
+      const px = x + (i - 1) * 6;
+      g.ellipse(px, y0 - 6 + Math.abs(i - 1) * 2, 2.65, 3.1).fill({
+        color: 0xffdc79,
+        alpha: ttl * 3 > i ? 0.96 : 0.26,
+      });
+    }
   }
   const size = Math.max(7, 14 * scale) * sizeScale;
   const strike = attack?.(slot);
@@ -93,7 +87,7 @@ export function drawCompanion(
       .ellipse(...at(x, y, h), size * rx, size * ry)
       .fill({ color })
       .stroke({ color: edge, width });
-  const color = pet.bondReady ? 0xffdc79 : 0x7ae7ce;
+  const color = pet.bondReady || pet.alpha ? 0xffdc79 : 0x7ae7ce;
   g.ellipse(screen.x, screen.y + size * 0.22, size * 1.15, size * 0.45).fill({
     color: 0x071d22,
     alpha: 0.45,
@@ -184,7 +178,10 @@ export function drawCompanion(
   if (s >= -0.45) head();
   else tail();
   if (pet.attacking && pose?.cheer == null)
-    g.circle(screen.x, screen.y, size * 1.65).stroke({ color, width: 2, alpha: 0.7 });
+    for (const side of [-1, 1])
+      g.moveTo(...at(0.17, side * 0.69, 0.6))
+        .quadraticCurveTo(...at(0.65, side * 0.79, 0.65), ...at(1.24, side * 0.46, 0.43))
+        .stroke({ color, width: Math.max(1.4, size * 0.11), alpha: 0.83, cap: 'round' });
   if (pet.bondReady && pose?.cheer == null)
     g.circle(...at(-0.25, 0, 0.95), size * 0.22).fill({ color: 0xffffff, alpha: 0.9 });
 }

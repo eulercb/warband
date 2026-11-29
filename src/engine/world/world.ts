@@ -1995,6 +1995,9 @@ export class World {
       return false;
     }
     let dealt = 0;
+    const apex =
+      owner?.charUpgradeIds?.includes('rg_hunter_g_a') &&
+      controlledSpellMultiplier(body, proj.controlDamageBonus) > 1;
     const control = (target: Boss | Add): number => {
       const prior = proj.meteorSalvo?.control.get(target.id);
       if (prior !== undefined) return prior;
@@ -2085,6 +2088,22 @@ export class World {
       else hitAdd.hp -= proj.damage * controlledSpellMultiplier(hitAdd, proj.controlDamageBonus);
       this.applyProjRiders(hitAdd, proj);
     }
+    if (apex && dealt > 0)
+      this.events.push({
+        t: 'skillArea',
+        sourceId: proj.ownerId,
+        side: 'player',
+        color: 0xffe0a2,
+        area: {
+          kind: 'circle',
+          style: 'apexContact',
+          origin: { ...body.pos },
+          radius: 25,
+          angle: Math.atan2(proj.vel.y, proj.vel.x),
+          range: 0,
+          halfAngle: 0,
+        },
+      });
     // Vampiric shots feed their archer (melee lifesteal lives in abilities.ts).
     // The archer is both source and target, so this scores but generates no
     // heal-threat (#60) — same as every other self-heal lever.
@@ -4378,6 +4397,7 @@ export class World {
       this.scene === null
         ? {
             spiritCompanion: {
+              alpha: p.charUpgradeIds?.includes('rg_beastmaster_g_a'),
               pos: { ...p.spiritCompanion.pos },
               facing: p.spiritCompanion.facing,
               ...(p.spiritCompanion.flankers
@@ -4463,12 +4483,19 @@ export class World {
           angle: Math.atan2(p.castAbility.flowAim!.y, p.castAbility.flowAim!.x),
         },
       }),
+      ...(p.castAbility?.visualStyle === 'deepTentacle' && {
+        tentacleWindup: {
+          radius: p.castAbility.radius ?? 150,
+          grand: (p.castAbility.castSlow ?? 1) > 1,
+        },
+      }),
       ...(p.castAbility?.visualStyle === 'mageSculpt' && { sculpting: true }),
       castTimerMax: p.castTimerMax,
       drawingProjectile: p.castAbility?.kind === 'projectile' || undefined,
       drawProjectileCount: p.castAbility?.projCount,
       druidPounce:
-        p.glide?.ab.druidDelivery === 'pounce'
+        p.glide &&
+        (p.glide.ab.druidDelivery === 'pounce' || p.glide.ab.visualStyle === 'beastPounce')
           ? {
               angle: Math.atan2(p.glide.dir.y, p.glide.dir.x),
               progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),

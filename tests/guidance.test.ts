@@ -1,3 +1,4 @@
+import { drawTentacleArms } from '../src/render/overlays/tentacleVisual';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Container, Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
@@ -469,5 +470,18 @@ it('keeps the Encircling Maul trail on the moving sweep rather than drawing the 
   const third = g.getLocalBounds();
   expect(third.maxX).toBeLessThan(center.x + 8);
   expect(third.minY).toBeLessThan(center.y - 50);
+  g.destroy();
+});
+
+it('draws rising tentacle silhouettes and keeps the slam footprint at the resolved radius', () => {
+  const g = new Graphics();
+  const center = { x: 200, y: 150 };
+  drawTentacleArms(g, center, 100, 0.93, false, false);
+  expect(g.getLocalBounds().minY).toBeLessThan(center.y - 65);
+  expect(g.context.instructions).toHaveLength(35);
+  g.clear();
+  drawTentacleArms(g, center, 100, 0, true, true);
+  expect(g.context.instructions).toHaveLength(45);
+  expect(g.getLocalBounds().maxX).toBeCloseTo(center.x + 100);
   g.destroy();
 });

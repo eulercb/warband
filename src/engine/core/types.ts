@@ -439,6 +439,7 @@ export interface SpiritCompanion extends CompanionBody {
   wardTargetId?: EntityId;
 }
 export interface SpiritCompanionView {
+  alpha?: boolean;
   flankers?: { pos: Vec2; facing: number; attacking: boolean }[];
   quarry?: { targetId: EntityId; pos: Vec2; radius: number; remaining: number; duration: number };
   pos: Vec2;
@@ -998,7 +999,7 @@ export interface ZoneAllyBuff {
  * on fused projectiles; canonical shots never set it, so world.updateProjectiles
  * stays byte-identical when Forge is off.
  */
-export type NatureFieldArt = 'vines' | 'briar' | 'spring' | 'grove';
+export type NatureFieldArt = 'vines' | 'briar' | 'spring' | 'grove' | 'snare';
 
 export interface ProjectileImpact {
   natureArt?: NatureFieldArt;
@@ -1077,7 +1078,8 @@ export interface Projectile {
     | 'mageSupernova'
     | 'sorcererMeteor'
     | 'sorcererExtinction'
-    | 'hellfireMeteor';
+    | 'hellfireMeteor'
+    | 'quarryShatter';
   presentation?:
     | 'arcaneBolt'
     | 'arcaneBarrage'
@@ -1096,6 +1098,10 @@ export interface Projectile {
     | 'hurlFlame'
     | 'mindBlast'
     | 'rendingThought'
+    | 'quarryArrow'
+    | 'shatteringQuarry'
+    | 'hunterVolley'
+    | 'concentratedVolley'
     | 'hellfireMeteor';
   reflected?: boolean;
   guidance?: GuidanceCast;
@@ -1649,6 +1655,13 @@ export interface SkillArea {
     | 'draconicScales'
     | 'fiendSiphon'
     | 'deepTentacle'
+    | 'beastBond'
+    | 'rescuingBond'
+    | 'apexContact'
+    | 'thornHail'
+    | 'drivingHail'
+    | 'quarryShatter'
+    | 'beastPounce'
     | 'dreadReach'
     | 'entropyFold'
     | 'entropyUnfold'
@@ -1940,6 +1953,7 @@ export interface PlayerView {
   sculpting?: boolean;
   meteorCharge?: number;
   echoWindup?: { pos: Vec2; angle: number };
+  tentacleWindup?: { radius: number; grand: boolean };
   /** The current cast's full duration (castTime × castMult) so the render can show an
    * accurate progress ring even under Focus; 0 when not casting. */
   castTimerMax: number;

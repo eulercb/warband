@@ -482,7 +482,9 @@ describe('Pack Tactics chosen quarry', () => {
     expect(JSON.stringify(pack)).not.toContain('order');
     expect(JSON.stringify(v)).not.toContain('cast');
     const g = new Graphics();
-    drawCompanion(g, w.serialize().players[0].spiritCompanion!, { x: 100, y: 100 }, 1);
+    const pet = w.serialize().players[0].spiritCompanion!;
+    drawCompanion(g, pet, { x: 100, y: 100 }, 1);
+    drawCompanion(g, { ...pet, quarry: { ...pet.quarry!, remaining: 1 } }, { x: 100, y: 100 }, 1);
     expect(g.context.instructions.length).toBeGreaterThan(0);
     g.destroy();
   });

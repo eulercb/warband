@@ -280,14 +280,19 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Hail of Thorns',
           '🌿',
           'Burst for 34; push nearby foes 90u away and slow them for 2s',
-          nova('Hail of Thorns', 8, 34, 130, { knockback: 90, slowMult: 0.65, slowDuration: 2 }),
+          nova('Hail of Thorns', 8, 34, 130, {
+            knockback: 90,
+            slowMult: 0.65,
+            slowDuration: 2,
+            visualStyle: 'thornHail',
+          }),
         ),
         sk(
           'rg_hunter_mark',
           'Quarry Shot',
           '🎯',
           'A shot for 48 that pierces two additional enemies',
-          proj('Quarry Shot', 6, 48, { projSpeed: 780, pierce: 2 }),
+          proj('Quarry Shot', 6, 48, { projSpeed: 780, pierce: 2, visualStyle: 'quarryArrow' }),
         ),
         sk(
           'rg_hunter_stand',
@@ -312,7 +317,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Volley',
           '🏹',
           'Five arrows, 16 each, piercing one additional enemy each',
-          proj('Volley', 7, 16, { projCount: 5, spreadDeg: 40, pierce: 1 }),
+          proj('Volley', 7, 16, {
+            projCount: 5,
+            spreadDeg: 40,
+            pierce: 1,
+            visualStyle: 'hunterVolley',
+          }),
         ),
       ],
     },
@@ -327,7 +337,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Pounce',
           '🐺',
           'Leap in, landing for 26',
-          dash('Pounce', 6, { landingDamage: 26, radius: 100, leap: true }),
+          dash('Pounce', 6, {
+            landingDamage: 26,
+            radius: 100,
+            leap: true,
+            visualStyle: 'beastPounce',
+          }),
         ),
         sk(
           'rg_beast_snare',
@@ -339,6 +354,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             slowDuration: 1.5,
             zoneTickDamage: 6,
             zoneKind: 'entangle',
+            natureArt: 'snare',
           }),
         ),
         sk(
@@ -347,6 +363,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '💚',
           'Heal an ally for 60, cleanse control and grant 25% movement for 4s after effective healing',
           heal("Nature's Bond", 6, 60, {
+            visualStyle: 'beastBond',
             cleanseOnHeal: true,
             buffMoveMult: 1.25,
             buffDuration: 4,
@@ -1382,6 +1399,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             slowMult: 0.4,
             slowDuration: 2,
             visualStyle: 'deepTentacle',
+            castTime: 0.32,
           }),
         ),
         sk(
