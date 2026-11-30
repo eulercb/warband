@@ -100,6 +100,22 @@ export class CreatureRig {
   private aimFacing = 0;
   private stanceFacing = 0;
   private shieldBrace = 0;
+  private parryBrace = 0;
+  private blockAge = Infinity;
+  private parryAge = Infinity;
+
+  recoilDefense(kind: 'block' | 'parry'): void {
+    if (kind === 'block') this.blockAge = 0;
+    else this.parryAge = 0;
+  }
+
+  private get blockRecoil(): number {
+    return this.blockAge < 0.22 ? Math.sin(Math.PI * (this.blockAge / 0.22) ** 0.55) : 0;
+  }
+
+  private get parryRecoil(): number {
+    return this.parryAge < 0.23 ? Math.sin(Math.PI * (this.parryAge / 0.23) ** 0.55) : 0;
+  }
   private blinkAge = 1;
   private lightningAge = 1;
   private lightningAngle = 0;
@@ -381,7 +397,12 @@ export class CreatureRig {
     this.blinkAge += dt;
     this.elementalAge += dt;
     this.recoilAge += dt;
-    this.shieldBrace += (Number(ctx.guarding ?? false) - this.shieldBrace) * Math.min(1, dt * 16);
+    this.blockAge += dt;
+    this.parryAge += dt;
+    const guard = Number(!!ctx.guarding || this.blockAge < 0.22);
+    const parry = Number(!!ctx.parrying || this.parryAge < 0.23);
+    this.shieldBrace += (guard - this.shieldBrace) * (1 - Math.exp(-dt * 16));
+    this.parryBrace += (parry - this.parryBrace) * (1 - Math.exp(-dt * 15));
     const activeCarry = Math.max(
       releasePose(this.lightningAge),
       releasePose(this.elementalAge),
@@ -738,6 +759,14 @@ export class CreatureRig {
           R,
           this.rangedSlot !== 'basic' || this.attackAge < 0,
         );
+        if (ctx.armedStrike) {
+          const glow = 0.75 + 0.22 * Math.sin(timeSec * 9);
+          const lute = this.bardHand(-1, R);
+          this.gDecor
+            .moveTo(lute.x, lute.y)
+            .lineTo(strum.x, strum.y)
+            .stroke({ color: 0xffde85, width: R * 0.26, alpha: glow, cap: 'round' });
+        }
         const beat = this.rangedSlot === 'basic' ? this.rangedRelease : 0;
         if (beat > 0) {
           const wrist = this.bardHand(1, R);
@@ -1076,11 +1105,7 @@ export class CreatureRig {
                 R,
               );
         if (arm.side === -1) hand.y -= R * (0.29 + cast * (sorcerer ? 1.03 : 0.64));
-        if (this.maceStrike && arm.side === -1) {
-          const brace = this.weaponSetup * this.maceRecovery;
-          hand = this.bodyPoint({ x: -0.48 * brace, y: -0.77 - 0.38 * brace }, R);
-          hand.y -= 0.48 * R;
-        }
+        if (this.spec.garment === 'cleric' && arm.side === -1) hand = this.paladinShieldAnchor(R);
       }
       if (ctx.sculpting && !downed) {
         const compress = (ctx.castT ?? 0) * R;
@@ -1208,6 +1233,30 @@ export class CreatureRig {
         (this.spec.garment === 'monk' || (arm.side === -1 && this.casterCarry))
       )
         hand.y -= R * (arm.side === -1 ? ctx.cheer.left : ctx.cheer.right);
+      if (!downed && this.spec.garment === 'monk' && arm.side === 1 && !this.blade) {
+        const brace = this.parryBrace;
+        const guard = this.bodyPoint({ x: 0.92 - this.parryRecoil * 0.57, y: 0.39 }, R);
+        hand.x += (guard.x - hand.x) * brace;
+        hand.y += (guard.y - R * 1.2 - hand.y) * brace;
+        if (ctx.armedStrike)
+          this.gFront
+            .circle(hand.x, hand.y, Math.max(3, R * 0.37))
+            .fill({ color: 0xffcf6d, alpha: 0.69 });
+      }
+      if (
+        !downed &&
+        this.spec.weapon?.offhand !== 'shield' &&
+        this.spec.weapon?.offhand !== 'dagger' &&
+        this.spec.garment !== 'bard' &&
+        arm.side === -1
+      )
+        hand = this.unshieldedBrace(hand, R);
+      if (
+        !downed &&
+        arm.side === -1 &&
+        (this.spec.garment === 'paladin' || this.spec.garment === 'cleric')
+      )
+        hand = this.paladinShieldAnchor(R);
       const extension =
         this.rangedSlot === 'basic' || this.bowDraw > 0 || this.druidGesture ? 0.3 : 0;
       const reachScale = this.spec.garment && !downed ? 1.14 + extension : 1;
@@ -1370,16 +1419,19 @@ export class CreatureRig {
     const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease;
     const plant = this.mageGesture === 'paladinGround' ? this.rangedRelease : 0;
     const rainLift = garment === 'ranger' ? this.rainLift : 0;
-    const angle = this.maceStrike
-      ? rest +
-        Math.atan2(Math.sin(staffAngle - rest), Math.cos(staffAngle - rest)) *
-          this.weaponSetup *
-          this.maceRecovery
-      : turningWeapon && !this.blade
+    const parry = this.blade ? this.parryRecoil : this.parryBrace;
+    const angle =
+      (this.maceStrike
         ? rest +
-          Math.atan2(Math.sin(delta), Math.cos(delta)) * active +
-          plant * Math.atan2(Math.cos(rest), Math.sin(rest))
-        : staffAngle - rainLift * 1.42;
+          Math.atan2(Math.sin(this.macePitch - rest), Math.cos(this.macePitch - rest)) *
+            this.weaponSetup *
+            this.maceRecovery
+        : turningWeapon && !this.blade
+          ? rest +
+            Math.atan2(Math.sin(delta), Math.cos(delta)) * active +
+            plant * Math.atan2(Math.cos(rest), Math.sin(rest))
+          : staffAngle - rainLift * 1.42) +
+      (this.blade ? -0.46 * parry : parry * (0.9 - 0.82 * this.parryRecoil));
     const fx = Math.cos(angle);
     const fy = Math.sin(angle);
     const perp = { x: -fy, y: fx };
@@ -1392,6 +1444,18 @@ export class CreatureRig {
       y: grip.y + fy * fwd * R + perp.y * side * R,
     });
 
+    if (ctx.armedStrike) {
+      const edge = at(w.length);
+      const pulse = 0.76 + 0.22 * Math.sin(timeSec * 9);
+      g.moveTo(grip.x, grip.y)
+        .lineTo(edge.x, edge.y)
+        .stroke({ color: 0xffc654, width: R * 0.58, alpha: pulse * 0.52, cap: 'round' });
+      for (let i = 0; i < 3; i++) {
+        const t = (timeSec * 2 + i / 3) % 1;
+        const mote = at(w.length * t, Math.sin(t * Math.PI) * 0.26);
+        g.circle(mote.x, mote.y, R * (0.08 + t * 0.05)).fill({ color: 0xfff3b4, alpha: pulse });
+      }
+    }
     switch (w.kind) {
       case 'sword': {
         const tip = at(w.length);
@@ -1434,6 +1498,14 @@ export class CreatureRig {
         g.circle(head.x, head.y, 0.26 * R).fill({ color: metal });
         if (this.maceStrike) {
           const charged = this.weaponSetup * this.maceRecovery;
+          const impact = this.preparingWeapon
+            ? 0
+            : Math.max(0, 1 - (this.attackAge - this.weaponPreparation) / 0.16);
+          if (impact > 0)
+            g.moveTo(head.x - R * 0.23, head.y - R * (0.53 + impact))
+              .quadraticCurveTo(head.x + R * 0.45, head.y - R * 0.53, head.x, head.y)
+              .stroke({ color: 0xfff3c4, width: R * 0.24, alpha: impact * 0.93, cap: 'round' });
+
           const size = R * (0.24 + 0.25 * charged);
           for (let i = 0; i < 5; i++) {
             const phase = angle + (i * Math.PI * 2) / 5;
@@ -1555,6 +1627,18 @@ export class CreatureRig {
     // Off-hand shield (paladin / knight): a small rounded kite plate to the side/back.
     if (w.offhand === 'shield') {
       const c = this.paladinShieldAnchor(R);
+      if (this.spec.garment === 'cleric') {
+        g.ellipse(c.x, c.y, R * 0.57, R * 0.68)
+          .fill({ color: 0x514461 })
+          .stroke({ color: 0xf1cea2, width: R * 0.11 });
+        g.ellipse(c.x, c.y, R * 0.44, R * 0.54).stroke({ color: 0x925a88, width: R * 0.07 });
+        g.moveTo(c.x, c.y - R * 0.38)
+          .lineTo(c.x, c.y + R * 0.39)
+          .moveTo(c.x - R * 0.29, c.y - R * 0.07)
+          .lineTo(c.x + R * 0.29, c.y - R * 0.07)
+          .stroke({ color: 0xffe8b2, width: R * 0.095, cap: 'round' });
+        return;
+      }
       if (this.spec.garment === 'paladin') {
         drawSunShield(g, c, R);
         return;
@@ -1649,6 +1733,20 @@ export class CreatureRig {
     return this.blade?.style === 'lifeReproach' || this.blade?.style === 'lifeReproving';
   }
 
+  private get maceDescent(): number {
+    if (!this.preparingWeapon) return 1;
+    const t = clamp((this.attackAge / this.weaponPreparation - 0.66) / 0.34, 0, 1);
+    return t * t;
+  }
+
+  private get macePitch(): number {
+    const aim = this.blade?.angle ?? this.facing;
+    const phase = this.maceDescent;
+    const x = Math.cos(aim) * (0.17 + phase);
+    const y = Math.sin(aim) * (0.17 + phase) - 1.35 * (1 - phase) + 0.46 * phase;
+    return Math.atan2(y, x);
+  }
+
   private get maceRecovery(): number {
     return 1 - clamp((this.attackAge - this.weaponPreparation - 0.19) / this.weaponRecovery, 0, 1);
   }
@@ -1691,13 +1789,22 @@ export class CreatureRig {
 
   private paladinShieldAnchor(R: number): Vec2 {
     const brace = this.blade?.style === 'holyStrike' ? Math.sin(Math.PI * this.bladePhase()) : 0;
-    const shield = this.mageGesture === 'paladinShield' ? this.rangedRelease : 0;
+    const shield = Math.max(
+      this.shieldBrace,
+      this.mageGesture === 'paladinShield' ||
+        this.mageGesture === 'paladinProtection' ||
+        this.mageGesture === 'paladinCharge'
+        ? this.rangedRelease
+        : 0,
+    );
     const point = this.bodyPoint(
       { x: -0.1 + brace * 0.75 + shield * 1.05, y: -0.85 + shield * 0.35 },
       R,
     );
-    point.y -= R * shield * 0.58;
-    if (this.spec.garment === 'paladin') {
+    const reach = (1.08 - this.blockRecoil * 0.66) * R;
+    point.x += (this.origin.x + Math.cos(this.aimFacing) * reach - point.x) * shield;
+    point.y += (this.origin.y + Math.sin(this.aimFacing) * reach - point.y - R * 0.58) * shield;
+    if (this.spec.garment === 'paladin' || this.spec.garment === 'cleric') {
       point.y -= R * 0.66;
       return this.fitRaisedHand(point, -1, R);
     }
@@ -1711,6 +1818,17 @@ export class CreatureRig {
     return this.facing - 0.82;
   }
 
+  private unshieldedBrace(hand: Vec2, R: number): Vec2 {
+    const monkParry = this.spec.garment === 'monk' ? this.parryBrace : 0;
+    const brace = Math.max(this.shieldBrace, monkParry);
+    const recoil = Math.max(this.blockRecoil, monkParry * this.parryRecoil);
+    const target = this.bodyPoint({ x: 0.96 - recoil * 0.54, y: -0.28 }, R);
+    return {
+      x: hand.x + (target.x - hand.x) * brace,
+      y: hand.y + (target.y - R * 1.36 - hand.y) * brace,
+    };
+  }
+
   private daggerOffhand(R: number): Vec2 {
     const angle = this.daggerOffhandAngle();
     const spread = 0.9 + Math.sin(Math.PI * this.bladePhase()) * 0.48;
@@ -1720,7 +1838,7 @@ export class CreatureRig {
     };
     if (this.spec.garment !== 'rogue') return point;
     point.y -= R * 0.5;
-    return this.fitRaisedHand(point, -1, R);
+    return this.fitRaisedHand(this.unshieldedBrace(point, R), -1, R);
   }
 
   private get casterCarry(): boolean {
@@ -1849,7 +1967,7 @@ export class CreatureRig {
       point.x += this.cos * r * this.cheerPose.right * 3;
       point.y += this.sin * r * this.cheerPose.right * 3;
     }
-    return this.fitRaisedHand(point, side, r, !lute);
+    return this.fitRaisedHand(side === -1 ? this.unshieldedBrace(point, r) : point, side, r, !lute);
   }
 
   private gripPoint(R: number, ctx: RigDriveCtx, downed: boolean): Vec2 {
@@ -1911,6 +2029,15 @@ export class CreatureRig {
       point.x -= this.cos * R * fold * 0.57;
       point.y -= R * (0.82 + (ctx.castT ?? 0) * 0.22 + fold * 0.28);
     }
+    if (!downed && this.mageGesture === 'paladinOath') {
+      point.x -= this.cos * R * this.rangedRelease * 0.56;
+      point.y -= R * this.rangedRelease * 1.44;
+    }
+    if (!downed && this.mageGesture === 'paladinVow') {
+      const beat = this.rangedRelease;
+      point.x += R * (this.cos * beat * 0.62 + this.sin * beat * 0.57);
+      point.y += R * (this.sin * beat * 0.62 - this.cos * beat * 0.57 - beat * 1.32);
+    }
     if (!downed && this.mageGesture === 'paladinGround') {
       const plant = this.rangedRelease;
       point.x += this.cos * R * plant * 0.56;
@@ -1921,13 +2048,22 @@ export class CreatureRig {
       point.x += this.cos * R * offer * 0.82;
       point.y += R * offer * (this.sin * 0.82 - 0.57);
     }
+    if (!downed && !this.blade && this.parryBrace > 0.005) {
+      const parry = this.bodyPoint({ x: 0.82 - this.parryRecoil * 0.64, y: 0.37 }, R);
+      point.x += (parry.x - point.x) * this.parryBrace;
+      point.y += (parry.y - R * 1.37 - point.y) * this.parryBrace;
+    }
+    if (!downed && this.blade && this.parryRecoil > 0) {
+      point.x -= Math.cos(this.aimFacing) * R * this.parryRecoil * 0.54;
+      point.y -= (Math.sin(this.aimFacing) + 0.56) * R * this.parryRecoil * 0.54;
+    }
     if (!downed && this.maceStrike) {
-      const phase = this.bladePhase();
-      const angle = this.bladeAngle();
+      const phase = this.maceDescent;
+      const angle = this.blade?.angle ?? this.facing;
       const rest = this.bodyPoint({ x: 0.12, y: 1.03 }, R);
       rest.y -= R * 0.66;
       const force = this.weaponSetup * this.maceRecovery;
-      const reach = 0.76 + Math.sin(Math.PI * phase) * 1.2;
+      const reach = 0.28 + 1.44 * Math.sin(phase * Math.PI * 0.5);
       point.x = rest.x + (this.origin.x + Math.cos(angle) * R * reach - rest.x) * force;
       point.y =
         rest.y +
@@ -1988,8 +2124,8 @@ export class CreatureRig {
 
   private knightShieldAnchor(r: number): Vec2 {
     const side = this.bodyPoint({ x: 0.17, y: -1.15 }, r);
-    const x = this.origin.x + Math.cos(this.aimFacing) * r * 0.88;
-    const y = this.origin.y + Math.sin(this.aimFacing) * r * 0.88;
+    const x = this.origin.x + Math.cos(this.aimFacing) * r * (0.88 - this.blockRecoil * 0.66);
+    const y = this.origin.y + Math.sin(this.aimFacing) * r * (0.88 - this.blockRecoil * 0.66);
     return this.fitRaisedHand(
       {
         x: side.x + (x - side.x) * this.shieldBrace,

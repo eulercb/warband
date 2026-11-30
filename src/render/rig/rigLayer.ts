@@ -153,6 +153,8 @@ export class RigLayer {
             e.area.daggerDuration,
           );
       if (e.t === 'blink') this.nodes.get(e.id)?.rig.triggerBlink(e.presentation === 'mage');
+      if (e.t === 'support' && e.defenseContact)
+        this.nodes.get(e.targetId)?.rig.recoilDefense(e.defenseContact);
       if (e.t !== 'cast') continue;
       if (!e.echoOrigin) driveCast(this.nodes.get(e.sourceId)?.rig, e);
     }
@@ -265,6 +267,18 @@ export class RigLayer {
         enraged: false,
         state: p.state,
         guarding: p.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0),
+        parrying: p.buffs.some((b) => b.kind === 'parryReady' && b.remaining > 0),
+        armedStrike: p.buffs.some(
+          (b) =>
+            b.remaining > 0 &&
+            (b.kind === 'counter' ||
+              b.kind === 'auraStrike' ||
+              b.kind === 'rescueStrike' ||
+              b.kind === 'precision' ||
+              b.kind === 'radiantCharge' ||
+              b.kind === 'spellblade' ||
+              b.kind === 'evocation'),
+        ),
         // A charged cast drives the cast pose. Sub slots have no dedicated pose, so they
         // fall back to the a1 cast pose; the cast bar over the head carries the progress.
         castSlot: p.echoWindup ? undefined : castPoseSlot(p.castSlot),

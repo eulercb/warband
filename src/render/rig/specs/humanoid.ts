@@ -47,7 +47,14 @@ function weaponFor(classId: ClassId): WeaponSpec {
     case 'druid':
       return { kind: 'staff', length: 1.7, color: 0x6b8f3a, style: 'melee' };
     case 'cleric':
-      return { kind: 'mace', length: 1.3, color: 0xf2c14e, style: 'melee', accent: 0xc99a2e };
+      return {
+        kind: 'mace',
+        offhand: 'shield',
+        length: 1.3,
+        color: 0xf2c14e,
+        style: 'melee',
+        accent: 0xc99a2e,
+      };
     case 'bard':
       return { kind: 'dagger', length: 1.1, color: c, style: 'ranged' };
     case 'monk':

@@ -418,6 +418,30 @@ export function addHealThreat(source: Player, effectiveHeal: number): void {
 // Damage / heal
 // ---------------------------------------------------------------------------
 
+function emitPreparedContact(
+  sink: EventSink,
+  source: Player,
+  target: Boss | Add,
+  hitMultiplier: number,
+  subclassMultiplier: number,
+  mods?: HitMods,
+): void {
+  const preparedSubclass =
+    subclassMultiplier > 1 &&
+    (source.subclassPassiveId === 'light_refulgence' ||
+      source.subclassPassiveId === 'trickster_spellblade');
+  if (hitMultiplier <= 1 && !mods?.prepared && !preparedSubclass) return;
+  sink.events.push({
+    t: 'support',
+    sourceId: source.id,
+    targetId: target.id,
+    from: { ...target.pos },
+    pos: { ...target.pos },
+    kind: 'empower',
+    preparedContact: true,
+  });
+}
+
 /** Player deals damage to the boss. Returns outgoing damage. */
 export function damageBoss(
   sink: EventSink,
@@ -455,10 +479,11 @@ export function damageBoss(
     : undefined;
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && boss.hp > 0) {
-    outgoing *=
-      subclassDamageMultiplier(source, boss, mods) *
-      martialHitMultiplier(source, mods?.melee) *
-      rescueStrikeMultiplier(source, mods?.direct);
+    const subclass = subclassDamageMultiplier(source, boss, mods);
+    const martial = martialHitMultiplier(source, mods?.melee);
+    const rescue = rescueStrikeMultiplier(source, mods?.direct);
+    emitPreparedContact(sink, source, boss, martial * rescue, subclass, mods);
+    outgoing *= subclass * martial * rescue;
     outgoing *= grandDirectMultiplier(source, boss, mods);
     outgoing *= luckExposureMultiplier(source, boss, mods);
   }
@@ -558,10 +583,11 @@ export function damageAdd(
     : undefined;
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && add.hp > 0) {
-    outgoing *=
-      subclassDamageMultiplier(source, add, mods) *
-      martialHitMultiplier(source, mods?.melee) *
-      rescueStrikeMultiplier(source, mods?.direct);
+    const subclass = subclassDamageMultiplier(source, add, mods);
+    const martial = martialHitMultiplier(source, mods?.melee);
+    const rescue = rescueStrikeMultiplier(source, mods?.direct);
+    emitPreparedContact(sink, source, add, martial * rescue, subclass, mods);
+    outgoing *= subclass * martial * rescue;
     outgoing *= grandDirectMultiplier(source, add, mods);
     outgoing *= luckExposureMultiplier(source, add, mods);
   }
@@ -677,6 +703,7 @@ export function damagePlayer(
       from: { ...target.pos },
       pos: { ...target.pos },
       kind: 'protect',
+      defenseContact: blocked ? 'block' : 'parry',
     });
   const resolved = absorbDamage(target, guarded);
   const dmg = sink.deferPlayerDamage?.(target, resolved) ?? resolved;

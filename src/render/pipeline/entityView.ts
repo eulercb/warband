@@ -233,7 +233,7 @@ export function drawPlayer(
   if (!downed && p.paladinAura) drawAuraField(g, p.paladinAura, x, y, scale, isLocal, timeSec);
   if (!downed) {
     drawBuffGlows(g, x, y, r, p.buffs, timeSec);
-    drawDefenseState(g, p, x, y, r);
+    drawDefenseState(g, p, x, y, r, timeSec);
   }
 
   // Grounding shadow.
@@ -338,7 +338,7 @@ export function drawPlayerOverlay(
   if (!downed && p.paladinAura) drawAuraField(g, p.paladinAura, x, y, scale, isLocal, timeSec);
   if (!downed) {
     drawBuffGlows(g, x, y, r, p.buffs, timeSec);
-    drawDefenseState(g, p, x, y, r);
+    drawDefenseState(g, p, x, y, r, timeSec);
   }
 
   if (downed) {

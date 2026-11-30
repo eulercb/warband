@@ -60,6 +60,9 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'deepTentacle':
     case 'dreadReach':
       return 0.9;
+    case 'paladinChain':
+    case 'paladinGather':
+    case 'paladinCharge':
     case 'paladinHands':
     case 'paladinRescue':
     case 'lightRadiance':
@@ -364,6 +367,18 @@ export class Fx {
           break;
         }
         case 'support': {
+          if (e.preparedContact) {
+            for (let i = 0; i < 2; i++)
+              this.spawnBurst(e.pos, {
+                startR: 3 + i * 5,
+                endR: 32 + i * 10,
+                ttl: 0.36 + i * 0.13,
+                color: i === 0 ? 0xfff2c0 : 0xffac49,
+                alpha0: 0.82,
+                filled: false,
+              });
+            break;
+          }
           const existing = this.supportFlashes.find(
             (f) => f.age === 0 && f.sourceId === e.sourceId && f.targetId === e.targetId,
           );
@@ -1770,6 +1785,36 @@ export class Fx {
         }
         return;
       }
+      if (
+        area.style === 'paladinChain' ||
+        area.style === 'paladinGather' ||
+        area.style === 'paladinCharge'
+      ) {
+        const gather = area.style === 'paladinGather';
+        const charge = area.style === 'paladinCharge';
+        for (let i = 0; i < 24; i++) {
+          const angle = (i * Math.PI) / 12 + area.angle;
+          const travel = gather ? 0.99 - t * 0.79 : 0.58 + 0.42 * Math.min(1, t * 3);
+          const x = c.x + Math.cos(angle) * R * travel;
+          const y = c.y + Math.sin(angle) * R * travel;
+          const size = Math.max(2, R * 0.1 * fade);
+          if (charge) {
+            const dx = Math.cos(angle) * size,
+              dy = Math.sin(angle) * size;
+            g.moveTo(x - dx * 2, y - dy * 2)
+              .quadraticCurveTo(x - dy * 0.5, y + dx * 0.5, x + dx, y + dy)
+              .stroke({ color: 0xffe3a1, width: size * 0.52, alpha: fade, cap: 'round' });
+          } else {
+            const lift = R * 0.15 * Math.sin(Math.PI * t);
+            g.ellipse(x, y - lift, size, size * 0.41).stroke({
+              color: i % 3 === 0 ? 0xffefd0 : 0xe8a35c,
+              width: Math.max(1.2, size * 0.27),
+              alpha: fade * 0.86,
+            });
+          }
+        }
+        return;
+      }
       if (area.style === 'paladinHands' || area.style === 'paladinRescue') {
         const rescue = area.style === 'paladinRescue';
         for (let i = 0; i < (rescue ? 9 : 6); i++) {
@@ -2378,8 +2423,18 @@ export class Fx {
         return;
       }
       if (area.style === 'lifeReproach' || area.style === 'lifeReproving') {
-        drawMeleeReach(g, o, R, { ...area, style: area.style }, a.age, areaFlashTtl(area.style));
         const push = area.style === 'lifeReproving';
+        for (let band = 0; band < 3; band++) {
+          const reach = R * (0.62 + band * 0.19 + t * 0.1);
+          g.moveTo(o.x + Math.cos(a0) * reach, o.y + Math.sin(a0) * reach)
+            .arc(o.x, o.y, reach, a0, a1)
+            .stroke({
+              color: band === 0 ? 0xfff3c4 : 0xd59557,
+              alpha: fade * (0.72 - band * 0.17),
+              width: Math.max(1, R * (0.086 - band * 0.02) * fade),
+              cap: 'round',
+            });
+        }
         // Hot chipped fragments fan out of the head's path rather than tracing the cone.
         for (let i = 0; i < 14; i++) {
           const angle = a0 + (a1 - a0) * ((i + 0.5) / 14);

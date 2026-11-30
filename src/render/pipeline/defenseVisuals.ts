@@ -7,6 +7,7 @@ export function drawDefenseState(
   x: number,
   y: number,
   r: number,
+  time = 0,
 ): void {
   if (p.waveCover?.length) {
     // Only shown for an actual currently threatened, occluded recipient.
@@ -107,32 +108,26 @@ export function drawDefenseState(
   }
   if (p.buffs.some((b) => b.kind === 'invuln' && b.visual === 'divineShield' && b.remaining > 0)) {
     const radius = r + 11;
-    const dome = radius * 1.12;
-    g.ellipse(x, y + radius * 0.38, radius, radius * 0.4).fill({ color: 0xd88c3b, alpha: 0.18 });
-    g.moveTo(x - radius, y + radius * 0.48)
-      .bezierCurveTo(
-        x - dome,
-        y - radius * 1.45,
-        x + dome,
-        y - radius * 1.45,
-        x + radius,
-        y + radius * 0.48,
-      )
-      .quadraticCurveTo(x, y + radius * 0.97, x - radius, y + radius * 0.48)
-      .fill({ color: 0xffc66f, alpha: 0.17 })
-      .stroke({ color: 0xffe9a7, width: 3.2, alpha: 0.89 });
-    for (const side of [-1, 1]) {
-      g.moveTo(x + side * radius * 0.78, y + radius * 0.48)
-        .quadraticCurveTo(x + side * radius * 0.76, y - radius * 0.59, x, y - radius * 0.99)
-        .stroke({ color: 0xffd98d, width: 1.8, alpha: 0.77 });
+    // The bright leading plate follows aim. Other plates flow around it in depth.
+    const facing = Math.atan2(p.aim.y, p.aim.x);
+    for (let i = 0; i < 6; i++) {
+      const phase = i === 0 ? facing : facing + (i * Math.PI) / 3 + Math.sin(time * 6 + i) * 0.24;
+      const pulse = 0.88 + 0.12 * Math.sin(time * 9 + i);
+      const cx = x + Math.cos(phase) * radius * 0.93;
+      const cy = y + Math.sin(phase) * radius * 0.66 - r * 0.25;
+      const wide = radius * (i === 0 ? 0.41 : 0.29) * pulse;
+      const high = radius * (0.33 + pulse * 0.29);
+      g.moveTo(cx, cy - high)
+        .quadraticCurveTo(cx + wide * 0.57, cy - high * 0.4, cx + wide, cy - high * 0.3)
+        .quadraticCurveTo(cx + wide * 0.92, cy + high * 0.46, cx, cy + high)
+        .quadraticCurveTo(cx - wide * 0.92, cy + high * 0.46, cx - wide, cy - high * 0.3)
+        .quadraticCurveTo(cx - wide * 0.57, cy - high * 0.4, cx, cy - high)
+        .fill({ color: i === 0 ? 0xffc66f : 0xfff2c2, alpha: i === 0 ? 0.41 : 0.11 })
+        .stroke({ color: 0xffe9a7, width: i === 0 ? 2.5 : 1.3, alpha: i === 0 ? 0.94 : 0.53 });
+      g.moveTo(cx, cy - high * 0.63)
+        .lineTo(cx, cy + high * 0.56)
+        .stroke({ color: 0xfff2c2, width: 1.25, alpha: pulse * 0.55 });
     }
-    g.moveTo(x, y - radius * 0.72)
-      .quadraticCurveTo(x - radius * 0.4, y - radius * 0.24, x - radius * 0.33, y + radius * 0.1)
-      .quadraticCurveTo(x - radius * 0.2, y + radius * 0.43, x, y + radius * 0.57)
-      .quadraticCurveTo(x + radius * 0.2, y + radius * 0.43, x + radius * 0.33, y + radius * 0.1)
-      .quadraticCurveTo(x + radius * 0.4, y - radius * 0.24, x, y - radius * 0.72)
-      .fill({ color: 0xfff2c2, alpha: 0.11 })
-      .stroke({ color: 0xfff0c4, width: 1.4, alpha: 0.62 });
   }
   const parry = p.buffs.find((buff) => buff.kind === 'parryReady');
   if (parry) {

@@ -51,6 +51,8 @@ function encounter(classId: ClassId, skill?: string, grand?: string) {
 it.each([
   ['knight', 'cleave', 2, undefined, 'kn_gk_basic_b'],
   ['paladin', 'holyStrike', 2, undefined, undefined],
+  ['paladin', 'holyStrike', 2, 'pa_devotion_smite', 'pa_devotion_smite_g'],
+  ['paladin', 'holyStrike', 2, 'pa_vengeance_smite', 'pa_vengeance_smite_g'],
   ['barbarian', 'axeSwing', 3, undefined, 'bb_gk_basic_b'],
   ['cleric', 'lifeReproach', 4, 'cl_life_smite', undefined],
   ['cleric', 'lifeReproving', 4, 'cl_life_smite', 'cl_life_smite_g'],
@@ -121,4 +123,10 @@ it('recomposes the authored hybrid cone and uses the same host preparation', () 
   step(false, false);
   expect(boss.hp).toBeLessThan(10000);
   expect(boss.shove?.vx).toBeGreaterThan(0);
+});
+
+it('retains the Paladin smite pose when its cone is recomposed', () => {
+  const { player } = encounter('paladin', 'pa_devotion_smite', 'pa_devotion_smite_g');
+  const source = player.subAbilities!.sub1!;
+  expect(recompose(decompose(source), source).basicPresentation).toBe('holyStrike');
 });

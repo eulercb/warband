@@ -579,3 +579,20 @@ it('Forge preserves existing martial payloads when an absent flat optional field
     'pierce 2 additional enemies',
   );
 });
+
+it('reports each consumed block, a separate parry, and the spent counter', () => {
+  const w = world('knight');
+  const p = w.players[0];
+  applyBuff(p, { ...makeBuff('frontGuard', 2, 4, 'frontGuard'), blockCounter: 1.3 });
+  applyBuff(p, makeBuff('parryReady', 0.6, 2, 'parryDef'));
+  const boss = w.boss!;
+  expect(damagePlayer(w, p, 20, boss.pos)).toBe(0);
+  expect(p.buffs.find((b) => b.kind === 'frontGuard')?.mult).toBe(1);
+  expect(damagePlayer(w, p, 20, boss.pos)).toBe(0);
+  expect(damagePlayer(w, p, 20, boss.pos)).toBeCloseTo(12);
+  const contacts = w.events.filter((e) => e.t === 'support').map((e) => e.defenseContact);
+  expect(contacts).toEqual(['block', 'block', 'parry']);
+  damageBoss(w, p, boss, 10, { melee: true });
+  damageBoss(w, p, boss, 10, { melee: true });
+  expect(w.events.filter((e) => e.t === 'support' && e.preparedContact)).toHaveLength(1);
+});
