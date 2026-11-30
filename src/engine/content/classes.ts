@@ -85,6 +85,9 @@ export interface PlayerAbilityDef {
     | 'lifeCure'
     | 'lifePreserve'
     | 'lifeReproach'
+    | 'paladinHands'
+    | 'paladinShield'
+    | 'paladinGround'
     | 'lightRadiance'
     | 'lightGuiding'
     | 'lightFlash'
@@ -930,6 +933,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Consecration',
+        visualStyle: 'paladinGround',
+        natureArt: 'consecration',
         zoneAllyDefMult: 0.9,
         kind: 'groundZone',
         cooldown: 13,
@@ -943,6 +948,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Lay on Hands',
+        visualStyle: 'paladinHands',
         paladinAura: { kind: 'renewal', radius: 220, duration: 5 },
         kind: 'heal',
         cooldown: 6,
@@ -952,6 +958,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Divine Shield',
+        visualStyle: 'paladinShield',
         paladinAura: { kind: 'bulwark', radius: 220, duration: 5 },
         kind: 'selfBuff',
         cooldown: 16,

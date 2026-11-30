@@ -1750,6 +1750,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
       'groundZone',
       (ab) => {
         ab.zoneFollow = Math.max(ab.zoneFollow ?? 0, 6);
+        ab.natureArt = 'consecrationBastion';
         addN(ab, 'zoneTickDamage', 4);
       },
       ['zoneTickDamage', 'zoneTickHeal'],

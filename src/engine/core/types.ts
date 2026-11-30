@@ -1637,7 +1637,15 @@ export interface InputCommand {
  * (the Knight's cleave cone, the Cleric's heal range, etc.). Purely cosmetic.
  */
 export type BladeAreaStyle =
-  'cleave' | 'holyStrike' | 'daggerSlash' | 'monkPalm' | 'axeSwing' | 'bardFlourish' | 'savageBite';
+  | 'cleave'
+  | 'holyStrike'
+  | 'daggerSlash'
+  | 'monkPalm'
+  | 'axeSwing'
+  | 'bardFlourish'
+  | 'savageBite'
+  | 'lifeReproach'
+  | 'lifeReproving';
 
 export interface WeaponWindupView {
   style: BladeAreaStyle;
@@ -1677,8 +1685,8 @@ export interface SkillArea {
     | 'clericMiracle'
     | 'lightRadiance'
     | 'lightReversal'
-    | 'lifeReproach'
-    | 'lifeReproving'
+    | 'paladinHands'
+    | 'paladinRescue'
     | 'lightFlash'
     | 'lightRescue'
     | 'clericBlessing'

@@ -1,7 +1,7 @@
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
-import { weaponWindup } from '../content/weaponTiming';
+import { weaponStyle, weaponWindup } from '../content/weaponTiming';
 import { advanceMeleeSequences, type MeleeSequence } from '../combat/abilities';
 import { visitRhapsodyRallies } from '../combat/support';
 import {
@@ -1599,10 +1599,7 @@ export class World {
     if (tryFieldTransplant(this, p, slot, fresh)) return;
     if (tryShadowReturn(this, p, slot, fresh)) return;
     if (tryDiscardOrigin(this, p, slot, fresh)) return;
-    if (
-      (p.cooldowns[slot] ?? 0) > 0 ||
-      (p.weaponWindup && weaponWindup(original.basicPresentation))
-    )
+    if ((p.cooldowns[slot] ?? 0) > 0 || (p.weaponWindup && weaponWindup(weaponStyle(original))))
       return;
     if (hasBuff(p, 'silence') && slot !== 'basic' && !carriesDispel(original)) return;
     if (hasBuff(p, 'stun') || p.castTimer > 0) return;

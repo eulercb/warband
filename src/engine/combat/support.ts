@@ -94,9 +94,10 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       supportCue(world, p, p, 'heal');
   }
   if (
-    ab.kind === 'heal' ||
-    ab.kind === 'buffAlly' ||
-    (ab.absorption && ab.absorption.target !== 'self')
+    ab.visualStyle !== 'paladinHands' &&
+    (ab.kind === 'heal' ||
+      ab.kind === 'buffAlly' ||
+      (ab.absorption && ab.absorption.target !== 'self'))
   )
     world.events.push({
       t: 'skillArea',
@@ -312,7 +313,9 @@ export function healSupportAlly(
     'heal',
     ab.visualStyle === 'mageTransfer',
     ab.visualStyle === 'beastBond' || ab.visualStyle === 'lifeCure',
-    ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash',
+    ab.visualStyle === 'clericHeal' ||
+      ab.visualStyle === 'lightFlash' ||
+      ab.visualStyle === 'paladinHands',
   );
   if (ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash')
     world.events.push({
@@ -332,6 +335,23 @@ export function healSupportAlly(
               : 'clericHeal',
         origin: { ...target.pos },
         radius: 34,
+        range: 0,
+        angle: 0,
+        halfAngle: 0,
+      },
+    });
+  const canRewardRescue = rescue && p.state === 'alive' && p.hp > 0 && world.scene === null;
+  if (ab.visualStyle === 'paladinHands')
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xffc56e,
+      area: {
+        kind: 'circle',
+        style: canRewardRescue && ab.rescueStrike ? 'paladinRescue' : 'paladinHands',
+        origin: { ...target.pos },
+        radius: 37,
         range: 0,
         angle: 0,
         halfAngle: 0,
@@ -386,7 +406,7 @@ export function healSupportAlly(
     const rescueBubble = rescue ? Math.min(effective * 0.75, target.maxHp * 0.3) : 0;
     grantAbsorption(target, ordinary + rescueBubble, 6, 'heal');
   }
-  if (rescue && ab.rescueStrike && p.state === 'alive' && p.hp > 0 && world.scene === null) {
+  if (canRewardRescue && ab.rescueStrike) {
     const strike = ab.rescueStrike;
     const old = target.buffs.find((b) => b.kind === 'rescueStrike' && b.remaining > 0);
     if (!old)
@@ -398,7 +418,15 @@ export function healSupportAlly(
       old.mult = Math.max(old.mult, strike.mult);
       old.remaining = Math.max(old.remaining, strike.duration);
     }
-    supportCue(world, p, target, 'empower', ab.visualStyle === 'mageTransfer');
+    supportCue(
+      world,
+      p,
+      target,
+      'empower',
+      ab.visualStyle === 'mageTransfer',
+      undefined,
+      ab.visualStyle === 'paladinHands',
+    );
   }
   if (ab.relayHeal && p.state === 'alive' && p.hp > 0 && world.scene === null) {
     const relay = ab.relayHeal;

@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                  | Development work                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Life Cleric and Warding Flare recipient delivery.                              |
-| Next                   | Review the Paladin’s starting specials and grands, then its subclass skills and identities.                                                   |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Reproach and the Paladin starting specials and grands.                         |
+| Next                   | Review the Paladin’s Devotion and Vengeance subclass skills and identities.                                                                   |
 | Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
 | After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 
