@@ -60,6 +60,8 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'deepTentacle':
     case 'dreadReach':
       return 0.9;
+    case 'paladinHands':
+    case 'paladinRescue':
     case 'lightRadiance':
     case 'lightReversal':
     case 'lightFlash':
@@ -76,6 +78,8 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return 0.62;
     case 'monkPalm':
       return 0.27;
+    case 'lifeReproach':
+    case 'lifeReproving':
     case 'axeSwing':
     case 'cleave':
     case 'daggerSlash':
@@ -1766,6 +1770,20 @@ export class Fx {
         }
         return;
       }
+      if (area.style === 'paladinHands' || area.style === 'paladinRescue') {
+        const rescue = area.style === 'paladinRescue';
+        for (let i = 0; i < (rescue ? 9 : 6); i++) {
+          const angle = i * 2.399963 + t * 2;
+          const x = c.x + Math.cos(angle) * R * (0.68 - t * 0.42);
+          const y = c.y + Math.sin(angle) * R * 0.23 - R * (t * (1.1 + (i % 3) * 0.16));
+          const width = Math.max(2, R * fade * 0.13);
+          g.moveTo(x, y - width * 1.4)
+            .quadraticCurveTo(x + width, y, x, y + width * 1.8)
+            .quadraticCurveTo(x - width, y, x, y - width * 1.4)
+            .fill({ color: rescue ? 0xffbd66 : 0xffedd3, alpha: fade * 0.94 });
+        }
+        return;
+      }
       if (
         area.style === 'clericHeal' ||
         area.style === 'lightFlash' ||
@@ -2360,26 +2378,27 @@ export class Fx {
         return;
       }
       if (area.style === 'lifeReproach' || area.style === 'lifeReproving') {
+        drawMeleeReach(g, o, R, { ...area, style: area.style }, a.age, areaFlashTtl(area.style));
         const push = area.style === 'lifeReproving';
-        const phase = Math.min(1, t * 2.3);
-        const lead = a0 + (a1 - a0) * Math.max(0.45, phase);
-        const rim = R * (push ? 0.98 : 0.87);
-        const trail = Math.max(a0, lead - (a1 - a0) * 0.7);
-        g.moveTo(o.x + Math.cos(trail) * rim, o.y + Math.sin(trail) * rim)
-          .arc(o.x, o.y, rim, trail, lead)
-          .stroke({
-            color: push ? 0xffd793 : 0xffecb5,
-            width: Math.max(2.4, R * 0.067),
-            alpha: fade ** 2,
-            cap: 'round',
-          });
-        for (let i = 0; i < 8; i++) {
-          const a = a0 + ((a1 - a0) * i) / 8;
-          const d = R * (0.62 + t * (push ? 0.52 : 0.3));
-          g.ellipse(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d - t * 10, 2.8, 1.65).fill({
-            color: 0xffdda0,
-            alpha: fade ** 2,
-          });
+        // Hot chipped fragments fan out of the head's path rather than tracing the cone.
+        for (let i = 0; i < 14; i++) {
+          const angle = a0 + (a1 - a0) * ((i + 0.5) / 14);
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+          const distance = R * (0.48 + (i % 4) * 0.09 + t * (push ? 0.87 : 0.44));
+          const x = o.x + dx * distance,
+            y = o.y + dy * distance - Math.sin(t * Math.PI) * R * 0.19;
+          const size = Math.max(1, R * (0.033 + (i % 3) * 0.012)) * fade;
+          g.poly([
+            x + dx * size * 2,
+            y + dy * size * 2,
+            x - dy * size,
+            y + dx * size,
+            x - dx * size,
+            y - dy * size,
+            x + dy * size * 0.55,
+            y - dx * size * 0.55,
+          ]).fill({ color: i % 3 === 0 ? 0xffffff : 0xffc176, alpha: fade });
         }
         return;
       }

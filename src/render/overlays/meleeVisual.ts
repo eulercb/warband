@@ -12,6 +12,8 @@ export function isBladeArea(style: SkillArea['style']): style is BladeAreaStyle 
     style === 'monkPalm' ||
     style === 'axeSwing' ||
     style === 'bardFlourish' ||
+    style === 'lifeReproach' ||
+    style === 'lifeReproving' ||
     style === 'savageBite'
   );
 }
@@ -20,6 +22,7 @@ export function bladeSweepSeconds(style: BladeAreaStyle, halfAngle: number): num
   if (halfAngle >= Math.PI) return style === 'daggerSlash' ? WHIRLING_BLADES_SECONDS : 0.32;
   if (style === 'daggerSlash') return 0.21;
   if (style === 'monkPalm' || style === 'savageBite') return 0.11;
+  if (style === 'lifeReproach' || style === 'lifeReproving') return 0.19;
   if (style === 'axeSwing') return 0.18;
   return style === 'holyStrike' ? 0.16 : 0.18;
 }
@@ -32,6 +35,8 @@ const MATERIAL = {
   axeSwing: { body: 0xbb6d46, light: 0xffd8ac, ribbons: [0.55, 0.77] },
   bardFlourish: { body: 0x906640, light: 0xffe2ae, ribbons: [0.67, 0.87] },
   savageBite: { body: 0x6e9367, light: 0xffecc6, ribbons: [] },
+  lifeReproach: { body: 0xd17f42, light: 0xfff0c4, ribbons: [0.68, 0.85] },
+  lifeReproving: { body: 0xef984b, light: 0xfff7d6, ribbons: [0.55, 0.81, 0.95] },
   moonClaw: { body: 0xa985d7, light: 0xf0d7ff, ribbons: [0.57, 0.72, 0.85] },
 };
 

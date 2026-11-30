@@ -243,6 +243,7 @@ export class CreatureRig {
   ): void {
     this.preparingWeapon = false;
     this.rangedSlot = undefined;
+    this.mageGesture = undefined;
     this.attackAge = weaponWindup(style);
     this.blade = { style, angle, halfAngle, daggerHand, duration };
     if (style === 'monkPalm' && daggerHand !== undefined) {
@@ -277,7 +278,7 @@ export class CreatureRig {
   }
 
   private get weaponRecovery(): number {
-    if (this.blade?.style === 'bardFlourish') return 0.3;
+    if (this.blade?.style === 'bardFlourish' || this.maceStrike) return 0.3;
     return this.blade?.style === 'axeSwing' ||
       this.blade?.style === 'cleave' ||
       this.blade?.style === 'holyStrike'
@@ -1075,6 +1076,11 @@ export class CreatureRig {
                 R,
               );
         if (arm.side === -1) hand.y -= R * (0.29 + cast * (sorcerer ? 1.03 : 0.64));
+        if (this.maceStrike && arm.side === -1) {
+          const brace = this.weaponSetup * this.maceRecovery;
+          hand = this.bodyPoint({ x: -0.48 * brace, y: -0.77 - 0.38 * brace }, R);
+          hand.y -= 0.48 * R;
+        }
       }
       if (ctx.sculpting && !downed) {
         const compress = (ctx.castT ?? 0) * R;
@@ -1087,9 +1093,6 @@ export class CreatureRig {
           const spread = arm.side * R * beat * 1.56;
           hand.x += this.cos * R * beat * 0.45 - this.sin * spread;
           hand.y += this.sin * R * beat * 0.45 + this.cos * spread - R * beat * 0.82;
-        } else if (this.mageGesture === 'lifeReproach' && arm.side === 1) {
-          hand.x += (this.cos * 1.31 - this.sin * 0.84) * R * beat;
-          hand.y += (this.sin * 1.31 + this.cos * 0.84 - 0.86) * R * beat;
         } else if (this.mageGesture === 'lightRadiance') {
           const lift = beat * R;
           hand.x += (this.cos * 0.58 - this.sin * arm.side * 1.09) * lift;
@@ -1364,12 +1367,18 @@ export class CreatureRig {
                 : this.druidGesture === 'maul'
                   ? -0.84
                   : 0;
-    const mace = this.mageGesture === 'lifeReproach' ? this.rangedRelease * 1.41 : 0;
-    const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease + mace;
+    const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease;
+    const plant = this.mageGesture === 'paladinGround' ? this.rangedRelease : 0;
     const rainLift = garment === 'ranger' ? this.rainLift : 0;
-    const angle =
-      turningWeapon && !this.blade
-        ? rest + Math.atan2(Math.sin(delta), Math.cos(delta)) * active
+    const angle = this.maceStrike
+      ? rest +
+        Math.atan2(Math.sin(staffAngle - rest), Math.cos(staffAngle - rest)) *
+          this.weaponSetup *
+          this.maceRecovery
+      : turningWeapon && !this.blade
+        ? rest +
+          Math.atan2(Math.sin(delta), Math.cos(delta)) * active +
+          plant * Math.atan2(Math.cos(rest), Math.sin(rest))
         : staffAngle - rainLift * 1.42;
     const fx = Math.cos(angle);
     const fy = Math.sin(angle);
@@ -1423,6 +1432,23 @@ export class CreatureRig {
           g.circle(band.x, band.y, 0.13 * R).stroke({ width: 0.07 * R, color: w.accent });
         }
         g.circle(head.x, head.y, 0.26 * R).fill({ color: metal });
+        if (this.maceStrike) {
+          const charged = this.weaponSetup * this.maceRecovery;
+          const size = R * (0.24 + 0.25 * charged);
+          for (let i = 0; i < 5; i++) {
+            const phase = angle + (i * Math.PI * 2) / 5;
+            const dx = Math.cos(phase) * size;
+            const dy = Math.sin(phase) * size;
+            g.poly([
+              head.x - dy * 0.37,
+              head.y + dx * 0.37,
+              head.x + dx,
+              head.y + dy,
+              head.x + dy * 0.37,
+              head.y - dx * 0.37,
+            ]).fill({ color: 0xffd38c, alpha: charged });
+          }
+        }
         break;
       }
       case 'dagger': {
@@ -1619,6 +1645,14 @@ export class CreatureRig {
     return !!this.blade && this.blade.halfAngle >= Math.PI;
   }
 
+  private get maceStrike(): boolean {
+    return this.blade?.style === 'lifeReproach' || this.blade?.style === 'lifeReproving';
+  }
+
+  private get maceRecovery(): number {
+    return 1 - clamp((this.attackAge - this.weaponPreparation - 0.19) / this.weaponRecovery, 0, 1);
+  }
+
   private bladePhase(): number {
     if (!this.blade) return 0;
     return clamp(
@@ -1657,7 +1691,12 @@ export class CreatureRig {
 
   private paladinShieldAnchor(R: number): Vec2 {
     const brace = this.blade?.style === 'holyStrike' ? Math.sin(Math.PI * this.bladePhase()) : 0;
-    const point = this.bodyPoint({ x: -0.1 + brace * 0.75, y: -0.85 }, R);
+    const shield = this.mageGesture === 'paladinShield' ? this.rangedRelease : 0;
+    const point = this.bodyPoint(
+      { x: -0.1 + brace * 0.75 + shield * 1.05, y: -0.85 + shield * 0.35 },
+      R,
+    );
+    point.y -= R * shield * 0.58;
     if (this.spec.garment === 'paladin') {
       point.y -= R * 0.66;
       return this.fitRaisedHand(point, -1, R);
@@ -1872,7 +1911,28 @@ export class CreatureRig {
       point.x -= this.cos * R * fold * 0.57;
       point.y -= R * (0.82 + (ctx.castT ?? 0) * 0.22 + fold * 0.28);
     }
-    if (!downed && this.blade && this.weaponPreparation > 0) {
+    if (!downed && this.mageGesture === 'paladinGround') {
+      const plant = this.rangedRelease;
+      point.x += this.cos * R * plant * 0.56;
+      point.y += R * plant * (0.83 + this.sin * 0.56);
+    }
+    if (!downed && this.mageGesture === 'paladinHands') {
+      const offer = this.rangedRelease;
+      point.x += this.cos * R * offer * 0.82;
+      point.y += R * offer * (this.sin * 0.82 - 0.57);
+    }
+    if (!downed && this.maceStrike) {
+      const phase = this.bladePhase();
+      const angle = this.bladeAngle();
+      const rest = this.bodyPoint({ x: 0.12, y: 1.03 }, R);
+      rest.y -= R * 0.66;
+      const force = this.weaponSetup * this.maceRecovery;
+      const reach = 0.76 + Math.sin(Math.PI * phase) * 1.2;
+      point.x = rest.x + (this.origin.x + Math.cos(angle) * R * reach - rest.x) * force;
+      point.y =
+        rest.y +
+        (this.origin.y + Math.sin(angle) * R * reach - R * (1.92 - phase * 1.68) - rest.y) * force;
+    } else if (!downed && this.blade && this.weaponPreparation > 0) {
       const t = clamp(
         (this.attackAge -
           this.weaponPreparation -

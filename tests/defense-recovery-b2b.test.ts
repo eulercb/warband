@@ -277,7 +277,8 @@ it('renders exactly one shield plate per charge, distinct immunity shell, finite
     100,
     12,
   );
-  expect(fills(0xffe6a3)).toBe(2);
+  expect(fills(0xffc66f)).toBe(1);
+  expect(fills(0xfff2c2)).toBe(1);
   g.clear();
   drawDefenseState(
     g,

@@ -106,22 +106,33 @@ export function drawDefenseState(
     }
   }
   if (p.buffs.some((b) => b.kind === 'invuln' && b.visual === 'divineShield' && b.remaining > 0)) {
-    const radius = r + 9;
-    const points = Array.from({ length: 6 }, (_, i) => [
-      x + Math.cos((i * Math.PI) / 3 - Math.PI / 6) * radius,
-      y + Math.sin((i * Math.PI) / 3 - Math.PI / 6) * radius,
-    ]).flat();
-    g.circle(x, y, radius + 3).fill({ color: 0xffe6a3, alpha: 0.12 });
-    g.poly(points)
-      .fill({ color: 0xffe6a3, alpha: 0.12 })
-      .stroke({ color: 0xffdf79, width: 4, alpha: 0.95 });
-    g.circle(x, y, radius - 3).stroke({ color: 0xfffcdf, width: 2, alpha: 0.95 });
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2;
-      g.moveTo(x + Math.cos(a) * (radius + 5), y + Math.sin(a) * (radius + 5))
-        .lineTo(x + Math.cos(a) * (radius + 11), y + Math.sin(a) * (radius + 11))
-        .stroke({ color: 0xfffcdf, width: 3, alpha: 0.95 });
+    const radius = r + 11;
+    const dome = radius * 1.12;
+    g.ellipse(x, y + radius * 0.38, radius, radius * 0.4).fill({ color: 0xd88c3b, alpha: 0.18 });
+    g.moveTo(x - radius, y + radius * 0.48)
+      .bezierCurveTo(
+        x - dome,
+        y - radius * 1.45,
+        x + dome,
+        y - radius * 1.45,
+        x + radius,
+        y + radius * 0.48,
+      )
+      .quadraticCurveTo(x, y + radius * 0.97, x - radius, y + radius * 0.48)
+      .fill({ color: 0xffc66f, alpha: 0.17 })
+      .stroke({ color: 0xffe9a7, width: 3.2, alpha: 0.89 });
+    for (const side of [-1, 1]) {
+      g.moveTo(x + side * radius * 0.78, y + radius * 0.48)
+        .quadraticCurveTo(x + side * radius * 0.76, y - radius * 0.59, x, y - radius * 0.99)
+        .stroke({ color: 0xffd98d, width: 1.8, alpha: 0.77 });
     }
+    g.moveTo(x, y - radius * 0.72)
+      .quadraticCurveTo(x - radius * 0.4, y - radius * 0.24, x - radius * 0.33, y + radius * 0.1)
+      .quadraticCurveTo(x - radius * 0.2, y + radius * 0.43, x, y + radius * 0.57)
+      .quadraticCurveTo(x + radius * 0.2, y + radius * 0.43, x + radius * 0.33, y + radius * 0.1)
+      .quadraticCurveTo(x + radius * 0.4, y - radius * 0.24, x, y - radius * 0.72)
+      .fill({ color: 0xfff2c2, alpha: 0.11 })
+      .stroke({ color: 0xfff0c4, width: 1.4, alpha: 0.62 });
   }
   const parry = p.buffs.find((buff) => buff.kind === 'parryReady');
   if (parry) {

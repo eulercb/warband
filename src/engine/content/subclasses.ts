@@ -596,7 +596,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'cl_life_smite',
           'Reproach',
           '🔨',
-          'A daze-strike for 30',
+          'Wind up a mace blow for 30 damage and stun struck foes',
           melee('Reproach', 6, 30, { stun: 0.7, visualStyle: 'lifeReproach' }),
         ),
       ],

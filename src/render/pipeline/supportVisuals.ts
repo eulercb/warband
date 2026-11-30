@@ -112,7 +112,22 @@ export function drawAuraField(
   const color = SUPPORT_COLORS[kind];
   const r = a.radius * scale;
   const alpha = local ? 0.5 : 0.32;
-  g.circle(x, y, r).stroke({ width: a.kind === 'bulwark' ? 2 : 1, color, alpha });
+  for (let i = 0; i < 30; i++) {
+    const angle = (i * Math.PI) / 15;
+    const beat = 0.48 + 0.52 * Math.sin(time * 3 + i * 0.74) ** 2;
+    const px = x + Math.cos(angle) * r;
+    const py = y + Math.sin(angle) * r;
+    const h = scale * (3 + 6 * beat);
+    g.moveTo(px, py)
+      .quadraticCurveTo(
+        px - Math.sin(angle) * h * 0.65,
+        py - h * 0.4,
+        px - Math.sin(angle) * h * 0.38,
+        py - h,
+      )
+      .quadraticCurveTo(px + Math.cos(angle) * h * 0.6, py - h * 0.35, px, py)
+      .fill({ color, alpha: alpha * beat * 0.85 });
+  }
   for (let i = 0; i < 6; i++) {
     const angle = (i * Math.PI) / 3 + (a.kind === 'pursuit' ? time * 0.16 : 0);
     drawSupportSymbol(g, kind, x + Math.cos(angle) * r, y + Math.sin(angle) * r, 6, alpha + 0.18);

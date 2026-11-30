@@ -338,3 +338,37 @@ it('Cleric upgrade stacks cannot charge higher difficulty for these balance buff
     expect(heroPowerRatio(current)).toBeLessThanOrEqual(heroPowerRatio(previous));
   }
 });
+
+it.each([
+  [0.2, false, 'paladinHands'],
+  [0.55, true, 'paladinHands'],
+  [0.2, true, 'paladinRescue'],
+] as const)(
+  'shows Lay on Hands on its actual recipient at %s health, grand=%s',
+  (fraction, grand, style) => {
+    const { w, p, a } = setup();
+    const heal = p.abilities!.a2;
+    a.hp = Math.round(a.maxHp * fraction);
+    resolvePlayerAbility(
+      w,
+      p,
+      'a2',
+      { x: 0, y: 0 },
+      {
+        ...heal,
+        ...(grand && { rescueStrike: { mult: 1.25, duration: 6 } }),
+      },
+    );
+    expect(w.events).toContainEqual(
+      expect.objectContaining({ t: 'support', kind: 'heal', targetId: a.id, radiant: true }),
+    );
+    expect(w.events).toContainEqual(
+      expect.objectContaining({
+        t: 'skillArea',
+        area: expect.objectContaining({ style, origin: a.pos }),
+      }),
+    );
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.reach)).toBe(false);
+    expect(a.buffs.some((b) => b.kind === 'rescueStrike')).toBe(style === 'paladinRescue');
+  },
+);

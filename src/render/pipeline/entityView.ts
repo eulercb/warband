@@ -1334,15 +1334,16 @@ export function drawZone(
   if (z.natureArt === 'consecration' || z.natureArt === 'consecrationBastion') {
     const bastion = z.natureArt === 'consecrationBastion';
     const dawn = z.supportKinds?.includes('haste');
+    const following = bastion && z.followsTarget;
     const fade = zoneFadeAlpha(z.remaining, z.duration);
     for (let i = 0; i < 23; i++) {
       const a = i * 2.399963;
       const d = r * Math.sqrt((i + 0.24) / 23);
       const phase = (time * (0.29 + (i % 4) * 0.07) + i * 0.19) % 1;
-      const reach = dawn ? Math.min(r, d * (0.75 + phase * 0.53)) : d;
+      const reach = dawn || following ? Math.min(r, d * (0.75 + phase * 0.53)) : d;
       const px = x + Math.cos(a) * reach;
       const py = y + Math.sin(a) * reach - phase * r * 0.2;
-      if (dawn && i % 3 === 0)
+      if ((dawn || following) && i % 3 === 0)
         g.moveTo(px - Math.cos(a) * r * 0.16, py - Math.sin(a) * r * 0.16)
           .quadraticCurveTo(px - Math.cos(a) * r * 0.05, py - r * 0.05, px, py)
           .stroke({

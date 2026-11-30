@@ -1626,3 +1626,31 @@ Phone captures show [Warding Flare](images/life-ward-phone.png),
 
 Next is the Paladin’s starting specials and grands, followed by the Paladin
 subclass passes.
+
+### Reproach and Paladin starting kit
+
+**Life Cleric.** Reproach now raises the mace while the free arm braces,
+drives it down and across the aimed cone, then recovers into its carry pose.
+The 0.16s preparation uses the existing mobile weapon-swing path. Damage,
+stun and Reproving Blow’s shove resolve when the swing begins, with a broad
+gold impact wake and scattered fragments. Reproving Blow scatters them
+farther. Aim is captured at preparation, and the swing originates at the
+Cleric’s position at release. The spell can be interrupted during preparation.
+
+**Paladin.** Consecration uses a planting gesture and a textured field with
+rising embers. Pilgrim Ground picks up brighter, moving embers when it locks
+to a ground target. Lay on Hands uses a distinct offering gesture and sends
+golden petals toward the ally actually healed. Blessed Hands adds a brighter
+recipient burst when it grants the low-health rescue strike. Divine Shield
+raises the fitted shield and displays a gold canopy for the immunity window.
+A moving fringe shows the longer aura range. Unbreakable keeps its two
+frontal charge markers and Steadfast cue after the canopy is gone. Holy
+Strike and Radiant Riposte retain the already-tested swing and parry display.
+
+Phone captures show the [mace windup](images/paladin-pass-mace-windup-phone.png),
+[impact](images/paladin-pass-mace-impact-phone.png),
+[Pilgrim Ground](images/paladin-pass-pilgrim-phone.png),
+[Blessed Hands](images/paladin-pass-hands-phone.png), and
+[Unbreakable](images/paladin-pass-shield-phone.png).
+
+Next is the Paladin’s Devotion and Vengeance subclass pass.

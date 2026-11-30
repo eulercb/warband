@@ -1,4 +1,4 @@
-import { weaponWindup } from '../content/weaponTiming';
+import { weaponStyle, weaponWindup } from '../content/weaponTiming';
 import {
   FLURRY_INTERVAL,
   FLURRY_SHARE,
@@ -366,7 +366,7 @@ export function queueWeaponSwing(
   ab: PlayerAbilityDef,
   move: Vec2,
 ): boolean {
-  const style = ab.basicPresentation;
+  const style = weaponStyle(ab);
   const duration = weaponWindup(style);
   if (
     !style ||
