@@ -1087,6 +1087,9 @@ export class CreatureRig {
           const spread = arm.side * R * beat * 1.56;
           hand.x += this.cos * R * beat * 0.45 - this.sin * spread;
           hand.y += this.sin * R * beat * 0.45 + this.cos * spread - R * beat * 0.82;
+        } else if (this.mageGesture === 'lifeReproach' && arm.side === 1) {
+          hand.x += (this.cos * 1.31 - this.sin * 0.84) * R * beat;
+          hand.y += (this.sin * 1.31 + this.cos * 0.84 - 0.86) * R * beat;
         } else if (this.mageGesture === 'lightRadiance') {
           const lift = beat * R;
           hand.x += (this.cos * 0.58 - this.sin * arm.side * 1.09) * lift;
@@ -1361,7 +1364,8 @@ export class CreatureRig {
                 : this.druidGesture === 'maul'
                   ? -0.84
                   : 0;
-    const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease;
+    const mace = this.mageGesture === 'lifeReproach' ? this.rangedRelease * 1.41 : 0;
+    const delta = staffAngle - rest + beat * flourish + nature * this.rangedRelease + mace;
     const rainLift = garment === 'ranger' ? this.rainLift : 0;
     const angle =
       turningWeapon && !this.blade

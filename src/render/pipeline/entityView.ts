@@ -1305,6 +1305,32 @@ export function drawZone(
     return;
   }
 
+  if (z.natureArt === 'lifeBloom') {
+    const fade = zoneFadeAlpha(z.remaining, z.duration);
+    const following = !!z.followsTarget;
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.399963;
+      const d = r * Math.sqrt((i + 0.6) / 11);
+      const px = x + Math.cos(a) * d,
+        py = y + Math.sin(a) * d;
+      const size = Math.max(3.3, r * (0.062 + (i % 3) * 0.017));
+      const sway = Math.sin(time * (following ? 5.4 : 2.8) + i) * size * 0.24;
+      g.moveTo(px, py + size)
+        .quadraticCurveTo(px - sway, py + size * 0.24, px + sway, py - size * 0.24)
+        .stroke({ color: 0x9ac897, width: Math.max(1.6, scale * 2), alpha: fade * 0.85 });
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = petal * 1.256637 + sway * 0.06;
+        const x1 = px + sway + Math.cos(angle) * size * 0.58;
+        const y1 = py - size * 0.3 + Math.sin(angle) * size * 0.52;
+        g.ellipse(x1, y1, size * 0.49, size * 0.38).fill({
+          color: following ? 0xffccd6 : 0xd9f6ca,
+          alpha: fade * 0.86,
+        });
+      }
+      g.circle(px + sway, py - size * 0.3, size * 0.31).fill({ color: 0xffd38d, alpha: fade });
+    }
+    return;
+  }
   if (z.natureArt === 'consecration' || z.natureArt === 'consecrationBastion') {
     const bastion = z.natureArt === 'consecrationBastion';
     const dawn = z.supportKinds?.includes('haste');

@@ -638,3 +638,64 @@ it('distinguishes Dawnbreaker’s slow Smite and keeps Judgment’s own look', (
     );
   }
 });
+
+it('directs Warding Flare and capped Endless Radiance to the actual ally using styled cues', () => {
+  const skill = 'cl_light_warding';
+  const w = new World({
+    monsterId: 'lich',
+    seed: 31,
+    players: [
+      {
+        peerId: 'a',
+        name: 'Cleric',
+        classId: 'cleric',
+        subSkills: [skill],
+        charUpgrades: ['cl_light_g_b'],
+      },
+      { peerId: 'b', name: 'Ally', classId: 'knight' },
+    ],
+  });
+  w.scene = null;
+  const [cleric, ally] = w.players;
+  ally.pos = { x: cleric.pos.x + 60, y: cleric.pos.y };
+  ally.hp = ally.maxHp / 2;
+  resolvePlayerAbility(w, cleric, 'sub1', ZERO);
+  expect(
+    w.events.some(
+      (e) => e.t === 'support' && e.targetId === ally.id && e.kind === 'absorb' && e.radiant,
+    ),
+  ).toBe(true);
+  resolvePlayerAbility(w, cleric, 'sub1', ZERO);
+  w.events.length = 0;
+  resolvePlayerAbility(w, cleric, 'sub1', ZERO);
+  expect(
+    w.events.some((e) => e.t === 'support' && e.targetId === ally.id && e.kind === 'absorb'),
+  ).toBe(false);
+  expect(
+    w.events.some(
+      (e) => e.t === 'support' && e.targetId === ally.id && e.kind === 'protect' && e.radiant,
+    ),
+  ).toBe(true);
+});
+
+it.each([false, true])('renders Life Bloom, Preserve and Reproach payloads, grand=%s', (grand) => {
+  const life = (id: string) => setup('cleric', grand ? [id + '_g'] : [], id);
+  const bloom = life('cl_life_bloom');
+  resolvePlayerAbility(bloom.w, bloom.p, 'sub1', ZERO);
+  expect(bloom.w.serialize().groundZones[0].natureArt).toBe('lifeBloom');
+  const preserve = life('cl_life_preserve');
+  resolvePlayerAbility(preserve.w, preserve.p, 'sub1', ZERO);
+  const view = preserve.w.serialize().players[0];
+  expect(view.buffs.some((b) => b.visual === 'lifeBarrier')).toBe(true);
+  expect(view.buffs.some((b) => b.visual === 'lifeVigil')).toBe(grand);
+  const art = new Graphics();
+  drawDefenseState(art, view, 50, 50, 15);
+  art.destroy();
+  const reproach = life('cl_life_smite');
+  resolvePlayerAbility(reproach.w, reproach.p, 'sub1', ZERO);
+  expect(
+    reproach.w.events.some(
+      (e) => e.t === 'skillArea' && e.area.style === (grand ? 'lifeReproving' : 'lifeReproach'),
+    ),
+  ).toBe(true);
+});

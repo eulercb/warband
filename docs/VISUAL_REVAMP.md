@@ -1592,3 +1592,37 @@ Phone captures show [north-facing Zealotry wings](images/light-wings-phone.png),
 [instant Hail](images/light-hail-phone.png), [Dawning Reversal](images/light-radiance-phone.png),
 [Guiding Lance](images/light-lance-phone.png), [Flash rescue and Afterglow](images/light-rescue-phone.png),
 and [Warding Flare with Flareguard and Endless Radiance](images/light-ward-phone.png).
+
+### Life Cleric and ward delivery
+
+**Warding Flare.** The recipient now gets a trail of golden petals and an
+immediate ward cue. Endless Radiance’s reflection reports its own receipt,
+including when the ally is already at the absorption cap. That cue reflects
+the actual result and keeps the existing one-charge reflection display.
+
+**Support fallback.** Plain receipts travel as discrete particles. Authored
+styles such as the Mage’s transfer, the Bard’s notes, and the Ranger’s leaves
+retain their own treatment. The visual closeout now traces actual ally
+receipt, independent charges, relays, and overheal as well as the caster
+animation and persistent art.
+
+**Cleric — Life.** Blessed Bloom grows flowers across the active footprint.
+Pilgrim Bloom’s flowers sway faster and change color while it follows a foe.
+Mass Cure sends leaves to the primary ally and then from that recipient to the
+actual relay target. Unburdening Cure shows the cleanse. Preserve Life uses
+the same ward delivery and pale green live panels on protected allies.
+Life’s Vigil keeps its frontal charges visible on the Cleric. Reproach has
+a mace follow-through and a light wake at the actual damage arc, with an
+outward trail for Reproving Blow.
+
+**Life identities.** Font of Life uses a petal marker for the available
+rescue and retains the revive footprint during the channel. Ceaseless
+Mending’s outward leaves mark the refuge boundary. Healing and absorption
+values, push, and rescue rules are unchanged.
+
+Phone captures show [Warding Flare](images/life-ward-phone.png),
+[Mass Cure](images/life-cure-phone.png), [Blessed Bloom](images/life-bloom-phone.png),
+[Preserve Life](images/life-preserve-phone.png), and [Reproving Blow](images/life-reproach-phone.png).
+
+Next is the Paladin’s starting specials and grands, followed by the Paladin
+subclass passes.

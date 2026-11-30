@@ -1432,21 +1432,25 @@ function resolveConeAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
       style:
-        ab.visualStyle === 'dragonBreath'
+        ab.visualStyle === 'lifeReproach'
           ? ab.knockback
-            ? 'drivingBreath'
-            : 'dragonBreath'
-          : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-            ? ab.visualStyle
-            : ab.druidDelivery === 'maul'
-              ? 'druidMaul'
-              : ab.druidDelivery === 'gust'
-                ? ab.freeze
-                  ? 'druidWinterGale'
-                  : 'druidGust'
-                : ab.basicPresentation === 'arcaneBolt'
-                  ? undefined
-                  : ab.basicPresentation,
+            ? 'lifeReproving'
+            : 'lifeReproach'
+          : ab.visualStyle === 'dragonBreath'
+            ? ab.knockback
+              ? 'drivingBreath'
+              : 'dragonBreath'
+            : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+              ? ab.visualStyle
+              : ab.druidDelivery === 'maul'
+                ? 'druidMaul'
+                : ab.druidDelivery === 'gust'
+                  ? ab.freeze
+                    ? 'druidWinterGale'
+                    : 'druidGust'
+                  : ab.basicPresentation === 'arcaneBolt'
+                    ? undefined
+                    : ab.basicPresentation,
       origin: { ...origin },
       angle: aimAngle,
       range,

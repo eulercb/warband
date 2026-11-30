@@ -241,6 +241,7 @@ export type AbsorptionVisual =
   | 'arcaneWard'
   | 'transferBarrier'
   | 'natureBarrier'
+  | 'lifeBarrier'
   | 'lightBarrier'
   | 'fiendBarrier'
   | 'soulBastion';
@@ -250,7 +251,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
-  frontGuardArt?: 'propheticWard' | 'lightFlareguard';
+  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -349,6 +350,7 @@ export interface BuffView {
     | 'infernalPhase'
     | 'propheticWard'
     | 'lightFlareguard'
+    | 'lifeVigil'
     | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
@@ -1003,7 +1005,14 @@ export interface ZoneAllyBuff {
  * stays byte-identical when Forge is off.
  */
 export type NatureFieldArt =
-  'vines' | 'briar' | 'spring' | 'grove' | 'snare' | 'consecration' | 'consecrationBastion';
+  | 'vines'
+  | 'briar'
+  | 'spring'
+  | 'grove'
+  | 'snare'
+  | 'consecration'
+  | 'consecrationBastion'
+  | 'lifeBloom';
 
 export interface ProjectileImpact {
   natureArt?: NatureFieldArt;
@@ -1668,6 +1677,8 @@ export interface SkillArea {
     | 'clericMiracle'
     | 'lightRadiance'
     | 'lightReversal'
+    | 'lifeReproach'
+    | 'lifeReproving'
     | 'lightFlash'
     | 'lightRescue'
     | 'clericBlessing'

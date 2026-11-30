@@ -1008,6 +1008,7 @@ export class Fx {
           briar: 'briar-bed',
           spring: 'spring-water',
           grove: 'recovery-grove',
+          lifeBloom: 'recovery-grove',
           snare: 'briar-bed',
           consecration: 'arcane-refraction',
           consecrationBastion: 'arcane-refraction',
@@ -1055,8 +1056,11 @@ export class Fx {
       const from = { x: to.x + offset.x * camera.scale, y: to.y + offset.y * camera.scale };
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
-      if (f.radiant) {
+      if (f.radiant && !f.natureRelay && !f.mageTransfer && !f.spellWeave) {
         const progress = Math.min(1, f.age / 0.7);
+        const ward = !f.kinds.some(
+          (kind) => kind === 'heal' || kind === 'empower' || kind === 'haste',
+        );
         const lift = Math.sin(progress * Math.PI) * 29 * camera.scale;
         for (let i = 0; i < 10; i++) {
           const u = Math.max(0, Math.min(1, progress * 2.8 - i * 0.079));
@@ -1065,10 +1069,17 @@ export class Fx {
           const x = from.x + (to.x - from.x) * u + Math.cos(turn) * spread;
           const y = from.y + (to.y - from.y) * u + Math.sin(turn) * spread - lift - 10;
           const size = (2.6 + (i % 3) * 1.15) * Math.max(0.8, camera.scale);
-          g.ellipse(x, y, size, size * 0.6).fill({
-            color: i % 3 === 0 ? 0xfffcdf : 0xffcb75,
-            alpha: 0.92 * fade,
-          });
+          if (ward) {
+            const lean = Math.sin(turn + progress * 8) * size;
+            g.moveTo(x - size, y + size * 0.42)
+              .quadraticCurveTo(x + lean, y - size * 1.4, x + size, y - size * 0.4)
+              .quadraticCurveTo(x + size * 0.42, y + size * 0.76, x - size, y + size * 0.42)
+              .fill({ color: i % 3 ? 0xffd494 : 0xfff4d4, alpha: 0.92 * fade });
+          } else
+            g.ellipse(x, y, size, size * 0.6).fill({
+              color: i % 3 === 0 ? 0xfffcdf : 0xffcb75,
+              alpha: 0.92 * fade,
+            });
         }
         this.drawMaterial(
           'arcane-refraction',
@@ -1156,10 +1167,15 @@ export class Fx {
               .stroke({ color: 0xe9ffeb, width: 2.2, alpha: fade });
           }
         }
-      } else if (f.age < 0.25)
-        g.moveTo(from.x, from.y)
-          .lineTo(to.x, to.y)
-          .stroke({ color, width: 1.5, alpha: 0.55 * fade });
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const phase = Math.max(0, f.age * 3.4 - i * 0.105);
+          if (phase >= 1) continue;
+          const x = from.x + (to.x - from.x) * phase;
+          const y = from.y + (to.y - from.y) * phase - Math.sin(phase * Math.PI) * (15 + i * 2);
+          g.ellipse(x, y, 2.4 + i * 0.2, 1.65).fill({ color, alpha: 0.73 * fade });
+        }
+      }
       if (!f.mageTransfer && !f.spellWeave && !f.natureRelay && !f.radiant)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
@@ -2341,6 +2357,30 @@ export class Fx {
               .fill({ color: 0xdaf7ff, alpha: fade * 0.91 })
               .stroke({ color: 0x709fcc, width: 1, alpha: fade });
           }
+        return;
+      }
+      if (area.style === 'lifeReproach' || area.style === 'lifeReproving') {
+        const push = area.style === 'lifeReproving';
+        const phase = Math.min(1, t * 2.3);
+        const lead = a0 + (a1 - a0) * Math.max(0.45, phase);
+        const rim = R * (push ? 0.98 : 0.87);
+        const trail = Math.max(a0, lead - (a1 - a0) * 0.7);
+        g.moveTo(o.x + Math.cos(trail) * rim, o.y + Math.sin(trail) * rim)
+          .arc(o.x, o.y, rim, trail, lead)
+          .stroke({
+            color: push ? 0xffd793 : 0xffecb5,
+            width: Math.max(2.4, R * 0.067),
+            alpha: fade ** 2,
+            cap: 'round',
+          });
+        for (let i = 0; i < 8; i++) {
+          const a = a0 + ((a1 - a0) * i) / 8;
+          const d = R * (0.62 + t * (push ? 0.52 : 0.3));
+          g.ellipse(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d - t * 10, 2.8, 1.65).fill({
+            color: 0xffdda0,
+            alpha: fade ** 2,
+          });
+        }
         return;
       }
       if (area.style === 'druidMaul') {
