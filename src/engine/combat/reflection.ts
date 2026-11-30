@@ -7,6 +7,7 @@ import { abilityForSlot } from './abilities';
 import { damageAdd, damageBoss, hasBuff } from './combat';
 import { hostileAdd } from './whispers';
 import { dist } from '../core/torus';
+import { supportCue } from './visualCues';
 export function reflectionView(w: World, target: Player) {
   const r = target.reflectionWard;
   const owner = r && w.players.find((p) => p.id === r.ownerId);
@@ -28,12 +29,7 @@ export function reflectionView(w: World, target: Player) {
     return undefined;
   return { remaining: r.remaining };
 }
-export function armReflection(
-  _w: World,
-  owner: Player,
-  target: Player,
-  ab: PlayerAbilityDef,
-): void {
+export function armReflection(w: World, owner: Player, target: Player, ab: PlayerAbilityDef): void {
   if (!reflectiveWard(ab)) return;
   const source = abilityForSlot(owner, ab.slot);
   if (!source) return;
@@ -45,6 +41,7 @@ export function armReflection(
     source,
     remaining: 4,
   };
+  supportCue(w, owner, target, 'protect', undefined, undefined, true);
 }
 export function advanceReflection(w: World, dt: number): void {
   for (const p of w.players)

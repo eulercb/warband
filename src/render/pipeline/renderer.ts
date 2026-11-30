@@ -823,11 +823,14 @@ export class Renderer {
     }
 
     for (const player of state.players) {
-      if (
-        player.state !== 'alive' ||
-        !player.buffs.some((b) => b.visual === 'lightBarrier' && b.remaining > 0 && b.mult > 0)
-      )
-        continue;
+      const barrier = player.buffs.find(
+        (b) =>
+          (b.visual === 'lifeBarrier' || b.visual === 'lightBarrier') &&
+          b.remaining > 0 &&
+          b.mult > 0,
+      );
+      if (player.state !== 'alive' || !barrier) continue;
+      const life = barrier.visual === 'lifeBarrier';
       const { x, y } = this.camera.worldToScreen(player.pos);
       const r = Math.max(11, this.camera.scale * 22);
       const g = this.enemyStatusLayer;
@@ -843,7 +846,7 @@ export class Renderer {
             py + r * 0.63,
           )
           .quadraticCurveTo(px + side * r * 0.16, py, px - side * r * 0.22, py - r * 0.64)
-          .fill({ color: 0xffe6aa, alpha: 0.93 });
+          .fill({ color: life ? 0xc5f0c5 : 0xffe6aa, alpha: 0.93 });
       }
     }
 

@@ -75,7 +75,7 @@ export function drawDefenseState(
   const angle = Math.atan2(p.aim.y, p.aim.x);
   if (guard && !guard.projectedGuard) {
     const palette =
-      guard.visual === 'lightFlareguard'
+      guard.visual === 'lightFlareguard' || guard.visual === 'lifeVigil'
         ? { rim: 0xffd294, face: 0x56412e, edge: 0xffecc5 }
         : { rim: 0x80e4ff, face: 0x18364a, edge: 0xc7f5ff };
     const radius = r + 8;

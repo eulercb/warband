@@ -1,5 +1,5 @@
 /** Cosmetic recipient feedback. Target selection and effect resolution stay authoritative. */
-import type { Player, GroundZone, SupportCueKind } from '../core/types';
+import type { Player, GroundZone, SupportCueKind, Vec2 } from '../core/types';
 import type { World } from '../world/world';
 export function supportCue(
   world: World,
@@ -9,17 +9,18 @@ export function supportCue(
   mageTransfer?: boolean,
   natureRelay?: boolean,
   radiant?: boolean,
+  from: Vec2 = source.pos,
 ): void {
   world.events.push({
     t: 'support',
     sourceId: source.id,
     targetId: target.id,
-    from: { ...source.pos },
+    from: { ...from },
     pos: { ...target.pos },
     kind,
     ...(mageTransfer && { mageTransfer }),
     ...(natureRelay && { natureRelay }),
-    ...(radiant && { radiant }),
+    ...((radiant || source.classId === 'cleric') && { radiant: true }),
   });
 }
 export function buffCues(

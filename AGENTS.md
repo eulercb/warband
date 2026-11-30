@@ -306,3 +306,11 @@ base and grand outcomes are visibly distinct at phone zoom. When adding
 anticipation, preserve the ability's movement contract. For mobile delivery,
 exercise movement through preparation and check that the real effect starts
 on release.
+
+For support effects, verify an actual second character receives each result.
+Trace direct cast, recipient effect, triggered relay or overheal, and any
+independent charge such as reflection at full absorption. Check the emitted
+support events as well as persistent buffs, and observe the inherited
+renderer path in the browser. Keep helpful support symbols. The generic
+support fallback uses discrete particles, so an unstyled route cannot
+reintroduce a straight caster-to-recipient line.

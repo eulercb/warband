@@ -559,6 +559,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🌸',
           'A 150u heal-zone, 18/tick',
           zone('Blessed Bloom', 12, {
+            natureArt: 'lifeBloom',
             radius: 150,
             zoneTickHeal: 18,
             balanceZoneHealScale: 14 / 18,
@@ -573,6 +574,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '💚',
           'Heal an ally for 100; relay 35% of effective healing to one injured ally near them',
           heal('Mass Cure', 5, 100, {
+            visualStyle: 'lifeCure',
             rescueHealBonus: 0.3,
             balanceDamageScale: 80 / 100,
             relayHeal: { fraction: 0.35, radius: 180 },
@@ -584,6 +586,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🕊️',
           'Protect allies within 260u with 55 absorption for 8s',
           buff('Preserve Life', 14, {
+            visualStyle: 'lifePreserve',
             range: 260,
             buffDuration: 8,
             absorption: { amount: 55, balanceAmount: 30, duration: 8, target: 'nearby' },
@@ -594,7 +597,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Reproach',
           '🔨',
           'A daze-strike for 30',
-          melee('Reproach', 6, 30, { stun: 0.7 }),
+          melee('Reproach', 6, 30, { stun: 0.7, visualStyle: 'lifeReproach' }),
         ),
       ],
     },

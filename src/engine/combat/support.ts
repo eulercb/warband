@@ -31,6 +31,7 @@ const ABSORPTION_ART: Partial<
   mageTransfer: 'transferBarrier',
   natureMend: 'natureBarrier',
   lightWarding: 'lightBarrier',
+  lifePreserve: 'lifeBarrier',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -72,11 +73,13 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       frontGuard.duration,
       frontGuard.counter,
       frontGuard.projection,
-      ab.visualStyle === 'entropicWard'
-        ? 'propheticWard'
-        : ab.visualStyle === 'lightWarding'
-          ? 'lightFlareguard'
-          : undefined,
+      ab.visualStyle === 'lifePreserve'
+        ? 'lifeVigil'
+        : ab.visualStyle === 'entropicWard'
+          ? 'propheticWard'
+          : ab.visualStyle === 'lightWarding'
+            ? 'lightFlareguard'
+            : undefined,
     );
   if (ab.steadfastDuration) {
     p.buffs = p.buffs.filter((b) => b.kind !== 'root');
@@ -280,6 +283,7 @@ export function healSupportAlly(
     cleanseMovement(target);
     if (target.buffs.filter((buff) => buff.remaining > 0).length < before) {
       if (ab.visualStyle === 'mageTransfer') supportCue(world, p, target, 'protect', true);
+      if (ab.visualStyle === 'lifeCure') supportCue(world, p, target, 'protect', undefined, true);
       if (ab.visualStyle === 'natureMend') natureProtection(world, p, target);
     }
   }
@@ -307,7 +311,7 @@ export function healSupportAlly(
     target,
     'heal',
     ab.visualStyle === 'mageTransfer',
-    ab.visualStyle === 'beastBond',
+    ab.visualStyle === 'beastBond' || ab.visualStyle === 'lifeCure',
     ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash',
   );
   if (ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash')
@@ -410,15 +414,16 @@ export function healSupportAlly(
       .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id)[0];
     // Plain attributed healing: no rescue, overflow, verses, pet ward or another relay.
     if (other && healPlayer(world, p, other, effective * relay.fraction) > 0)
-      world.events.push({
-        t: 'support',
-        sourceId: p.id,
-        targetId: other.id,
-        from: { ...target.pos },
-        pos: { ...other.pos },
-        kind: 'heal',
-        natureRelay: ab.visualStyle === 'natureMend' || undefined,
-      });
+      supportCue(
+        world,
+        p,
+        other,
+        'heal',
+        undefined,
+        ab.visualStyle === 'natureMend' || ab.visualStyle === 'lifeCure',
+        undefined,
+        target.pos,
+      );
   }
   onSubclassHeal(world, p, target, effective);
   if (ab.bardSong === 'harmony') applyBuff(p, makeBuff('harmony', 0, 8, 'bardHarmony'));

@@ -1,5 +1,5 @@
 import { CLASSES, type PlayerAbilityDef } from '../src/engine/content/classes';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Container, Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility, spawnZone } from '../src/engine/combat/abilities';
@@ -234,3 +234,22 @@ it.each(catalogue.map((a) => [a.name, a] as const))(
     }
   },
 );
+
+it.each([false, true])('uses discrete support delivery at party range, radiant=%s', (radiant) => {
+  const fx = new Fx(new Container());
+  const camera = new Camera(1600, 1000);
+  const g = new Graphics();
+  const from = { x: 600, y: 500 };
+  const pos = { x: 920, y: 500 };
+  const start = camera.worldToScreen(from);
+  const move = vi.spyOn(g, 'moveTo');
+  fx.processEvents(
+    [{ t: 'support', sourceId: 1, targetId: 2, from, pos, kind: 'absorb', radiant }],
+    camera,
+  );
+  fx.update(90);
+  fx.draw(g, camera);
+  expect(instructions(g).length).toBeGreaterThan(4);
+  expect(move.mock.calls).not.toContainEqual([start.x, start.y]);
+  g.destroy();
+});

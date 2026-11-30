@@ -1,3 +1,4 @@
+import { supportCue } from './visualCues';
 import { refundRecharge } from '../content/abilityLimits';
 import { prepareCompanionWard } from './companions';
 import { cleanseMovement, grantFrontGuard } from './defense';
@@ -398,14 +399,7 @@ export function onSubclassOverheal(world: World, p: Player, target: Player, unus
   )
     return;
   spendCooldown(p, id);
-  world.events.push({
-    t: 'support',
-    sourceId: p.id,
-    targetId: target.id,
-    from: { ...p.pos },
-    pos: { ...target.pos },
-    kind: 'absorb',
-  });
+  supportCue(world, p, target, 'absorb');
 }
 
 export function onSubclassAura(world: World, p: Player, radius: number): void {
