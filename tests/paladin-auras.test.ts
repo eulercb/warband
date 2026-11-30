@@ -12,7 +12,7 @@ import {
 } from '../src/engine/combat/combat';
 import { martialHitMultiplier } from '../src/engine/combat/martial';
 import { healSupportAlly } from '../src/engine/combat/support';
-import { resolvePlayerAbility } from '../src/engine/combat/abilities';
+import { resolvePlayerAbility, stepPlayerGlide } from '../src/engine/combat/abilities';
 import { getSubSkill } from '../src/engine/content/subclasses';
 import {
   decompose,
@@ -370,3 +370,28 @@ it.each([
     expect(a.buffs.some((b) => b.kind === 'rescueStrike')).toBe(style === 'paladinRescue');
   },
 );
+
+it.each([
+  [undefined, 'paladinChain'],
+  [140, 'paladinGather'],
+] as const)('shows Vow of Enmity’s resolved area with pull %s', (pull, style) => {
+  const { w, p } = setup();
+  const ability = { ...sub('pa_vengeance_shackle'), pull };
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, ability);
+  const area = w.events.filter((e) => e.t === 'skillArea').find((e) => e.area.style === style);
+  expect(area?.area.radius).toBe(ability.radius);
+});
+
+it('shows Avenging Charge’s wake only when it lands', () => {
+  const { w, p } = setup();
+  w.scene = null;
+  const ability = sub('pa_vengeance_charge');
+  const aim = { x: 1, y: 0 };
+  resolvePlayerAbility(w, p, 'sub1', aim, ability);
+  expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'paladinCharge')).toBe(false);
+  stepPlayerGlide(w, p, 1);
+  const area = w.events
+    .filter((e) => e.t === 'skillArea')
+    .find((e) => e.area.style === 'paladinCharge');
+  expect(area?.area.origin).toEqual(p.pos);
+});

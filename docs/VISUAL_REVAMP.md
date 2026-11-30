@@ -1654,3 +1654,41 @@ Phone captures show the [mace windup](images/paladin-pass-mace-windup-phone.png)
 [Unbreakable](images/paladin-pass-shield-phone.png).
 
 Next is the Paladin’s Devotion and Vengeance subclass pass.
+
+### Overhead Reproach and Paladin subclasses
+
+Reproach raises the mace and brings it down along the committed heading. The
+ground shock and debris begin when damage, stun and the grand’s shove actually
+resolve. The Life Cleric carries an oval purple-and-brass shield distinct from
+the Knight’s steel shield and Paladin’s sun shield.
+
+Frontal block poses read the live charge pool. Actual interception events kick
+the shield or off-hand back, including projected protection. The guard stays
+raised through recoil and lowers gradually once the pool is empty. Parry has a
+separate weapon posture and recoil. Sol 6.2 High found that an early parry
+could be hidden by the preceding swing. The contact recoil now layers over
+the swing when those windows overlap. Radiant Riposte, Champion’s Riposte and
+Defiant Bite share that path. Arcane Trickster’s Shield Spell uses its frontal
+charge and thus the block path.
+
+Prepared counters, Pursuit strikes, rescue strikes, Precision, Radiant Charge,
+Spellblade and Evocation light the recipient’s weapon or striking hand. Hit-spent charges flash where they actually pay out, so incidental hits and missed shots do not get the
+flash. Divine Shield’s immunity now uses animated shield plates with a bright
+leading plate that follows aim.
+
+Devotion raises Sacred Weapon in an oath, sends Bless to the actual recipient,
+and uses radiant barrier delivery for Aura of Protection. Divine Smite uses a
+brief mobile sword preparation. Vengeance adds traveling links to Vow of
+Enmity, inward links for Gather the Guilty, and a landing wake for Avenging
+Charge. Wrathful Smite uses the sword preparation and Exiling Judgment retains
+its longer actual reach. Shared readiness also covers Covenant of Steel,
+Guarded Weapon, Unflinching Hunt and Guardian Crossing’s guarded ally.
+Unyielding Faith’s deferred damage and Relentless Vengeance’s pursuit retain
+their existing cues.
+
+Phone captures show the [mace lift](images/guard-pass-mace-windup-phone.png),
+[impact](images/guard-pass-mace-impact-phone.png), [Divine Shield](images/guard-pass-shield-phone.png),
+[block recoil](images/guard-pass-guard-recoil-phone.png), [parry recoil](images/guard-pass-parry-phone.png),
+and [Gather the Guilty](images/guard-pass-gather-phone.png).
+
+The next class review is Knight, including Champion and Battlemaster.

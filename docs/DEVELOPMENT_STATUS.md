@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                  | Development work                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Reproach and the Paladin starting specials and grands.                         |
-| Next                   | Review the Paladin’s Devotion and Vengeance subclass skills and identities.                                                                   |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest overhead Reproach, shared guard and parry, and the Paladin subclasses.         |
+| Next                   | Review Knight specials, Champion and Battlemaster.                                                                                            |
 | Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
 | After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 

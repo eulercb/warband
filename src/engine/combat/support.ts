@@ -173,7 +173,15 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       armReflection(world, p, ally, ab);
       if (gained <= 0) continue;
       onSubclassProtection(p, gained);
-      supportCue(world, p, ally, 'absorb', ab.visualStyle === 'mageTransfer');
+      supportCue(
+        world,
+        p,
+        ally,
+        'absorb',
+        ab.visualStyle === 'mageTransfer',
+        undefined,
+        ab.visualStyle === 'paladinProtection',
+      );
       if (ab.visualStyle === 'natureMend' || ab.druidDelivery === 'pounce')
         natureProtection(world, p, ally);
       // Cosmetic incoming links identify the marks supplying the barrier, without

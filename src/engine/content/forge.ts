@@ -699,11 +699,11 @@ export function recompose(
     d.kind === 'meleeCone' &&
     (meta.basicPresentation === 'bardFlourish' ||
       meta.basicPresentation === 'savageBite' ||
+      meta.basicPresentation === 'holyStrike' ||
       (meta.slot === 'basic' &&
         (meta.basicPresentation === 'monkPalm' ||
           meta.basicPresentation === 'axeSwing' ||
-          meta.basicPresentation === 'cleave' ||
-          meta.basicPresentation === 'holyStrike')))
+          meta.basicPresentation === 'cleave')))
   )
     def.basicPresentation = meta.basicPresentation;
   if (d.kind === 'meleeCone' && d.flurryBarrage) def.flurryBarrage = true;

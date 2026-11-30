@@ -1686,6 +1686,9 @@ export interface SkillArea {
     | 'lightRadiance'
     | 'lightReversal'
     | 'paladinHands'
+    | 'paladinChain'
+    | 'paladinGather'
+    | 'paladinCharge'
     | 'paladinRescue'
     | 'lightFlash'
     | 'lightRescue'
@@ -1767,6 +1770,8 @@ export type GameEvent =
       radiant?: boolean;
       mageTransfer?: boolean;
       spellWeave?: boolean;
+      defenseContact?: 'block' | 'parry';
+      preparedContact?: boolean;
     }
   | {
       t: 'hit';

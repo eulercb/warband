@@ -314,3 +314,14 @@ support events as well as persistent buffs, and observe the inherited
 renderer path in the browser. Keep helpful support symbols. The generic
 support fallback uses discrete particles, so an unstyled route cannot
 reintroduce a straight caster-to-recipient line.
+
+Match attacks to the implement. A mace blow should have a lift, overhead
+descent and impact at contact, with effects that show its actual damage reach.
+For each frontal block source, verify equipped shield or off-hand posture,
+the first and final charge, projected and body contacts, and recovery. Parry
+uses its own weapon or arm posture and contact recoil. Show one-hit readiness
+on the weapon or hand and use the authoritative spend for impact emphasis.
+Check immunity art at multiple facing angles and ages. Give it motion linked
+to the character and avoid stationary backplates or costume-shaped overlays.
+Review parry opportunities for Barbarian, Monk and Rogue during their class
+passes. Choose contexts that fit their weapon or stance and existing loop.

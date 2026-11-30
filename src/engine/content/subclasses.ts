@@ -826,7 +826,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Divine Smite',
           '🌟',
           'A radiant strike for 52',
-          melee('Divine Smite', 6, 52, { lifestealFrac: 0.15 }),
+          melee('Divine Smite', 6, 52, { lifestealFrac: 0.15, basicPresentation: 'holyStrike' }),
         ),
         sk(
           'pa_devotion_sanctuary',
@@ -834,6 +834,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '⚔️',
           '+30% damage for 6s; lead allies with a Pursuit aura',
           buff('Sacred Weapon', 12, {
+            visualStyle: 'paladinOath',
             buffDamageMult: 1.3,
             buffDuration: 6,
             paladinAura: { kind: 'pursuit', radius: 220, duration: 5 },
@@ -844,7 +845,10 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Bless',
           '🙏',
           'Heal an ally for 75; effective healing starts a Renewal aura',
-          heal('Bless', 6, 75, { paladinAura: { kind: 'renewal', radius: 220, duration: 5 } }),
+          heal('Bless', 6, 75, {
+            visualStyle: 'paladinHands',
+            paladinAura: { kind: 'renewal', radius: 220, duration: 5 },
+          }),
         ),
         sk(
           'pa_devotion_aura',
@@ -852,6 +856,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Grant nearby allies a 40-point barrier for 6s; retain the following Bulwark aura',
           buff('Aura of Protection', 14, {
+            visualStyle: 'paladinProtection',
             range: 240,
             absorption: { amount: 40, balanceAmount: 0, duration: 6, target: 'nearby' },
             buffDuration: 6,
@@ -872,6 +877,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🎯',
           '+35% damage, +15% speed for 6s; lead allies with a Pursuit aura',
           buff("Hunter's Vow", 12, {
+            visualStyle: 'paladinOath',
             buffDamageMult: 1.35,
             buffMoveMult: 1.15,
             buffDuration: 6,
@@ -883,21 +889,29 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Vow of Enmity',
           '⛓️',
           'A snare-burst for 28',
-          nova('Vow of Enmity', 8, 28, 150, { slowMult: 0.5, slowDuration: 2 }),
+          nova('Vow of Enmity', 8, 28, 150, {
+            slowMult: 0.5,
+            slowDuration: 2,
+            visualStyle: 'paladinVow',
+          }),
         ),
         sk(
           'pa_vengeance_charge',
           'Avenging Charge',
           '💨',
           'Charge in, landing for 32',
-          dash('Avenging Charge', 7, { landingDamage: 32, radius: 110 }),
+          dash('Avenging Charge', 7, {
+            landingDamage: 32,
+            radius: 110,
+            visualStyle: 'paladinCharge',
+          }),
         ),
         sk(
           'pa_vengeance_smite',
           'Wrathful Smite',
           '🔥',
           'A daze-strike for 40',
-          melee('Wrathful Smite', 7, 40, { stun: 0.8 }),
+          melee('Wrathful Smite', 7, 40, { stun: 0.8, basicPresentation: 'holyStrike' }),
         ),
       ],
     },

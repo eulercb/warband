@@ -117,6 +117,7 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
       from: { ...hit.player.pos },
       pos: contact,
       kind: 'protect',
+      defenseContact: 'block',
     });
   }
   return true;
@@ -236,6 +237,7 @@ export function blockBossPulse(
       from: { ...p.pos },
       pos: { ...p.pos },
       kind: 'protect',
+      defenseContact: 'block',
     });
   }
   return covered;

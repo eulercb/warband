@@ -229,13 +229,15 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Ve
   emitSkillArea(world, p.id, color, {
     kind: 'circle',
     style:
-      ab.druidDelivery === 'pounce'
-        ? 'druidPounce'
-        : ab.visualStyle === 'beastPounce'
-          ? 'beastPounce'
-          : p.classId === 'ranger' && ab.slot === 'a3'
-            ? 'rollBurst'
-            : undefined,
+      ab.visualStyle === 'paladinCharge'
+        ? 'paladinCharge'
+        : ab.druidDelivery === 'pounce'
+          ? 'druidPounce'
+          : ab.visualStyle === 'beastPounce'
+            ? 'beastPounce'
+            : p.classId === 'ranger' && ab.slot === 'a3'
+              ? 'rollBurst'
+              : undefined,
     origin: { ...p.pos },
     angle: Math.atan2(dir.y, dir.x),
     range: 0,
@@ -1522,35 +1524,39 @@ export function resolveBurstAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (ab.visualStyle === 'lightRadiance'
-          ? ab.knockback
-            ? 'lightReversal'
-            : 'lightRadiance'
-          : ab.visualStyle === 'thornHail'
-            ? (ab.knockback ?? 0) > 90
-              ? 'drivingHail'
-              : 'thornHail'
-            : ab.visualStyle === 'deepTentacle'
-              ? ab.castSlow && ab.castSlow > 1
-                ? 'dreadReach'
-                : 'deepTentacle'
-              : ab.visualStyle === 'chaosTides'
-                ? ab.pull
-                  ? 'graviticTides'
-                  : 'chaosTides'
-                : ab.visualStyle === 'mageWard' && ab.knockback
-                  ? 'mageReversal'
-                  : ab.visualStyle === 'frostNova' && ab.pull
-                    ? 'magePolarVortex'
-                    : ab.visualStyle === 'mageSculpt' ||
-                        ab.visualStyle === 'mageWard' ||
-                        ab.visualStyle === 'frostNova' ||
-                        ab.visualStyle === 'fireball' ||
-                        ab.visualStyle === 'draconicScales' ||
-                        ab.visualStyle === 'hellishRebuke' ||
-                        ab.visualStyle === 'infernalCataclysm'
-                      ? ab.visualStyle
-                      : undefined) ??
+        (ab.visualStyle === 'paladinVow'
+          ? ab.pull
+            ? 'paladinGather'
+            : 'paladinChain'
+          : ab.visualStyle === 'lightRadiance'
+            ? ab.knockback
+              ? 'lightReversal'
+              : 'lightRadiance'
+            : ab.visualStyle === 'thornHail'
+              ? (ab.knockback ?? 0) > 90
+                ? 'drivingHail'
+                : 'thornHail'
+              : ab.visualStyle === 'deepTentacle'
+                ? ab.castSlow && ab.castSlow > 1
+                  ? 'dreadReach'
+                  : 'deepTentacle'
+                : ab.visualStyle === 'chaosTides'
+                  ? ab.pull
+                    ? 'graviticTides'
+                    : 'chaosTides'
+                  : ab.visualStyle === 'mageWard' && ab.knockback
+                    ? 'mageReversal'
+                    : ab.visualStyle === 'frostNova' && ab.pull
+                      ? 'magePolarVortex'
+                      : ab.visualStyle === 'mageSculpt' ||
+                          ab.visualStyle === 'mageWard' ||
+                          ab.visualStyle === 'frostNova' ||
+                          ab.visualStyle === 'fireball' ||
+                          ab.visualStyle === 'draconicScales' ||
+                          ab.visualStyle === 'hellishRebuke' ||
+                          ab.visualStyle === 'infernalCataclysm'
+                        ? ab.visualStyle
+                        : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
