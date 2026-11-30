@@ -74,10 +74,14 @@ export function drawDefenseState(
   const guard = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
   const angle = Math.atan2(p.aim.y, p.aim.x);
   if (guard && !guard.projectedGuard) {
+    const palette =
+      guard.visual === 'lightFlareguard'
+        ? { rim: 0xffd294, face: 0x56412e, edge: 0xffecc5 }
+        : { rim: 0x80e4ff, face: 0x18364a, edge: 0xc7f5ff };
     const radius = r + 8;
     g.moveTo(x + Math.cos(angle - Math.PI / 3) * radius, y + Math.sin(angle - Math.PI / 3) * radius)
       .arc(x, y, radius, angle - Math.PI / 3, angle + Math.PI / 3)
-      .stroke({ color: 0x80e4ff, width: 3, alpha: 0.65 });
+      .stroke({ color: palette.rim, width: 3, alpha: 0.65 });
     const count = Math.min(4, Math.ceil(guard.mult));
     for (let i = 0; i < count; i++) {
       const a = angle + (i - (count - 1) / 2) * 0.55;
@@ -94,8 +98,8 @@ export function drawDefenseState(
         [-6, -2],
       ].flatMap(([u, v]) => point(u, v));
       g.poly(outline)
-        .fill({ color: 0x18364a, alpha: 0.95 })
-        .stroke({ color: 0xc7f5ff, width: 2, alpha: 1 });
+        .fill({ color: palette.face, alpha: 0.95 })
+        .stroke({ color: palette.edge, width: 2, alpha: 1 });
       const [ax, ay] = point(-3, 1),
         [bx, by] = point(3, 1);
       g.moveTo(ax, ay).lineTo(bx, by).stroke({ color: 0xffffff, width: 2, alpha: 1 });

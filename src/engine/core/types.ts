@@ -241,6 +241,7 @@ export type AbsorptionVisual =
   | 'arcaneWard'
   | 'transferBarrier'
   | 'natureBarrier'
+  | 'lightBarrier'
   | 'fiendBarrier'
   | 'soulBastion';
 
@@ -249,7 +250,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
-  propheticWard?: boolean;
+  frontGuardArt?: 'propheticWard' | 'lightFlareguard';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -347,6 +348,7 @@ export interface BuffView {
     | 'infernalRetort'
     | 'infernalPhase'
     | 'propheticWard'
+    | 'lightFlareguard'
     | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
@@ -1103,6 +1105,9 @@ export interface Projectile {
     | 'quarryArrow'
     | 'shatteringQuarry'
     | 'clericJudgment'
+    | 'lightGuiding'
+    | 'lightLance'
+    | 'lightDawnSmite'
     | 'hunterVolley'
     | 'concentratedVolley'
     | 'hellfireMeteor';
@@ -1661,6 +1666,10 @@ export interface SkillArea {
     | 'beastBond'
     | 'clericHeal'
     | 'clericMiracle'
+    | 'lightRadiance'
+    | 'lightReversal'
+    | 'lightFlash'
+    | 'lightRescue'
     | 'clericBlessing'
     | 'rescuingBond'
     | 'apexContact'

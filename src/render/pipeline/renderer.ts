@@ -822,6 +822,31 @@ export class Renderer {
       }
     }
 
+    for (const player of state.players) {
+      if (
+        player.state !== 'alive' ||
+        !player.buffs.some((b) => b.visual === 'lightBarrier' && b.remaining > 0 && b.mult > 0)
+      )
+        continue;
+      const { x, y } = this.camera.worldToScreen(player.pos);
+      const r = Math.max(11, this.camera.scale * 22);
+      const g = this.enemyStatusLayer;
+      for (const side of [-1, 1]) {
+        const pulse = Math.sin(now * 0.007 + side) * r * 0.15;
+        const px = x + side * r * 0.97,
+          py = y - r * 0.58 + pulse;
+        g.moveTo(px - side * r * 0.22, py - r * 0.64)
+          .quadraticCurveTo(
+            px + side * r * 0.61,
+            py - r * 0.08,
+            px - side * r * 0.08,
+            py + r * 0.63,
+          )
+          .quadraticCurveTo(px + side * r * 0.16, py, px - side * r * 0.22, py - r * 0.64)
+          .fill({ color: 0xffe6aa, alpha: 0.93 });
+      }
+    }
+
     // Disruptive status badges stay above action arrows and other actor symbols.
     for (const player of state.players) {
       drawSilenceMarker(

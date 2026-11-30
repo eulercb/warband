@@ -1518,31 +1518,35 @@ export function resolveBurstAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (ab.visualStyle === 'thornHail'
-          ? (ab.knockback ?? 0) > 90
-            ? 'drivingHail'
-            : 'thornHail'
-          : ab.visualStyle === 'deepTentacle'
-            ? ab.castSlow && ab.castSlow > 1
-              ? 'dreadReach'
-              : 'deepTentacle'
-            : ab.visualStyle === 'chaosTides'
-              ? ab.pull
-                ? 'graviticTides'
-                : 'chaosTides'
-              : ab.visualStyle === 'mageWard' && ab.knockback
-                ? 'mageReversal'
-                : ab.visualStyle === 'frostNova' && ab.pull
-                  ? 'magePolarVortex'
-                  : ab.visualStyle === 'mageSculpt' ||
-                      ab.visualStyle === 'mageWard' ||
-                      ab.visualStyle === 'frostNova' ||
-                      ab.visualStyle === 'fireball' ||
-                      ab.visualStyle === 'draconicScales' ||
-                      ab.visualStyle === 'hellishRebuke' ||
-                      ab.visualStyle === 'infernalCataclysm'
-                    ? ab.visualStyle
-                    : undefined) ??
+        (ab.visualStyle === 'lightRadiance'
+          ? ab.knockback
+            ? 'lightReversal'
+            : 'lightRadiance'
+          : ab.visualStyle === 'thornHail'
+            ? (ab.knockback ?? 0) > 90
+              ? 'drivingHail'
+              : 'thornHail'
+            : ab.visualStyle === 'deepTentacle'
+              ? ab.castSlow && ab.castSlow > 1
+                ? 'dreadReach'
+                : 'deepTentacle'
+              : ab.visualStyle === 'chaosTides'
+                ? ab.pull
+                  ? 'graviticTides'
+                  : 'chaosTides'
+                : ab.visualStyle === 'mageWard' && ab.knockback
+                  ? 'mageReversal'
+                  : ab.visualStyle === 'frostNova' && ab.pull
+                    ? 'magePolarVortex'
+                    : ab.visualStyle === 'mageSculpt' ||
+                        ab.visualStyle === 'mageWard' ||
+                        ab.visualStyle === 'frostNova' ||
+                        ab.visualStyle === 'fireball' ||
+                        ab.visualStyle === 'draconicScales' ||
+                        ab.visualStyle === 'hellishRebuke' ||
+                        ab.visualStyle === 'infernalCataclysm'
+                      ? ab.visualStyle
+                      : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
@@ -2267,6 +2271,12 @@ function spawnPlayerProjectile(
     ...(o.returningSource?.visualStyle === 'quarryArrow' && {
       presentation: o.impactRadius > 0 ? ('shatteringQuarry' as const) : ('quarryArrow' as const),
     }),
+    ...(o.returningSource?.visualStyle === 'lightGuiding' && {
+      presentation: (o.pierce ?? 0) >= 2 ? ('lightLance' as const) : ('lightGuiding' as const),
+    }),
+    ...(o.returningSource?.visualStyle === 'lightDawnSmite' && {
+      presentation: 'lightDawnSmite' as const,
+    }),
     ...(o.returningSource?.visualStyle === 'clericJudgment' && {
       presentation: 'clericJudgment' as const,
     }),
@@ -2417,7 +2427,7 @@ export interface SpawnZoneOpts {
  * GroundZone construction. */
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
-    natureArt: o.recovery ? 'grove' : o.natureArt,
+    natureArt: o.natureArt ?? (o.recovery ? 'grove' : undefined),
     wildWard: o.wildWard,
     mageBind: o.mageBind,
     prison: o.prison,

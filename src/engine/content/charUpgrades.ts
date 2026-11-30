@@ -2616,8 +2616,10 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     '☀️',
     'Smite slows foes 25% for 2s; Sanctuary grants 20% allied movement. Direct Light strikes gain +25% controlled-target damage; Light rescues ready +30% damage and wards grant you 20% movement',
     (a) => {
-      if (isStrike(a.basic) && a.basic.damage > 0) slowRider(a.basic, 0.75, 2);
-      else amplify(a.basic, 0.2, 0.1);
+      if (isStrike(a.basic) && a.basic.damage > 0) {
+        slowRider(a.basic, 0.75, 2);
+        a.basic.visualStyle ??= 'lightDawnSmite';
+      } else amplify(a.basic, 0.2, 0.1);
       if (a.a2.kind === 'groundZone' && a.a2.zoneTickHeal)
         a.a2.zoneAllyMoveMult = Math.max(a.a2.zoneAllyMoveMult ?? 1, 1.2);
       else amplify(a.a2, 0.2, 0.1);
