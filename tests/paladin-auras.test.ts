@@ -362,12 +362,10 @@ it.each([
     expect(w.events).toContainEqual(
       expect.objectContaining({ t: 'support', kind: 'heal', targetId: a.id, radiant: true }),
     );
-    expect(w.events).toContainEqual(
-      expect.objectContaining({
-        t: 'skillArea',
-        area: expect.objectContaining({ style, origin: a.pos }),
-      }),
-    );
+    const receipt = w.events
+      .filter((event) => event.t === 'skillArea')
+      .find((event) => event.area.style === style);
+    expect(receipt?.area.origin).toEqual(a.pos);
     expect(w.events.some((e) => e.t === 'skillArea' && e.area.reach)).toBe(false);
     expect(a.buffs.some((b) => b.kind === 'rescueStrike')).toBe(style === 'paladinRescue');
   },
