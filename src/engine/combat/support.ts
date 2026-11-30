@@ -30,6 +30,7 @@ const ABSORPTION_ART: Partial<
   mageWard: 'arcaneWard',
   mageTransfer: 'transferBarrier',
   natureMend: 'natureBarrier',
+  lightWarding: 'lightBarrier',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -71,7 +72,11 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       frontGuard.duration,
       frontGuard.counter,
       frontGuard.projection,
-      ab.visualStyle === 'entropicWard' || undefined,
+      ab.visualStyle === 'entropicWard'
+        ? 'propheticWard'
+        : ab.visualStyle === 'lightWarding'
+          ? 'lightFlareguard'
+          : undefined,
     );
   if (ab.steadfastDuration) {
     p.buffs = p.buffs.filter((b) => b.kind !== 'root');
@@ -303,9 +308,9 @@ export function healSupportAlly(
     'heal',
     ab.visualStyle === 'mageTransfer',
     ab.visualStyle === 'beastBond',
-    ab.visualStyle === 'clericHeal',
+    ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash',
   );
-  if (ab.visualStyle === 'clericHeal')
+  if (ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash')
     world.events.push({
       t: 'skillArea',
       sourceId: p.id,
@@ -313,7 +318,14 @@ export function healSupportAlly(
       color: 0xffe7a8,
       area: {
         kind: 'circle',
-        style: ab.cleanseOnHeal ? 'clericMiracle' : 'clericHeal',
+        style:
+          ab.visualStyle === 'lightFlash'
+            ? rescue
+              ? 'lightRescue'
+              : 'lightFlash'
+            : ab.cleanseOnHeal
+              ? 'clericMiracle'
+              : 'clericHeal',
         origin: { ...target.pos },
         radius: 34,
         range: 0,
@@ -417,6 +429,7 @@ export function healSupportAlly(
     spawnZone(world, {
       kind: 'sanctuary',
       recovery: true,
+      natureArt: ab.visualStyle === 'lightFlash' ? 'consecration' : undefined,
       color: 0x6bbf59,
       pos: { ...target.pos },
       radius: grove.radius,

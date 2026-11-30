@@ -9099,12 +9099,14 @@
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.25 }
           ],
           "atCap": [
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.25 }
           ]
         },
@@ -9116,12 +9118,14 @@
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.25 }
           ],
           "atCap": [
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.controlDamageBonus", "before": null, "after": 0.25 }
           ]
         },
@@ -9133,12 +9137,14 @@
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.rescueStrike.mult", "before": 1.2, "after": 1.3 }
           ],
           "atCap": [
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.rescueStrike.mult", "before": 1.2, "after": 1.3 }
           ]
         },
@@ -9150,12 +9156,14 @@
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.buffMoveMult", "before": null, "after": 1.2 }
           ],
           "atCap": [
             { "path": "abilities.a2.zoneAllyMoveMult", "before": null, "after": 1.2 },
             { "path": "abilities.basic.slowDuration", "before": null, "after": 2 },
             { "path": "abilities.basic.slowMult", "before": null, "after": 0.75 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "lightDawnSmite" },
             { "path": "subAbilities.sub1.buffMoveMult", "before": null, "after": 1.2 }
           ]
         }

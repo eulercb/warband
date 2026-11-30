@@ -16,7 +16,7 @@ export function buffView(b: Buff): BuffView {
   if (b.kind === 'rebuke' && b.retaliation?.sculpted) view.visual = 'sculptedRetort';
   if (b.kind === 'rebuke' && b.retaliation?.molten) view.visual = 'moltenRetort';
   if (b.kind === 'rebuke' && b.retaliation?.infernal) view.visual = b.retaliation.infernal;
-  if (b.propheticWard) view.visual = 'propheticWard';
+  if (b.frontGuardArt) view.visual = b.frontGuardArt;
   if (b.source === 'mindBlastWindup') view.visual = 'mindWindup';
   if (b.blessingVisual) view.visual = b.blessingVisual;
   if (b.kind === 'invuln' && b.source === 'infernalCataclysm') view.visual = 'infernalPhase';

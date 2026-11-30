@@ -1,3 +1,5 @@
+import { Graphics } from 'pixi.js';
+import { drawDefenseState } from '../src/render/pipeline/defenseVisuals';
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
@@ -510,7 +512,6 @@ it.each([
   ['rg_hunter_mark', 'quarryArrow'],
   ['rg_hunter_volley', 'hunterVolley'],
   ['rg_hunter_stand', 'rangerStand'],
-  ['rg_hunter_hail', 'thornHail'],
   ['rg_beast_snare', 'rangerSnare'],
 ] as const)(
   'keeps the Ranger moving through %s preparation and releases afterward',
@@ -566,4 +567,74 @@ it('gives Judgment an authored projectile and Cleric Heal a radiant recipient cu
   expect(w.serialize().projectiles[0].presentation).toBe('clericJudgment');
   resolvePlayerAbility(w, p, 'a1', ZERO);
   expect(w.events.some((e) => e.t === 'support' && e.kind === 'heal' && e.radiant)).toBe(true);
+});
+
+it('releases Hail of Thorns with damage on the input frame', () => {
+  const { w, p, boss } = setup('ranger', ['rg_hunter_hail_g'], 'rg_hunter_hail');
+  w.step(
+    0,
+    new Map([
+      [
+        'a',
+        {
+          seq: 1,
+          move: ZERO,
+          aim: p.aim,
+          buttons: { basic: false, a1: false, a2: false, a3: false, revive: false, sub1: true },
+        },
+      ],
+    ]),
+  );
+  expect(w.serialize().players[0].mobileRelease).toBeUndefined();
+  expect(boss.hp).toBeLessThan(10000);
+  expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'drivingHail')).toBe(true);
+});
+
+it.each([false, true])('shows the Light base skills and linked outcomes, grand=%s', (grand) => {
+  const light = (id: string) => setup('cleric', grand ? [id + '_g'] : [], id);
+  const burst = light('cl_light_flare');
+  resolvePlayerAbility(burst.w, burst.p, 'sub1', ZERO);
+  expect(
+    burst.w.events.some(
+      (e) => e.t === 'skillArea' && e.area.style === (grand ? 'lightReversal' : 'lightRadiance'),
+    ),
+  ).toBe(true);
+  const bolt = light('cl_light_beam');
+  resolvePlayerAbility(bolt.w, bolt.p, 'sub1', ZERO);
+  expect(bolt.w.serialize().projectiles[0].presentation).toBe(
+    grand ? 'lightLance' : 'lightGuiding',
+  );
+  const flash = light('cl_light_flash');
+  if (grand) flash.p.hp *= 0.22;
+  else flash.p.hp *= 0.55;
+  resolvePlayerAbility(flash.w, flash.p, 'sub1', ZERO);
+  expect(
+    flash.w.events.some(
+      (e) => e.t === 'skillArea' && e.area.style === (grand ? 'lightRescue' : 'lightFlash'),
+    ),
+  ).toBe(true);
+  expect(flash.w.serialize().groundZones.some((z) => z.natureArt === 'consecration')).toBe(grand);
+  const ward = light('cl_light_warding');
+  resolvePlayerAbility(ward.w, ward.p, 'sub1', ZERO);
+  expect(ward.w.serialize().players[0].buffs.some((b) => b.visual === 'lightBarrier')).toBe(true);
+  const view = ward.w.serialize().players[0];
+  expect(view.buffs.some((b) => b.visual === 'lightFlareguard')).toBe(grand);
+  const art = new Graphics();
+  drawDefenseState(art, view, 50, 50, 15);
+  expect(art.context.instructions.length > 0).toBe(grand);
+  art.destroy();
+});
+
+it('distinguishes Dawnbreaker’s slow Smite and keeps Judgment’s own look', () => {
+  for (const grand of [false, true]) {
+    const { p, w } = setup(
+      'cleric',
+      ['cl_light_g_a', ...(grand ? ['cl_gk_basic_b'] : [])],
+      'cl_light_flare',
+    );
+    resolvePlayerAbility(w, p, 'basic', ZERO);
+    expect(w.serialize().projectiles[0].presentation).toBe(
+      grand ? 'clericJudgment' : 'lightDawnSmite',
+    );
+  }
 });

@@ -596,6 +596,30 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
       .stroke({ color: 0xffe6dd, width: 1.15 });
     return;
   }
+  if (
+    pr.presentation === 'lightGuiding' ||
+    pr.presentation === 'lightLance' ||
+    pr.presentation === 'lightDawnSmite'
+  ) {
+    const lance = pr.presentation === 'lightLance';
+    const dawn = pr.presentation === 'lightDawnSmite';
+    const tip = lance ? 18 : 11;
+    const back = lance ? -34 : -19;
+    const tint = dawn ? 0xffb979 : 0xf8de9f;
+    g.moveTo(...at(back - 10))
+      .quadraticCurveTo(...at(-11, -7), ...at(tip))
+      .quadraticCurveTo(...at(-11, 7), ...at(back - 10))
+      .fill({ color: tint, alpha: 0.68 });
+    g.moveTo(...at(back + 4))
+      .lineTo(...at(tip))
+      .stroke({ color: 0xffffdc, width: Math.max(2.7, scale * 4.4), cap: 'round' });
+    for (const side of [-1, 1]) {
+      g.moveTo(...at(back + 1, side * 3))
+        .quadraticCurveTo(...at(-3, side * (lance ? 12 : 8)), ...at(tip - 5, side * 1))
+        .stroke({ color: tint, width: Math.max(1.5, scale * 2.1), cap: 'round', alpha: 0.87 });
+    }
+    return;
+  }
   if (pr.presentation === 'clericJudgment') {
     g.moveTo(...at(-32))
       .quadraticCurveTo(...at(-13, -7), ...at(4))
@@ -1283,13 +1307,24 @@ export function drawZone(
 
   if (z.natureArt === 'consecration' || z.natureArt === 'consecrationBastion') {
     const bastion = z.natureArt === 'consecrationBastion';
+    const dawn = z.supportKinds?.includes('haste');
     const fade = zoneFadeAlpha(z.remaining, z.duration);
     for (let i = 0; i < 23; i++) {
       const a = i * 2.399963;
       const d = r * Math.sqrt((i + 0.24) / 23);
       const phase = (time * (0.29 + (i % 4) * 0.07) + i * 0.19) % 1;
-      const px = x + Math.cos(a) * d;
-      const py = y + Math.sin(a) * d - phase * r * 0.2;
+      const reach = dawn ? Math.min(r, d * (0.75 + phase * 0.53)) : d;
+      const px = x + Math.cos(a) * reach;
+      const py = y + Math.sin(a) * reach - phase * r * 0.2;
+      if (dawn && i % 3 === 0)
+        g.moveTo(px - Math.cos(a) * r * 0.16, py - Math.sin(a) * r * 0.16)
+          .quadraticCurveTo(px - Math.cos(a) * r * 0.05, py - r * 0.05, px, py)
+          .stroke({
+            color: 0xffd58d,
+            width: Math.max(1.5, scale * 2.4),
+            alpha: fade * 0.76,
+            cap: 'round',
+          });
       const w = Math.max(2.25, r * (0.026 - phase * 0.015));
       const opacity = fade * (0.58 + Math.sin(phase * Math.PI) * 0.36);
       g.ellipse(px, py, w * 2.7, w * 1.65).fill({

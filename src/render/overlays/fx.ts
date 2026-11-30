@@ -60,6 +60,10 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'deepTentacle':
     case 'dreadReach':
       return 0.9;
+    case 'lightRadiance':
+    case 'lightReversal':
+    case 'lightFlash':
+    case 'lightRescue':
     case 'clericHeal':
     case 'clericMiracle':
     case 'clericBlessing':
@@ -1713,13 +1717,48 @@ export class Fx {
         }
         return;
       }
+      if (area.style === 'lightRadiance' || area.style === 'lightReversal') {
+        const reversal = area.style === 'lightReversal';
+        const crest = 1 - Math.exp(-t * (reversal ? 8 : 13));
+        this.drawMaterial(
+          'arcane-refraction',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          reversal ? 0xffb166 : 0xffe4a2,
+          R,
+          fade * 0.65,
+        );
+        for (let i = 0; i < 21; i++) {
+          const a = i * 2.399963 + area.angle;
+          const dx = Math.cos(a),
+            dy = Math.sin(a);
+          const travel = R * (0.4 + 0.44 * crest + (i % 4) * 0.038);
+          const length = R * (0.12 + (i % 3) * 0.055) * fade;
+          const x = c.x + dx * travel,
+            y = c.y + dy * travel;
+          g.moveTo(x - dx * length, y - dy * length)
+            .quadraticCurveTo(x - dy * length * 0.31, y + dx * length * 0.31, x, y)
+            .stroke({
+              color: i % 4 === 0 ? 0xfff7d8 : reversal ? 0xffbc7c : 0xffdc9b,
+              width: Math.max(1.6, R * 0.023 * fade),
+              alpha: fade * 0.84,
+              cap: 'round',
+            });
+        }
+        return;
+      }
       if (
         area.style === 'clericHeal' ||
+        area.style === 'lightFlash' ||
+        area.style === 'lightRescue' ||
         area.style === 'clericMiracle' ||
         area.style === 'clericBlessing'
       ) {
-        const miracle = area.style === 'clericMiracle';
-        const blessing = area.style === 'clericBlessing';
+        const miracle = area.style === 'clericMiracle' || area.style === 'lightRescue';
+        const blessing = area.style === 'clericBlessing' || area.style === 'lightFlash';
         this.drawMaterial('arcane-refraction', c, R, 0, t, undefined, 0xffdda1, R, fade * 0.58);
         for (let i = 0; i < (miracle ? 10 : 6); i++) {
           const a = i * 2.399963 + t;

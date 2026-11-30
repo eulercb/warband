@@ -1565,3 +1565,30 @@ Phone captures show the [longer Tentacle recoil](images/readability-tentacle.png
 [Snare’s traveling bundle](images/readability-snare.png),
 [Hail of Thorns](images/readability-hail.png), and
 [Cleric recipient effects, Judgment, Sanctuary and wings](images/readability-cleric.png).
+
+### Light Cleric, instant Hail and wing depth
+
+**Hail of Thorns.** The burst and its damage occur on input. The free hand
+sweeps outward on the same beat and follows through as the thorn spray fades.
+The animation carries no preparation delay.
+
+**Zealotry.** The wing roots follow the torso. When the torso turns its back
+toward the camera, the feathers draw over the body. They return to the rear
+layer when the torso turns toward the camera.
+
+**Cleric — Light.** Radiance sweeps light across the hit footprint, with
+warmer outward rays on Dawning Reversal. Guiding Bolt and Guiding Lance use
+distinct light projectiles. Flash of Light sends radiant particles to the
+recipient and emphasizes a low-health rescue. Afterglow uses illuminated
+ground at the healed recipient. Warding Flare shows a live pair of golden
+barrier panels, and Flareguard’s separate frontal charge is gold. Dawnbreaker
+gives the slowing Smite a warm wake and adds outward light trails to the
+Sanctuary that grants haste. Endless Radiance uses the existing independent
+reflection cue alongside the absorption. Light’s ability values are unchanged.
+
+Next is the Cleric’s Life subclass, including both identities and linked grands.
+
+Phone captures show [north-facing Zealotry wings](images/light-wings-phone.png),
+[instant Hail](images/light-hail-phone.png), [Dawning Reversal](images/light-radiance-phone.png),
+[Guiding Lance](images/light-lance-phone.png), [Flash rescue and Afterglow](images/light-rescue-phone.png),
+and [Warding Flare with Flareguard and Endless Radiance](images/light-ward-phone.png).

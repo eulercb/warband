@@ -612,6 +612,7 @@ export class CreatureRig {
     };
     if (ctx.dragonWings && !downed) drawDragonWings(this.gBehind, project, R, timeSec);
     if (ctx.celestialWings && !downed) {
+      const wings = this.sin < -0.25 ? this.gDecor : this.gBehind;
       const flap = Math.sin(timeSec * 10);
       const fold = Math.sin(timeSec * 10 - 0.76);
       for (const side of [-1, 1]) {
@@ -633,7 +634,7 @@ export class CreatureRig {
           const width = R * (0.14 + 0.11 * u);
           const nx = ((tip.y - base.y) / length) * width;
           const ny = ((base.x - tip.x) / length) * width;
-          this.gBehind
+          wings
             .moveTo(base.x, base.y)
             .quadraticCurveTo(
               base.x * 0.52 + tip.x * 0.48 + nx,
@@ -649,12 +650,12 @@ export class CreatureRig {
             )
             .fill({ color: i % 2 ? 0xffe8b8 : 0xfff7dd, alpha: 0.96 })
             .stroke({ color: 0xa68169, width: 0.85, alpha: 0.77 });
-          this.gBehind
+          wings
             .moveTo(base.x, base.y)
             .lineTo(tip.x * 0.8 + base.x * 0.2, tip.y * 0.8 + base.y * 0.2)
             .stroke({ color: 0xc6aa84, width: 0.85, alpha: 0.66 });
         }
-        this.gBehind
+        wings
           .moveTo(root.x, root.y)
           .quadraticCurveTo(joint.x, joint.y - R * 0.42, wrist.x, wrist.y)
           .quadraticCurveTo(joint.x + R * 0.11, joint.y + R * 0.53, root.x, root.y)
@@ -1086,6 +1087,10 @@ export class CreatureRig {
           const spread = arm.side * R * beat * 1.56;
           hand.x += this.cos * R * beat * 0.45 - this.sin * spread;
           hand.y += this.sin * R * beat * 0.45 + this.cos * spread - R * beat * 0.82;
+        } else if (this.mageGesture === 'lightRadiance') {
+          const lift = beat * R;
+          hand.x += (this.cos * 0.58 - this.sin * arm.side * 1.09) * lift;
+          hand.y += (this.sin * 0.58 + this.cos * arm.side * 1.09 - 1.28) * lift;
         } else if (this.mageGesture === 'deepTentacle') {
           const lift = R * beat;
           hand.x -= this.sin * arm.side * lift * 1.12;
@@ -1703,12 +1708,12 @@ export class CreatureRig {
 
   private rangerHand(side: -1 | 1, r: number): Vec2 {
     const throwing = this.mobileRelease === 'rangerSnare' || this.mageGesture === 'rangerSnare';
-    const thorns = this.mobileRelease === 'thornHail' || this.mageGesture === 'thornHail';
+    const thorns = this.mageGesture === 'thornHail';
     if (side === -1 && (throwing || thorns)) {
       const progress = this.mobileProgress;
       const beat = this.mobileRelease ? 0 : this.rangedRelease;
       const phase = progress * Math.PI * 0.89;
-      const angle = throwing ? -2.4 + beat * 2.1 + phase * 0.35 : -1.9 + phase - beat * 0.53;
+      const angle = throwing ? -2.4 + beat * 2.1 + phase * 0.35 : -1.92 + beat * 2.55;
       const hand = this.bodyPoint({ x: Math.cos(angle) * 1.63, y: Math.sin(angle) * 1.4 }, r);
       hand.y -= r * (0.66 + Math.sin(phase) * 0.8 + beat * 0.34);
       return this.fitRaisedHand(hand, side, r);

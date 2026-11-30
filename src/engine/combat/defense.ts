@@ -69,7 +69,7 @@ export function grantFrontGuard(
   duration: number,
   counter?: number,
   projection?: { reach: number; halfWidth: number },
-  propheticWard?: boolean,
+  frontGuardArt?: import('../core/types').Buff['frontGuardArt'],
 ): void {
   const old = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
   if (old && (old.mult > charges || (old.mult === charges && old.remaining >= duration))) {
@@ -82,7 +82,7 @@ export function grantFrontGuard(
     mult: charges,
     remaining: duration,
     source: 'frontGuard',
-    propheticWard,
+    frontGuardArt,
     blockCounter: Math.max(old?.blockCounter ?? 0, counter ?? 0) || undefined,
     ...(projection ? { projectedGuard: { ...projection }, projectedGuardClass: p.classId } : {}),
   });

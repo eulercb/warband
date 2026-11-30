@@ -508,14 +508,18 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Radiance',
           '🌟',
           'A searing 150u flare for 36',
-          nova('Radiance', 8, 36, 150),
+          nova('Radiance', 8, 36, 150, { visualStyle: 'lightRadiance' }),
         ),
         sk(
           'cl_light_beam',
           'Guiding Bolt',
           '☀️',
           'Charge a searing bolt of light for 60',
-          proj('Guiding Bolt', 8, 60, { projSpeed: 620, castTime: 0.55 }),
+          proj('Guiding Bolt', 8, 60, {
+            projSpeed: 620,
+            castTime: 0.55,
+            visualStyle: 'lightGuiding',
+          }),
         ),
         sk(
           'cl_light_flash',
@@ -523,6 +527,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '✨',
           'Heal an ally for 85; a low-HP rescue readies their next direct hit for +20% damage',
           heal('Flash of Light', 5, 85, {
+            visualStyle: 'lightFlash',
             rescueHealBonus: 0.3,
             balanceDamageScale: 70 / 85,
             rescueStrike: { mult: 1.2, duration: 6 },
@@ -534,6 +539,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Protect the lowest-health ally in 420u with 70 absorption for 7s',
           buff('Warding Flare', 12, {
+            visualStyle: 'lightWarding',
             range: 420,
             buffDuration: 7,
             absorption: { amount: 70, balanceAmount: 40, duration: 7, target: 'weakest' },
