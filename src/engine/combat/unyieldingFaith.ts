@@ -2,13 +2,15 @@ import type { Player } from '../core/types';
 import type { World } from '../world/world';
 import { dist } from '../core/torus';
 
+const FAITH_CAP = 0.4;
+
 export function faithProtector(world: World, target: Player): Player | undefined {
   if (
     world.scene !== null ||
     world.finished ||
     target.state !== 'alive' ||
     target.hp <= 0 ||
-    target.faithWound
+    (target.faithWound?.amount ?? 0) >= target.maxHp * FAITH_CAP - 1e-6
   )
     return;
   return world.players
@@ -19,26 +21,26 @@ export function faithProtector(world: World, target: Player): Player | undefined
         p.paladinAura?.faithReady &&
         p.paladinAura.remaining > 0 &&
         p.paladinAura.classId === p.classId &&
-        !p.paladinAura.spent.includes(target.id) &&
         dist(p.pos, target.pos) <= p.paladinAura.radius,
     )
     .sort((a, b) => a.id - b.id)[0];
 }
 export function deferFaithDamage(world: World, target: Player, damage: number): number {
-  if (damage <= 0 || (damage < target.maxHp * 0.15 && damage < target.hp)) return damage;
+  if (damage <= 0) return damage;
   const owner = faithProtector(world, target);
   if (!owner) return damage;
-  owner.paladinAura!.spent.push(target.id);
-  const amount = Math.min(damage * 0.5, target.maxHp * 0.25);
-  target.faithWound = { amount, remaining: 3 };
-  world.events.push({
-    t: 'support',
-    kind: 'protect',
-    sourceId: owner.id,
-    targetId: target.id,
-    from: { ...owner.pos },
-    pos: { ...target.pos },
-  });
+  const previous = target.faithWound?.amount ?? 0;
+  const amount = Math.min(damage * 0.5, target.maxHp * FAITH_CAP - previous);
+  target.faithWound = { amount: previous + amount, remaining: 3 };
+  if (!previous)
+    world.events.push({
+      t: 'support',
+      kind: 'protect',
+      sourceId: owner.id,
+      targetId: target.id,
+      from: { ...owner.pos },
+      pos: { ...target.pos },
+    });
   return damage - amount;
 }
 

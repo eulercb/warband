@@ -154,14 +154,17 @@ try {
         throw Error('Immune hit spent Faith');
       for (let i = 0; i < 130; i++) step();
       strike();
-      if (!p.faithWound || p.hp >= p.maxHp || !p.paladinAura.spent.includes(p.id))
-        throw Error('No deferred HP damage');
+      if (!p.faithWound || p.hp >= p.maxHp) throw Error('No deferred HP damage');
       if (
         !window.faithRemote.players[0].faithWound ||
         !renderer.labels.some((t) => t.visible && t.text.startsWith('Due '))
       )
         throw Error('No replicated wound countdown');
+      const first = p.faithWound.amount;
       for (let i = 0; i < 55; i++) step();
+      strike();
+      if (p.faithWound.amount <= first || p.faithWound.remaining !== 3)
+        throw Error('A second hit did not add deferred damage and restart its countdown');
     });
     await page.locator('.hud-selfhp .hud-faith-warning').waitFor({ state: 'visible' });
     await page.screenshot({

@@ -832,7 +832,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'pa_devotion_sanctuary',
           'Sacred Weapon',
           '⚔️',
-          'Anoint nearby allies’ next connecting attack, including ranged hits',
+          'Anoint nearby allies’ next direct hit; allies in the aura heal for 10% of direct damage',
           buff('Sacred Weapon', 12, {
             visualStyle: 'paladinOath',
             paladinAura: { kind: 'armament', radius: 240, duration: 6 },
@@ -842,10 +842,10 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'pa_devotion_bless',
           'Bless',
           '🙏',
-          'Heal an ally for 75 and cleanse hindrances; effective healing starts Renewal',
+          'Heal an ally for 75, relay some recovery to a second ally and start Renewal',
           heal('Bless', 6, 75, {
             visualStyle: 'paladinBless',
-            cleanseOnHeal: true,
+            relayHeal: { fraction: 0.45, radius: 130 },
             paladinAura: { kind: 'renewal', radius: 220, duration: 5 },
           }),
         ),

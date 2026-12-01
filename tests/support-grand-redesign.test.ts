@@ -280,7 +280,7 @@ it.each([false, true])(
     damagePlayer(w, p, 20, w.boss!.pos);
     expect(p.hp).toBe(hp);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(2);
-    expect(p.buffs.find((b) => b.kind === 'counter')?.mult).toBe(1.3);
+    expect(p.buffs.find((b) => b.kind === 'covenantCounter')?.mult).toBe(1.3);
     const before = w.boss!.hp;
     resolvePlayerAbility(w, p, 'basic', zero);
     expect(before - w.boss!.hp).toBeCloseTo(23 * 1.3);
@@ -288,7 +288,7 @@ it.each([false, true])(
     damagePlayer(w, p, 20, w.boss!.pos);
     expect(p.hp).toBe(hp);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(1);
-    expect(p.buffs.some((b) => b.kind === 'counter')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'covenantCounter')).toBe(false);
   },
 );
 it.each([false, true])(

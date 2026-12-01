@@ -5,13 +5,11 @@ delivery addresses the next open support finding, Devotion's Unyielding Faith.
 
 ## How it plays
 
-Divine Shield and Aura of Protection start a Bulwark that protects every eligible hero. The first qualifying hit
-for each living hero inside the aura puts half of its HP damage on a three-second timer,
-capped at 25% of the recipient's maximum HP. The rest applies immediately.
-Divine Shield's invulnerability, frontal blocks and absorption resolve first.
-The charge waits for an after-defense hit dealing at least 15% of the
-recipient’s maximum HP or a blow that would otherwise down them. Chip damage
-and fully blocked hits leave the charge ready.
+Divine Shield and Aura of Protection start a Bulwark. Every hit that reaches
+HP inside the aura puts half its damage into that hero’s pending pool, capped
+at 40% of maximum HP. Every addition resets the three-second timer. A blocked
+hit or a hit received while the pool is full leaves the timer running. Healing
+frees capacity by paying the pool first.
 
 Heal before the timer ends. Healing pays the pending amount before restoring
 HP, so a small heal can avert the deferred damage without moving the HP bar.
@@ -19,13 +17,12 @@ Any unpaid amount comes out of HP when the timer expires. It already passed the
 original defenses and does not trigger another block, immunity check or
 retaliation. Players can see the ready charge or the pending amount and timer.
 
-One ally’s hit leaves everyone else’s protection available. Stay in Bulwark to
-catch your own qualifying hit, or use it alone after the immunity window ends. The HUD
-shows the pending damage and countdown and warns when it would be lethal. A bright
-countdown ring marks the recipient in the arena.
-The wound stays on its recipient after leaving or replacing the aura, and
-downing clears it before any revival. One recipient cannot stack pending
-wounds. Overlapping ready auras choose one source in player ID order.
+Every hero tracks their own debt and capacity. The HUD shows the pending
+amount and countdown and warns if settlement would be lethal. A bright
+countdown ring marks the recipient in the arena. The debt stays on the
+recipient after leaving or replacing the aura. Downing clears it before a
+revival. Overlapping auras contribute to the same cap, with attribution in
+player ID order.
 
 ## Kit and implementation
 
@@ -48,8 +45,7 @@ absorption or count as HP restored.
 
 The bounded Sol 6.2 High review supported this approach over automatically
 transferring damage or moving an ally. The owner merged and tested #189, liked deferral, and asked for independent
-protection and clearer feedback in crowded fights. This follow-up gives each
-ally one charge from each activation and keeps the existing damage cap.
+protection and clearer feedback in crowded fights. The latest follow-up accumulates damage across the aura’s lifetime and raises the cap so healing between hits can keep the protection working.
 
 The Bulwark effect carries a rigid 32-value Forge premium. Native and reworked
 readouts show the retained behavior, and the synthesis test casts a real

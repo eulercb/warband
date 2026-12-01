@@ -61,6 +61,7 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'dreadReach':
       return 0.9;
     case 'knightTaunt':
+    case 'knightWallSet':
     case 'paladinBless':
     case 'paladinWard':
     case 'paladinAnoint':
@@ -1805,7 +1806,11 @@ export class Fx {
           this.drawMaterial('gravitic-tide', c, R, 0, gather ? 1 - t : t, undefined, 0xffc985);
           for (let i = 0; i < 6; i++) {
             const angle = (i * Math.PI) / 3;
-            const travel = gather ? 0.98 - t * 0.72 : 0.18 + 0.82 * Math.min(1, t * 3);
+            // The complete rotated texture rectangle stays inside the hit circle.
+            const length = 0.23;
+            const width = 0.12;
+            const edge = 1 - Math.hypot(length, width);
+            const travel = gather ? edge - t * 0.57 : 0.16 + (edge - 0.16) * Math.min(1, t * 3);
             const pos = {
               x: c.x + Math.cos(angle) * R * travel,
               y: c.y + Math.sin(angle) * R * travel,
@@ -1813,12 +1818,12 @@ export class Fx {
             this.drawMaterial(
               'oath-chain',
               pos,
-              R * 0.32,
+              R * length,
               angle,
               t,
               undefined,
               0xffd69a,
-              R * 0.48,
+              R * width,
               fade,
             );
           }
@@ -1852,6 +1857,15 @@ export class Fx {
           undefined,
           0xffedbc,
         );
+        return;
+      }
+      if (area.style === 'knightWallSet') {
+        const forward = {
+          x: c.x + Math.cos(area.angle) * R * 0.38,
+          y: c.y + Math.sin(area.angle) * R * 0.38,
+        };
+        this.drawMaterial('grit-wave', forward, R, area.angle, t, undefined, 0x90bce4, R * 0.61);
+        this.drawMaterial('arcane-shield', forward, R * 0.68, area.angle, t, undefined, 0xc5ebff);
         return;
       }
       if (area.style === 'paladinBless' || area.style === 'knightTaunt') {

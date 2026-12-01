@@ -1733,3 +1733,37 @@ In-game phone captures show [Gather the Guilty](images/paladin-correction-gather
 [Aura of Protection](images/paladin-correction-ward-phone.png), [Bless](images/paladin-correction-bless-phone.png),
 [Magnetic Oath](images/paladin-correction-divine-phone.png), [Exiling Judgment](images/paladin-correction-wrath-phone.png),
 and [Thunderclap](images/paladin-correction-bash-phone.png).
+
+### Paladin aura tuning and Knight shield follow-up
+
+Sacred Weapon retains its one +40% direct hit per recipient, with 10%
+direct-hit lifesteal while the recipient stays inside Armament. It stops
+healing on exit or aura replacement. Bless now relays 45% of actual HP
+restored to one second injured ally within 130u of the recipient. Oath
+Anchor still supplies its party cleanse on aura activation.
+
+Covenant of Steel carries its own counter readiness. When both Covenant
+and a normal counter are ready, the next successful melee hit uses the larger
+bonus plus half the smaller. Two +30% bonuses become +45% once. Radiant
+Riposte can rearm its own counter afterward. The Sol 6.2 High review caught
+that merely queuing a second charge would add nothing to repeated Radiant
+Holy Strikes.
+
+Faith adds half of HP damage to a shared per-recipient pool up to 40% of
+maximum HP. Adding to the pool restarts the three-second timer. Full-cap
+hits and fully blocked hits leave the timer alone, and healing opens room.
+
+Vow uses the real effect radius to limit the chain texture’s full extent.
+Bulwark’s Call gives the Knight moving blue-and-gold plates while its
+barrier lasts. Shield Wall plants the shield with a blue pressure-and-dust
+pulse and keeps a gleam on the actual shield while its guard lasts.
+Shield Bash keeps the sword on the hip, projects the shield on impact,
+and lights its face through recovery. Thunderclap uses the same shield-first
+contact with its existing wider pull.
+
+Next are Champion and Battlemaster.
+
+Phone captures show [Gather the Guilty](images/shield-followup-gather-phone.png),
+[Shield Wall](images/shield-followup-wall-phone.png),
+[Bulwark’s Call](images/shield-followup-taunt-phone.png), and
+[Thunderclap](images/shield-followup-bash-phone.png).

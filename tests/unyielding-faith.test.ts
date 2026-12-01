@@ -79,26 +79,34 @@ it.each(['smite', 'sanctuary', 'bless', 'aura'])(
     expect(p.paladinAura?.kind).toBe('renewal');
   },
 );
-it('every ally has a charge and only an in-range HP hit can claim it', () => {
-  const { w, p, ally, step } = setup('pa_devotion_aura', true);
+it('accumulates per ally, caps without resetting, and reopens the pool when healed', () => {
+  const { w, p, ally, step, wait } = setup('pa_devotion_aura', true);
   step('a3');
   ally.pos = { x: 850, y: 400 };
   step();
   expect(damagePlayer(w, ally, 20)).toBeCloseTo(20);
-  expect(p.paladinAura?.faithReady).toBe(true);
   ally.pos = { x: 540, y: 400 };
   step();
   applyBuff(ally, makeBuff('absorption', 20, 1, 'test'));
   expect(damagePlayer(w, ally, 20)).toBe(0);
-  expect(p.paladinAura?.faithReady).toBe(true);
-  expect(damagePlayer(w, ally, 150)).toBeGreaterThan(0);
-  expect(ally.faithWound?.amount).toBeCloseTo(ally.maxHp * 0.25);
-  expect(p.paladinAura?.spent).toContain(ally.id);
+  expect(ally.faithWound).toBeUndefined();
+  ally.buffs = ally.buffs.filter((b) => b.kind !== 'absorption');
+  expect(damagePlayer(w, ally, 12)).toBeCloseTo(5.1);
+  wait(0.6);
+  expect(ally.faithWound?.remaining).toBeCloseTo(2.4);
+  expect(damagePlayer(w, ally, 220)).toBeCloseTo(187 - (ally.maxHp * 0.4 - 5.1));
+  expect(ally.faithWound?.amount).toBeCloseTo(ally.maxHp * 0.4);
+  expect(ally.faithWound?.remaining).toBe(3);
+  wait(0.5);
   expect(damagePlayer(w, ally, 10)).toBeCloseTo(8.5);
+  expect(ally.faithWound?.remaining).toBeCloseTo(2.5);
+  expect(healPlayer(w, p, ally, 12)).toBe(0);
+  expect(damagePlayer(w, ally, 10)).toBeCloseTo(4.25);
+  expect(ally.faithWound?.remaining).toBe(3);
+  expect(ally.faithWound?.amount).toBeCloseTo(ally.maxHp * 0.4 - 7.75);
   p.buffs = p.buffs.filter((b) => b.kind !== 'invuln');
   expect(damagePlayer(w, p, 40)).toBeCloseTo(17);
   expect(p.faithWound?.amount).toBeCloseTo(17);
-  expect(p.paladinAura?.spent).toEqual([ally.id, p.id]);
 });
 it('small heals pay the wound before restoring HP and settlement bypasses a later shield', () => {
   const { w, p, ally, step, wait } = setup('pa_devotion_aura', true);
@@ -165,23 +173,23 @@ it('a paid aura component survives actual synthesis and a composed cast', () => 
   expect(ally.faithWound?.amount).toBeCloseTo(21.25);
 });
 
-it('overlapping Bulwarks preserve the second charge while the recipient owes damage', () => {
+it('overlapping Bulwarks share one pending damage pool', () => {
   const { w, p, ally } = setup('pa_devotion_aura', true);
-  const native = p.abilities!.a3;
-  ally.abilities!.a3 = native;
-  resolvePlayerAbility(w, p, 'a3', { x: 0, y: 0 });
-  resolvePlayerAbility(w, ally, 'a3', { x: 0, y: 0 });
+  ally.abilities!.a3 = p.abilities!.a3;
+  const zero = { x: 0, y: 0 };
+  resolvePlayerAbility(w, p, 'a3', zero);
+  resolvePlayerAbility(w, ally, 'a3', zero);
   ally.buffs = ally.buffs.filter((b) => b.kind !== 'invuln');
+  w.events = [];
   damagePlayer(w, ally, 50);
-  expect(p.paladinAura?.spent).toContain(ally.id);
-  expect(ally.paladinAura?.faithReady).toBe(true);
-  const wound = ally.faithWound;
+  expect(ally.faithWound?.amount).toBeCloseTo(21.25);
   damagePlayer(w, ally, 20);
-  expect(ally.faithWound).toBe(wound);
-  expect(ally.paladinAura?.faithReady).toBe(true);
-  healPlayer(w, ally, ally, 50);
-  damagePlayer(w, ally, 50);
-  expect(ally.paladinAura?.spent).toContain(ally.id);
+  expect(ally.faithWound?.amount).toBeCloseTo(29.75);
+  healPlayer(w, ally, ally, 20);
+  expect(ally.faithWound?.amount).toBeCloseTo(9.75);
+  expect(
+    w.events.filter((e) => e.t === 'support' && e.kind === 'protect' && e.targetId === ally.id),
+  ).toHaveLength(1);
 });
 
 it('Consecration repays a pending wound before restoring health', () => {
@@ -207,15 +215,4 @@ it('a non-combat scene clears a pending wound without applying it', () => {
   step();
   expect(p.faithWound).toBeUndefined();
   expect(p.hp).toBe(hp);
-});
-
-it('chip hits preserve Faith for a qualifying or otherwise lethal blow', () => {
-  const { w, ally, p, step } = setup('pa_devotion_aura', true);
-  step('a3');
-  expect(damagePlayer(w, ally, 12)).toBeCloseTo(10.2);
-  expect(p.paladinAura?.spent).not.toContain(ally.id);
-  expect(ally.faithWound).toBeUndefined();
-  ally.hp = 8;
-  expect(damagePlayer(w, ally, 12)).toBeCloseTo(5.1);
-  expect(p.paladinAura?.spent).toContain(ally.id);
 });

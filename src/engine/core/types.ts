@@ -192,6 +192,8 @@ export type BuffKind =
   | 'guard' // one guarded hit may prepare a counter
   | 'counter' // one stronger connecting melee hit
   | 'auraBulwark'
+  | 'covenantCounter'
+  | 'armamentLeech'
   | 'oathStrike'
   | 'auraStrike'
   | 'auraRenewal'
@@ -244,6 +246,7 @@ export type AbsorptionVisual =
   | 'natureBarrier'
   | 'lifeBarrier'
   | 'lightBarrier'
+  | 'bulwarkCall'
   | 'fiendBarrier'
   | 'soulBastion';
 
@@ -252,7 +255,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
-  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil' | 'crossingWard';
+  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil' | 'crossingWard' | 'knightWall';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -353,6 +356,7 @@ export interface BuffView {
     | 'lightFlareguard'
     | 'lifeVigil'
     | 'crossingWard'
+    | 'knightWall'
     | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
@@ -1703,6 +1707,7 @@ export interface SkillArea {
     | 'paladinWard'
     | 'paladinAnoint'
     | 'knightAegis'
+    | 'knightWallSet'
     | 'paladinRescue'
     | 'lightFlash'
     | 'lightRescue'

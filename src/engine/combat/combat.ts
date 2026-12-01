@@ -17,9 +17,10 @@ import {
   martialHitMultiplier,
   onMartialHit,
   onGuardedDamage,
-  bloodHitHealing,
+  directHitHealing,
   spendParry,
-  armCounter,
+  armCovenantCounter,
+  preparedCounter,
 } from './martial';
 import type {
   Player,
@@ -475,9 +476,7 @@ export function damageBoss(
     buffMult(boss, 'damageTaken') *
     curseMultiplier(source, boss);
   if (mods?.borrowed) outgoing = baseDamage * buffMult(boss, 'damageTaken');
-  const counterBuff = mods?.melee
-    ? source.buffs.find((b) => b.kind === 'counter' && b.remaining > 0)
-    : undefined;
+  const counterBuff = mods?.melee ? preparedCounter(source) : undefined;
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && boss.hp > 0) {
     const subclass = subclassDamageMultiplier(source, boss, mods);
@@ -512,8 +511,8 @@ export function damageBoss(
   if (mods?.borrowed) return outgoing;
   if (mods?.direct) sink.onWhisperHit?.(source, boss, effective, mods.whisperCast);
   onMartialHit(source, effective, mods?.melee, mods?.flowExtend);
-  const bloodHeal = bloodHitHealing(source, effective, mods?.direct);
-  if (bloodHeal > 0) healPlayer(sink, source, source, bloodHeal);
+  const strikeHealing = directHitHealing(source, effective, mods?.direct);
+  if (strikeHealing > 0) healPlayer(sink, source, source, strikeHealing);
   onMoonDirectHit(sink, source, boss, effective, mods?.direct);
   commandCompanion(source, boss, 'boss', effective, mods?.direct, mods?.companionCommand);
   if (mods?.direct && mods.maneuverCast)
@@ -579,9 +578,7 @@ export function damageAdd(
     buffMult(add, 'damageTaken') *
     curseMultiplier(source, add);
   if (mods?.borrowed) outgoing = baseDamage * buffMult(add, 'damageTaken');
-  const counterBuff = mods?.melee
-    ? source.buffs.find((b) => b.kind === 'counter' && b.remaining > 0)
-    : undefined;
+  const counterBuff = mods?.melee ? preparedCounter(source) : undefined;
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && add.hp > 0) {
     const subclass = subclassDamageMultiplier(source, add, mods);
@@ -609,8 +606,8 @@ export function damageAdd(
   if (mods?.borrowed) return outgoing;
   if (mods?.direct) sink.onWhisperHit?.(source, add, effective, mods.whisperCast);
   onMartialHit(source, effective, mods?.melee, mods?.flowExtend);
-  const bloodHeal = bloodHitHealing(source, effective, mods?.direct);
-  if (bloodHeal > 0) healPlayer(sink, source, source, bloodHeal);
+  const strikeHealing = directHitHealing(source, effective, mods?.direct);
+  if (strikeHealing > 0) healPlayer(sink, source, source, strikeHealing);
   onMoonDirectHit(sink, source, add, effective, mods?.direct);
   commandCompanion(source, add, 'add', effective, mods?.direct, mods?.companionCommand);
   if (mods?.direct && mods.maneuverCast)
@@ -683,7 +680,7 @@ export function damagePlayer(
       target.buffs.some((b) => b.source === 'divineGuard' && b.remaining > 0)
     ) {
       aura.counterOnDodge = false;
-      armCounter(target);
+      armCovenantCounter(target);
     }
     sink.events.push({ t: 'dodge', id: target.id, pos: { ...target.pos } });
     return 0;

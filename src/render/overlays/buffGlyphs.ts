@@ -119,6 +119,21 @@ function describe(
         good: true,
         label: 'Guard: taking a nonlethal hit readies one +30% melee counter',
       };
+    case 'armamentLeech':
+      return {
+        glyph: '✶',
+        color: 0xffdf79,
+        good: true,
+        label: 'Armament: heal for 10% of direct damage while inside',
+      };
+    case 'covenantCounter':
+      return {
+        glyph: '⚡',
+        color: 0xffdf79,
+        good: true,
+        label:
+          'Covenant: +30% on one melee hit; adds half the smaller bonus when another counter is ready',
+      };
     case 'counter':
       return {
         glyph: '⚔️',

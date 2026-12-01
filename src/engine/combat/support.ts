@@ -32,6 +32,7 @@ const ABSORPTION_ART: Partial<
   natureMend: 'natureBarrier',
   lightWarding: 'lightBarrier',
   lifePreserve: 'lifeBarrier',
+  knightTaunt: 'bulwarkCall',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -73,14 +74,33 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       frontGuard.duration,
       frontGuard.counter,
       frontGuard.projection,
-      ab.visualStyle === 'lifePreserve'
-        ? 'lifeVigil'
-        : ab.visualStyle === 'entropicWard'
-          ? 'propheticWard'
-          : ab.visualStyle === 'lightWarding'
-            ? 'lightFlareguard'
-            : undefined,
+      ab.visualStyle === 'knightWall'
+        ? 'knightWall'
+        : ab.visualStyle === 'lifePreserve'
+          ? 'lifeVigil'
+          : ab.visualStyle === 'entropicWard'
+            ? 'propheticWard'
+            : ab.visualStyle === 'lightWarding'
+              ? 'lightFlareguard'
+              : undefined,
     );
+  if (ab.visualStyle === 'knightWall') {
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xbce9ff,
+      area: {
+        kind: 'circle',
+        style: 'knightWallSet',
+        origin: { ...p.pos },
+        radius: 43,
+        range: 0,
+        angle: Math.atan2(p.aim.y, p.aim.x),
+        halfAngle: 0,
+      },
+    });
+  }
   if (ab.steadfastDuration) {
     p.buffs = p.buffs.filter((b) => b.kind !== 'root');
     p.shove = null;
@@ -338,7 +358,6 @@ export function healSupportAlly(
 ): number {
   if (ab.bardSong === 'harmony' && ab.whisperCast)
     spendSecret(world, p, ab.whisperCast, target.pos);
-  let blessedCleanse = false;
   if (ab.cleanseOnHeal) {
     const before = target.buffs.filter((buff) => buff.remaining > 0).length;
     cleanseMovement(target);
@@ -346,7 +365,6 @@ export function healSupportAlly(
       if (ab.visualStyle === 'mageTransfer') supportCue(world, p, target, 'protect', true);
       if (ab.visualStyle === 'lifeCure') supportCue(world, p, target, 'protect', undefined, true);
       if (ab.visualStyle === 'natureMend') natureProtection(world, p, target);
-      blessedCleanse = ab.visualStyle === 'paladinBless';
     }
   }
   const rescue = target.hp <= target.maxHp * 0.35;
@@ -354,7 +372,7 @@ export function healSupportAlly(
   const due = target.faithWound?.amount ?? 0;
   const effective = healPlayer(world, p, target, requested);
   const paid = due - (target.faithWound?.amount ?? 0);
-  if (ab.visualStyle === 'paladinBless' && (effective > 0 || blessedCleanse || paid > 0))
+  if (ab.visualStyle === 'paladinBless' && (effective > 0 || paid > 0))
     emitPaladinBless(world, p, target);
   onSubclassOverheal(world, p, target, Math.max(0, requested - effective - paid));
   if (effective <= 0) {
@@ -512,7 +530,7 @@ export function healSupportAlly(
         'heal',
         undefined,
         ab.visualStyle === 'natureMend' || ab.visualStyle === 'lifeCure',
-        undefined,
+        ab.visualStyle === 'paladinBless',
         target.pos,
       );
   }

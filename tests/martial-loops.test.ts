@@ -596,3 +596,16 @@ it('reports each consumed block, a separate parry, and the spent counter', () =>
   damageBoss(w, p, boss, 10, { melee: true });
   expect(w.events.filter((e) => e.t === 'support' && e.preparedContact)).toHaveLength(1);
 });
+
+it('Armament lifesteal on an add pays Faith and uses effective damage rather than overkill', () => {
+  const w = world('paladin');
+  const p = w.players[0];
+  sub(w, 'pa_devotion_sanctuary');
+  resolvePlayerAbility(w, p, 'sub1', ZERO);
+  const foe = add(w);
+  foe.hp = 12;
+  p.faithWound = { amount: 5, remaining: 3 };
+  damageAdd(w, p, foe, 20, { direct: true });
+  expect(p.faithWound?.amount).toBeCloseTo(3.8);
+  expect(p.hp).toBe(p.maxHp);
+});

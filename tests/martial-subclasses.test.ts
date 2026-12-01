@@ -18,7 +18,7 @@ import {
   armMartialUtility,
   onParryHit,
   tickBloodPrice,
-  bloodHitHealing,
+  directHitHealing,
   onHuntWalk,
   onMartialHit,
   prepareMartialFlow,
@@ -101,16 +101,16 @@ describe('subclass martial identities', () => {
     w.boss!.hp = 5;
     damageBoss(w, p, w.boss!, 100, { direct: true });
     expect(p.hp).toBe(11);
-    expect(bloodHitHealing(p, 20, false)).toBe(0);
-    expect(bloodHitHealing(p, 0, true)).toBe(0);
+    expect(directHitHealing(p, 20, false)).toBe(0);
+    expect(directHitHealing(p, 0, true)).toBe(0);
     p.state = 'downed';
-    expect(bloodHitHealing(p, 20, true)).toBe(0);
+    expect(directHitHealing(p, 20, true)).toBe(0);
     p.state = 'alive';
     p.hp = 0;
-    expect(bloodHitHealing(p, 20, true)).toBe(0);
+    expect(directHitHealing(p, 20, true)).toBe(0);
     p.hp = 10;
     p.buffs = [];
-    expect(bloodHitHealing(p, 20, true)).toBe(0);
+    expect(directHitHealing(p, 20, true)).toBe(0);
   });
   it('Wolf builds bounded momentum by walking rather than hitting and replaces blood rage', () => {
     const { p } = fixture();

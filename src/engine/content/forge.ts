@@ -1097,7 +1097,7 @@ function effectValue(e: EffectComponent, fan: number): number {
       return e.count * 15;
     case 'paladinAura':
       return (
-        e.aura.duration * (e.aura.kind === 'renewal' ? 10 : 6) +
+        e.aura.duration * (e.aura.kind === 'renewal' || e.aura.kind === 'armament' ? 10 : 6) +
         (e.aura.kind === 'bulwark' && e.aura.unyielding ? 32 : 0) +
         (e.aura.counterOnDodge ? 12 : 0)
       );

@@ -61,8 +61,9 @@ export function prepareMartialFlow(p: Player, ab: PlayerAbilityDef): void {
     });
 }
 /** First real, nonlethal guarded hit readies a counter; dodges/zero hits do not. */
-export function armCounter(p: Player): void {
-  put(p, { kind: 'counter', mult: 1.3, remaining: 4, source: 'martialCounter' });
+export function armCovenantCounter(p: Player): void {
+  p.buffs = p.buffs.filter((buff) => buff.kind !== 'covenantCounter');
+  p.buffs.unshift({ kind: 'covenantCounter', mult: 1.3, remaining: 4, source: 'covenantCounter' });
 }
 
 export function onGuardedDamage(p: Player): void {
@@ -71,17 +72,26 @@ export function onGuardedDamage(p: Player): void {
   p.buffs.splice(p.buffs.indexOf(guard), 1);
   put(p, { kind: 'counter', mult: guard.mult, remaining: 4, source: 'martialCounter' });
 }
-/** Only a connecting, positive melee hit consumes the one counterattack. */
+export function preparedCounter(p: Player): Buff | undefined {
+  return ready(p, 'covenantCounter') ?? ready(p, 'counter');
+}
+
+/** Only a connecting, positive melee hit spends counters; overlap gives half credit to the weaker bonus. */
 export function martialHitMultiplier(
   p: Player,
   melee: boolean | undefined,
   direct?: boolean,
 ): number {
   const counter = melee && ready(p, 'counter');
+  const covenant = melee && ready(p, 'covenantCounter');
   const weapon = (direct && ready(p, 'oathStrike')) || (melee && ready(p, 'auraStrike'));
   if (counter) p.buffs.splice(p.buffs.indexOf(counter), 1);
+  if (covenant) p.buffs.splice(p.buffs.indexOf(covenant), 1);
   if (weapon) p.buffs.splice(p.buffs.indexOf(weapon), 1);
-  return (counter ? counter.mult : 1) * (weapon ? weapon.mult : 1);
+  const regular = counter ? counter.mult : 1;
+  const divine = covenant ? covenant.mult : 1;
+  const combined = Math.max(regular, divine) + (Math.min(regular, divine) - 1) * 0.5;
+  return combined * (weapon ? weapon.mult : 1);
 }
 /** Parry is armed after the entire cone, never chained across its victims. */
 export function onParryHit(p: Player, ab: PlayerAbilityDef, dealt: number): void {
@@ -109,9 +119,13 @@ export function tickBloodPrice(p: Player, dt: number): void {
   if (!blood || p.state !== 'alive' || p.hp <= 0 || dt <= 0) return;
   p.hp = Math.min(p.hp, Math.max(1, p.hp - p.maxHp * BLOOD_PRICE * Math.min(dt, blood.remaining)));
 }
-export function bloodHitHealing(p: Player, effective: number, direct: boolean | undefined): number {
+export function directHitHealing(
+  p: Player,
+  effective: number,
+  direct: boolean | undefined,
+): number {
   return direct && effective > 0 && p.state === 'alive' && p.hp > 0
-    ? effective * (ready(p, 'bloodRage')?.mult ?? 0)
+    ? effective * ((ready(p, 'bloodRage')?.mult ?? 0) + (ready(p, 'armamentLeech')?.mult ?? 0))
     : 0;
 }
 function gainMomentum(p: Player): void {
