@@ -25,7 +25,7 @@ export function faithProtector(world: World, target: Player): Player | undefined
     .sort((a, b) => a.id - b.id)[0];
 }
 export function deferFaithDamage(world: World, target: Player, damage: number): number {
-  if (damage <= 0) return damage;
+  if (damage <= 0 || (damage < target.maxHp * 0.15 && damage < target.hp)) return damage;
   const owner = faithProtector(world, target);
   if (!owner) return damage;
   owner.paladinAura!.spent.push(target.id);

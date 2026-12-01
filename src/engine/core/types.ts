@@ -192,6 +192,7 @@ export type BuffKind =
   | 'guard' // one guarded hit may prepare a counter
   | 'counter' // one stronger connecting melee hit
   | 'auraBulwark'
+  | 'oathStrike'
   | 'auraStrike'
   | 'auraRenewal'
   | 'absorption' // mult is remaining temporary protection HP
@@ -251,7 +252,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
-  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil';
+  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil' | 'crossingWard';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -351,6 +352,7 @@ export interface BuffView {
     | 'propheticWard'
     | 'lightFlareguard'
     | 'lifeVigil'
+    | 'crossingWard'
     | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
@@ -668,7 +670,7 @@ export interface Player {
 
   paladinAura?: {
     id: number;
-    kind: 'bulwark' | 'pursuit' | 'renewal';
+    kind: 'bulwark' | 'pursuit' | 'renewal' | 'armament';
     radius: number;
     duration: number;
     remaining: number;
@@ -677,6 +679,7 @@ export interface Player {
     /** Host-only, one Vengeance extension per aura activation. */
     passiveExtended?: boolean;
     faithReady?: boolean;
+    counterOnDodge?: boolean;
   };
   faithWound?: { amount: number; remaining: number };
   pos: Vec2;
@@ -1645,7 +1648,13 @@ export type BladeAreaStyle =
   | 'bardFlourish'
   | 'savageBite'
   | 'lifeReproach'
-  | 'lifeReproving';
+  | 'lifeReproving'
+  | 'divineSmite'
+  | 'magneticOath'
+  | 'wrathfulSmite'
+  | 'exilingJudgment'
+  | 'knightBash'
+  | 'thunderclap';
 
 export interface WeaponWindupView {
   style: BladeAreaStyle;
@@ -1689,6 +1698,11 @@ export interface SkillArea {
     | 'paladinChain'
     | 'paladinGather'
     | 'paladinCharge'
+    | 'paladinBless'
+    | 'knightTaunt'
+    | 'paladinWard'
+    | 'paladinAnoint'
+    | 'knightAegis'
     | 'paladinRescue'
     | 'lightFlash'
     | 'lightRescue'
@@ -1969,7 +1983,7 @@ export interface PlayerView {
   name: string;
   classId: ClassId;
   paladinAura?: {
-    kind: 'bulwark' | 'pursuit' | 'renewal';
+    kind: 'bulwark' | 'pursuit' | 'renewal' | 'armament';
     radius: number;
     remaining: number;
   };

@@ -167,6 +167,7 @@ export interface RigDriveCtx {
   // Player
   state?: PlayerState;
   guarding?: boolean;
+  magicGuard?: boolean;
   parrying?: boolean;
   armedStrike?: boolean;
   mobileRelease?: import('../../engine/core/types').PlayerView['mobileRelease'];

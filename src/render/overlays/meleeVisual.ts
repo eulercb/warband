@@ -14,7 +14,27 @@ export function isBladeArea(style: SkillArea['style']): style is BladeAreaStyle 
     style === 'bardFlourish' ||
     style === 'lifeReproach' ||
     style === 'lifeReproving' ||
+    isHeavyStrike(style) ||
     style === 'savageBite'
+  );
+}
+
+export function isHeavyStrike(
+  style: SkillArea['style'],
+): style is
+  | 'divineSmite'
+  | 'magneticOath'
+  | 'wrathfulSmite'
+  | 'exilingJudgment'
+  | 'knightBash'
+  | 'thunderclap' {
+  return (
+    style === 'divineSmite' ||
+    style === 'magneticOath' ||
+    style === 'wrathfulSmite' ||
+    style === 'exilingJudgment' ||
+    style === 'knightBash' ||
+    style === 'thunderclap'
   );
 }
 
@@ -37,6 +57,12 @@ const MATERIAL = {
   savageBite: { body: 0x6e9367, light: 0xffecc6, ribbons: [] },
   lifeReproach: { body: 0xd17f42, light: 0xfff0c4, ribbons: [0.68, 0.85] },
   lifeReproving: { body: 0xef984b, light: 0xfff7d6, ribbons: [0.55, 0.81, 0.95] },
+  divineSmite: { body: 0xefbf62, light: 0xfff1cf, ribbons: [0.76] },
+  magneticOath: { body: 0xefbf62, light: 0xfff1cf, ribbons: [0.76] },
+  wrathfulSmite: { body: 0xee722d, light: 0xffcc71, ribbons: [0.82] },
+  exilingJudgment: { body: 0xee722d, light: 0xffcc71, ribbons: [0.82] },
+  knightBash: { body: 0x86b3d1, light: 0xe4f6ff, ribbons: [] },
+  thunderclap: { body: 0x78aecf, light: 0xceeeff, ribbons: [] },
   moonClaw: { body: 0xa985d7, light: 0xf0d7ff, ribbons: [0.57, 0.72, 0.85] },
 };
 

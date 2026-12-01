@@ -14,8 +14,8 @@ const tests = [
     name: 'Sacred Weapon',
     slot: 'sub1',
     key: 'KeyZ',
-    text: /pursuit aura/,
-    badge: /Pursuit: next connecting/,
+    text: /armament aura.*one \+40% direct hit/,
+    badge: /Sacred Weapon: \+40% damage on the next connecting direct hit/,
     loadout: true,
   },
   {

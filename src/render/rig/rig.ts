@@ -100,6 +100,7 @@ export class CreatureRig {
   private aimFacing = 0;
   private stanceFacing = 0;
   private shieldBrace = 0;
+  private magicGuard = 0;
   private parryBrace = 0;
   private blockAge = Infinity;
   private parryAge = Infinity;
@@ -402,6 +403,7 @@ export class CreatureRig {
     const guard = Number(!!ctx.guarding || this.blockAge < 0.22);
     const parry = Number(!!ctx.parrying || this.parryAge < 0.23);
     this.shieldBrace += (guard - this.shieldBrace) * (1 - Math.exp(-dt * 16));
+    this.magicGuard += (Number(!!ctx.magicGuard) - this.magicGuard) * (1 - Math.exp(-dt * 12));
     this.parryBrace += (parry - this.parryBrace) * (1 - Math.exp(-dt * 15));
     const activeCarry = Math.max(
       releasePose(this.lightningAge),
@@ -1263,6 +1265,24 @@ export class CreatureRig {
       if (this.spec.garment && !downed) {
         hand = clampToReach(hand, shoulder, (arm.l1 + arm.l2) * R * reachScale * 0.98);
       }
+      if (
+        arm.side === -1 &&
+        !downed &&
+        this.spec.weapon?.offhand !== 'shield' &&
+        this.magicGuard > 0.02
+      ) {
+        const fade = this.magicGuard;
+        const w = R * 0.65;
+        const h = R * 0.87;
+        this.gDecor
+          .moveTo(hand.x, hand.y - h)
+          .quadraticCurveTo(hand.x + w, hand.y - h * 0.65, hand.x + w, hand.y)
+          .quadraticCurveTo(hand.x + w, hand.y + h * 0.65, hand.x, hand.y + h)
+          .quadraticCurveTo(hand.x - w, hand.y + h * 0.65, hand.x - w, hand.y)
+          .quadraticCurveTo(hand.x - w, hand.y - h * 0.65, hand.x, hand.y - h)
+          .fill({ color: 0xffcb76, alpha: fade * 0.26 })
+          .stroke({ color: 0xffe5ac, alpha: fade, width: Math.max(2, R * 0.12) });
+      }
       if (arm.side === -1 && this.rangedSlot === 'basic' && !downed)
         this.drawRangedHandAccent(hand, R);
       const bendRef = arm.bendOutward
@@ -1444,6 +1464,28 @@ export class CreatureRig {
       y: grip.y + fy * fwd * R + perp.y * side * R,
     });
 
+    const smite = this.blade?.style;
+    if (
+      smite === 'wrathfulSmite' ||
+      smite === 'exilingJudgment' ||
+      smite === 'divineSmite' ||
+      smite === 'magneticOath'
+    ) {
+      const wrath = smite === 'wrathfulSmite' || smite === 'exilingJudgment';
+      const edge = at(w.length * 1.2);
+      const pulse = this.weaponSetup * Math.max(0, 1 - this.bladePhase() * 0.85);
+      for (let strand = 0; strand < 3; strand++) {
+        const mid = at(w.length * 0.69, (strand - 1) * Math.sin(timeSec * 32) * 0.62);
+        g.moveTo(grip.x, grip.y)
+          .quadraticCurveTo(mid.x, mid.y, edge.x, edge.y)
+          .stroke({
+            color: strand === 2 ? 0xfff8d2 : wrath ? 0xf57b39 : 0xffc773,
+            width: R * (strand === 2 ? 0.15 : 0.31),
+            alpha: pulse * (strand === 2 ? 1 : 0.56),
+            cap: 'round',
+          });
+      }
+    }
     if (ctx.armedStrike) {
       const edge = at(w.length);
       const pulse = 0.76 + 0.22 * Math.sin(timeSec * 9);
@@ -2029,6 +2071,11 @@ export class CreatureRig {
       point.x -= this.cos * R * fold * 0.57;
       point.y -= R * (0.82 + (ctx.castT ?? 0) * 0.22 + fold * 0.28);
     }
+    if (!downed && (this.mageGesture === 'paladinBless' || this.mageGesture === 'knightTaunt')) {
+      const sign = this.rangedRelease;
+      point.y -= R * sign * (this.mageGesture === 'paladinBless' ? 1.25 : 0.65);
+      point.x += Math.cos(this.aimFacing) * R * sign * 0.69;
+    }
     if (!downed && this.mageGesture === 'paladinOath') {
       point.x -= this.cos * R * this.rangedRelease * 0.56;
       point.y -= R * this.rangedRelease * 1.44;
@@ -2047,6 +2094,20 @@ export class CreatureRig {
       const offer = this.rangedRelease;
       point.x += this.cos * R * offer * 0.82;
       point.y += R * offer * (this.sin * 0.82 - 0.57);
+    }
+    if (
+      !downed &&
+      this.blade &&
+      (this.blade.style === 'divineSmite' ||
+        this.blade.style === 'magneticOath' ||
+        this.blade.style === 'wrathfulSmite' ||
+        this.blade.style === 'exilingJudgment')
+    ) {
+      const light = this.blade.style === 'divineSmite' || this.blade.style === 'magneticOath';
+      const phase = this.bladePhase();
+      const drive = this.weaponSetup * (1 - phase) ** 0.55;
+      point.x += Math.cos(this.blade.angle) * R * (light ? 0.64 : 1.04) * drive;
+      point.y += R * (Math.sin(this.blade.angle) - (light ? 1.15 : 0.27)) * drive;
     }
     if (!downed && !this.blade && this.parryBrace > 0.005) {
       const parry = this.bodyPoint({ x: 0.82 - this.parryRecoil * 0.64, y: 0.37 }, R);
@@ -2123,13 +2184,21 @@ export class CreatureRig {
   }
 
   private knightShieldAnchor(r: number): Vec2 {
+    const bash = this.blade?.style === 'knightBash' || this.blade?.style === 'thunderclap';
+    const thrust = bash
+      ? Math.sin(Math.PI * (0.32 + this.bladePhase() * 0.68)) * this.weaponSetup
+      : 0;
     const side = this.bodyPoint({ x: 0.17, y: -1.15 }, r);
-    const x = this.origin.x + Math.cos(this.aimFacing) * r * (0.88 - this.blockRecoil * 0.66);
-    const y = this.origin.y + Math.sin(this.aimFacing) * r * (0.88 - this.blockRecoil * 0.66);
+    const x =
+      this.origin.x +
+      Math.cos(this.aimFacing) * r * (0.88 + thrust * 1.2 - this.blockRecoil * 0.66);
+    const y =
+      this.origin.y +
+      Math.sin(this.aimFacing) * r * (0.88 + thrust * 1.2 - this.blockRecoil * 0.66);
     return this.fitRaisedHand(
       {
-        x: side.x + (x - side.x) * this.shieldBrace,
-        y: side.y + (y - side.y) * this.shieldBrace - r * 0.57,
+        x: side.x + (x - side.x) * Math.max(this.shieldBrace, thrust),
+        y: side.y + (y - side.y) * Math.max(this.shieldBrace, thrust) - r * 0.57,
       },
       -1,
       r,

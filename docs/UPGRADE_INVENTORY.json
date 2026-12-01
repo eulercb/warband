@@ -152,7 +152,8 @@
             "a3.prepareCrit",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -172,7 +173,8 @@
             "a3.prepareCrit",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -194,7 +196,8 @@
             "a3.prepareCrit",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         }
@@ -224,7 +227,8 @@
             "a1.momentumWindow",
             "a1.name",
             "a1.ordinaryRecharge",
-            "a1.rechargeBase"
+            "a1.rechargeBase",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -244,7 +248,8 @@
             "a1.kind",
             "a1.momentumWindow",
             "a1.name",
-            "a1.rechargeBase"
+            "a1.rechargeBase",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -265,7 +270,8 @@
             "a1.kind",
             "a1.momentumWindow",
             "a1.name",
-            "a1.rechargeBase"
+            "a1.rechargeBase",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         }
@@ -370,6 +376,7 @@
             "a3.slowDuration",
             "a3.slowMult",
             "a3.stun",
+            "a3.visualStyle",
             "a3.zoneDuration",
             "a3.zoneKind",
             "a3.zoneTickDamage"
@@ -397,6 +404,7 @@
             "a3.slowDuration",
             "a3.slowMult",
             "a3.stun",
+            "a3.visualStyle",
             "a3.zoneDuration",
             "a3.zoneKind",
             "a3.zoneTickDamage"
@@ -425,6 +433,7 @@
             "a3.slowDuration",
             "a3.slowMult",
             "a3.stun",
+            "a3.visualStyle",
             "a3.zoneDuration",
             "a3.zoneKind",
             "a3.zoneTickDamage"
@@ -459,7 +468,8 @@
             "a3.prepareFlow",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -481,7 +491,8 @@
             "a3.prepareFlow",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -502,7 +513,8 @@
             "a3.prepareFlow",
             "a3.range",
             "a3.rechargeBase",
-            "a3.stun"
+            "a3.stun",
+            "a3.visualStyle"
           ],
           "reseatPreserves": true
         }
@@ -529,7 +541,8 @@
             "a1.frontGuard",
             "a1.kind",
             "a1.name",
-            "a1.range"
+            "a1.range",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -549,7 +562,8 @@
             "a1.frontGuard",
             "a1.kind",
             "a1.name",
-            "a1.range"
+            "a1.range",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         },
@@ -568,7 +582,8 @@
             "a1.frontGuard",
             "a1.kind",
             "a1.name",
-            "a1.range"
+            "a1.range",
+            "a1.visualStyle"
           ],
           "reseatPreserves": true
         }
@@ -2724,7 +2739,7 @@
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Fireball" },
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "knightWall", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -2741,7 +2756,7 @@
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Fireball" },
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "knightWall", "after": "fireball" }
           ]
         },
         {
@@ -3138,7 +3153,8 @@
             { "path": "abilities.a3.name", "before": "Shield Bash", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 240 },
-            { "path": "abilities.a3.stun", "before": 0.8, "after": null }
+            { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 6 },
@@ -3149,7 +3165,8 @@
             { "path": "abilities.a3.name", "before": "Shield Bash", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 240 },
-            { "path": "abilities.a3.stun", "before": 0.8, "after": null }
+            { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
           ]
         },
         {
@@ -3414,7 +3431,8 @@
             },
             { "path": "abilities.a1.kind", "before": "taunt", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
-            { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" }
+            { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" },
+            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3428,7 +3446,8 @@
             },
             { "path": "abilities.a1.kind", "before": "taunt", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
-            { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" }
+            { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" },
+            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
           ]
         },
         {
@@ -3830,7 +3849,7 @@
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Field Dressing" },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "knightWall", "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3845,7 +3864,7 @@
             { "path": "abilities.a2.name", "before": "Shield Wall", "after": "Field Dressing" },
             { "path": "abilities.a2.range", "before": null, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "knightWall", "after": "clericHeal" }
           ]
         },
         {
@@ -4131,6 +4150,7 @@
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4149,6 +4169,7 @@
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4506,7 +4527,8 @@
             { "path": "abilities.a3.name", "before": "Shield Bash", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 250 },
-            { "path": "abilities.a3.stun", "before": 0.8, "after": null }
+            { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 5 },
@@ -4518,7 +4540,8 @@
             { "path": "abilities.a3.name", "before": "Shield Bash", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 250 },
-            { "path": "abilities.a3.stun", "before": 0.8, "after": null }
+            { "path": "abilities.a3.stun", "before": 0.8, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
           ]
         },
         {
@@ -4732,7 +4755,8 @@
             },
             { "path": "abilities.a1.kind", "before": "taunt", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": null, "after": 420 }
+            { "path": "abilities.a1.range", "before": null, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4746,7 +4770,8 @@
             },
             { "path": "abilities.a1.kind", "before": "taunt", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": null, "after": 420 }
+            { "path": "abilities.a1.range", "before": null, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
           ]
         },
         {
@@ -10212,7 +10237,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Divine Shield blocks one frontal hit for 4s, readying a +30% melee counter; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities ready the same counter, and effective Bless grants 20% mitigation for 3s",
+      "description": "The first hit avoided during Divine Shield’s immunity readies a +30% melee counter; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities ready the same counter, and effective Bless grants 20% mitigation for 3s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -10223,20 +10248,12 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.lifestealFrac", "before": 0.15, "after": 0.3 }
           ],
           "atCap": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.lifestealFrac", "before": 0.15, "after": 0.3 }
           ]
         },
@@ -10246,20 +10263,12 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.guardWindow", "before": null, "after": 4 }
           ],
           "atCap": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.guardWindow", "before": null, "after": 4 }
           ]
         },
@@ -10269,21 +10278,13 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.buffDefMult", "before": null, "after": 0.8 },
             { "path": "subAbilities.sub1.buffDuration", "before": null, "after": 3 }
           ],
           "atCap": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.buffDefMult", "before": null, "after": 0.8 },
             { "path": "subAbilities.sub1.buffDuration", "before": null, "after": 3 }
           ]
@@ -10294,20 +10295,12 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.guardWindow", "before": null, "after": 4 }
           ],
           "atCap": [
             { "path": "abilities.a1.zoneAllyMoveMult", "before": null, "after": 1.2 },
-            {
-              "path": "abilities.a3.frontGuard",
-              "before": null,
-              "after": { "charges": 1, "duration": 4, "counter": 1.3 }
-            },
+            { "path": "abilities.a3.paladinAura.counterOnDodge", "before": null, "after": true },
             { "path": "subAbilities.sub1.guardWindow", "before": null, "after": 4 }
           ]
         }
@@ -10326,7 +10319,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Divine Shield and Aura of Protection each defer half of every ally’s first HP hit in Bulwark, including yours, capped at 25% of the recipient’s max HP. Healing pays it first; unpaid damage comes due in 3s",
+      "description": "Divine Shield and Aura of Protection each defer half of every ally’s first hit in Bulwark that deals at least 15% max HP or would down them, including yours, capped at 25% of the recipient’s max HP. Healing pays it first; unpaid damage comes due in 3s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -19717,7 +19710,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Increase Sacred Weapon damage bonus by +3% and Pursuit duration by 0.2s, up to 8s; recharge improves by 4% (stacks to 5).",
+      "description": "Increase the Sacred Weapon aura by 8u and its duration by 0.2s, up to 8s; recharge improves by 4% (stacks to 5).",
       "disposition": "retain",
       "rationale": "Keep clear role-aware numeric fallback; advanced routes belong in separate decisions.",
       "pilotPriority": false,
@@ -19727,22 +19720,18 @@
           "subSkills": ["pa_devotion_sanctuary"],
           "prefix": [],
           "once": [
-            { "path": "subAbilities.sub1.buffDamageMult", "before": 1.3, "after": 1.33 },
             { "path": "subAbilities.sub1.cooldown", "before": 12, "after": 11.52 },
-            { "path": "subAbilities.sub1.paladinAura.duration", "before": 5, "after": 5.2 }
+            { "path": "subAbilities.sub1.paladinAura.duration", "before": 6, "after": 6.2 },
+            { "path": "subAbilities.sub1.paladinAura.radius", "before": 240, "after": 248 }
           ],
           "atCap": [
-            {
-              "path": "subAbilities.sub1.buffDamageMult",
-              "before": 1.3,
-              "after": 1.4500000000000002
-            },
             { "path": "subAbilities.sub1.cooldown", "before": 12, "after": 9.784472371199998 },
             {
               "path": "subAbilities.sub1.paladinAura.duration",
-              "before": 5,
-              "after": 6.000000000000001
-            }
+              "before": 6,
+              "after": 7.000000000000001
+            },
+            { "path": "subAbilities.sub1.paladinAura.radius", "before": 240, "after": 280 }
           ]
         }
       ]

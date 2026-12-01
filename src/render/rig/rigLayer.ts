@@ -267,12 +267,16 @@ export class RigLayer {
         enraged: false,
         state: p.state,
         guarding: p.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0),
+        magicGuard: p.buffs.some(
+          (b) => b.visual === 'crossingWard' && b.remaining > 0 && b.mult > 0,
+        ),
         parrying: p.buffs.some((b) => b.kind === 'parryReady' && b.remaining > 0),
         armedStrike: p.buffs.some(
           (b) =>
             b.remaining > 0 &&
             (b.kind === 'counter' ||
               b.kind === 'auraStrike' ||
+              b.kind === 'oathStrike' ||
               b.kind === 'rescueStrike' ||
               b.kind === 'precision' ||
               b.kind === 'radiantCharge' ||

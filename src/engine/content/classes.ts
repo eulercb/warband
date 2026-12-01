@@ -91,6 +91,12 @@ export interface PlayerAbilityDef {
     | 'paladinOath'
     | 'paladinVow'
     | 'paladinProtection'
+    | 'paladinBless'
+    | 'divineSmite'
+    | 'wrathfulSmite'
+    | 'knightBash'
+    | 'knightTaunt'
+    | 'knightWall'
     | 'paladinCharge'
     | 'lightRadiance'
     | 'lightGuiding'
@@ -265,10 +271,11 @@ export interface PlayerAbilityDef {
   balanceDamageScale?: number;
   balanceZoneHealScale?: number;
   paladinAura?: {
-    kind: 'bulwark' | 'pursuit' | 'renewal';
+    kind: 'bulwark' | 'pursuit' | 'renewal' | 'armament';
     radius: number;
     duration: number;
     unyielding?: boolean;
+    counterOnDodge?: boolean;
   };
   absorption?: AbsorptionGrant;
   overflowShield?: boolean;
@@ -562,6 +569,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Taunt',
+        visualStyle: 'knightTaunt',
         frontGuard: { charges: 1, duration: 4, counter: 1.3 },
         kind: 'taunt',
         cooldown: 12,
@@ -571,6 +579,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Shield Wall',
+        visualStyle: 'knightWall',
         kind: 'selfBuff',
         cooldown: 16,
         damage: 0,
@@ -579,6 +588,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Shield Bash',
+        visualStyle: 'knightBash',
         kind: 'meleeCone',
         cooldown: 8,
         damage: 30,

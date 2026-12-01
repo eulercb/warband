@@ -264,7 +264,7 @@ it.each([false, true])(
   },
 );
 it.each([false, true])(
-  'Divine Shield identity counter works through the grand’s blocks after immunity, composed=%s',
+  'Divine Shield identity counter pays on immunity while the grand’s blocks remain independent, composed=%s',
   (composed) => {
     const { w, p } = supportSetup(
       'paladin',
@@ -275,20 +275,20 @@ it.each([false, true])(
     resolvePlayerAbility(w, p, 'a3', zero);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')).toMatchObject({
       mult: 2,
-      blockCounter: 1.3,
     });
     const hp = p.hp;
     damagePlayer(w, p, 20, w.boss!.pos);
     expect(p.hp).toBe(hp);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(2);
+    expect(p.buffs.find((b) => b.kind === 'counter')?.mult).toBe(1.3);
+    const before = w.boss!.hp;
+    resolvePlayerAbility(w, p, 'basic', zero);
+    expect(before - w.boss!.hp).toBeCloseTo(23 * 1.3);
     tickBuffs(p, 1.3);
     damagePlayer(w, p, 20, w.boss!.pos);
     expect(p.hp).toBe(hp);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(1);
-    expect(p.buffs.find((b) => b.kind === 'counter')!.mult).toBe(1.3);
-    const before = w.boss!.hp;
-    resolvePlayerAbility(w, p, 'basic', zero);
-    expect(before - w.boss!.hp).toBeCloseTo(23 * 1.3);
+    expect(p.buffs.some((b) => b.kind === 'counter')).toBe(false);
   },
 );
 it.each([false, true])(

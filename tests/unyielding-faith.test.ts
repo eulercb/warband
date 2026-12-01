@@ -161,8 +161,8 @@ it('a paid aura component survives actual synthesis and a composed cast', () => 
   expect(forged).toBeDefined();
   p.abilities!.a3 = forged!;
   resolvePlayerAbility(w, p, 'a3', { x: 0, y: 0 });
-  damagePlayer(w, ally, 40);
-  expect(ally.faithWound?.amount).toBeCloseTo(17);
+  damagePlayer(w, ally, 50);
+  expect(ally.faithWound?.amount).toBeCloseTo(21.25);
 });
 
 it('overlapping Bulwarks preserve the second charge while the recipient owes damage', () => {
@@ -172,7 +172,7 @@ it('overlapping Bulwarks preserve the second charge while the recipient owes dam
   resolvePlayerAbility(w, p, 'a3', { x: 0, y: 0 });
   resolvePlayerAbility(w, ally, 'a3', { x: 0, y: 0 });
   ally.buffs = ally.buffs.filter((b) => b.kind !== 'invuln');
-  damagePlayer(w, ally, 40);
+  damagePlayer(w, ally, 50);
   expect(p.paladinAura?.spent).toContain(ally.id);
   expect(ally.paladinAura?.faithReady).toBe(true);
   const wound = ally.faithWound;
@@ -180,7 +180,7 @@ it('overlapping Bulwarks preserve the second charge while the recipient owes dam
   expect(ally.faithWound).toBe(wound);
   expect(ally.paladinAura?.faithReady).toBe(true);
   healPlayer(w, ally, ally, 50);
-  damagePlayer(w, ally, 20);
+  damagePlayer(w, ally, 50);
   expect(ally.paladinAura?.spent).toContain(ally.id);
 });
 
@@ -207,4 +207,15 @@ it('a non-combat scene clears a pending wound without applying it', () => {
   step();
   expect(p.faithWound).toBeUndefined();
   expect(p.hp).toBe(hp);
+});
+
+it('chip hits preserve Faith for a qualifying or otherwise lethal blow', () => {
+  const { w, ally, p, step } = setup('pa_devotion_aura', true);
+  step('a3');
+  expect(damagePlayer(w, ally, 12)).toBeCloseTo(10.2);
+  expect(p.paladinAura?.spent).not.toContain(ally.id);
+  expect(ally.faithWound).toBeUndefined();
+  ally.hp = 8;
+  expect(damagePlayer(w, ally, 12)).toBeCloseTo(5.1);
+  expect(p.paladinAura?.spent).toContain(ally.id);
 });

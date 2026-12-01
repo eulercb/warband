@@ -359,7 +359,7 @@ export interface PendingWeaponSwing {
   move: Vec2;
   started: number;
   duration: number;
-  pose: Omit<import('../core/types').WeaponWindupView, 'progress'>;
+  pose: Omit<import('../core/types').WeaponWindupView, 'angle' | 'progress'>;
 }
 
 export function queueWeaponSwing(
@@ -372,25 +372,23 @@ export function queueWeaponSwing(
   const duration = weaponWindup(style);
   if (
     !style ||
-    style === 'arcaneBolt' ||
     !duration ||
     ab.kind !== 'meleeCone' ||
     resolvedShadowCommit(ab) ||
     resolvedPalmSweep(ab)
   )
     return false;
-  const aim = { ...(ab.flowAim ?? p.aim) };
   p.weaponWindup = {
-    ability: { ...ab, flowAim: aim },
+    ability: { ...ab },
     move: { ...move },
     started: world.elapsed,
     duration,
-    pose: { style, angle: angleOf(aim), halfAngle: ((ab.halfAngleDeg ?? 45) * Math.PI) / 180 },
+    pose: { style, halfAngle: ((ab.halfAngleDeg ?? 45) * Math.PI) / 180 },
   };
   return true;
 }
 
-export function advanceWeaponSwing(world: World, p: Player): void {
+export function advanceWeaponSwing(world: World, p: Player, inputAim = p.aim): void {
   const pending = p.weaponWindup;
   if (!pending) return;
   if (
@@ -407,7 +405,11 @@ export function advanceWeaponSwing(world: World, p: Player): void {
   }
   if (world.elapsed - pending.started + 1e-9 < pending.duration) return;
   delete p.weaponWindup;
-  resolvePlayerAbility(world, p, pending.ability.slot, pending.move, pending.ability);
+  const aim = inputAim.x || inputAim.y ? normalize(inputAim) : p.aim;
+  resolvePlayerAbility(world, p, pending.ability.slot, pending.move, {
+    ...pending.ability,
+    flowAim: aim,
+  });
 }
 
 export function weaponWindupView(
@@ -418,6 +420,7 @@ export function weaponWindupView(
   if (pending)
     return {
       ...pending.pose,
+      angle: angleOf(p.aim),
       progress: Math.min(1, (world.elapsed - pending.started) / pending.duration),
     };
   const glide = p.glide;
@@ -1091,6 +1094,7 @@ export function resolvePlayerAbility(
     case 'taunt': {
       emitSkillArea(world, p.id, color, {
         kind: 'circle',
+        style: ab.visualStyle === 'knightTaunt' ? 'knightTaunt' : undefined,
         origin: { ...p.pos },
         angle: 0,
         range: 0,
@@ -1434,25 +1438,19 @@ function resolveConeAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
       style:
-        ab.visualStyle === 'lifeReproach'
+        ab.visualStyle === 'dragonBreath'
           ? ab.knockback
-            ? 'lifeReproving'
-            : 'lifeReproach'
-          : ab.visualStyle === 'dragonBreath'
-            ? ab.knockback
-              ? 'drivingBreath'
-              : 'dragonBreath'
-            : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-              ? ab.visualStyle
-              : ab.druidDelivery === 'maul'
-                ? 'druidMaul'
-                : ab.druidDelivery === 'gust'
-                  ? ab.freeze
-                    ? 'druidWinterGale'
-                    : 'druidGust'
-                  : ab.basicPresentation === 'arcaneBolt'
-                    ? undefined
-                    : ab.basicPresentation,
+            ? 'drivingBreath'
+            : 'dragonBreath'
+          : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+            ? ab.visualStyle
+            : ab.druidDelivery === 'maul'
+              ? 'druidMaul'
+              : ab.druidDelivery === 'gust'
+                ? ab.freeze
+                  ? 'druidWinterGale'
+                  : 'druidGust'
+                : weaponStyle(ab),
       origin: { ...origin },
       angle: aimAngle,
       range,
@@ -2042,6 +2040,7 @@ function resolveComposedAbility(
     case 'taunt': {
       emitSkillArea(world, p.id, color, {
         kind: 'circle',
+        style: ab.visualStyle === 'knightTaunt' ? 'knightTaunt' : undefined,
         origin: { ...p.pos },
         angle: 0,
         range: 0,

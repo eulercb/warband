@@ -51,8 +51,10 @@ function encounter(classId: ClassId, skill?: string, grand?: string) {
 it.each([
   ['knight', 'cleave', 2, undefined, 'kn_gk_basic_b'],
   ['paladin', 'holyStrike', 2, undefined, undefined],
-  ['paladin', 'holyStrike', 2, 'pa_devotion_smite', 'pa_devotion_smite_g'],
-  ['paladin', 'holyStrike', 2, 'pa_vengeance_smite', 'pa_vengeance_smite_g'],
+  ['paladin', 'divineSmite', 3, 'pa_devotion_smite', undefined],
+  ['paladin', 'wrathfulSmite', 3, 'pa_vengeance_smite', undefined],
+  ['paladin', 'magneticOath', 3, 'pa_devotion_smite', 'pa_devotion_smite_g'],
+  ['paladin', 'exilingJudgment', 3, 'pa_vengeance_smite', 'pa_vengeance_smite_g'],
   ['barbarian', 'axeSwing', 3, undefined, 'bb_gk_basic_b'],
   ['cleric', 'lifeReproach', 4, 'cl_life_smite', undefined],
   ['cleric', 'lifeReproving', 4, 'cl_life_smite', 'cl_life_smite_g'],
@@ -74,7 +76,7 @@ it.each([
     for (let tick = 0; tick < ticks; tick++) {
       expect(boss.hp).toBe(10000);
       expect(world.events.some((event) => event.t === 'skillArea')).toBe(false);
-      step(false, false, { x: 0, y: 1 });
+      step(false, false, tick === ticks - 1 ? { x: 1, y: 0 } : { x: 0, y: 1 });
     }
     expect(world.serialize().players[0].weaponWindup).toBeUndefined();
     expect(boss.hp).toBeLessThan(10000);
@@ -128,5 +130,25 @@ it('recomposes the authored hybrid cone and uses the same host preparation', () 
 it('retains the Paladin smite pose when its cone is recomposed', () => {
   const { player } = encounter('paladin', 'pa_devotion_smite', 'pa_devotion_smite_g');
   const source = player.subAbilities!.sub1!;
-  expect(recompose(decompose(source), source).basicPresentation).toBe('holyStrike');
+  expect(recompose(decompose(source), source).visualStyle).toBe('divineSmite');
+});
+
+it('Reproach uses the new direction on the very tick it strikes', () => {
+  const { world, boss, step, player } = encounter('cleric', 'cl_life_smite');
+  boss.pos = { x: player.pos.x, y: player.pos.y + 60 };
+  step(false, true);
+  for (let i = 0; i < 3; i++) step(false, false);
+  step(false, false, { x: 0, y: 1 });
+  expect(boss.hp).toBeLessThan(10000);
+  const area = world.events
+    .filter((e) => e.t === 'skillArea')
+    .find((e) => e.area.style === 'lifeReproach');
+  expect(area?.area.angle).toBeCloseTo(Math.PI / 2);
+});
+
+it('keeps the last valid direction when the release input has no direction', () => {
+  const { boss, step } = encounter('cleric', 'cl_life_smite');
+  step(false, true);
+  for (let i = 0; i < 4; i++) step(false, false, { x: 0, y: 0 });
+  expect(boss.hp).toBeLessThan(10000);
 });

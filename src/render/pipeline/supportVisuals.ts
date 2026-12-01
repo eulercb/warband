@@ -72,6 +72,7 @@ export function supportStateKind(b: BuffView): SupportCueKind | null {
   switch (b.kind) {
     case 'auraRenewal':
       return 'heal';
+    case 'oathStrike':
     case 'auraStrike':
       return 'empower';
     case 'auraBulwark':
@@ -108,7 +109,14 @@ export function drawAuraField(
   local: boolean,
   time: number,
 ): void {
-  const kind = a.kind === 'bulwark' ? 'protect' : a.kind === 'pursuit' ? 'haste' : 'heal';
+  const kind =
+    a.kind === 'bulwark'
+      ? 'protect'
+      : a.kind === 'pursuit'
+        ? 'haste'
+        : a.kind === 'armament'
+          ? 'empower'
+          : 'heal';
   const color = SUPPORT_COLORS[kind];
   const r = a.radius * scale;
   const alpha = local ? 0.5 : 0.32;

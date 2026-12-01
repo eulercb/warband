@@ -61,6 +61,10 @@ export function prepareMartialFlow(p: Player, ab: PlayerAbilityDef): void {
     });
 }
 /** First real, nonlethal guarded hit readies a counter; dodges/zero hits do not. */
+export function armCounter(p: Player): void {
+  put(p, { kind: 'counter', mult: 1.3, remaining: 4, source: 'martialCounter' });
+}
+
 export function onGuardedDamage(p: Player): void {
   const guard = ready(p, 'guard');
   if (!guard) return;
@@ -68,16 +72,16 @@ export function onGuardedDamage(p: Player): void {
   put(p, { kind: 'counter', mult: guard.mult, remaining: 4, source: 'martialCounter' });
 }
 /** Only a connecting, positive melee hit consumes the one counterattack. */
-export function martialHitMultiplier(p: Player, melee: boolean | undefined): number {
-  let mult = 1;
-  for (const kind of ['counter', 'auraStrike'] as const) {
-    const buff = melee && ready(p, kind);
-    if (buff) {
-      p.buffs.splice(p.buffs.indexOf(buff), 1);
-      mult *= buff.mult;
-    }
-  }
-  return mult;
+export function martialHitMultiplier(
+  p: Player,
+  melee: boolean | undefined,
+  direct?: boolean,
+): number {
+  const counter = melee && ready(p, 'counter');
+  const weapon = (direct && ready(p, 'oathStrike')) || (melee && ready(p, 'auraStrike'));
+  if (counter) p.buffs.splice(p.buffs.indexOf(counter), 1);
+  if (weapon) p.buffs.splice(p.buffs.indexOf(weapon), 1);
+  return (counter ? counter.mult : 1) * (weapon ? weapon.mult : 1);
 }
 /** Parry is armed after the entire cone, never chained across its victims. */
 export function onParryHit(p: Player, ab: PlayerAbilityDef, dealt: number): void {

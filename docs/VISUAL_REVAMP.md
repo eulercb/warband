@@ -1692,3 +1692,44 @@ Phone captures show the [mace lift](images/guard-pass-mace-windup-phone.png),
 and [Gather the Guilty](images/guard-pass-gather-phone.png).
 
 The next class review is Knight, including Champion and Battlemaster.
+
+### Paladin corrections and Knight starting specials
+
+Weapon windups use current aim on the contact tick and the preview follows
+aim during preparation. Relentless Vengeance still commits to its selected
+pursuit target. The overhead Reproach, its damage and the impact wake share
+the resolved strike heading.
+
+Vow of Enmity throws heated chain links across its snare footprint. Gather the
+Guilty draws them inward. Avenging Charge braces the shield during the run
+and throws up material on landing. Guardian Crossing lends a temporary
+arm-mounted ward to a shieldless ally, which recoils and fades with the actual
+block. Equipped shields keep using their own raise and recoil.
+
+Divine Smite raises the blade into a gold flare. Magnetic Oath adds an inward
+effect. Wrathful Smite drives low into an orange fire wake and Exiling Judgment
+sends the wake out with the shove. Both use 0.12s of mobile preparation.
+Bless cleanses hindrances and lights the actual recipient with ascending light.
+Aura of Protection puts a gold ward on allies whose barrier increased.
+Pursuit and Armament now show an enchantment on receipt as well as weapon glow.
+
+Covenant of Steel prepares its counter on the first hit avoided during Divine
+Shield immunity. Unbreakable independently supplies its two frontal blocks.
+Sacred Weapon creates an Armament aura. It grants one +40% connecting direct
+hit to each recipient, including ranged allies. Hunter’s Vow keeps its chase
+speed and melee payoff. If a hero has both aura strikes, the stronger eligible
+Armament charge pays out first and Pursuit is still available. An Unyielding
+Faith charge waits for an after-defense hit of at least 15% of the recipient’s
+maximum HP or a blow that would down them.
+
+Knight starting specials are the first Knight slice. Taunt has a projected
+pressure wave, Shield Wall raises the equipped shield, and Aegis Eternal
+shows its ward per recipient. Shield Bash drives the shield forward and
+Thunderclap has a wider inward wake tied to its live pull geometry.
+Champion and Battlemaster follow in the next slice.
+
+In-game phone captures show [Gather the Guilty](images/paladin-correction-gather-phone.png),
+[Avenging Charge and Guardian Crossing](images/paladin-correction-charge-phone.png),
+[Aura of Protection](images/paladin-correction-ward-phone.png), [Bless](images/paladin-correction-bless-phone.png),
+[Magnetic Oath](images/paladin-correction-divine-phone.png), [Exiling Judgment](images/paladin-correction-wrath-phone.png),
+and [Thunderclap](images/paladin-correction-bash-phone.png).

@@ -1311,7 +1311,7 @@ export class World {
     tickRefuges(this, dt);
     maintainFieldTransplants(this);
     this.maintainCloseBursts();
-    for (const p of this.players) advanceWeaponSwing(this, p);
+    for (const p of this.players) advanceWeaponSwing(this, p, inputs.get(p.peerId)?.aim);
     const boundEnemies = new Map<Boss | Add, GroundZone>();
     recordBoundEnemies(this, boundEnemies);
     const doorWalkOrigins = this.doorPassages.length
