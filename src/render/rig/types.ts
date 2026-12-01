@@ -167,6 +167,7 @@ export interface RigDriveCtx {
   // Player
   state?: PlayerState;
   guarding?: boolean;
+  knightWall?: boolean;
   magicGuard?: boolean;
   parrying?: boolean;
   armedStrike?: boolean;

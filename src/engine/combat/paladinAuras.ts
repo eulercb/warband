@@ -58,6 +58,9 @@ export function updatePaladinAuras(world: World, dt: number, clock: number): num
       if (a.kind === 'pursuit') {
         applyBuff(target, makeBuff('moveSpeed', 1.18, 0.35, 'paladinFieldPursuit'));
       }
+      if (a.kind === 'armament') {
+        applyBuff(target, makeBuff('armamentLeech', 0.1, 0.35, 'paladinFieldArmament'));
+      }
       if (a.kind === 'pursuit' || a.kind === 'armament') {
         if (!a.spent.includes(target.id)) {
           a.spent.push(target.id);

@@ -1382,8 +1382,9 @@ export class CreatureRig {
       ctx.castT ?? 0,
       this.attackAge >= 0 ? Math.max(0, 1 - this.attackAge / 0.23) : 0,
     );
-    const staffAngle =
-      this.spec.garment === 'mage'
+    const staffAngle = this.shieldBash
+      ? this.facing + 1.49
+      : this.spec.garment === 'mage'
         ? -Math.PI * 0.57 +
           Math.atan2(
             Math.sin(this.aimFacing + Math.PI * 0.57),
@@ -1686,7 +1687,27 @@ export class CreatureRig {
         return;
       }
       if (this.spec.garment === 'knight') {
-        drawKnightShield(g, this.knightShieldAnchor(R), R, this.shieldBrace);
+        const shield = this.knightShieldAnchor(R);
+        const face = Math.max(this.shieldBrace, this.shieldThrust);
+        drawKnightShield(g, shield, R * (1 + this.shieldThrust * 0.28), face);
+        const flash = this.shieldBash && !this.preparingWeapon ? this.shieldThrust : 0;
+        if (ctx.knightWall || flash > 0) {
+          const pulse = ctx.knightWall ? 0.65 + 0.24 * Math.sin(timeSec * 9) : flash;
+          for (const side of [-1, 1])
+            g.moveTo(shield.x + side * R * 0.47, shield.y - R * 0.62)
+              .quadraticCurveTo(
+                shield.x + side * R * (0.81 + flash * 0.28),
+                shield.y + R * 0.27,
+                shield.x,
+                shield.y + R * 0.78,
+              )
+              .stroke({
+                color: 0xc9efff,
+                width: Math.max(2.3, R * 0.15),
+                alpha: pulse,
+                cap: 'round',
+              });
+        }
         return;
       }
       g.roundRect(c.x - 0.34 * R, c.y - 0.44 * R, 0.68 * R, 0.88 * R, 0.18 * R).fill({
@@ -2071,6 +2092,12 @@ export class CreatureRig {
       point.x -= this.cos * R * fold * 0.57;
       point.y -= R * (0.82 + (ctx.castT ?? 0) * 0.22 + fold * 0.28);
     }
+    if (!downed && (this.shieldBash || this.mageGesture === 'knightWall')) {
+      const tuck = this.shieldBash ? this.weaponSetup : this.rangedRelease;
+      const rest = this.bodyPoint({ x: -0.56, y: 0.94 }, R);
+      point.x += (rest.x - point.x) * tuck;
+      point.y += (rest.y - R * 0.54 - point.y) * tuck;
+    }
     if (!downed && (this.mageGesture === 'paladinBless' || this.mageGesture === 'knightTaunt')) {
       const sign = this.rangedRelease;
       point.y -= R * sign * (this.mageGesture === 'paladinBless' ? 1.25 : 0.65);
@@ -2183,22 +2210,30 @@ export class CreatureRig {
     );
   }
 
+  private get shieldBash(): boolean {
+    return this.blade?.style === 'knightBash' || this.blade?.style === 'thunderclap';
+  }
+
+  private get shieldThrust(): number {
+    if (!this.shieldBash) return 0;
+    if (this.preparingWeapon) return this.weaponSetup * 0.48;
+    const recovery = clamp((this.bladePhase() - 0.3) / 0.7, 0, 1);
+    return 1 - recovery * recovery * (3 - 2 * recovery);
+  }
+
   private knightShieldAnchor(r: number): Vec2 {
-    const bash = this.blade?.style === 'knightBash' || this.blade?.style === 'thunderclap';
-    const thrust = bash
-      ? Math.sin(Math.PI * (0.32 + this.bladePhase() * 0.68)) * this.weaponSetup
-      : 0;
+    const thrust = this.shieldThrust;
+    const plant = this.mageGesture === 'knightWall' ? this.rangedRelease : 0;
+    const heading = this.shieldBash ? (this.blade?.angle ?? this.aimFacing) : this.aimFacing;
     const side = this.bodyPoint({ x: 0.17, y: -1.15 }, r);
     const x =
-      this.origin.x +
-      Math.cos(this.aimFacing) * r * (0.88 + thrust * 1.2 - this.blockRecoil * 0.66);
+      this.origin.x + Math.cos(heading) * r * (0.88 + thrust * 1.56 - this.blockRecoil * 0.66);
     const y =
-      this.origin.y +
-      Math.sin(this.aimFacing) * r * (0.88 + thrust * 1.2 - this.blockRecoil * 0.66);
+      this.origin.y + Math.sin(heading) * r * (0.88 + thrust * 1.56 - this.blockRecoil * 0.66);
     return this.fitRaisedHand(
       {
         x: side.x + (x - side.x) * Math.max(this.shieldBrace, thrust),
-        y: side.y + (y - side.y) * Math.max(this.shieldBrace, thrust) - r * 0.57,
+        y: side.y + (y - side.y) * Math.max(this.shieldBrace, thrust) - r * (0.57 + plant * 0.37),
       },
       -1,
       r,

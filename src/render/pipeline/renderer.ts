@@ -823,6 +823,34 @@ export class Renderer {
     }
 
     for (const player of state.players) {
+      const call = player.buffs.find(
+        (b) => b.visual === 'bulwarkCall' && b.remaining > 0 && b.mult > 0,
+      );
+      if (player.state !== 'alive' || !call) continue;
+      const at = this.camera.worldToScreen(player.pos);
+      const r = Math.max(12, this.camera.scale * 22);
+      const g = this.enemyStatusLayer;
+      const aim = Math.atan2(player.aim.y, player.aim.x);
+      for (let i = 0; i < 3; i++) {
+        const a = aim + (i - 1) * 1.47;
+        const x = at.x + Math.cos(a) * r;
+        const y = at.y + Math.sin(a) * r * 0.72;
+        const width = r * 0.29;
+        const lift = Math.sin(now * 0.009 + i) * r * 0.14;
+        g.moveTo(x - width, y + lift - r * 0.38)
+          .lineTo(x + width, y + lift - r * 0.38)
+          .quadraticCurveTo(x + width, y + lift + r * 0.19, x, y + lift + r * 0.51)
+          .quadraticCurveTo(x - width, y + lift + r * 0.19, x - width, y + lift - r * 0.38)
+          .fill({ color: i === 1 ? 0x304d70 : 0x2a4360, alpha: 0.72 })
+          .stroke({ color: 0xbadeff, width: Math.max(1.8, r * 0.1), alpha: 0.9 });
+        g.moveTo(x - width * 0.52, y + lift)
+          .lineTo(x, y + lift + r * 0.17)
+          .lineTo(x + width * 0.52, y + lift)
+          .stroke({ color: 0xd7c281, width: Math.max(1.3, r * 0.072) });
+      }
+    }
+
+    for (const player of state.players) {
       const barrier = player.buffs.find(
         (b) =>
           (b.visual === 'lifeBarrier' || b.visual === 'lightBarrier') &&

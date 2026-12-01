@@ -2864,7 +2864,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'pa_devotion_g_a',
     'Covenant of Steel',
     '🌟',
-    'The first hit avoided during Divine Shield’s immunity readies a +30% melee counter; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities ready the same counter, and effective Bless grants 20% mitigation for 3s',
+    'The first hit avoided during Divine Shield’s immunity readies a +30% melee counter for one hit; overlap adds half the smaller counter bonus; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities prepare a guarded counter after taking a hit, and effective Bless grants 20% mitigation for 3s',
     (a) => {
       if (a.a3.iframes && a.a3.paladinAura?.kind === 'bulwark') {
         a.a3.paladinAura = { ...a.a3.paladinAura, counterOnDodge: true };
@@ -2885,7 +2885,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'pa_devotion_g_b',
     'Unyielding Faith',
     '🛡️',
-    'Divine Shield and Aura of Protection each defer half of every ally’s first hit in Bulwark that deals at least 15% max HP or would down them, including yours, capped at 25% of the recipient’s max HP. Healing pays it first; unpaid damage comes due in 3s',
+    'Bulwark defers half of incoming HP damage, up to 40% of each hero’s max HP. New deferred damage refreshes its 3s timer; healing pays it first and frees room',
     (a) => {
       for (const ab of [a.a1, a.a2, a.a3])
         if (ab.paladinAura?.kind === 'bulwark')
@@ -6579,7 +6579,7 @@ function forgeCharUpgrade(seed: number, base: CharUpgradeDef): CharUpgradeDef {
       return {
         ...base,
         name: blend(fused.name),
-        desc: 'Retained Bulwark auras defer half of each hero’s first hit inside that deals at least 15% max HP or would down them, capped at 25% of their max HP. Healing pays it first; unpaid damage comes due in 3s',
+        desc: 'Retained Bulwark auras defer half of incoming HP damage up to 40% of each hero’s max HP. New deferred damage refreshes its 3s timer; healing pays it first and frees room',
       };
     }
     if (base.id === 'pa_vengeance_g_b') {

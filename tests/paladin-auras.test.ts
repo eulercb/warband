@@ -438,16 +438,19 @@ it('Sacred Weapon anoints each recipient once and works on ranged direct hits', 
   expect(martialHitMultiplier(a, false, true)).toBe(1);
 });
 
-it('Bless visibly cleanses a full-health ally without arming Renewal', () => {
-  const { w, p, a } = setup();
-  applyBuff(a, makeBuff('root', 0, 2, 'testRoot'));
-  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, sub('pa_devotion_bless'));
-  expect(a.buffs.some((b) => b.kind === 'root')).toBe(false);
-  expect(p.paladinAura).toBeUndefined();
-  const art = w.events
-    .filter((e) => e.t === 'skillArea')
-    .find((e) => e.area.style === 'paladinBless');
-  expect(art?.area.origin).toEqual(a.pos);
+it('Bless relays a portion of actual healing to a second injured hero', () => {
+  const { w, p, a, b } = setup();
+  a.hp = a.maxHp * 0.3;
+  b.hp -= 60;
+  b.pos = { ...a.pos };
+  const before = b.hp;
+  const bless = sub('pa_devotion_bless');
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, bless);
+  expect(b.hp - before).toBeCloseTo(75 * 0.45);
+  expect(p.paladinAura?.kind).toBe('renewal');
+  expect(w.events).toContainEqual(
+    expect.objectContaining({ t: 'support', targetId: b.id, radiant: true }),
+  );
 });
 
 it('Aura of Protection puts ward art only on heroes who gain absorption', () => {
@@ -534,4 +537,63 @@ it('keeps unstyled taunts and distinguishes both forms of Gust', () => {
     'druidGust',
     'druidWinterGale',
   ]);
+});
+
+it('Radiant Riposte and Covenant combine for +45% once and then return to the ordinary counter', () => {
+  const w = new World({
+    monsterId: 'troll',
+    seed: 5,
+    players: [
+      {
+        peerId: 'a',
+        name: 'A',
+        classId: 'paladin',
+        subSkills: ['pa_devotion_smite'],
+        charUpgrades: ['pa_devotion_g_a', 'pa_gk_basic_a'],
+      },
+    ],
+  });
+  w.scene = null;
+  const p = w.players[0];
+  const boss = w.boss!;
+  p.pos = { x: 500, y: 400 };
+  p.aim = { x: 1, y: 0 };
+  boss.pos = { x: 550, y: 400 };
+  p.critChance = 0;
+  const zero = { x: 0, y: 0 };
+  resolvePlayerAbility(w, p, 'basic', zero);
+  expect(p.buffs.some((b) => b.kind === 'counter')).toBe(true);
+  resolvePlayerAbility(w, p, 'a3', zero);
+  damagePlayer(w, p, 20, boss.pos);
+  expect(p.buffs.some((b) => b.kind === 'covenantCounter')).toBe(true);
+  const badges = buffBadges(p.buffs);
+  expect(badges.some((b) => b.label.startsWith('Covenant:'))).toBe(true);
+  const damage = () => {
+    const before = boss.hp;
+    resolvePlayerAbility(w, p, 'basic', zero);
+    return before - boss.hp;
+  };
+  expect(damage()).toBeCloseTo(p.abilities!.basic.damage * 1.45);
+  expect(p.buffs.some((b) => b.kind === 'covenantCounter')).toBe(false);
+  expect(damage()).toBeCloseTo(p.abilities!.basic.damage * 1.3);
+});
+
+it('Sacred Weapon sustains ranged direct hits after the opening charge and ends on leaving', () => {
+  const { w, p, a } = setup();
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, sub('pa_devotion_sanctuary'));
+  a.hp -= 45;
+  const boss = w.boss!;
+  const before = a.hp;
+  damageBoss(w, a, boss, 20, { direct: true });
+  const once = a.hp;
+  expect(once - before).toBeCloseTo(2.8);
+  damageBoss(w, a, boss, 20, { direct: true });
+  expect(a.hp - once).toBeCloseTo(2);
+  const twice = a.hp;
+  damageBoss(w, a, boss, 20);
+  expect(a.hp).toBe(twice);
+  a.pos.x += 300;
+  updatePaladinAuras(w, 0, 0);
+  damageBoss(w, a, boss, 20, { direct: true });
+  expect(a.hp).toBe(twice);
 });

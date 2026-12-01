@@ -266,6 +266,7 @@ export class RigLayer {
         flash: this.fx.flashAmount(p.id),
         enraged: false,
         state: p.state,
+        knightWall: p.buffs.some((b) => b.visual === 'knightWall' && b.remaining > 0 && b.mult > 0),
         guarding: p.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0),
         magicGuard: p.buffs.some(
           (b) => b.visual === 'crossingWard' && b.remaining > 0 && b.mult > 0,
@@ -275,6 +276,7 @@ export class RigLayer {
           (b) =>
             b.remaining > 0 &&
             (b.kind === 'counter' ||
+              b.kind === 'covenantCounter' ||
               b.kind === 'auraStrike' ||
               b.kind === 'oathStrike' ||
               b.kind === 'rescueStrike' ||
