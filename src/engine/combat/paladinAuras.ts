@@ -4,6 +4,7 @@ import type { Player } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
 import type { World } from '../world/world';
 import { dist } from '../core/torus';
+import { supportCue } from './visualCues';
 import { applyBuff, healPlayer, makeBuff } from './combat';
 export function armPaladinAura(world: World, p: Player, ab: PlayerAbilityDef): void {
   const a = ab.paladinAura;
@@ -56,13 +57,38 @@ export function updatePaladinAuras(world: World, dt: number, clock: number): num
         applyBuff(target, makeBuff('auraBulwark', 0.85, 0.35, 'paladinFieldBulwark'));
       if (a.kind === 'pursuit') {
         applyBuff(target, makeBuff('moveSpeed', 1.18, 0.35, 'paladinFieldPursuit'));
+      }
+      if (a.kind === 'pursuit' || a.kind === 'armament') {
         if (!a.spent.includes(target.id)) {
           a.spent.push(target.id);
-          if (!target.buffs.some((b) => b.kind === 'auraStrike' && b.remaining > 0))
+          const kind = a.kind === 'pursuit' ? 'auraStrike' : 'oathStrike';
+          if (!target.buffs.some((b) => b.kind === kind && b.remaining > 0)) {
             applyBuff(
               target,
-              makeBuff('auraStrike', 1.25, Math.min(4, a.remaining), `paladinStrike:${a.id}`),
+              makeBuff(
+                kind,
+                a.kind === 'pursuit' ? 1.25 : 1.4,
+                Math.min(4, a.remaining),
+                `paladinStrike:${a.id}`,
+              ),
             );
+            supportCue(world, owner, target, 'empower', undefined, undefined, true);
+            world.events.push({
+              t: 'skillArea',
+              sourceId: owner.id,
+              side: 'player',
+              color: 0xffce74,
+              area: {
+                kind: 'circle',
+                style: 'paladinAnoint',
+                origin: { ...target.pos },
+                radius: 36,
+                range: 0,
+                angle: 0,
+                halfAngle: 0,
+              },
+            });
+          }
         }
       }
       if (a.kind === 'renewal') {

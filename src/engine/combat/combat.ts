@@ -19,6 +19,7 @@ import {
   onGuardedDamage,
   bloodHitHealing,
   spendParry,
+  armCounter,
 } from './martial';
 import type {
   Player,
@@ -480,7 +481,7 @@ export function damageBoss(
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && boss.hp > 0) {
     const subclass = subclassDamageMultiplier(source, boss, mods);
-    const martial = martialHitMultiplier(source, mods?.melee);
+    const martial = martialHitMultiplier(source, mods?.melee, mods?.direct);
     const rescue = rescueStrikeMultiplier(source, mods?.direct);
     emitPreparedContact(sink, source, boss, martial * rescue, subclass, mods);
     outgoing *= subclass * martial * rescue;
@@ -584,7 +585,7 @@ export function damageAdd(
   const counter = !!counterBuff;
   if (!mods?.borrowed && outgoing > 0 && add.hp > 0) {
     const subclass = subclassDamageMultiplier(source, add, mods);
-    const martial = martialHitMultiplier(source, mods?.melee);
+    const martial = martialHitMultiplier(source, mods?.melee, mods?.direct);
     const rescue = rescueStrikeMultiplier(source, mods?.direct);
     emitPreparedContact(sink, source, add, martial * rescue, subclass, mods);
     outgoing *= subclass * martial * rescue;
@@ -674,6 +675,16 @@ export function damagePlayer(
 ): number {
   if (target.state !== 'alive') return 0;
   if (hasBuff(target, 'invuln')) {
+    const aura = target.paladinAura;
+    if (
+      base > 0 &&
+      aura?.counterOnDodge &&
+      aura.remaining > 0 &&
+      target.buffs.some((b) => b.source === 'divineGuard' && b.remaining > 0)
+    ) {
+      aura.counterOnDodge = false;
+      armCounter(target);
+    }
     sink.events.push({ t: 'dodge', id: target.id, pos: { ...target.pos } });
     return 0;
   }

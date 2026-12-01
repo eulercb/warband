@@ -1,16 +1,25 @@
 import type { PlayerAbilityDef } from './classes';
 import type { BladeAreaStyle } from '../core/types';
 
-export function weaponStyle(ab: PlayerAbilityDef): PlayerAbilityDef['basicPresentation'] {
+export function weaponStyle(ab: PlayerAbilityDef): BladeAreaStyle | undefined {
   if (ab.visualStyle === 'lifeReproach') return ab.knockback ? 'lifeReproving' : 'lifeReproach';
-  return ab.basicPresentation;
+  if (ab.visualStyle === 'divineSmite') return ab.pull ? 'magneticOath' : 'divineSmite';
+  if (ab.visualStyle === 'wrathfulSmite') return ab.knockback ? 'exilingJudgment' : 'wrathfulSmite';
+  if (ab.visualStyle === 'knightBash') return ab.pull ? 'thunderclap' : 'knightBash';
+  return ab.basicPresentation === 'arcaneBolt' ? undefined : ab.basicPresentation;
 }
 
-export function weaponWindup(style: BladeAreaStyle | 'arcaneBolt' | undefined): number {
+export function weaponWindup(style: BladeAreaStyle | undefined): number {
   switch (style) {
     case 'lifeReproach':
     case 'lifeReproving':
       return 0.16;
+    case 'divineSmite':
+    case 'magneticOath':
+    case 'wrathfulSmite':
+    case 'exilingJudgment':
+    case 'knightBash':
+    case 'thunderclap':
     case 'axeSwing':
       return 0.12;
     case 'cleave':

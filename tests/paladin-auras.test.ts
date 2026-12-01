@@ -395,3 +395,143 @@ it('shows Avenging Charge’s wake only when it lands', () => {
     .find((e) => e.area.style === 'paladinCharge');
   expect(area?.area.origin).toEqual(p.pos);
 });
+
+it.each([false, true])('Covenant spends a Divine Shield dodge with Unbreakable=%s', (grand) => {
+  const w = new World({
+    monsterId: 'dragon',
+    seed: 5,
+    players: [
+      {
+        peerId: 'a',
+        name: 'A',
+        classId: 'paladin',
+        subSkills: ['pa_devotion_smite'],
+        charUpgrades: ['pa_devotion_g_a', ...(grand ? ['pa_gk_a3_a'] : [])],
+      },
+    ],
+  });
+  w.scene = null;
+  const p = w.players[0];
+  resolvePlayerAbility(w, p, 'a3', { x: 0, y: 0 });
+  expect(p.buffs.find((b) => b.kind === 'frontGuard')?.mult ?? 0).toBe(grand ? 2 : 0);
+  expect(damagePlayer(w, p, 0)).toBe(0);
+  expect(p.buffs.some((b) => b.kind === 'counter')).toBe(false);
+  expect(damagePlayer(w, p, 20)).toBe(0);
+  expect(martialHitMultiplier(p, true)).toBe(1.3);
+  expect(damagePlayer(w, p, 20)).toBe(0);
+  expect(martialHitMultiplier(p, true)).toBe(1);
+  expect(p.buffs.find((b) => b.kind === 'frontGuard')?.mult ?? 0).toBe(grand ? 2 : 0);
+});
+
+it('Sacred Weapon anoints each recipient once and works on ranged direct hits', () => {
+  const { w, p, a } = setup();
+  const ability = sub('pa_devotion_sanctuary');
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, ability);
+  expect(p.paladinAura?.kind).toBe('armament');
+  expect(a.buffs.some((b) => b.kind === 'moveSpeed')).toBe(false);
+  expect(
+    w.events.some((e) => e.t === 'support' && e.targetId === a.id && e.kind === 'empower'),
+  ).toBe(true);
+  expect(martialHitMultiplier(a, false, false)).toBe(1);
+  expect(martialHitMultiplier(a, false, true)).toBe(1.4);
+  updatePaladinAuras(w, 0, 0);
+  expect(martialHitMultiplier(a, false, true)).toBe(1);
+});
+
+it('Bless visibly cleanses a full-health ally without arming Renewal', () => {
+  const { w, p, a } = setup();
+  applyBuff(a, makeBuff('root', 0, 2, 'testRoot'));
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, sub('pa_devotion_bless'));
+  expect(a.buffs.some((b) => b.kind === 'root')).toBe(false);
+  expect(p.paladinAura).toBeUndefined();
+  const art = w.events
+    .filter((e) => e.t === 'skillArea')
+    .find((e) => e.area.style === 'paladinBless');
+  expect(art?.area.origin).toEqual(a.pos);
+});
+
+it('Aura of Protection puts ward art only on heroes who gain absorption', () => {
+  const { w, p, a, b } = setup();
+  applyBuff(a, makeBuff('absorption', a.maxHp / 2, 4, 'test'));
+  resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, sub('pa_devotion_aura'));
+  const wards = w.events.filter((e) => e.t === 'skillArea' && e.area.style === 'paladinWard');
+  expect(wards).toHaveLength(1);
+  expect(wards.map((e) => e.t === 'skillArea' && e.area.origin)).toEqual([p.pos]);
+  expect(b.buffs.some((entry) => entry.kind === 'absorption')).toBe(false);
+});
+
+it.each([false, true])(
+  'Knight authored specials show their actual recipients and reach, grand=%s',
+  (grand) => {
+    const w = new World({
+      monsterId: 'dragon',
+      seed: 5,
+      players: [
+        {
+          peerId: 'k',
+          name: 'Knight',
+          classId: 'knight',
+          charUpgrades: grand ? ['kn_gk_a1_a', 'kn_gk_a2_a', 'kn_gk_a3_b'] : [],
+        },
+        { peerId: 'b', name: 'Ally', classId: 'mage' },
+      ],
+    });
+    w.scene = null;
+    const [p, ally] = w.players;
+    ally.pos = { ...p.pos };
+    const zero = { x: 0, y: 0 };
+    for (const slot of ['a1', 'a2', 'a3'] as const) resolvePlayerAbility(w, p, slot, zero);
+    const areas = w.events.filter((e) => e.t === 'skillArea').map((e) => e.area);
+    expect(areas.some((a) => a.style === 'knightTaunt')).toBe(true);
+    expect(areas.filter((a) => a.style === 'knightAegis')).toHaveLength(grand ? 2 : 0);
+    expect(areas.find((a) => a.style === (grand ? 'thunderclap' : 'knightBash'))?.range).toBe(
+      p.abilities?.a3.range,
+    );
+  },
+);
+
+it('prices the Covenant rider when retaining it in Forge', () => {
+  const { p } = setup();
+  const ab = p.abilities!.a3;
+  const aura = ab.paladinAura!;
+  const enhanced = { ...ab, paladinAura: { ...aura, counterOnDodge: true } };
+  expect(componentValue(decompose(enhanced)) - componentValue(decompose(ab))).toBeCloseTo(12);
+  expect(recompose(decompose(enhanced), enhanced).paladinAura?.counterOnDodge).toBe(true);
+});
+
+it('Bless shows a receipt when it pays a pending wound on a full-health ally', () => {
+  const { w, p, a } = setup();
+  const bless = sub('pa_devotion_bless');
+  healSupportAlly(w, p, a, 75, bless);
+  expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'paladinBless')).toBe(false);
+  a.faithWound = { amount: 12, remaining: 3 };
+  healSupportAlly(w, p, a, 75, bless);
+  expect(a.faithWound).toBeUndefined();
+  expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'paladinBless')).toBe(true);
+});
+
+it('keeps unstyled taunts and distinguishes both forms of Gust', () => {
+  const { w, p } = setup();
+  resolvePlayerAbility(
+    w,
+    p,
+    'a1',
+    { x: 0, y: 0 },
+    {
+      slot: 'a1',
+      kind: 'taunt',
+      cooldown: 6,
+      damage: 0,
+      name: 'Taunt',
+    },
+  );
+  const gust = sub('dr_land_wind');
+  for (const freeze of [undefined, 1]) {
+    resolvePlayerAbility(w, p, 'sub1', { x: 0, y: 0 }, { ...gust, freeze });
+  }
+  expect(w.events.filter((e) => e.t === 'skillArea').map((e) => e.area.style)).toEqual([
+    undefined,
+    'druidGust',
+    'druidWinterGale',
+  ]);
+});

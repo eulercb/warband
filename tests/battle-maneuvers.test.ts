@@ -90,6 +90,8 @@ describe('direct controls available with every first pick', () => {
       if (mode === 'step') b.pos = { x: 1200, y: 1000 };
       w.step(0.01, input(w, down, { [mode === 'push' ? 'a3' : 'a2']: true }));
       if (mode === 'push') {
+        expect(b.maneuverMotion).toBeUndefined();
+        for (let i = 0; i < 12; i++) w.step(0.01, new Map());
         expect(b.maneuverMotion).toBeDefined();
         for (let i = 0; i < 4; i++) w.step(0.05, new Map());
         expect(b.pos.y).toBeCloseTo(480);

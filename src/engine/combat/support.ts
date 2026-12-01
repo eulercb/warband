@@ -95,6 +95,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
   }
   if (
     ab.visualStyle !== 'paladinHands' &&
+    ab.visualStyle !== 'paladinBless' &&
     (ab.kind === 'heal' ||
       ab.kind === 'buffAlly' ||
       (ab.absorption && ab.absorption.target !== 'self'))
@@ -182,6 +183,22 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
         undefined,
         ab.visualStyle === 'paladinProtection',
       );
+      if (ab.visualStyle === 'paladinProtection')
+        world.events.push({
+          t: 'skillArea',
+          sourceId: p.id,
+          side: 'player',
+          color: 0xffedb6,
+          area: {
+            kind: 'circle',
+            style: 'paladinWard',
+            origin: { ...ally.pos },
+            radius: 40,
+            range: 0,
+            angle: 0,
+            halfAngle: 0,
+          },
+        });
       if (ab.visualStyle === 'natureMend' || ab.druidDelivery === 'pounce')
         natureProtection(world, p, ally);
       // Cosmetic incoming links identify the marks supplying the barrier, without
@@ -207,6 +224,22 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
   if (ab.allyWard) {
     const ward = ab.allyWard;
     for (const ally of nearbySupportAllies(world, p, ward.range)) {
+      if (ab.visualStyle === 'knightWall')
+        world.events.push({
+          t: 'skillArea',
+          sourceId: p.id,
+          side: 'player',
+          color: 0xb5e5ff,
+          area: {
+            kind: 'circle',
+            style: 'knightAegis',
+            origin: { ...ally.pos },
+            radius: 37,
+            range: 0,
+            angle: 0,
+            halfAngle: 0,
+          },
+        });
       // The caster already receives the skill's own stronger ward.
       if (ally !== p) {
         applyBuff(ally, {
@@ -277,6 +310,24 @@ function natureProtection(world: World, p: Player, ally: Player): void {
   });
 }
 
+function emitPaladinBless(world: World, source: Player, target: Player): void {
+  world.events.push({
+    t: 'skillArea',
+    sourceId: source.id,
+    side: 'player',
+    color: 0xffe3a1,
+    area: {
+      kind: 'circle',
+      style: 'paladinBless',
+      origin: { ...target.pos },
+      radius: 38,
+      range: 0,
+      angle: 0,
+      halfAngle: 0,
+    },
+  });
+}
+
 /** Only dedicated, effective heals trigger rescue, harmony and recovery territory. */
 export function healSupportAlly(
   world: World,
@@ -287,6 +338,7 @@ export function healSupportAlly(
 ): number {
   if (ab.bardSong === 'harmony' && ab.whisperCast)
     spendSecret(world, p, ab.whisperCast, target.pos);
+  let blessedCleanse = false;
   if (ab.cleanseOnHeal) {
     const before = target.buffs.filter((buff) => buff.remaining > 0).length;
     cleanseMovement(target);
@@ -294,6 +346,7 @@ export function healSupportAlly(
       if (ab.visualStyle === 'mageTransfer') supportCue(world, p, target, 'protect', true);
       if (ab.visualStyle === 'lifeCure') supportCue(world, p, target, 'protect', undefined, true);
       if (ab.visualStyle === 'natureMend') natureProtection(world, p, target);
+      blessedCleanse = ab.visualStyle === 'paladinBless';
     }
   }
   const rescue = target.hp <= target.maxHp * 0.35;
@@ -301,6 +354,8 @@ export function healSupportAlly(
   const due = target.faithWound?.amount ?? 0;
   const effective = healPlayer(world, p, target, requested);
   const paid = due - (target.faithWound?.amount ?? 0);
+  if (ab.visualStyle === 'paladinBless' && (effective > 0 || blessedCleanse || paid > 0))
+    emitPaladinBless(world, p, target);
   onSubclassOverheal(world, p, target, Math.max(0, requested - effective - paid));
   if (effective <= 0) {
     if (
@@ -525,7 +580,7 @@ export function guardCrossedAlly(
     applyBuff(ally, makeBuff('moveSpeed', guard.moveMult, guard.duration, 'packCrossing'));
     supportCue(world, p, ally, 'haste');
   } else {
-    grantFrontGuard(ally, 1, guard.duration);
+    grantFrontGuard(ally, 1, guard.duration, undefined, undefined, 'crossingWard');
     supportCue(world, p, ally, 'protect');
   }
   return true;

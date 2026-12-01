@@ -1,5 +1,5 @@
 import { drawTentacleArms } from './tentacleVisual';
-import { drawMeleeReach, isBladeArea } from './meleeVisual';
+import { drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
   BLINK_ARRIVE_TTL,
   BLINK_DEPART_TTL,
@@ -60,6 +60,11 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'deepTentacle':
     case 'dreadReach':
       return 0.9;
+    case 'knightTaunt':
+    case 'paladinBless':
+    case 'paladinWard':
+    case 'paladinAnoint':
+    case 'knightAegis':
     case 'paladinChain':
     case 'paladinGather':
     case 'paladinCharge':
@@ -226,6 +231,7 @@ export const MATERIAL_TEXTURE_NAMES = [
   'arcane-shield',
   'life-transfer',
   'arcane-bind',
+  'oath-chain',
   'pounce-turf',
   'roar-pressure',
   'root-bed',
@@ -1792,27 +1798,82 @@ export class Fx {
       ) {
         const gather = area.style === 'paladinGather';
         const charge = area.style === 'paladinCharge';
-        for (let i = 0; i < 24; i++) {
-          const angle = (i * Math.PI) / 12 + area.angle;
-          const travel = gather ? 0.99 - t * 0.79 : 0.58 + 0.42 * Math.min(1, t * 3);
-          const x = c.x + Math.cos(angle) * R * travel;
-          const y = c.y + Math.sin(angle) * R * travel;
-          const size = Math.max(2, R * 0.1 * fade);
-          if (charge) {
-            const dx = Math.cos(angle) * size,
-              dy = Math.sin(angle) * size;
-            g.moveTo(x - dx * 2, y - dy * 2)
-              .quadraticCurveTo(x - dy * 0.5, y + dx * 0.5, x + dx, y + dy)
-              .stroke({ color: 0xffe3a1, width: size * 0.52, alpha: fade, cap: 'round' });
-          } else {
-            const lift = R * 0.15 * Math.sin(Math.PI * t);
-            g.ellipse(x, y - lift, size, size * 0.41).stroke({
-              color: i % 3 === 0 ? 0xffefd0 : 0xe8a35c,
-              width: Math.max(1.2, size * 0.27),
-              alpha: fade * 0.86,
-            });
+        if (charge) {
+          this.drawMaterial('grit-wave', c, R, area.angle, t, undefined, 0xf5b98d, R * 0.66);
+          this.drawMaterial('pounce-turf', c, R * 0.85, area.angle, t, undefined, 0xefc895);
+        } else {
+          this.drawMaterial('gravitic-tide', c, R, 0, gather ? 1 - t : t, undefined, 0xffc985);
+          for (let i = 0; i < 6; i++) {
+            const angle = (i * Math.PI) / 3;
+            const travel = gather ? 0.98 - t * 0.72 : 0.18 + 0.82 * Math.min(1, t * 3);
+            const pos = {
+              x: c.x + Math.cos(angle) * R * travel,
+              y: c.y + Math.sin(angle) * R * travel,
+            };
+            this.drawMaterial(
+              'oath-chain',
+              pos,
+              R * 0.32,
+              angle,
+              t,
+              undefined,
+              0xffd69a,
+              R * 0.48,
+              fade,
+            );
           }
         }
+        return;
+      }
+      if (
+        area.style === 'paladinWard' ||
+        area.style === 'paladinAnoint' ||
+        area.style === 'knightAegis'
+      ) {
+        const anoint = area.style === 'paladinAnoint';
+        const ice = area.style === 'knightAegis';
+        const body = { x: c.x, y: c.y - R * 0.32 };
+        this.drawMaterial(
+          anoint ? 'scale-embers' : 'arcane-shield',
+          body,
+          R,
+          t * Math.PI,
+          t,
+          undefined,
+          ice ? 0xabe2ff : 0xffcf80,
+          R * 1.16,
+        );
+        this.drawMaterial(
+          anoint ? 'life-transfer' : 'arcane-refraction',
+          { x: c.x, y: c.y - R * t * 0.46 },
+          R * 0.8,
+          0,
+          t,
+          undefined,
+          0xffedbc,
+        );
+        return;
+      }
+      if (area.style === 'paladinBless' || area.style === 'knightTaunt') {
+        const blessing = area.style === 'paladinBless';
+        this.drawMaterial(
+          blessing ? 'life-transfer' : 'roar-pressure',
+          c,
+          R,
+          0,
+          t,
+          undefined,
+          blessing ? 0xffdfa7 : 0xb5e5ff,
+        );
+        this.drawMaterial(
+          blessing ? 'arcane-refraction' : 'grit-wave',
+          c,
+          R * 0.78,
+          0,
+          t,
+          undefined,
+          blessing ? 0xfff2b9 : 0x95b4d0,
+        );
         return;
       }
       if (area.style === 'paladinHands' || area.style === 'paladinRescue') {
@@ -2505,6 +2566,30 @@ export class Fx {
               alpha: fade * 0.93,
             });
         }
+        return;
+      }
+      if (isHeavyStrike(area.style)) {
+        const wrath = area.style === 'wrathfulSmite' || area.style === 'exilingJudgment';
+        const shield = area.style === 'knightBash' || area.style === 'thunderclap';
+        const pulling = area.style === 'magneticOath' || area.style === 'thunderclap';
+        this.drawMaterial(
+          wrath ? 'dragon-breath' : pulling ? 'gravitic-tide' : 'roar-pressure',
+          o,
+          R,
+          area.angle,
+          pulling ? 1 - t : t,
+          area.halfAngle,
+          shield ? 0x9cd5ff : wrath ? 0xff8051 : 0xffe0a4,
+        );
+        this.drawMaterial(
+          wrath ? 'fireball-burst' : shield ? 'grit-wave' : 'arcane-refraction',
+          { x: o.x + Math.cos(area.angle) * R * 0.58, y: o.y + Math.sin(area.angle) * R * 0.58 },
+          R * (area.style === 'exilingJudgment' ? 0.38 + t * 0.62 : 0.45),
+          area.angle,
+          t,
+          undefined,
+          shield ? 0xd0edff : 0xffd093,
+        );
         return;
       }
       if (isBladeArea(area.style) || area.style === 'moonClaw') {

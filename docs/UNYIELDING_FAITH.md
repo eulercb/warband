@@ -9,7 +9,9 @@ Divine Shield and Aura of Protection start a Bulwark that protects every eligibl
 for each living hero inside the aura puts half of its HP damage on a three-second timer,
 capped at 25% of the recipient's maximum HP. The rest applies immediately.
 Divine Shield's invulnerability, frontal blocks and absorption resolve first.
-A hit that costs no HP leaves the charge ready.
+The charge waits for an after-defense hit dealing at least 15% of the
+recipient’s maximum HP or a blow that would otherwise down them. Chip damage
+and fully blocked hits leave the charge ready.
 
 Heal before the timer ends. Healing pays the pending amount before restoring
 HP, so a small heal can avert the deferred damage without moving the HP bar.
@@ -18,7 +20,7 @@ original defenses and does not trigger another block, immunity check or
 retaliation. Players can see the ready charge or the pending amount and timer.
 
 One ally’s hit leaves everyone else’s protection available. Stay in Bulwark to
-catch your own first hit, or use it alone after the immunity window ends. The HUD
+catch your own qualifying hit, or use it alone after the immunity window ends. The HUD
 shows the pending damage and countdown and warns when it would be lethal. A bright
 countdown ring marks the recipient in the arena.
 The wound stays on its recipient after leaving or replacing the aura, and
@@ -28,13 +30,13 @@ wounds. Overlapping ready auras choose one source in player ID order.
 ## Kit and implementation
 
 This replaces the old nearby weakness, proactive melee counter, heal haste,
-suppression, ward and cleanse riders. Covenant of Steel gives a frontal block
-and counter choice. This route changes when a received hit is paid and when to
+suppression, ward and cleanse riders. Covenant of Steel readies a counter
+on the first hit avoided during Divine Shield immunity. This route changes when a received hit is paid and when to
 spend healing. Projected Guard, Reflection and Living Refuge operate earlier
 through contact or movement, while Faith starts once a hit reaches HP.
 
 Every Devotion first pick has Divine Shield and Lay on Hands. Smite can help
-sustain a follow-up, Sacred Weapon trades the remaining Bulwark for Pursuit,
+sustain a follow-up, Sacred Weapon trades the remaining Bulwark for Armament,
 Bless offers another heal, and Aura of Protection offers a second way to start
 Bulwark. Existing aura replacement rules still apply. Ordinary ranks improve
 availability or payload. Unbreakable's frontal blocks defer the opportunity

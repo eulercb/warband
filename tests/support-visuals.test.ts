@@ -149,7 +149,7 @@ describe('bounded, color-independent rendering', () => {
       );
     });
     expect(new Set(marks).size).toBe(5);
-    for (const kind of ['bulwark', 'pursuit', 'renewal'] as const)
+    for (const kind of ['bulwark', 'pursuit', 'renewal', 'armament'] as const)
       for (const local of [true, false]) {
         const g = new Graphics();
         drawAuraField(g, { kind, radius: 220, remaining: 5 }, 100, 100, 0.5, local, 1);

@@ -325,3 +325,16 @@ Check immunity art at multiple facing angles and ages. Give it motion linked
 to the character and avoid stationary backplates or costume-shaped overlays.
 Review parry opportunities for Barbarian, Monk and Rogue during their class
 passes. Choose contexts that fit their weapon or stance and existing loop.
+
+For steerable melee windups, follow live aim during preparation and sample it
+on the exact host tick that applies contact, including input received on that
+tick. Lock aim only for mechanics whose commitment is explicit, such as an
+already fired projectile or a dedicated target-locked pursuit.
+
+A class visual review needs a baseline and grand comparison for every changed
+skill. Inspect the live cast, hit and recipient separately. Render the actual
+pull, push, ward, immunity and enchantment outcome with textures or animated
+material where appropriate. A different event style or palette alone does
+not establish that the skill is visually distinct. When two picks touch the
+same ability, exercise their combined runtime payoff before delivery and
+check that both still contribute.

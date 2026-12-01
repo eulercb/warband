@@ -2279,7 +2279,7 @@ const SUPPORT_RECIPES: Record<
   cl_life_preserve: { kind: 'selfBuff', hooks: ['absorption'] },
   cl_life_smite: { kind: 'meleeCone', hooks: ['stun'] },
   pa_devotion_smite: { kind: 'meleeCone', hooks: ['lifestealFrac'] },
-  pa_devotion_sanctuary: { kind: 'selfBuff', hooks: ['paladinAura', 'buffDamageMult'] },
+  pa_devotion_sanctuary: { kind: 'selfBuff', hooks: ['paladinAura'] },
   pa_devotion_bless: { kind: 'heal', hooks: ['paladinAura'] },
   pa_devotion_aura: { kind: 'selfBuff', hooks: ['paladinAura', 'absorption'] },
   pa_vengeance_hunt: { kind: 'selfBuff', hooks: ['paladinAura', 'buffDamageMult', 'buffMoveMult'] },
@@ -2864,19 +2864,11 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'pa_devotion_g_a',
     'Covenant of Steel',
     '🌟',
-    'Divine Shield blocks one frontal hit for 4s, readying a +30% melee counter; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities ready the same counter, and effective Bless grants 20% mitigation for 3s',
+    'The first hit avoided during Divine Shield’s immunity readies a +30% melee counter; Consecration grants 20% allied movement. Devotion strikes leech +15%, utilities ready the same counter, and effective Bless grants 20% mitigation for 3s',
     (a) => {
-      casterGrand(
-        'selfBuff',
-        (ab) => {
-          casterGuard(ab, 1, 4);
-          ab.frontGuard = {
-            ...ab.frontGuard!,
-            counter: Math.max(ab.frontGuard?.counter ?? 1, 1.3),
-          };
-        },
-        ['iframes', 'paladinAura'],
-      )(a.a3);
+      if (a.a3.iframes && a.a3.paladinAura?.kind === 'bulwark') {
+        a.a3.paladinAura = { ...a.a3.paladinAura, counterOnDodge: true };
+      }
       if (a.a1.kind === 'groundZone' && a.a1.zoneTickHeal)
         a.a1.zoneAllyMoveMult = Math.max(a.a1.zoneAllyMoveMult ?? 1, 1.2);
       else amplify(a.a1, 0.2, 0.1);
@@ -2893,7 +2885,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'pa_devotion_g_b',
     'Unyielding Faith',
     '🛡️',
-    'Divine Shield and Aura of Protection each defer half of every ally’s first HP hit in Bulwark, including yours, capped at 25% of the recipient’s max HP. Healing pays it first; unpaid damage comes due in 3s',
+    'Divine Shield and Aura of Protection each defer half of every ally’s first hit in Bulwark that deals at least 15% max HP or would down them, including yours, capped at 25% of the recipient’s max HP. Healing pays it first; unpaid damage comes due in 3s',
     (a) => {
       for (const ab of [a.a1, a.a2, a.a3])
         if (ab.paladinAura?.kind === 'bulwark')
@@ -5015,9 +5007,10 @@ const SUPPORT_HONED: Record<string, { desc: string; tune: (ab: PlayerAbilityDef)
     },
   },
   pa_devotion_sanctuary: {
-    desc: 'Increase Sacred Weapon damage bonus by +3% and Pursuit duration by 0.2s, up to 8s; recharge improves by 4%',
+    desc: 'Increase the Sacred Weapon aura by 8u and its duration by 0.2s, up to 8s; recharge improves by 4%',
     tune: (ab) => {
-      addN(ab, 'buffDamageMult', 0.03);
+      const aura = ab.paladinAura!;
+      ab.paladinAura = { ...aura, radius: aura.radius + 8 };
       supportAuraHoned(ab, 0.2);
     },
   },
@@ -6586,7 +6579,7 @@ function forgeCharUpgrade(seed: number, base: CharUpgradeDef): CharUpgradeDef {
       return {
         ...base,
         name: blend(fused.name),
-        desc: 'Retained Bulwark auras defer half of each hero’s first HP hit inside, capped at 25% of their max HP. Healing pays it first; unpaid damage comes due in 3s',
+        desc: 'Retained Bulwark auras defer half of each hero’s first hit inside that deals at least 15% max HP or would down them, capped at 25% of their max HP. Healing pays it first; unpaid damage comes due in 3s',
       };
     }
     if (base.id === 'pa_vengeance_g_b') {

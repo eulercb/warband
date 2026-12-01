@@ -41,6 +41,13 @@ function describe(
         good: true,
         label: 'Bulwark aura: 15% less damage; stuns, roots, slows and silence last 35% less',
       };
+    case 'oathStrike':
+      return {
+        glyph: '⚔️',
+        color: 0xffdc79,
+        good: true,
+        label: 'Sacred Weapon: +40% damage on the next connecting direct hit',
+      };
     case 'auraStrike':
       return {
         glyph: '⚔️',
