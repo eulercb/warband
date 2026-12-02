@@ -833,6 +833,23 @@ export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, sc
     }
     return;
   }
+  if (pr.presentation === 'battleBlade' || pr.presentation === 'pinningBlade') {
+    const pin = pr.presentation === 'pinningBlade';
+    g.poly([...at(12), ...at(2, -4.5), ...at(-9, -2.5), ...at(-7, 2.5), ...at(2, 4.5)])
+      .fill({ color: pin ? 0xbdeaff : 0xdee9ef })
+      .stroke({ color: 0x486986, width: Math.max(1, scale * 1.4) });
+    g.moveTo(...at(-10))
+      .lineTo(...at(-20))
+      .stroke({ color: 0xaa794b, width: Math.max(2, scale * 3) });
+    g.moveTo(...at(-8, -4))
+      .lineTo(...at(-8, 4))
+      .stroke({ color: 0xe5bb7c, width: Math.max(1, scale * 1.7) });
+    if (pin)
+      g.moveTo(...at(-36))
+        .lineTo(...at(-18))
+        .stroke({ color: 0x8bcaf0, width: Math.max(1, scale * 1.6), alpha: 0.65 });
+    return;
+  }
   if (pr.kind === 'arrow') {
     const [tailX, tailY] = at(-19);
     g.moveTo(tailX, tailY)

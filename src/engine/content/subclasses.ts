@@ -195,7 +195,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Earthshaker',
           '💥',
           'Aim a 180u shockwave for 40 damage, pushing struck foes back 110u',
-          cone('Earthshaker', 8, 40, 180, 30, { knockback: 110 }),
+          cone('Earthshaker', 8, 40, 180, 30, { knockback: 110, visualStyle: 'championEarth' }),
         ),
         sk(
           'kn_champion_charge',
@@ -204,21 +204,36 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           // item 11 — a true bull rush: the landing SHOVES struck enemies away hard
           // enough to rip a rooted foe free (knockback ≥ FORCE_OVERCOME_ROOT).
           'Charge in, landing for 30 and hurling enemies back',
-          dash('Bull Rush', 7, { landingDamage: 30, radius: 110, knockback: 170 }),
+          dash('Bull Rush', 7, {
+            landingDamage: 30,
+            radius: 110,
+            knockback: 170,
+            visualStyle: 'championRush',
+          }),
         ),
         sk(
           'kn_champion_rally',
           'Second Wind',
           '💚',
           'Heal yourself for 90 and gain 30% speed for 4s',
-          buff('Second Wind', 10, { healOnUse: 90, buffMoveMult: 1.3, buffDuration: 4 }),
+          buff('Second Wind', 10, {
+            healOnUse: 90,
+            buffMoveMult: 1.3,
+            buffDuration: 4,
+            visualStyle: 'championWind',
+          }),
         ),
         sk(
           'kn_champion_riposte',
           'Riposte',
           '⚔️',
           'A cleave for 46; connecting readies a melee counter and a parry for 2s',
-          melee('Riposte', 6, 46, { range: 80, halfAngleDeg: 40, parryOnHit: 2 }),
+          melee('Riposte', 6, 46, {
+            range: 80,
+            halfAngleDeg: 40,
+            parryOnHit: 2,
+            visualStyle: 'championRiposte',
+          }),
         ),
       ],
     },
@@ -233,7 +248,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Trip Attack',
           '🔨',
           'Cleave that stuns for 1.1s',
-          melee('Trip Attack', 8, 32, { stun: 1.1 }),
+          melee('Trip Attack', 8, 32, { stun: 1.1, visualStyle: 'battleTrip' }),
         ),
         sk(
           'kn_battle_menacing',
@@ -241,6 +256,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '📣',
           '+30% damage for 6s; challenge nearby foes and ready a counter after your next melee connection',
           buff('Menacing Roar', 12, {
+            visualStyle: 'battleRoar',
             buffDamageMult: 1.3,
             buffDuration: 6,
             warCry: { radius: 180, duration: 4 },
@@ -251,7 +267,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Precision Volley',
           '🎯',
           'Three throwing blades, 18 each',
-          proj('Precision Volley', 6, 18, { projCount: 3, spreadDeg: 24 }),
+          proj('Precision Volley', 6, 18, {
+            projCount: 3,
+            spreadDeg: 24,
+            visualStyle: 'battleVolley',
+          }),
         ),
         sk(
           'kn_battle_rally',
@@ -259,6 +279,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Heal a wounded ally for 45 and rally a recovery field; a guarded hit readies your counter',
           heal('Rally', 14, 45, {
+            visualStyle: 'battleRally',
             range: 280,
             guardWindow: 5,
             balanceDamageScale: 0,

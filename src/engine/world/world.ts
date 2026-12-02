@@ -2781,7 +2781,10 @@ export class World {
         if (b.defMult != null)
           applyBuff(p, makeBuff('damageTaken', b.defMult, b.duration, 'zoneAllyDef'));
         if (b.dmgMult != null)
-          applyBuff(p, makeBuff('damageDealt', b.dmgMult, b.duration, 'zoneAllyDmg'));
+          applyBuff(p, {
+            ...makeBuff('damageDealt', b.dmgMult, b.duration, 'zoneAllyDmg'),
+            damageOrigin: b.damageOrigin ?? `${z.ownerId}:${z.kind}`,
+          });
         if (b.moveMult != null)
           applyBuff(p, makeBuff('moveSpeed', b.moveMult, b.duration, 'zoneAllyMove'));
       }

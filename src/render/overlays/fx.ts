@@ -62,6 +62,12 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return 0.9;
     case 'knightTaunt':
     case 'knightWallSet':
+    case 'championRush':
+    case 'championWind':
+    case 'battleRoar':
+    case 'battleRally':
+    case 'battleSteer':
+    case 'battleStep':
     case 'paladinBless':
     case 'paladinWard':
     case 'paladinAnoint':
@@ -1859,6 +1865,43 @@ export class Fx {
         );
         return;
       }
+      if (
+        area.style === 'championRush' ||
+        area.style === 'battleSteer' ||
+        area.style === 'battleStep'
+      ) {
+        this.drawMaterial(
+          'grit-wave',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          area.style === 'championRush' ? 0xe5b170 : 0xb8dbff,
+          R * 0.62,
+        );
+        if (area.style === 'championRush')
+          this.drawMaterial('pounce-turf', c, R * 0.88, area.angle, t);
+        return;
+      }
+      if (
+        area.style === 'championWind' ||
+        area.style === 'battleRally' ||
+        area.style === 'battleRoar'
+      ) {
+        const roar = area.style === 'battleRoar';
+        const rally = area.style === 'battleRally';
+        this.drawMaterial(
+          roar ? 'roar-pressure' : rally ? 'life-transfer' : 'wind-vortex',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          roar ? 0xe1a876 : rally ? 0xabe3e7 : 0xa2e8af,
+        );
+        return;
+      }
       if (area.style === 'knightWallSet') {
         const forward = {
           x: c.x + Math.cos(area.angle) * R * 0.38,
@@ -2581,6 +2624,35 @@ export class Fx {
             });
         }
         return;
+      }
+      if (area.style === 'championEarth' || area.style === 'turningEarth') {
+        this.drawMaterial(
+          'grit-wave',
+          o,
+          R,
+          area.angle,
+          area.style === 'turningEarth' ? 1 - t : t,
+          area.halfAngle,
+          0xffc98f,
+        );
+        this.drawMaterial('pounce-turf', o, R * 0.91, area.angle, t, area.halfAngle, 0xb9a59a);
+        return;
+      }
+      if (
+        area.style === 'battleTrip' ||
+        area.style === 'exploitFooting' ||
+        area.style === 'championRiposte'
+      ) {
+        const riposte = area.style === 'championRiposte';
+        this.drawMaterial(
+          riposte ? 'ion-trail' : 'grit-wave',
+          o,
+          R,
+          area.angle,
+          t,
+          area.halfAngle,
+          riposte ? 0xb2e3ff : 0xd9b792,
+        );
       }
       if (isHeavyStrike(area.style)) {
         const wrath = area.style === 'wrathfulSmite' || area.style === 'exilingJudgment';

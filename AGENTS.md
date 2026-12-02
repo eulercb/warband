@@ -338,3 +338,10 @@ material where appropriate. A different event style or palette alone does
 not establish that the skill is visually distinct. When two picks touch the
 same ability, exercise their combined runtime payoff before delivery and
 check that both still contribute.
+
+When a skill introduces a positive timed damage buff or prepared hit, retain
+its grant identity and send the eligible bonus through shared outgoing damage
+resolution. Test the skill alone, on the same recipient with another player’s
+buff, on recast, and with another prepared hit. Leave absorption, incoming
+parry, identical aura coverage and target-specific mechanics on their own
+rules unless the requested design changes them.

@@ -12,7 +12,7 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
   if (ab.warCry) {
     applyBuff(
       p,
-      makeBuff('challengeReady', 1.3, ab.warCry.duration, `challengeReady:${p.classId}`),
+      makeBuff('challengeReady', 1.3, ab.warCry.duration, `challengeReady:${p.classId}:${ab.slot}`),
     );
     for (const foe of [...world.aliveBosses(), ...world.adds.filter((a) => a.hp > 0 && !a.charm)]) {
       if (dist(p.pos, foe.pos) <= ab.warCry.radius + foe.radius)
@@ -26,6 +26,7 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
       area: {
         kind: 'circle',
         origin: { ...p.pos },
+        style: ab.visualStyle === 'battleRoar' ? 'battleRoar' : undefined,
         radius: ab.warCry.radius,
         range: 0,
         angle: 0,

@@ -11,10 +11,8 @@ import {
 import type { Buff, Player } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
 function put(p: Player, buff: Buff): void {
-  // Counters are one readiness state, including a Battlemaster-prepared counter.
-  const index = p.buffs.findIndex(
-    (b) => b.source === buff.source || (buff.kind === 'counter' && b.kind === 'counter'),
-  );
+  // Repeated triggers from the same source refresh its existing readiness.
+  const index = p.buffs.findIndex((b) => b.source === buff.source);
   if (index < 0) p.buffs.push(buff);
   else {
     const old = p.buffs[index];
@@ -30,7 +28,12 @@ function ready(p: Player, kind: Buff['kind']): Buff | undefined {
 }
 export function armMartialUtility(p: Player, ab: PlayerAbilityDef): void {
   if (ab.guardWindow)
-    put(p, { kind: 'guard', mult: 1.3, remaining: ab.guardWindow, source: 'martialGuard' });
+    put(p, {
+      kind: 'guard',
+      mult: 1.3,
+      remaining: ab.guardWindow,
+      source: `martialGuard:${p.classId}:${ab.slot}`,
+    });
   if (ab.momentumWindow || ab.wolfHunt || ab.bloodRage) {
     p.buffs = p.buffs.filter(
       (b) => !['momentum', 'momentumBeat', 'rageRhythm', 'wolfHunt', 'bloodRage'].includes(b.kind),
@@ -67,42 +70,57 @@ export function armCovenantCounter(p: Player): void {
 }
 
 export function onGuardedDamage(p: Player): void {
-  const guard = ready(p, 'guard');
-  if (!guard) return;
-  p.buffs.splice(p.buffs.indexOf(guard), 1);
-  put(p, { kind: 'counter', mult: guard.mult, remaining: 4, source: 'martialCounter' });
+  for (const guard of p.buffs.filter((b) => b.kind === 'guard' && b.remaining > 0)) {
+    p.buffs.splice(p.buffs.indexOf(guard), 1);
+    put(p, {
+      kind: 'counter',
+      mult: guard.mult,
+      remaining: 4,
+      source: `guardCounter:${guard.source}`,
+    });
+  }
 }
 export function preparedCounter(p: Player): Buff | undefined {
   return ready(p, 'covenantCounter') ?? ready(p, 'counter');
 }
 
-/** Only a connecting, positive melee hit spends counters; overlap gives half credit to the weaker bonus. */
-export function martialHitMultiplier(
-  p: Player,
-  melee: boolean | undefined,
-  direct?: boolean,
-): number {
-  const counter = melee && ready(p, 'counter');
-  const covenant = melee && ready(p, 'covenantCounter');
-  const weapon = (direct && ready(p, 'oathStrike')) || (melee && ready(p, 'auraStrike'));
-  if (counter) p.buffs.splice(p.buffs.indexOf(counter), 1);
-  if (covenant) p.buffs.splice(p.buffs.indexOf(covenant), 1);
-  if (weapon) p.buffs.splice(p.buffs.indexOf(weapon), 1);
-  const regular = counter ? counter.mult : 1;
-  const divine = covenant ? covenant.mult : 1;
-  const combined = Math.max(regular, divine) + (Math.min(regular, divine) - 1) * 0.5;
-  return combined * (weapon ? weapon.mult : 1);
+/** Collect eligible preparations from a connecting hit for the outgoing damage pool. */
+export function takeMartialBonuses(p: Player, melee?: boolean, direct?: boolean): number[] {
+  const bonuses: number[] = [];
+  p.buffs = p.buffs.filter((buff) => {
+    const spends =
+      buff.remaining > 0 &&
+      ((melee &&
+        (buff.kind === 'counter' ||
+          buff.kind === 'covenantCounter' ||
+          buff.kind === 'auraStrike')) ||
+        (direct && buff.kind === 'oathStrike'));
+    if (spends) bonuses.push(buff.mult);
+    return !spends;
+  });
+  return bonuses;
 }
 /** Parry is armed after the entire cone, never chained across its victims. */
 export function onParryHit(p: Player, ab: PlayerAbilityDef, dealt: number): void {
   if (dealt <= 0 || p.state !== 'alive' || p.hp <= 0) return;
-  const challenge = ab.kind === 'meleeCone' && ready(p, 'challengeReady');
-  if (challenge && !ready(p, 'counter')) {
-    p.buffs.splice(p.buffs.indexOf(challenge), 1);
-    put(p, { kind: 'counter', mult: 1.3, remaining: 4, source: 'martialCounter' });
+  if (ab.kind === 'meleeCone') {
+    for (const challenge of p.buffs.filter((b) => b.kind === 'challengeReady' && b.remaining > 0)) {
+      p.buffs.splice(p.buffs.indexOf(challenge), 1);
+      put(p, {
+        kind: 'counter',
+        mult: challenge.mult,
+        remaining: 4,
+        source: `challengeCounter:${challenge.source}`,
+      });
+    }
   }
   if (!ab.parryOnHit) return;
-  put(p, { kind: 'counter', mult: 1.3, remaining: 4, source: 'martialCounter' });
+  put(p, {
+    kind: 'counter',
+    mult: 1.3,
+    remaining: 4,
+    source: `parryCounter:${p.classId}:${ab.slot}`,
+  });
   put(p, { kind: 'parryReady', mult: 0.6, remaining: ab.parryOnHit, source: 'parryDef' });
 }
 

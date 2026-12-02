@@ -1767,3 +1767,45 @@ Phone captures show [Gather the Guilty](images/shield-followup-gather-phone.png)
 [Shield Wall](images/shield-followup-wall-phone.png),
 [Bulwark’s Call](images/shield-followup-taunt-phone.png), and
 [Thunderclap](images/shield-followup-bash-phone.png).
+
+### Party damage bonuses and Knight subclasses
+
+Timed outgoing boosts formerly refreshed broad keys by delivery. Two
+Blessings or two different heal boons could overwrite each other. Timed boosts
+that survived then multiplied, and rescue preparations shared one recipient
+class key. Covenant’s half-credit rule was specific to counters.
+
+Now independent positive timed boosts and eligible hit preparations enter one
+ranked damage pool on both bosses and summons. The largest contributes in
+full, then 1/2, 1/4, 1/8, and so on. The total uplift stays below twice the
+strongest individual uplift, and casting order does not affect the result.
+For Radiant Riposte, Covenant, Blessed Hands and Blessed Reprisal active
+together, the previous rule combined 1.45 × 1.25 × 1.25. The new rank rule
+counts +30%, +15%, +6.25% and +3.125%, for +54.375%. Recasting the
+same source refreshes its grant; different casters and slots retain theirs
+through native, Forge, and field delivery. Repeated blocks from the shared
+frontal pool refresh their own counter. Other parries, guard windows and
+Covenant remain independent. Damage ticks can use timed bonuses, while ranged
+contacts preserve melee-only preparations, and a miss, immunity or borrowed
+hit does not spend one-hit readiness. Equipment, critical strikes, backstabs,
+target-specific effects, incoming weakness, absorption and defensive charge
+rules remain separate. Equivalent continuous Paladin aura effects still coalesce. Each caster’s
+Pursuit or Armament strike can contribute once.
+
+Champion gains an earth wake for Earthshaker, reversing its movement for
+Turning Earth, a braced Bull Rush with touchdown dust, a Second Wind recovery
+swirl and ward cue, and a distinct higher Riposte cut. Battlemaster gains a
+low Trip Attack, a textured Menacing Roar, steel blades for Precision Volley
+with a longer trace for Pinning Volley, and a Rally cue on the actual
+recipient. Grand Tactician shows a directional wake on a foe that is actually
+steered. Perfect Maneuver shows the wake when the step starts. Champion’s
+projected guard keeps its agreed coverage cue, and Warlord’s Tempo contributes
+to the same damage pool.
+
+Phone captures show [Turning Earth](images/knight-subclasses-earth-phone.png),
+[Bull Rush](images/knight-subclasses-rush-phone.png), [Riposte](images/knight-subclasses-riposte-phone.png),
+[Trip Attack](images/knight-subclasses-trip-phone.png), [Pinning Volley](images/knight-subclasses-volley-phone.png),
+[Rally](images/knight-subclasses-rally-phone.png), [Grand Tactician](images/knight-subclasses-steer-phone.png),
+and [Perfect Maneuver](images/knight-subclasses-step-phone.png).
+
+Next are Barbarian starting specials and grands.

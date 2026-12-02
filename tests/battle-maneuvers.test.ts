@@ -376,7 +376,7 @@ describe('charged guard counters', () => {
     damagePlayer(w, p, 10, b.pos);
     expect(p.buffs.find((b) => b.kind === 'counter')?.mult).toBe(1.3);
   });
-  it('overlapping weaker pools preserve stronger charges and strongest counter', () => {
+  it('overlapping guard pools preserve stronger charges while independent counter triggers coexist', () => {
     const { p } = setup();
     grantFrontGuard(p, 4, 8);
     grantFrontGuard(p, 1, 4, 1.3);
@@ -389,8 +389,7 @@ describe('charged guard counters', () => {
     expect(p.buffs.find((b) => b.kind === 'frontGuard')?.blockCounter).toBe(1.3);
     p.buffs.push(makeBuff('counter', 1.8, 6, 'strong'), makeBuff('guard', 1.3, 4, 'guard'));
     onGuardedDamage(p);
-    expect(p.buffs.filter((b) => b.kind === 'counter')).toHaveLength(1);
-    expect(p.buffs.find((b) => b.kind === 'counter')).toMatchObject({ mult: 1.8, remaining: 6 });
+    expect(p.buffs.filter((b) => b.kind === 'counter').map((b) => b.mult)).toEqual([1.8, 1.3]);
   });
 });
 

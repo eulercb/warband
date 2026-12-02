@@ -227,14 +227,16 @@ describe('Knight recovery, tactics and solo Taunt', () => {
     resolvePlayerAbility(w, p, 'basic', ZERO);
     expect(p.hp - hp).toBeCloseTo(2 * Math.min(20, p.maxHp * 0.08));
   });
-  it('Battlemaster and guarded counters share one readiness instead of hidden stacked hits', () => {
+  it('Battlemaster and guarded counters contribute with diminishing returns', () => {
     const { w, p, boss } = setup('kn_battlemaster');
     applyBuff(boss, makeBuff('root', 0, 3, 'root'));
     damageBoss(w, p, boss, 10, { direct: true });
     resolvePlayerAbility(w, p, 'a2', ZERO);
     damagePlayer(w, p, 20, boss.pos);
-    expect(p.buffs.filter((b) => b.kind === 'counter')).toHaveLength(1);
+    expect(p.buffs.filter((b) => b.kind === 'counter')).toHaveLength(2);
+    const hp = boss.hp;
     resolvePlayerAbility(w, p, 'basic', ZERO);
+    expect(hp - boss.hp).toBeCloseTo(p.abilities!.basic.damage * 1.45);
     expect(p.buffs.some((b) => b.kind === 'counter')).toBe(false);
   });
   it('Battlemaster excludes ticks and expired control, preserves a counter, and shares one gate across foes', () => {
@@ -247,13 +249,12 @@ describe('Knight recovery, tactics and solo Taunt', () => {
     expect(p.buffs.some((b) => b.kind === 'counter')).toBe(false);
     applyBuff(p, makeBuff('counter', 1.5, 4, 'other'));
     damageBoss(w, p, boss, 10, { direct: true });
-    expect(p.subclassPassiveCooldowns?.battle_opening).toBeUndefined();
-    p.buffs = [];
+    expect(p.subclassPassiveCooldowns?.battle_opening).toBe(6);
+    expect(p.buffs.filter((b) => b.kind === 'counter').map((b) => b.mult)).toEqual([1.5, 1.3]);
     const a = add(w);
     a.buffs = [makeBuff('moveSpeed', 0.5, 3, 'slow')];
     damageAdd(w, p, a, 10, { direct: true });
-    expect(p.buffs.find((b) => b.kind === 'counter')!.mult).toBe(1.3);
-    expect(a.buffs.some((b) => b.kind === 'castSlow')).toBe(true);
+    expect(a.buffs.some((b) => b.kind === 'castSlow')).toBe(false);
     p.buffs = [];
     damageBoss(w, p, boss, 10, { direct: true });
     expect(p.buffs).toHaveLength(0);

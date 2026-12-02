@@ -125,7 +125,7 @@ describe.each([false, true])('active identities, composed=%s', (composed) => {
     expect(p.buffs.some((b) => b.kind === 'challengeReady')).toBe(false);
     const after = boss.hp;
     resolvePlayerAbility(w, p, 'basic', ZERO);
-    expect(after - boss.hp).toBeCloseTo(22 * 1.3 * 1.3);
+    expect(after - boss.hp).toBeCloseTo(22 * 1.45);
   });
   it('Bear blocks two frontal hits, readies a counter on each, preserves hard-control resistance and rear/ground counterplay', () => {
     const { w, p } = setup('bb_totem_bear', composed);
