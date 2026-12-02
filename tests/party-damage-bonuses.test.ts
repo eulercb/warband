@@ -119,6 +119,8 @@ it('lets separate challenge casts prepare counters without banking repeated cast
   for (const slot of ['a3', 'a1', 'a3'] as const) {
     resolvePlayerAbility(world, paladin, slot, zero, { ...roar, slot });
   }
+  boss.decisionTimer = 1000;
+  world.step(0.05, new Map());
   expect(paladin.buffs.filter((b) => b.kind === 'challengeReady')).toHaveLength(2);
   resolvePlayerAbility(world, paladin, 'basic', zero, {
     ...paladin.abilities!.basic,
@@ -151,4 +153,14 @@ it('keeps separately owned field buffs and refreshes repeated ticks', () => {
   for (let i = 0; i < 25; i++) world.step(0.05, new Map());
   expect(paladin.buffs.filter((b) => b.source === 'zoneAllyDmg')).toHaveLength(2);
   expect(damageBoss(world, paladin, boss, 100, { direct: true })).toBeCloseTo(130);
+});
+
+it('still converts a saved challenge with no cast identity into a counter', () => {
+  const { world, paladin } = setup();
+  applyBuff(paladin, makeBuff('challengeReady', 1.3, 4, 'challengeReady:paladin'));
+  resolvePlayerAbility(world, paladin, 'basic', zero, {
+    ...paladin.abilities!.basic,
+    parryOnHit: undefined,
+  });
+  expect(paladin.buffs.find((b) => b.kind === 'counter')?.mult).toBe(1.3);
 });

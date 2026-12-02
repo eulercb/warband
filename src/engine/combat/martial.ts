@@ -110,7 +110,7 @@ export function onParryHit(p: Player, ab: PlayerAbilityDef, dealt: number): void
         kind: 'counter',
         mult: challenge.mult,
         remaining: 4,
-        source: `challengeCounter:${challenge.source}`,
+        source: `challengeCounter:${challenge.damageOrigin ?? challenge.source}`,
       });
     }
   }
