@@ -65,33 +65,31 @@ export function updatePaladinAuras(world: World, dt: number, clock: number): num
         if (!a.spent.includes(target.id)) {
           a.spent.push(target.id);
           const kind = a.kind === 'pursuit' ? 'auraStrike' : 'oathStrike';
-          if (!target.buffs.some((b) => b.kind === kind && b.remaining > 0)) {
-            applyBuff(
-              target,
-              makeBuff(
-                kind,
-                a.kind === 'pursuit' ? 1.25 : 1.4,
-                Math.min(4, a.remaining),
-                `paladinStrike:${a.id}`,
-              ),
-            );
-            supportCue(world, owner, target, 'empower', undefined, undefined, true);
-            world.events.push({
-              t: 'skillArea',
-              sourceId: owner.id,
-              side: 'player',
-              color: 0xffce74,
-              area: {
-                kind: 'circle',
-                style: 'paladinAnoint',
-                origin: { ...target.pos },
-                radius: 36,
-                range: 0,
-                angle: 0,
-                halfAngle: 0,
-              },
-            });
-          }
+          applyBuff(
+            target,
+            makeBuff(
+              kind,
+              a.kind === 'pursuit' ? 1.25 : 1.4,
+              Math.min(4, a.remaining),
+              `paladinStrike:${a.id}`,
+            ),
+          );
+          supportCue(world, owner, target, 'empower', undefined, undefined, true);
+          world.events.push({
+            t: 'skillArea',
+            sourceId: owner.id,
+            side: 'player',
+            color: 0xffce74,
+            area: {
+              kind: 'circle',
+              style: 'paladinAnoint',
+              origin: { ...target.pos },
+              radius: 36,
+              range: 0,
+              angle: 0,
+              halfAngle: 0,
+            },
+          });
         }
       }
       if (a.kind === 'renewal') {

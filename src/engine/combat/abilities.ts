@@ -1,3 +1,4 @@
+import { damageOrigin } from './damageBonuses';
 import { weaponStyle, weaponWindup } from '../content/weaponTiming';
 import {
   FLURRY_INTERVAL,
@@ -229,8 +230,8 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Ve
   emitSkillArea(world, p.id, color, {
     kind: 'circle',
     style:
-      ab.visualStyle === 'paladinCharge'
-        ? 'paladinCharge'
+      ab.visualStyle === 'paladinCharge' || ab.visualStyle === 'championRush'
+        ? ab.visualStyle
         : ab.druidDelivery === 'pounce'
           ? 'druidPounce'
           : ab.visualStyle === 'beastPounce'
@@ -1013,6 +1014,7 @@ export function resolvePlayerAbility(
             ab.buffDuration ?? 4,
             'selfBuffDmg',
           );
+          buff.damageOrigin = damageOrigin(p, ab);
           if (ab.visualStyle === 'darkBlessing' || ab.visualStyle === 'eternalPact') {
             buff.blessingVisual = ab.visualStyle;
             emitSkillArea(world, p.id, 0xc96683, {
@@ -1046,10 +1048,10 @@ export function resolvePlayerAbility(
       const target = lowestHpAllyInRange(world, p.pos, ab.range ?? 400) ?? p;
       for (const recipient of chorus ? nearbySupportAllies(world, p, ab.range ?? 420) : [target]) {
         if (ab.buffDamageMult) {
-          applyBuff(
-            recipient,
-            makeBuff('damageDealt', ab.buffDamageMult, ab.buffDuration ?? 6, 'blessingDmg'),
-          );
+          applyBuff(recipient, {
+            ...makeBuff('damageDealt', ab.buffDamageMult, ab.buffDuration ?? 6, 'blessingDmg'),
+            damageOrigin: damageOrigin(p, ab),
+          });
         }
         if (ab.buffDefMult) {
           applyBuff(
@@ -1689,7 +1691,7 @@ function applyForgeBuffs(
   src: string,
   world: World,
   source: Player,
-  visualStyle: PlayerAbilityDef['visualStyle'],
+  ab: PlayerAbilityDef,
 ): void {
   for (const e of effects) {
     if (e.kind !== 'buff' || e.target !== who) continue;
@@ -1697,12 +1699,15 @@ function applyForgeBuffs(
       buffDefMult: e.defMult,
       buffDamageMult: e.dmgMult,
       buffMoveMult: e.moveMult,
-      visualStyle,
+      visualStyle: ab.visualStyle,
     });
     if (e.defMult != null)
       applyBuff(target, makeBuff('damageTaken', e.defMult, e.duration, `${src}Def`));
     if (e.dmgMult != null)
-      applyBuff(target, makeBuff('damageDealt', e.dmgMult, e.duration, `${src}Dmg`));
+      applyBuff(target, {
+        ...makeBuff('damageDealt', e.dmgMult, e.duration, `${src}Dmg`),
+        damageOrigin: damageOrigin(source, ab),
+      });
     if (e.moveMult != null)
       applyBuff(target, makeBuff('moveSpeed', e.moveMult, e.duration, `${src}Move`));
   }
@@ -1711,6 +1716,7 @@ function applyForgeBuffs(
 /** Map a forge ZoneSpec to a projectile's on-impact payload. */
 function zoneToImpact(
   z: ZoneSpec,
+  origin: string,
   cast?: import('../core/types').FieldTransplantCast,
 ): ProjectileImpact {
   return {
@@ -1734,7 +1740,7 @@ function zoneToImpact(
     curseStyle: z.curseStyle,
     castSlow: z.castSlow, // item 9
     airborne: z.airborne, // item 8
-    allyBuff: z.allyBuff,
+    allyBuff: z.allyBuff && { ...z.allyBuff, damageOrigin: origin },
   };
 }
 
@@ -1744,6 +1750,7 @@ function spawnComposedZone(
   p: Player,
   z: ZoneSpec,
   range: number,
+  origin: string,
   cast?: import('../core/types').WhisperCast,
   castAim: Vec2 = p.aim,
   transplant?: import('../core/types').FieldTransplantCast,
@@ -1783,7 +1790,7 @@ function spawnComposedZone(
     curseStyle: z.curseStyle,
     castSlow: z.castSlow, // item 9
     airborne: z.airborne, // item 8
-    allyBuff: z.allyBuff,
+    allyBuff: z.allyBuff && { ...z.allyBuff, damageOrigin: origin },
     duration: z.duration,
     armTime: arm.armTime,
     armFrom: arm.armFrom,
@@ -1827,7 +1834,7 @@ function resolveComposedAbility(
   // Buff the caster with any self-targeted buffs, and heal the caster on-use.
   const buffSelf = (): void => {
     for (const target of chorus ? nearbySupportAllies(world, p, ab.range ?? 420) : [p]) {
-      applyForgeBuffs(target, effects, 'self', 'forgeSelf', world, p, ab.visualStyle);
+      applyForgeBuffs(target, effects, 'self', 'forgeSelf', world, p, ab);
       applyFlight(target);
     }
   };
@@ -1843,7 +1850,7 @@ function resolveComposedAbility(
     if (!rallies && !flightEff) return;
     for (const a of aliveAllies(world)) {
       if (dist(origin, a.pos) > range) continue;
-      applyForgeBuffs(a, effects, 'allies', 'forgeAlly', world, p, ab.visualStyle);
+      applyForgeBuffs(a, effects, 'allies', 'forgeAlly', world, p, ab);
       applyFlight(a);
     }
   };
@@ -1892,7 +1899,7 @@ function resolveComposedAbility(
       const maxRange = ab.maxRange ?? PROJECTILE_MAX_RANGE;
       const onImpact =
         zoneEff && zoneEff.kind === 'zone'
-          ? zoneToImpact(zoneEff.zone, ab.fieldTransplantCast)
+          ? zoneToImpact(zoneEff.zone, damageOrigin(p, ab), ab.fieldTransplantCast)
           : undefined;
       const salvo = meteorSalvo(ab);
       const focus = unboundAim(p, ab, count);
@@ -1955,6 +1962,7 @@ function resolveComposedAbility(
           p,
           zoneEff.zone,
           ab.range ?? 500,
+          damageOrigin(p, ab),
           ab.whisperCast,
           ab.flowAim ?? ab.palmSweepCast?.aim ?? p.aim,
           ab.fieldTransplantCast,
@@ -2276,6 +2284,9 @@ function spawnPlayerProjectile(
         o.castSlow && o.castSlow >= 1.4
           ? ('chromaticHindrance' as const)
           : ('chromaticBolt' as const),
+    }),
+    ...(o.returningSource?.visualStyle === 'battleVolley' && {
+      presentation: o.pierce ? ('pinningBlade' as const) : ('battleBlade' as const),
     }),
     ...(o.returningSource?.visualStyle === 'quarryArrow' && {
       presentation: o.impactRadius > 0 ? ('shatteringQuarry' as const) : ('quarryArrow' as const),

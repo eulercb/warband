@@ -8,6 +8,13 @@ export default function MechanicsReference() {
         +5%” adds to a bonus: 20% becomes 25%. “5% more damage” multiplies damage by 1.05.
       </p>
       <p>
+        When independent timed damage buffs and prepared hits qualify together, the largest damage
+        bonus counts in full. The next counts at half value, the third at one-quarter, and so on.
+        Recasting the same buff refreshes it. Prepared bonuses spend only on their eligible
+        contacts. Critical hits, backstabs, and effects tied to a particular enemy follow their own
+        rules.
+      </p>
+      <p>
         Haste and upgrades share recharge limits. Nonbasic skills cannot recharge in less than 4s;
         lasting effects usually reserve another 2s of recovery. A listed recharge improvement may
         stop helping once a limit is reached. Basics use their own faster limit.

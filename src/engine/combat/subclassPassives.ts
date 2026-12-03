@@ -230,12 +230,7 @@ export function onSubclassDirectHit(
     spendCooldown(p, id);
     return;
   }
-  if (
-    id === 'battle_opening' &&
-    target.buffs.some(isBurstControl) &&
-    offCooldown(p, id) &&
-    !p.buffs.some((b) => b.kind === 'counter' && b.remaining > 0)
-  ) {
+  if (id === 'battle_opening' && target.buffs.some(isBurstControl) && offCooldown(p, id)) {
     putBuff(p, {
       kind: 'counter',
       mult: 1.3,

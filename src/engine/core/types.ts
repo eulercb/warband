@@ -251,6 +251,8 @@ export type AbsorptionVisual =
   | 'soulBastion';
 
 export interface Buff {
+  /** Keeps independent damage contributions separate while refreshing the same origin. */
+  damageOrigin?: string;
   draconicFlight?: boolean;
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
@@ -998,6 +1000,7 @@ export type ProjectileKind = (typeof PROJECTILE_KINDS)[number];
  * < 1 on `defMult` is mitigation, > 1 on dmg/move is a boost. `mult`-style.
  */
 export interface ZoneAllyBuff {
+  damageOrigin?: string;
   defMult?: number;
   dmgMult?: number;
   moveMult?: number;
@@ -1105,6 +1108,8 @@ export interface Projectile {
     | 'arcaneBarrage'
     | 'frostArrow'
     | 'railshot'
+    | 'battleBlade'
+    | 'pinningBlade'
     | 'brambleSpear'
     | 'druidEarth'
     | 'sorcererMeteor'
@@ -1658,7 +1663,12 @@ export type BladeAreaStyle =
   | 'wrathfulSmite'
   | 'exilingJudgment'
   | 'knightBash'
-  | 'thunderclap';
+  | 'thunderclap'
+  | 'championEarth'
+  | 'turningEarth'
+  | 'championRiposte'
+  | 'battleTrip'
+  | 'exploitFooting';
 
 export interface WeaponWindupView {
   style: BladeAreaStyle;
@@ -1708,6 +1718,12 @@ export interface SkillArea {
     | 'paladinAnoint'
     | 'knightAegis'
     | 'knightWallSet'
+    | 'championRush'
+    | 'championWind'
+    | 'battleRally'
+    | 'battleRoar'
+    | 'battleSteer'
+    | 'battleStep'
     | 'paladinRescue'
     | 'lightFlash'
     | 'lightRescue'

@@ -12,5 +12,5 @@ export function auraText(a: NonNullable<PlayerAbilityDef['paladinAura']>): strin
     a.kind === 'bulwark' && a.unyielding
       ? '; defer 50% of incoming HP damage up to 40% max HP; adding debt refreshes its 3s timer; healing pays it first and frees room'
       : '';
-  return `${a.kind} aura — follows you for ${a.duration}s within ${a.radius}u; ${effect}${faith}${a.counterOnDodge ? '; the first hit avoided during Divine Shield immunity readies a 4s +30% melee counter; overlap adds half the smaller counter bonus' : ''}; one active aura, strongest equivalent wins`;
+  return `${a.kind} aura — follows you for ${a.duration}s within ${a.radius}u; ${effect}${faith}${a.counterOnDodge ? '; the first hit avoided during Divine Shield immunity readies a 4s +30% melee counter; overlap adds half the smaller counter bonus' : ''}; one active aura per caster; equivalent continuous effects do not stack`;
 }

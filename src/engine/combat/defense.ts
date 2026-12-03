@@ -22,13 +22,13 @@ export function blockFromFront(p: Player, origin: Vec2 | undefined, damage: numb
 export function consumeFrontGuard(p: Player, guard: Buff, counterOverride?: number): boolean {
   const counterMult = Math.max(guard.blockCounter ?? 0, counterOverride ?? 0);
   if (counterMult) {
-    const counter = p.buffs.find((b) => b.kind === 'counter' && b.remaining > 0);
+    const counter = p.buffs.find((b) => b.source === 'blockCounter' && b.remaining > 0);
     if (!counter)
       p.buffs.push({
         kind: 'counter',
         mult: counterMult,
         remaining: 4,
-        source: 'martialCounter',
+        source: 'blockCounter',
       });
     else {
       counter.mult = Math.max(counter.mult, counterMult);

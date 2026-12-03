@@ -1,6 +1,7 @@
 import { sub } from '../core/torus';
 import { payFaithWound } from './unyieldingFaith';
-import { rescueStrikeMultiplier } from './support';
+import { stackDamageBonuses } from './damageBonuses';
+import { takeRescueBonuses } from './support';
 import { luckExposureMultiplier, onFortunateHit } from './sorcererLuck';
 import { onMoonDirectHit } from './moonForm';
 import { grandDirectMultiplier } from './grandCoherence';
@@ -14,7 +15,7 @@ import { absorbDamage } from './absorption';
  * keep this decoupled and trivially unit-testable).
  */
 import {
-  martialHitMultiplier,
+  takeMartialBonuses,
   onMartialHit,
   onGuardedDamage,
   directHitHealing,
@@ -285,7 +286,9 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
   // crowd control outright. Cheap KIND check first, so non-control buffs (and
   // every player, who is never CC-immune) skip the buff scan entirely.
   if (isControlBuff(buff) && isCcImmune(entity)) return;
-  const existing = entity.buffs.find((b) => b.source === buff.source);
+  const existing = entity.buffs.find(
+    (b) => b.source === buff.source && b.damageOrigin === buff.damageOrigin,
+  );
   if (existing) {
     existing.kind = buff.kind;
     existing.mult = buff.mult;
@@ -296,6 +299,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.blockCounter = buff.blockCounter;
     existing.coating = buff.coating;
     existing.natureWard = buff.natureWard;
+    existing.blessingVisual = buff.blessingVisual;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
     existing.openingCast = buff.openingCast;
@@ -444,6 +448,39 @@ function emitPreparedContact(
   });
 }
 
+function resolveOutgoingBuffs(
+  sink: EventSink,
+  source: Player,
+  target: Boss | Add,
+  damage: number,
+  mods?: HitMods,
+): number {
+  if (mods?.borrowed) return damage;
+  const timed = source.buffs.filter((b) => b.kind === 'damageDealt' && b.remaining > 0);
+  const bonuses = timed.map((b) => b.mult);
+  const weakness = buffMult({ buffs: timed.filter((b) => b.mult < 1) }, 'damageDealt');
+  damage *= weakness;
+  if (damage <= 0 || target.hp <= 0) return damage * stackDamageBonuses(bonuses);
+  const subclass = subclassDamageMultiplier(source, target, mods);
+  const chargedSubclass =
+    source.subclassPassiveId === 'light_refulgence' ||
+    source.subclassPassiveId === 'trickster_spellblade';
+  const prepared = [
+    ...takeMartialBonuses(source, mods?.melee, mods?.direct),
+    ...takeRescueBonuses(source, mods?.direct),
+  ];
+  emitPreparedContact(sink, source, target, stackDamageBonuses(prepared), subclass, mods);
+  bonuses.push(...prepared);
+  if (chargedSubclass) bonuses.push(subclass);
+  return (
+    damage *
+    stackDamageBonuses(bonuses) *
+    (chargedSubclass ? 1 : subclass) *
+    grandDirectMultiplier(source, target, mods) *
+    luckExposureMultiplier(source, target, mods)
+  );
+}
+
 /** Player deals damage to the boss. Returns outgoing damage. */
 export function damageBoss(
   sink: EventSink,
@@ -471,22 +508,13 @@ export function damageBoss(
   let outgoing =
     baseDamage *
     (mods?.mult ?? 1) *
-    buffMult(source, 'damageDealt') *
     source.damageMult *
     buffMult(boss, 'damageTaken') *
     curseMultiplier(source, boss);
   if (mods?.borrowed) outgoing = baseDamage * buffMult(boss, 'damageTaken');
   const counterBuff = mods?.melee ? preparedCounter(source) : undefined;
   const counter = !!counterBuff;
-  if (!mods?.borrowed && outgoing > 0 && boss.hp > 0) {
-    const subclass = subclassDamageMultiplier(source, boss, mods);
-    const martial = martialHitMultiplier(source, mods?.melee, mods?.direct);
-    const rescue = rescueStrikeMultiplier(source, mods?.direct);
-    emitPreparedContact(sink, source, boss, martial * rescue, subclass, mods);
-    outgoing *= subclass * martial * rescue;
-    outgoing *= grandDirectMultiplier(source, boss, mods);
-    outgoing *= luckExposureMultiplier(source, boss, mods);
-  }
+  outgoing = resolveOutgoingBuffs(sink, source, boss, outgoing, mods);
   const before = boss.hp;
   boss.hp -= outgoing;
   const effective = Math.max(0, before - Math.max(boss.hp, 0));
@@ -573,22 +601,13 @@ export function damageAdd(
   let outgoing =
     baseDamage *
     (mods?.mult ?? 1) *
-    buffMult(source, 'damageDealt') *
     source.damageMult *
     buffMult(add, 'damageTaken') *
     curseMultiplier(source, add);
   if (mods?.borrowed) outgoing = baseDamage * buffMult(add, 'damageTaken');
   const counterBuff = mods?.melee ? preparedCounter(source) : undefined;
   const counter = !!counterBuff;
-  if (!mods?.borrowed && outgoing > 0 && add.hp > 0) {
-    const subclass = subclassDamageMultiplier(source, add, mods);
-    const martial = martialHitMultiplier(source, mods?.melee, mods?.direct);
-    const rescue = rescueStrikeMultiplier(source, mods?.direct);
-    emitPreparedContact(sink, source, add, martial * rescue, subclass, mods);
-    outgoing *= subclass * martial * rescue;
-    outgoing *= grandDirectMultiplier(source, add, mods);
-    outgoing *= luckExposureMultiplier(source, add, mods);
-  }
+  outgoing = resolveOutgoingBuffs(sink, source, add, outgoing, mods);
   const before = add.hp;
   add.hp -= outgoing;
   const effective = Math.max(0, before - Math.max(add.hp, 0));

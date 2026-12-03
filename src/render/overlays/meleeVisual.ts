@@ -14,6 +14,11 @@ export function isBladeArea(style: SkillArea['style']): style is BladeAreaStyle 
     style === 'bardFlourish' ||
     style === 'lifeReproach' ||
     style === 'lifeReproving' ||
+    style === 'championEarth' ||
+    style === 'turningEarth' ||
+    style === 'championRiposte' ||
+    style === 'battleTrip' ||
+    style === 'exploitFooting' ||
     isHeavyStrike(style) ||
     style === 'savageBite'
   );
@@ -63,6 +68,11 @@ const MATERIAL = {
   exilingJudgment: { body: 0xee722d, light: 0xffcc71, ribbons: [0.82] },
   knightBash: { body: 0x86b3d1, light: 0xe4f6ff, ribbons: [] },
   thunderclap: { body: 0x78aecf, light: 0xceeeff, ribbons: [] },
+  championEarth: { body: 0xa27448, light: 0xffebc7, ribbons: [] },
+  turningEarth: { body: 0xa27448, light: 0xffebc7, ribbons: [] },
+  championRiposte: { body: 0x84aec9, light: 0xe5faff, ribbons: [0.72] },
+  battleTrip: { body: 0x999c84, light: 0xf0d6af, ribbons: [0.76] },
+  exploitFooting: { body: 0xc79a68, light: 0xf9e0ac, ribbons: [0.88] },
   moonClaw: { body: 0xa985d7, light: 0xf0d7ff, ribbons: [0.57, 0.72, 0.85] },
 };
 

@@ -2092,7 +2092,31 @@ export class CreatureRig {
       point.x -= this.cos * R * fold * 0.57;
       point.y -= R * (0.82 + (ctx.castT ?? 0) * 0.22 + fold * 0.28);
     }
-    if (!downed && (this.shieldBash || this.mageGesture === 'knightWall')) {
+    if (!downed && this.spec.garment === 'knight') {
+      if (this.mageGesture === 'battleRoar') {
+        const beat = this.rangedRelease;
+        point.x += (this.cos * 0.45 + this.sin * 0.63) * R * beat;
+        point.y += (this.sin * 0.45 - this.cos * 0.63 - 0.9) * R * beat;
+      }
+      const strike = this.blade?.style;
+      const beat = 1 - this.bladePhase();
+      if (strike === 'championEarth' || strike === 'turningEarth') {
+        point.x += Math.cos(this.bladeAngle()) * R * beat * 0.76;
+        point.y += (Math.sin(this.bladeAngle()) * 0.76 + 0.64) * R * beat;
+      }
+      if (strike === 'battleTrip' || strike === 'exploitFooting') point.y += R * 1.07 * beat;
+      if (strike === 'championRiposte') point.y -= R * 0.84 * beat;
+      if (
+        this.mageGesture === 'battleVolley' ||
+        this.mageGesture === 'battleRally' ||
+        this.mageGesture === 'championWind'
+      )
+        point.y -= R * this.rangedRelease * 0.96;
+    }
+    if (
+      !downed &&
+      (this.shieldBash || this.mageGesture === 'knightWall' || this.mageGesture === 'championRush')
+    ) {
       const tuck = this.shieldBash ? this.weaponSetup : this.rangedRelease;
       const rest = this.bodyPoint({ x: -0.56, y: 0.94 }, R);
       point.x += (rest.x - point.x) * tuck;
@@ -2224,6 +2248,7 @@ export class CreatureRig {
   private knightShieldAnchor(r: number): Vec2 {
     const thrust = this.shieldThrust;
     const plant = this.mageGesture === 'knightWall' ? this.rangedRelease : 0;
+    const rush = this.mageGesture === 'championRush' ? this.rangedRelease : 0;
     const heading = this.shieldBash ? (this.blade?.angle ?? this.aimFacing) : this.aimFacing;
     const side = this.bodyPoint({ x: 0.17, y: -1.15 }, r);
     const x =
@@ -2232,8 +2257,11 @@ export class CreatureRig {
       this.origin.y + Math.sin(heading) * r * (0.88 + thrust * 1.56 - this.blockRecoil * 0.66);
     return this.fitRaisedHand(
       {
-        x: side.x + (x - side.x) * Math.max(this.shieldBrace, thrust),
-        y: side.y + (y - side.y) * Math.max(this.shieldBrace, thrust) - r * (0.57 + plant * 0.37),
+        x: side.x + (x - side.x) * Math.max(this.shieldBrace, thrust, rush),
+        y:
+          side.y +
+          (y - side.y) * Math.max(this.shieldBrace, thrust, rush) -
+          r * (0.57 + plant * 0.37),
       },
       -1,
       r,

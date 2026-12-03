@@ -1,3 +1,4 @@
+import { damageOrigin } from './damageBonuses';
 import { armReflection } from './reflection';
 import { spendSecret } from './whispers';
 import {
@@ -33,6 +34,7 @@ const ABSORPTION_ART: Partial<
   lightWarding: 'lightBarrier',
   lifePreserve: 'lifeBarrier',
   knightTaunt: 'bulwarkCall',
+  championWind: 'bulwarkCall',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -84,6 +86,23 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
               ? 'lightFlareguard'
               : undefined,
     );
+  if (ab.visualStyle === 'championWind') {
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xa4efc5,
+      area: {
+        kind: 'circle',
+        style: 'championWind',
+        origin: { ...p.pos },
+        radius: 42,
+        range: 0,
+        angle: Math.atan2(p.aim.y, p.aim.x),
+        halfAngle: 0,
+      },
+    });
+  }
   if (ab.visualStyle === 'knightWall') {
     world.events.push({
       t: 'skillArea',
@@ -116,6 +135,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
   if (
     ab.visualStyle !== 'paladinHands' &&
     ab.visualStyle !== 'paladinBless' &&
+    ab.visualStyle !== 'battleRally' &&
     (ab.kind === 'heal' ||
       ab.kind === 'buffAlly' ||
       (ab.absorption && ab.absorption.target !== 'self'))
@@ -422,6 +442,22 @@ export function healSupportAlly(
       },
     });
   const canRewardRescue = rescue && p.state === 'alive' && p.hp > 0 && world.scene === null;
+  if (ab.visualStyle === 'battleRally')
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xb6eced,
+      area: {
+        kind: 'circle',
+        style: 'battleRally',
+        origin: { ...target.pos },
+        radius: 44,
+        range: 0,
+        angle: 0,
+        halfAngle: 0,
+      },
+    });
   if (ab.visualStyle === 'paladinHands')
     world.events.push({
       t: 'skillArea',
@@ -471,7 +507,10 @@ export function healSupportAlly(
       if (b.defMult != null)
         applyBuff(target, makeBuff('damageTaken', b.defMult, b.duration, 'healBoonDef'));
       if (b.dmgMult != null)
-        applyBuff(target, makeBuff('damageDealt', b.dmgMult, b.duration, 'healBoonDmg'));
+        applyBuff(target, {
+          ...makeBuff('damageDealt', b.dmgMult, b.duration, 'healBoonDmg'),
+          damageOrigin: damageOrigin(p, ab),
+        });
       if (b.moveMult != null)
         applyBuff(target, makeBuff('moveSpeed', b.moveMult, b.duration, 'healBoonMove'));
       buffCues(world, p, target, {
@@ -489,12 +528,15 @@ export function healSupportAlly(
   }
   if (canRewardRescue && ab.rescueStrike) {
     const strike = ab.rescueStrike;
-    const old = target.buffs.find((b) => b.kind === 'rescueStrike' && b.remaining > 0);
+    const origin = damageOrigin(p, ab);
+    const old = target.buffs.find(
+      (b) => b.kind === 'rescueStrike' && b.remaining > 0 && b.damageOrigin === origin,
+    );
     if (!old)
-      applyBuff(
-        target,
-        makeBuff('rescueStrike', strike.mult, strike.duration, `rescueStrike:${target.classId}`),
-      );
+      applyBuff(target, {
+        ...makeBuff('rescueStrike', strike.mult, strike.duration, `rescueStrike:${target.classId}`),
+        damageOrigin: origin,
+      });
     else {
       old.mult = Math.max(old.mult, strike.mult);
       old.remaining = Math.max(old.remaining, strike.duration);
@@ -605,18 +647,18 @@ export function guardCrossedAlly(
 }
 
 /** A copied rescue needs no donor passive; zero/immune hits and damage ticks preserve it. */
-export function rescueStrikeMultiplier(p: Player, direct?: boolean): number {
-  const ready =
-    direct &&
-    p.state === 'alive' &&
-    p.hp > 0 &&
-    p.buffs.find(
-      (b) =>
-        b.kind === 'rescueStrike' && b.remaining > 0 && b.source === `rescueStrike:${p.classId}`,
-    );
-  if (!ready) return 1;
-  p.buffs.splice(p.buffs.indexOf(ready), 1);
-  return ready.mult;
+export function takeRescueBonuses(p: Player, direct?: boolean): number[] {
+  if (!direct || p.state !== 'alive' || p.hp <= 0) return [];
+  const bonuses: number[] = [];
+  p.buffs = p.buffs.filter((buff) => {
+    const spends =
+      buff.kind === 'rescueStrike' &&
+      buff.remaining > 0 &&
+      buff.source === `rescueStrike:${p.classId}`;
+    if (spends) bonuses.push(buff.mult);
+    return !spends;
+  });
+  return bonuses;
 }
 
 export function visitRhapsodyRallies(world: World): void {

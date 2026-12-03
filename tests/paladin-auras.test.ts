@@ -10,7 +10,8 @@ import {
   makeBuff,
   damageBoss,
 } from '../src/engine/combat/combat';
-import { martialHitMultiplier } from '../src/engine/combat/martial';
+import { stackDamageBonuses } from '../src/engine/combat/damageBonuses';
+import { takeMartialBonuses } from '../src/engine/combat/martial';
 import { healSupportAlly } from '../src/engine/combat/support';
 import { resolvePlayerAbility, stepPlayerGlide } from '../src/engine/combat/abilities';
 import { getSubSkill } from '../src/engine/content/subclasses';
@@ -25,6 +26,8 @@ import {
 import type { PlayerAbilityDef } from '../src/engine/content/classes';
 import { CHAR_UPGRADES } from '../src/engine/content/charUpgrades';
 import { heroPowerRatio, balanceAdjust } from '../src/engine/content/balance';
+const martialHitMultiplier = (...args: Parameters<typeof takeMartialBonuses>) =>
+  stackDamageBonuses(takeMartialBonuses(...args));
 const sub = (id: string) => ({ ...getSubSkill(id)!.ability, slot: 'sub1' as const });
 function setup() {
   const w = new World({
@@ -112,14 +115,15 @@ describe('following Paladin auras', () => {
       false,
     );
   });
-  it('overlapping Pursuit fields cannot multiply the same empowered hit', () => {
+  it('overlapping Pursuit fields grant independent diminishing strikes while speed coalesces', () => {
     const { w, p, a, b } = setup();
     b.pos = { ...p.pos };
     const ab = sub('pa_vengeance_hunt');
     armPaladinAura(w, p, ab);
     armPaladinAura(w, b, ab);
-    expect(a.buffs.filter((x) => x.kind === 'auraStrike')).toHaveLength(1);
-    expect(martialHitMultiplier(a, true)).toBe(1.25);
+    expect(a.buffs.filter((x) => x.kind === 'auraStrike')).toHaveLength(2);
+    expect(a.buffs.filter((x) => x.source === 'paladinFieldPursuit')).toHaveLength(1);
+    expect(martialHitMultiplier(a, true)).toBe(1.375);
     updatePaladinAuras(w, 0, 0);
     expect(martialHitMultiplier(a, true)).toBe(1);
   });

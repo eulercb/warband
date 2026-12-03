@@ -1,3 +1,4 @@
+import { damageOrigin } from './damageBonuses';
 import { poisonAllocation } from '../content/delayedRules';
 /** Shared, bounded active-skill payloads. Copied skills do not require donor passives. */
 import type { World } from '../world/world';
@@ -10,10 +11,10 @@ import { spawnZone } from './abilities';
 export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef): void {
   if (p.state !== 'alive' || p.hp <= 0 || world.scene !== null) return;
   if (ab.warCry) {
-    applyBuff(
-      p,
-      makeBuff('challengeReady', 1.3, ab.warCry.duration, `challengeReady:${p.classId}`),
-    );
+    applyBuff(p, {
+      ...makeBuff('challengeReady', 1.3, ab.warCry.duration, `challengeReady:${p.classId}`),
+      damageOrigin: damageOrigin(p, ab),
+    });
     for (const foe of [...world.aliveBosses(), ...world.adds.filter((a) => a.hp > 0 && !a.charm)]) {
       if (dist(p.pos, foe.pos) <= ab.warCry.radius + foe.radius)
         applyBuff(foe, makeBuff('damageDealt', 0.8, ab.warCry.duration, 'weakness:challenge'));
@@ -26,6 +27,7 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
       area: {
         kind: 'circle',
         origin: { ...p.pos },
+        style: ab.visualStyle === 'battleRoar' ? 'battleRoar' : undefined,
         radius: ab.warCry.radius,
         range: 0,
         angle: 0,

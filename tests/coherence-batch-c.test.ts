@@ -8,11 +8,7 @@ import {
   makeBuff,
   tickBuffs,
 } from '../src/engine/combat/combat';
-import {
-  healSupportAlly,
-  guardCrossedAlly,
-  rescueStrikeMultiplier,
-} from '../src/engine/combat/support';
+import { healSupportAlly, guardCrossedAlly, takeRescueBonuses } from '../src/engine/combat/support';
 import { absorptionAmount } from '../src/engine/combat/absorption';
 import {
   onSubclassFinisher,
@@ -421,10 +417,10 @@ describe('growth and compatibility', () => {
     }
     p.buffs = [makeBuff('rescueStrike', 1.2, 6, `rescueStrike:${p.classId}`)];
     p.state = 'downed';
-    expect(rescueStrikeMultiplier(p, true)).toBe(1);
+    expect(takeRescueBonuses(p, true)).toEqual([]);
     p.state = 'alive';
     p.hp = 0;
-    expect(rescueStrikeMultiplier(p, true)).toBe(1);
+    expect(takeRescueBonuses(p, true)).toEqual([]);
     expect(p.buffs).toHaveLength(1);
   });
   it('seeded Forge generation stays finite and routes support effects only to supported deliveries', () => {

@@ -64,6 +64,7 @@ export function onManeuverHit(
   };
   foe.maneuverRecovery = RECOVERY;
   (cast.steeredTargets ??= new Set()).add(foe.id);
+  maneuverWake(w, p, foe.pos, dir, 'battleSteer');
 }
 function validCast(w: World, p: Player, cast: ManeuverCast): boolean {
   return (
@@ -96,6 +97,30 @@ export function onManeuverCast(w: World, p: Player, cast: ManeuverCast): void {
   p.maneuverStep = { dir: { ...cast.move }, distance: e.distance, ownerClass: p.classId };
   cast.spent = true;
 }
+
+function maneuverWake(
+  w: World,
+  p: Player,
+  from: Vec2,
+  dir: Vec2,
+  style: 'battleSteer' | 'battleStep',
+): void {
+  w.events.push({
+    t: 'skillArea',
+    sourceId: p.id,
+    side: 'player',
+    color: 0x91c8f2,
+    area: {
+      kind: 'circle',
+      style,
+      origin: { ...from },
+      radius: 40,
+      range: 0,
+      angle: Math.atan2(dir.y, dir.x),
+      halfAngle: 0,
+    },
+  });
+}
 /** Runs after all current-frame strikes and before boss decisions; moves host positions only. */
 export function tickManeuvers(w: World, dt: number): void {
   for (const p of w.players) {
@@ -114,6 +139,7 @@ export function tickManeuvers(w: World, dt: number): void {
       p.shove
     )
       continue;
+    maneuverWake(w, p, p.pos, step.dir, 'battleStep');
     p.maneuverRecovery = RECOVERY;
     p.glide = {
       dir: step.dir,
