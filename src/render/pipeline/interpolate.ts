@@ -24,6 +24,7 @@ import type {
   Vec2,
   EntityId,
   Telegraph,
+  BuffView,
 } from '../../engine/core/types';
 import { INTERP_DELAY_MS } from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
@@ -31,6 +32,10 @@ import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
 interface Buffered {
   snap: Snapshot;
   recvMs: number;
+}
+
+function liveBuffVisual(b: BuffView): boolean {
+  return b.kind === 'mirrorImages' || b.visual === 'barbarianRage' || b.visual === 'undyingRage';
 }
 
 /** How long to keep snapshots around (ms) and a hard cap on buffer length. */
@@ -128,10 +133,18 @@ export class SnapshotInterpolator {
       p.rangerRoll = current?.rangerRoll;
       p.rangerPounce = current?.rangerPounce;
       p.druidPounce = current?.druidPounce;
+      p.barbarianLeap = current?.barbarianLeap;
       p.form = current?.form;
       if (current) {
         p.guidanceOrigin = current.guidanceOrigin;
-        if (p.echoWindup || current.echoWindup || p.tentacleWindup || current.tentacleWindup) {
+        if (
+          p.echoWindup ||
+          current.echoWindup ||
+          p.tentacleWindup ||
+          current.tentacleWindup ||
+          p.whirlwindWindup ||
+          current.whirlwindWindup
+        ) {
           p.castSlot = current.castSlot;
           p.castTimer = current.castTimer;
           p.castTimerMax = current.castTimerMax;
@@ -145,9 +158,10 @@ export class SnapshotInterpolator {
         p.mobileRelease = current.mobileRelease;
         p.echoWindup = current.echoWindup;
         p.tentacleWindup = current.tentacleWindup;
+        p.whirlwindWindup = current.whirlwindWindup;
         p.buffs = p.buffs
-          .filter((b) => b.kind !== 'mirrorImages')
-          .concat(current.buffs.filter((b) => b.kind === 'mirrorImages'));
+          .filter((b) => !liveBuffVisual(b))
+          .concat(current.buffs.filter(liveBuffVisual));
       }
     }
     // Client-side prediction override for the local player.

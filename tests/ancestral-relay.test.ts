@@ -364,7 +364,9 @@ describe('content, synthesis and presentation', () => {
     resolvePlayerAbility(w, p, 'a1', zero);
     drawAncestralRelay(g, ancestralRelayView(w, p)!, screen, 0.6, false, p.pos);
     use(w, p, 'a3');
-    drawAncestralRelay(g, ancestralRelayView(w, p)!, screen, 1, true, p.pos);
+    const committed = ancestralRelayView(w, p)!;
+    drawAncestralRelay(g, committed, screen, 1, true, p.pos);
+    drawAncestralRelay(g, { ...committed, authoredWindup: false }, screen, 1, true, p.pos);
     expect(g.context.instructions.length).toBeGreaterThan(0);
     g.destroy();
   });

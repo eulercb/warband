@@ -1,3 +1,4 @@
+import { drawProjectedCover } from './projectedCover';
 import { drawTentacleArms } from '../overlays/tentacleVisual';
 import { drawDragonWings } from '../rig/draconicArmor';
 import type { DruidGesture } from '../../engine/core/types';
@@ -1399,7 +1400,10 @@ export class Renderer {
     for (const boss of state.bosses) {
       const foresight = this.foresightLayer;
       drawForesight(foresight, boss, this.camera);
-      if (boss.telegraph) this.fx.drawTelegraph(g, boss.telegraph, this.camera);
+      if (boss.telegraph) {
+        this.fx.drawTelegraph(g, boss.telegraph, this.camera);
+        drawProjectedCover(g, boss.telegraph, state.players, boss.id, this.camera);
+      }
       const read = boss.forethought;
       const index = boss.revealed?.index ?? (read?.preview ? read.index : undefined);
       if (!index) continue;

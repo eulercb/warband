@@ -5,7 +5,7 @@ import type { World } from '../world/world';
 import type { BossAbilityDef } from '../content/monsters';
 import { dist, pointInCircle, pointInCone, sub, wrapPos } from '../core/torus';
 import { apertureBulwarks } from './infernalAperture';
-import { consumeFrontGuard, isPhased } from './defense';
+import { activeFrontGuard, consumeFrontGuard, isPhased } from './defense';
 import { onGuardedDamage } from './martial';
 const EPS = 1e-7;
 
@@ -27,16 +27,27 @@ function shieldTime(
   from: Vec2,
   step: Vec2,
 ): number | undefined {
-  const shape = guard.projectedGuard!;
-  const length = Math.hypot(p.aim.x, p.aim.y);
+  return projectedRayContact(p, guard.projectedGuard!, from, step, shot.vel, shot.hitRadius);
+}
+
+/** Fraction along an incoming ray at the finite, one-sided shield face. */
+export function projectedRayContact(
+  defender: { pos: Vec2; aim: Vec2 },
+  shape: { reach: number; halfWidth: number },
+  from: Vec2,
+  step: Vec2,
+  velocity = step,
+  radius = 0,
+): number | undefined {
+  const length = Math.hypot(defender.aim.x, defender.aim.y);
   if (length < EPS) return undefined;
-  const nx = p.aim.x / length,
-    ny = p.aim.y / length;
-  if (shot.vel.x * nx + shot.vel.y * ny >= 0) return undefined;
-  const rel = sub(from, p.pos);
+  const nx = defender.aim.x / length,
+    ny = defender.aim.y / length;
+  if (velocity.x * nx + velocity.y * ny >= 0) return undefined;
+  const rel = sub(from, defender.pos);
   const start = { x: rel.x * nx + rel.y * ny - shape.reach, y: -rel.x * ny + rel.y * nx };
   const delta = { x: step.x * nx + step.y * ny, y: -step.x * ny + step.y * nx };
-  const r = shot.hitRadius;
+  const r = radius;
   if (start.x < -r) return undefined; // already behind the projected face
   const candidates: number[] = [];
   for (const end of [-shape.halfWidth, shape.halfWidth]) {
@@ -67,14 +78,7 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
       const t = circleTime(sub(from, p.pos), step, p.radius + shot.hitRadius);
       if (t !== undefined && (!hit || t < hit.t)) hit = { t, kind: 'body', player: p };
     }
-    const guard = p.buffs.find(
-      (b) =>
-        b.kind === 'frontGuard' &&
-        b.remaining > 0 &&
-        b.mult > 0 &&
-        b.projectedGuard &&
-        b.projectedGuardClass === p.classId,
-    );
+    const guard = activeFrontGuard(p, true);
     if (!guard) continue;
     const t = shieldTime(p, guard, shot, from, step);
     if (
@@ -178,14 +182,7 @@ export function blockBossPulse(
     let nearest: { p: Player; guard: Buff; t: number } | undefined;
     for (const p of w.players) {
       if (p.state !== 'alive' || p.hp <= 0) continue;
-      const guard = p.buffs.find(
-        (b) =>
-          b.kind === 'frontGuard' &&
-          b.remaining > 0 &&
-          b.mult > 0 &&
-          b.projectedGuard &&
-          b.projectedGuardClass === p.classId,
-      );
+      const guard = activeFrontGuard(p, true);
       if (!guard) continue;
       // Both silhouette edges must fit behind the finite face.
       const len = Math.hypot(step.x, step.y);

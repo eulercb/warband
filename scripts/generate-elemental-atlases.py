@@ -323,6 +323,57 @@ def hex_field(t):
                  [(31,21,49),(75,32,97),(142,66,139),(215,135,193)])
 
 
+def rage_heat(t):
+    phase = 2 * np.pi * t
+    rise = field(x * 7 + np.cos(phase) * .8, y * 5 + np.sin(phase) * .9)
+    curls = field(x * 12 + rise * 4, (y + np.sin(phase) * .11) * 8)
+    heat = smooth((rise * .42 + curls * .58 - .34) * 3.15)
+    wings = np.sqrt(((np.abs(x) - .35) / .55)**2 + ((y - .04) / .96)**2)
+    fade = smooth((1 - wings + (rise-.5) * .35) * 4) * smooth((1-r)*14)
+    return image(.31 + heat * .68 + y * .24, fade * heat * .82, FIRE)
+
+
+def leap_dust(t):
+    theta = np.arctan2(y, x)
+    lift = field((x - t * .24) * 8 + 22, (y + t * .12) * 9)
+    grit = field(x * 25 + lift * 3, y * 25 + lift * 3)
+    rim = .70 + .27 * smooth(t * 2.7)
+    ribs = .57 + .43 * np.sin(theta * 8 + (lift - .5) * 3.8)
+    front = np.exp(-((r-rim+(lift-.5)*.17)/(.105+t*.15))**2)
+    tumble = smooth((.8-r+lift*.19)*3) * smooth((lift-.35)*3)
+    return image(.23 + grit * .46 + front * .27 - t*.2,
+                 (front*ribs*(.28+.7*grit) + tumble*.64)*smooth((1-r)*14)*(1-t),
+                 [(42,30,27),(83,53,34),(169,109,62),(231,176,113),(255,217,159)])
+
+
+def leap_thunder(t):
+    theta = np.arctan2(y, x)
+    n = field(x * 16 + 11, y * 16 + 8)
+    cell = np.sin(theta * 5 + (n-.5)*.46 + r*.63 + np.sin(t*23) * .1)
+    veins = np.exp(-(cell / (.20 - .09*r))**2)
+    surge = smooth((1-r)*22)*smooth(r*18)*(1-t)**1.65
+    crown = np.exp(-((r-.90+(n-.5)*.13)/(.055+t*.10))**2)
+    return image(.39+veins*.55+crown*.20, (veins + crown*.74*n)*surge,
+                 [(32,49,83),(53,113,150),(89,187,223),(184,237,248),(245,251,249)])
+
+
+def axe_wind(t, pull=False):
+    theta = np.arctan2(y, x)
+    bend = field(x * 14 + 17 + t*4, y * 14 + 2 - t*3)
+    grain = field(x * 26 + bend, y * 26 + bend)
+    travel = 3 * theta + (12 if pull else 7) * r + t*11
+    crest = np.maximum(0, np.cos(travel + (bend-.5)*1.3)) ** 3
+    radius = .91 - t*.62 if pull else .84 + .1*t
+    vane = np.exp(-((r-radius+(bend-.5)*.16)/(.145+t*.045))**2)
+    gust = np.exp(-((r-(radius-.26))/(.23+t*.10))**2) * (1-r)
+    palette = [(48,48,51),(97,90,85),(169,154,134),(225,217,189),(255,244,210)]
+    if pull:
+        palette = [(30,57,70),(70,112,129),(126,171,185),(196,226,223),(234,250,234)]
+    return image(.32 + crest*.47 + grain*.2,
+                 (vane*(.32+.85*crest)+gust*crest*.96)*(.58+grain*.42)*smooth((1-r)*14)*(1-t)**1.35,
+                 palette)
+
+
 for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
@@ -333,7 +384,9 @@ for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
                    ('briar-bed', lambda t: roots(t, True)), ('spring-water', spring_field),
                    ('recovery-grove', grove_field), ('leaf-burst', leaf_burst),
                    ('scale-embers', scale_embers), ('chaos-tide', chaos_tide),
-                   ('gravitic-tide', lambda t: chaos_tide(t, True)), ('wild-ward', wild_ward), ('hex-field', hex_field)]:
+                   ('gravitic-tide', lambda t: chaos_tide(t, True)), ('wild-ward', wild_ward), ('hex-field', hex_field),
+                   ('barbarian-rage', rage_heat), ('barbarian-leap', leap_dust), ('thunderous-leap', leap_thunder),
+                   ('barbarian-whirlwind', axe_wind), ('cyclonic-fury', lambda t: axe_wind(t, True))]:
     atlas = np.zeros((SIZE * ROWS, SIZE * COLUMNS), dtype=np.uint8)
     for frame in range(COLUMNS * ROWS):
         col, row = frame % COLUMNS, frame // COLUMNS

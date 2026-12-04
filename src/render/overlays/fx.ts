@@ -7,6 +7,13 @@ import {
   type BlinkVariant,
 } from './blinkVisual';
 import { drawElementalBurst } from './elementalBurst';
+import {
+  drawForceWake,
+  drawLeapContact,
+  drawRageEmbers,
+  drawWhirlwindCut,
+  drawWhirlwindWindup,
+} from './barbarianVisual';
 import { sub as torusSub } from '../../engine/core/torus';
 import { drawSupportSymbol, SUPPORT_COLORS } from '../pipeline/supportVisuals';
 /**
@@ -32,7 +39,10 @@ import type {
   SupportCueKind,
   ZoneView,
   GuidedBurstView,
+  PlayerView,
 } from '../../engine/core/types';
+import { PLAYER_RADIUS } from '../../engine/core/constants';
+import { whirlwindRotation } from '../rig/math/barbarianMotion';
 import type { Camera } from '../pipeline/camera';
 import { clamp } from '../../engine/core/math';
 
@@ -50,6 +60,16 @@ const AREA_FLASH_TTL = 0.45; // s — how long an ability's area cue lingers
 
 function areaFlashTtl(style: SkillArea['style']): number {
   switch (style) {
+    case 'barbarianRage':
+    case 'undyingRage':
+      return 0.52;
+    case 'leapTakeoff':
+      return 0.27;
+    case 'barbarianLeap':
+    case 'thunderousLeap':
+    case 'barbarianWhirlwind':
+    case 'cyclonicFury':
+      return 0.58;
     case 'phaseDepart':
     case 'phaseArrive':
     case 'phaseVeil':
@@ -251,6 +271,11 @@ export const MATERIAL_TEXTURE_NAMES = [
   'gravitic-tide',
   'wild-ward',
   'hex-field',
+  'barbarian-rage',
+  'barbarian-leap',
+  'thunderous-leap',
+  'barbarian-whirlwind',
+  'cyclonic-fury',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -380,6 +405,7 @@ export class Fx {
           break;
         }
         case 'support': {
+          if (e.rage) break;
           if (e.preparedContact) {
             for (let i = 0; i < 2; i++)
               this.spawnBurst(e.pos, {
@@ -433,6 +459,12 @@ export class Fx {
           break;
         }
         case 'cast': {
+          if (
+            e.visualStyle === 'barbarianRage' ||
+            e.visualStyle === 'barbarianLeap' ||
+            e.visualStyle === 'barbarianWhirlwind'
+          )
+            break;
           const color = e.side === 'player' ? 0x8fd3ff : 0xff8a3d;
           this.spawnBurst(e.pos, {
             startR: 2,
@@ -515,6 +547,7 @@ export class Fx {
           break;
         }
         case 'dodge': {
+          if (e.leap) break;
           this.spawnBurst(e.pos, {
             startR: 6,
             endR: 42,
@@ -998,7 +1031,7 @@ export class Fx {
   draw(
     g: Graphics,
     camera: Camera,
-    players?: readonly { id: number; pos: Vec2 }[],
+    players?: readonly PlayerView[],
     zones?: readonly ZoneView[],
     time = 0,
     guidedBursts?: readonly GuidedBurstView[],
@@ -1011,6 +1044,48 @@ export class Fx {
     this.materialUsed.radial = this.materialUsed.wedge = this.materialUsed.field = 0;
     for (const pool of Object.values(this.materialMeshes))
       for (const mesh of pool) mesh.visible = false;
+
+    for (const player of players ?? []) {
+      if (player.state !== 'alive') continue;
+      const { whirlwindWindup, barbarianLeap, buffs, aim } = player;
+      const at = camera.worldToScreen(player.pos);
+      const radius = PLAYER_RADIUS * camera.scale;
+      const blood = buffs.some((buff) => buff.visual === 'undyingRage' && buff.remaining > 0);
+      if (blood || buffs.some((buff) => buff.visual === 'barbarianRage' && buff.remaining > 0)) {
+        if (barbarianLeap) at.y -= radius * 2.55 * Math.sin(Math.PI * barbarianLeap.progress);
+        this.drawMaterial(
+          'barbarian-rage',
+          { x: at.x, y: at.y - radius * 0.79 },
+          radius * 1.6,
+          0,
+          (time * 0.8 + player.id * 0.29) % 1,
+          undefined,
+          blood ? 0xff717c : 0xffffff,
+          radius * 1.75,
+          0.72,
+          true,
+        );
+        drawRageEmbers(g, at, radius, time * 1.8, blood, 0.76);
+      }
+      if (whirlwindWindup) {
+        const { origin, radius: reach, progress, pulling } = whirlwindWindup;
+        const center = camera.worldToScreen(origin);
+        const r = reach * camera.scale;
+        const angle = Math.atan2(aim.y, aim.x) - progress * 1.4;
+        this.drawMaterial(
+          'barbarian-whirlwind',
+          center,
+          r * (0.57 + progress * 0.34),
+          angle,
+          0.24,
+          undefined,
+          pulling ? 0xa0ded5 : 0xffdfb2,
+          r * (0.57 + progress * 0.34),
+          0.22 + progress * 0.33,
+        );
+        drawWhirlwindWindup(g, center, r, angle, progress, !!pulling);
+      }
+    }
 
     for (const burst of guidedBursts ?? []) {
       const radius = burst.radius * camera.scale;
@@ -1040,6 +1115,7 @@ export class Fx {
           briar: 'briar-bed',
           spring: 'spring-water',
           grove: 'recovery-grove',
+          fieldAid: 'spring-water',
           lifeBloom: 'recovery-grove',
           snare: 'briar-bed',
           consecration: 'arcane-refraction',
@@ -1065,7 +1141,16 @@ export class Fx {
           undefined,
           holy ? (zone.natureArt === 'consecrationBastion' ? 0xffba6d : 0xffe5a0) : 0xffffff,
           size,
-          fade * (holy ? 0.64 : pit ? 0.48 : zone.natureArt === 'snare' ? 0.36 : 1),
+          fade *
+            (holy
+              ? 0.64
+              : pit
+                ? 0.48
+                : zone.natureArt === 'fieldAid'
+                  ? 0.15
+                  : zone.natureArt === 'snare'
+                    ? 0.36
+                    : 1),
           true,
         );
       }
@@ -1430,6 +1515,78 @@ export class Fx {
         return;
       }
       const R = area.radius * s;
+      if (area.style === 'barbarianRage' || area.style === 'undyingRage') {
+        const blood = area.style === 'undyingRage';
+        this.drawMaterial(
+          'barbarian-rage',
+          { x: c.x, y: c.y - R * (0.37 + t * 0.25) },
+          R * (0.56 + t * 0.22),
+          0,
+          t,
+          undefined,
+          blood ? 0xff6076 : 0xffffff,
+          R * (0.7 + t * 0.25),
+          fade ** 0.65 * 0.97,
+          true,
+        );
+        drawRageEmbers(g, c, R * (0.58 + t * 0.13), t * 0.8, blood, fade);
+        return;
+      }
+      if (area.style === 'leapTakeoff') {
+        const at = {
+          x: c.x - Math.cos(area.angle) * R * 0.31,
+          y: c.y - Math.sin(area.angle) * R * 0.31,
+        };
+        this.drawMaterial(
+          'barbarian-leap',
+          at,
+          R,
+          area.angle,
+          t,
+          undefined,
+          0xffffff,
+          R * 0.58,
+          fade,
+        );
+        return;
+      }
+      if (area.style === 'barbarianLeap' || area.style === 'thunderousLeap') {
+        const thunder = area.style === 'thunderousLeap';
+        this.drawMaterial('barbarian-leap', c, R, area.angle, t);
+        if (thunder) this.drawMaterial('thunderous-leap', c, R, area.angle, t);
+        drawLeapContact(g, c, R, area.angle, t, thunder);
+        for (const hit of area.contacts ?? [])
+          drawForceWake(
+            g,
+            camera.worldToScreen(hit.pos),
+            Math.max(14 * s, hit.radius * s),
+            hit.angle ?? 0,
+            t,
+            false,
+          );
+        return;
+      }
+      if (area.style === 'barbarianWhirlwind' || area.style === 'cyclonicFury') {
+        const pulling = area.style === 'cyclonicFury';
+        this.drawMaterial(
+          pulling ? 'cyclonic-fury' : 'barbarian-whirlwind',
+          c,
+          R,
+          area.angle + whirlwindRotation(a.age),
+          t,
+        );
+        drawWhirlwindCut(g, c, R, area.angle, a.age, t, pulling);
+        for (const hit of area.contacts ?? [])
+          drawForceWake(
+            g,
+            camera.worldToScreen(hit.pos),
+            Math.max(14 * s, hit.radius * s),
+            hit.angle ?? 0,
+            t,
+            true,
+          );
+        return;
+      }
       if (area.style === 'mirrorShatter') {
         this.drawMaterial('arcane-refraction', c, R, area.angle, t, undefined, 0xe9c9ff);
         for (let i = 0; i < 9; i++) {
