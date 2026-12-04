@@ -2878,7 +2878,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -2895,7 +2895,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "fireball" }
           ]
         },
         {
@@ -3231,7 +3231,8 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 135, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.spendsMomentum", "before": true, "after": null }
+            { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.castTime", "before": 0.4, "after": null },
@@ -3243,7 +3244,8 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 135, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.spendsMomentum", "before": true, "after": null }
+            { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null }
           ]
         },
         {
@@ -3432,7 +3434,11 @@
             { "path": "abilities.a1.kind", "before": "taunt", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" },
-            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "knightTaunt",
+              "after": "barbarianRage"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3447,7 +3453,11 @@
             { "path": "abilities.a1.kind", "before": "taunt", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Rage" },
-            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "knightTaunt",
+              "after": "barbarianRage"
+            }
           ]
         },
         {
@@ -3467,7 +3477,8 @@
             { "path": "abilities.a1.pierce", "before": 1, "after": null },
             { "path": "abilities.a1.projCount", "before": 3, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 700, "after": null },
-            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null }
+            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3482,7 +3493,8 @@
             { "path": "abilities.a1.pierce", "before": 1, "after": null },
             { "path": "abilities.a1.projCount", "before": 3, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 700, "after": null },
-            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null }
+            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ]
         },
         {
@@ -3502,7 +3514,7 @@
             { "path": "abilities.a1.name", "before": "Fireball", "after": "Rage" },
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 480, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3517,7 +3529,7 @@
             { "path": "abilities.a1.name", "before": "Fireball", "after": "Rage" },
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 480, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": "barbarianRage" }
           ]
         },
         {
@@ -3536,7 +3548,7 @@
             { "path": "abilities.a1.name", "before": "Heal", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.balanceDamageScale", "before": 0.8, "after": null },
@@ -3550,7 +3562,7 @@
             { "path": "abilities.a1.name", "before": "Heal", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.rescueHealBonus", "before": 0.3, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "clericHeal", "after": "barbarianRage" }
           ]
         },
         {
@@ -3570,7 +3582,8 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Rage" },
-            { "path": "abilities.a1.range", "before": 58, "after": null }
+            { "path": "abilities.a1.range", "before": 58, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3585,7 +3598,8 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Rage" },
-            { "path": "abilities.a1.range", "before": 58, "after": null }
+            { "path": "abilities.a1.range", "before": 58, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ]
         },
         {
@@ -3602,7 +3616,11 @@
             { "path": "abilities.a1.name", "before": "Consecration", "after": "Rage" },
             { "path": "abilities.a1.natureArt", "before": "consecration", "after": null },
             { "path": "abilities.a1.radius", "before": 150, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "paladinGround", "after": null },
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "paladinGround",
+              "after": "barbarianRage"
+            },
             { "path": "abilities.a1.zoneAllyDefMult", "before": 0.9, "after": null },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "consecration", "after": null },
@@ -3619,7 +3637,11 @@
             { "path": "abilities.a1.name", "before": "Consecration", "after": "Rage" },
             { "path": "abilities.a1.natureArt", "before": "consecration", "after": null },
             { "path": "abilities.a1.radius", "before": 150, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "paladinGround", "after": null },
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "paladinGround",
+              "after": "barbarianRage"
+            },
             { "path": "abilities.a1.zoneAllyDefMult", "before": 0.9, "after": null },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "consecration", "after": null },
@@ -3645,6 +3667,7 @@
             { "path": "abilities.a1.roots", "before": true, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1.2, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" },
             { "path": "abilities.a1.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "entangle", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 6, "after": null },
@@ -3664,6 +3687,7 @@
             { "path": "abilities.a1.roots", "before": true, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1.2, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" },
             { "path": "abilities.a1.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "entangle", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 6, "after": null },
@@ -3683,7 +3707,8 @@
             { "path": "abilities.a1.kind", "before": "buffAlly", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Inspiration", "after": "Rage" },
-            { "path": "abilities.a1.range", "before": 420, "after": null }
+            { "path": "abilities.a1.range", "before": 420, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": "chorus", "after": null },
@@ -3694,7 +3719,8 @@
             { "path": "abilities.a1.kind", "before": "buffAlly", "after": "selfBuff" },
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Inspiration", "after": "Rage" },
-            { "path": "abilities.a1.range", "before": 420, "after": null }
+            { "path": "abilities.a1.range", "before": 420, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ]
         },
         {
@@ -3713,7 +3739,8 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 62, "after": null },
-            { "path": "abilities.a1.stun", "before": 0.9, "after": null }
+            { "path": "abilities.a1.stun", "before": 0.9, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3727,7 +3754,8 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 62, "after": null },
-            { "path": "abilities.a1.stun", "before": 0.9, "after": null }
+            { "path": "abilities.a1.stun", "before": 0.9, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
           ]
         },
         {
@@ -3749,7 +3777,11 @@
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 460, "after": null },
             { "path": "abilities.a1.surgeTwin", "before": true, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "sorcererMeteor", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "sorcererMeteor",
+              "after": "barbarianRage"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3766,7 +3798,11 @@
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 460, "after": null },
             { "path": "abilities.a1.surgeTwin", "before": true, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "sorcererMeteor", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "sorcererMeteor",
+              "after": "barbarianRage"
+            }
           ]
         },
         {
@@ -3788,6 +3824,7 @@
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.7, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "poison", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 12, "after": null }
@@ -3807,6 +3844,7 @@
             { "path": "abilities.a1.range", "before": 400, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.7, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "poison", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 12, "after": null }
@@ -3949,7 +3987,7 @@
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -3963,7 +4001,7 @@
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "clericHeal" }
           ]
         },
         {
@@ -4271,6 +4309,7 @@
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
             { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4289,6 +4328,7 @@
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
             { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4861,7 +4901,8 @@
             { "path": "abilities.a1.kind", "before": "selfBuff", "after": "buffAlly" },
             { "path": "abilities.a1.momentumWindow", "before": 6, "after": null },
             { "path": "abilities.a1.name", "before": "Rage", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": null, "after": 420 }
+            { "path": "abilities.a1.range", "before": null, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "barbarianRage", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4872,7 +4913,8 @@
             { "path": "abilities.a1.kind", "before": "selfBuff", "after": "buffAlly" },
             { "path": "abilities.a1.momentumWindow", "before": 6, "after": null },
             { "path": "abilities.a1.name", "before": "Rage", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": null, "after": 420 }
+            { "path": "abilities.a1.range", "before": null, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "barbarianRage", "after": null }
           ]
         },
         {

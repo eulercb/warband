@@ -151,6 +151,7 @@ export function ancestralRelayView(w: World, p: Player): PlayerView['ancestralRe
     radius: (ab.radius ?? 150) + momentum * 10,
     range,
     casting,
+    authoredWindup: casting && ab.visualStyle === 'barbarianWhirlwind',
     slot: casting ? cast.slot : ab.slot,
     seedSlot: nativeRage(p) ? 'a1' : undefined,
   };

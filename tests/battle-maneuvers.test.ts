@@ -376,6 +376,43 @@ describe('charged guard counters', () => {
     damagePlayer(w, p, 10, b.pos);
     expect(p.buffs.find((b) => b.kind === 'counter')?.mult).toBe(1.3);
   });
+  it('keeps a later Taunt reserve after the earlier Shield Wall expires', () => {
+    const { w, p, b } = setup();
+    grantFrontGuard(p, 2, 0.5, 1.3, undefined, undefined, 'wall');
+    grantFrontGuard(p, 1, 4, 1.2, undefined, undefined, 'taunt');
+    const hp = p.hp;
+    damagePlayer(w, p, 20, b.pos);
+    expect(p.buffs.find((buff) => buff.source === 'wall')?.mult).toBe(1);
+    p.buffs.find((buff) => buff.source === 'wall')!.remaining = 0;
+    damagePlayer(w, p, 20, b.pos);
+    expect(p.hp).toBe(hp);
+    expect(p.buffs.filter((buff) => buff.kind === 'counter').map((buff) => buff.source)).toEqual([
+      'blockCounter:wall',
+      'blockCounter:taunt',
+    ]);
+    const targetHp = b.hp;
+    resolvePlayerAbility(w, p, 'basic', zero);
+    expect(targetHp - b.hp).toBeCloseTo(getClass('knight').abilities.basic.damage * 1.4);
+    expect(p.buffs.some((buff) => buff.kind === 'counter')).toBe(false);
+  });
+
+  it('retains the longer reserve at capacity and refreshes a repeated source', () => {
+    const { p } = setup();
+    grantFrontGuard(p, 6, 1, undefined, undefined, undefined, 'wall');
+    grantFrontGuard(p, 2, 4, undefined, undefined, undefined, 'taunt');
+    grantFrontGuard(p, 2, 4, undefined, undefined, undefined, 'taunt');
+    expect(p.buffs.filter((buff) => buff.kind === 'frontGuard').map((buff) => buff.mult)).toEqual([
+      4, 2,
+    ]);
+  });
+  it('trims a completely eclipsed packet without reporting it as a live charge', () => {
+    const { p } = setup();
+    grantFrontGuard(p, 1, 1, undefined, undefined, undefined, 'short');
+    grantFrontGuard(p, 6, 4, undefined, undefined, undefined, 'long');
+    expect(p.buffs.filter((buff) => buff.kind === 'frontGuard').map((buff) => buff.source)).toEqual(
+      ['long'],
+    );
+  });
   it('overlapping guard pools preserve stronger charges while independent counter triggers coexist', () => {
     const { p } = setup();
     grantFrontGuard(p, 4, 8);

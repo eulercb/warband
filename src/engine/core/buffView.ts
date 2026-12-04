@@ -19,6 +19,7 @@ export function buffView(b: Buff): BuffView {
   if (b.frontGuardArt) view.visual = b.frontGuardArt;
   if (b.source === 'mindBlastWindup') view.visual = 'mindWindup';
   if (b.blessingVisual) view.visual = b.blessingVisual;
+  if (b.rageVisual) view.visual = b.rageVisual;
   if (b.kind === 'invuln' && b.source === 'infernalCataclysm') view.visual = 'infernalPhase';
   if (b.kind === 'stun' && b.source === 'freeze') view.visual = 'ice';
   if (b.kind === 'invuln' && b.source === 'phaseShift') view.visual = 'phaseShift';

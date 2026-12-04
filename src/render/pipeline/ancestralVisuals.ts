@@ -13,7 +13,7 @@ export function drawAncestralRelay(
   const alpha = local ? 0.8 : 0.3;
   const origin = screen(r.origin);
   // Only the owner needs the persistent attack planning footprint.
-  if (local)
+  if (local && !r.authoredWindup)
     g.circle(origin.x, origin.y, r.radius * scale).stroke({
       color,
       width: r.casting ? 3 : 1,

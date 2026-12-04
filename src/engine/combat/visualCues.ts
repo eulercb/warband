@@ -10,6 +10,7 @@ export function supportCue(
   natureRelay?: boolean,
   radiant?: boolean,
   from: Vec2 = source.pos,
+  rage?: boolean,
 ): void {
   world.events.push({
     t: 'support',
@@ -21,6 +22,7 @@ export function supportCue(
     ...(mageTransfer && { mageTransfer }),
     ...(natureRelay && { natureRelay }),
     ...((radiant || source.classId === 'cleric') && { radiant: true }),
+    ...(rage && { rage }),
   });
 }
 export function buffCues(
@@ -36,12 +38,13 @@ export function buffCues(
   },
 ): void {
   const radiant = effects.visualStyle === 'clericBlessing';
+  const rage = effects.visualStyle === 'barbarianRage';
   if (effects.buffDamageMult)
-    supportCue(world, source, target, 'empower', undefined, undefined, radiant);
+    supportCue(world, source, target, 'empower', undefined, undefined, radiant, source.pos, rage);
   if (effects.buffDefMult)
     supportCue(world, source, target, 'protect', undefined, undefined, radiant);
   if (effects.buffMoveMult || effects.grantsFlight)
-    supportCue(world, source, target, 'haste', undefined, undefined, radiant);
+    supportCue(world, source, target, 'haste', undefined, undefined, radiant, source.pos, rage);
 }
 
 /** Use actual zone payloads, including Forge mixtures, rather than ability names/colors. */

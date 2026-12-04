@@ -72,9 +72,12 @@ export function drawDefenseState(
       .lineTo(cx, cy + size * 0.5)
       .stroke({ color: 0xffebbe, width: 1.5 });
   }
-  const guard = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
+  const guards = p.buffs.filter(
+    (b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && !b.projectedGuard,
+  );
+  const guard = guards[0];
   const angle = Math.atan2(p.aim.y, p.aim.x);
-  if (guard && !guard.projectedGuard) {
+  if (guard) {
     const palette =
       guard.visual === 'lightFlareguard' || guard.visual === 'lifeVigil'
         ? { rim: 0xffd294, face: 0x56412e, edge: 0xffecc5 }
@@ -83,9 +86,9 @@ export function drawDefenseState(
     g.moveTo(x + Math.cos(angle - Math.PI / 3) * radius, y + Math.sin(angle - Math.PI / 3) * radius)
       .arc(x, y, radius, angle - Math.PI / 3, angle + Math.PI / 3)
       .stroke({ color: palette.rim, width: 3, alpha: 0.65 });
-    const count = Math.min(4, Math.ceil(guard.mult));
+    const count = guards.reduce((total, b) => total + b.mult, 0);
     for (let i = 0; i < count; i++) {
-      const a = angle + (i - (count - 1) / 2) * 0.55;
+      const a = angle + (i - (count - 1) / 2) * Math.min(0.55, 1.8 / Math.max(1, count - 1));
       const nx = Math.cos(a),
         ny = Math.sin(a);
       const cx = x + nx * radius,
@@ -192,35 +195,57 @@ export function drawTauntState(
 /** Draw the same finite shield segment the host intersects, above character bodies. */
 export function drawProjectedShield(g: Graphics, p: PlayerView, center: Vec2, scale: number): void {
   if (p.state !== 'alive' || p.hp <= 0) return;
-  const guard = p.buffs.find(
-    (b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && b.projectedGuard,
-  );
-  const shape = guard?.projectedGuard;
+  const guards = p.buffs
+    .filter((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && b.projectedGuard)
+    .sort((a, b) => a.remaining - b.remaining);
+  const shape = guards[0]?.projectedGuard;
   const length = Math.hypot(p.aim.x, p.aim.y);
-  if (!guard || !shape || length < 1e-6) return;
-  const nx = p.aim.x / length,
-    ny = p.aim.y / length;
-  const x = center.x + nx * shape.reach * scale,
-    y = center.y + ny * shape.reach * scale;
-  const tx = -ny * shape.halfWidth * scale,
-    ty = nx * shape.halfWidth * scale;
-  g.poly([
-    x + tx - nx * 3,
-    y + ty - ny * 3,
-    x - tx - nx * 3,
-    y - ty - ny * 3,
-    x - tx + nx * 3,
-    y - ty + ny * 3,
-    x + tx + nx * 3,
-    y + ty + ny * 3,
-  ])
-    .fill({ color: 0x174b69, alpha: 0.8 })
-    .stroke({ color: 0xb9f1ff, width: 3, alpha: 1 });
-  for (let i = 0; i < Math.min(4, Math.ceil(guard.mult)); i++) {
-    const d = (i - (Math.min(4, Math.ceil(guard.mult)) - 1) / 2) * 13;
-    const px = x - ny * d,
-      py = y + nx * d;
-    g.circle(px, py, 3).fill(0xffffff);
+  if (!shape || length < 1e-6) return;
+  const nx = p.aim.x / length;
+  const ny = p.aim.y / length;
+  const x = center.x + nx * shape.reach * scale;
+  const y = center.y + ny * shape.reach * scale;
+  const w = shape.halfWidth * scale;
+  const h = Math.min(33 * scale, w * 0.7);
+  const at = (across: number, forward: number) => [
+    x - ny * w * across + nx * h * forward,
+    y + nx * w * across + ny * h * forward,
+  ];
+  const shield = (size: number) =>
+    [
+      [-1, 0],
+      [-0.91, 0.6],
+      [-0.58, 0.86],
+      [0, 0.92],
+      [0.58, 0.86],
+      [0.91, 0.6],
+      [1, 0],
+      [0.76, -0.49],
+      [0, -1.15],
+      [-0.76, -0.49],
+    ].flatMap(([u, v]) => at(u * size, v * size));
+  g.poly(shield(1))
+    .fill({ color: 0x102b46, alpha: 0.92 })
+    .stroke({ color: 0xd6f7ff, width: 2.5, alpha: 0.98 });
+  g.poly(shield(0.82))
+    .fill({ color: 0x266d8d, alpha: 0.82 })
+    .stroke({ color: 0x72c9e2, width: 1.3, alpha: 0.92 });
+  g.poly(
+    [
+      [-0.36, 0.37],
+      [0, 0.57],
+      [0.36, 0.37],
+      [0, -0.27],
+    ].flatMap(([u, v]) => at(u, v)),
+  ).fill({ color: 0x9cdbeb, alpha: 0.92 });
+  for (const u of [-0.83, 0.83]) {
+    const [px, py] = at(u, 0.05);
+    g.circle(px, py, 2.3).fill(0xffdeb0);
+  }
+  const count = guards.reduce((total, b) => total + b.mult, 0);
+  for (let i = 0; i < count; i++) {
+    const [px, py] = at((i - (count - 1) / 2) * 0.22, -0.42);
+    g.circle(px, py, 2.6).fill(0xffffff);
   }
 }
 

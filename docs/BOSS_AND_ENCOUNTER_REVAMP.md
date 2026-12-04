@@ -31,3 +31,14 @@ boss models, summons, arena art and attack effects once phases, safe routes
 and hit geometry hold up in playtesting. Test multi-boss and modifier overlap
 before rolling the treatment out in cohorts. Resume whole-game tuning once the
 revised fights provide stable targets. See the [development roadmap](DEVELOPMENT_STATUS.md).
+
+### Projected cover in enemy visuals
+
+The Knight’s Unbroken Champion marks protected ground during blockable cone,
+radial wave and tracking beam windups. When replacing the attack art, sample
+the same finite, one-sided shield face and tall-cover geometry at emission,
+before the pulse spends its charges. Clip the visible wave or beam at contact
+and leave its intercepted footprint clear. For multi-pulse or channeled
+attacks, resolve this at each pulse or tick so the art resumes when protection
+runs out or moves away. Include edge coverage, overlapping protection and the
+wrap seam in encounter acceptance.

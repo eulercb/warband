@@ -414,14 +414,23 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
     if (d) byGlyph.set(d.glyph, { ...d, secs: 0, permanent: true });
   }
   if (buffs) {
+    const guardCharges = buffs.reduce(
+      (totals, b) => {
+        if (b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0)
+          totals[b.projectedGuard ? 1 : 0] += b.mult;
+        return totals;
+      },
+      [0, 0],
+    );
     for (const b of buffs) {
+      if (b.kind === 'frontGuard' && (b.remaining <= 0 || b.mult <= 0)) continue;
       const d =
         b.kind === 'frontGuard' && b.projectedGuard
           ? {
               glyph: '▰',
               color: 0xb9f1ff,
               good: true,
-              label: `Projected shield: ${Math.ceil(b.mult)} shared frontal blocks; intercepted hostile shots ready a melee counter`,
+              label: `Projected shield: ${guardCharges[1]} shared frontal blocks; intercepted hostile shots ready a melee counter`,
             }
           : b.visual === 'fieldProtection'
             ? {
@@ -430,7 +439,7 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
                 good: true,
                 label: `Field protection: ${Math.round((1 - b.mult) * 100)}% less damage`,
               }
-            : describe(b.kind, b.mult);
+            : describe(b.kind, b.kind === 'frontGuard' ? guardCharges[0] : b.mult);
       if (!d) continue;
       const existing = byGlyph.get(d.glyph);
       if (existing?.permanent) continue; // constant status already shown — don't overwrite it

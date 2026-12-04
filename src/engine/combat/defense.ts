@@ -1,6 +1,9 @@
 /** Directional charges and control resistance are separate from percentage mitigation. */
 import type { Buff, Player, Vec2 } from '../core/types';
 import { sub } from '../core/torus';
+
+const MAX_FRONT_GUARD_CHARGES = 6;
+
 export function isPhased(p: Player): boolean {
   return p.buffs.some((b) => b.source === 'phaseShift' && b.remaining > 0);
 }
@@ -9,7 +12,7 @@ export function isSteadfast(entity: { buffs?: Buff[] }): boolean {
   return !!entity.buffs?.some((b) => b.kind === 'steadfast' && b.remaining > 0);
 }
 export function blockFromFront(p: Player, origin: Vec2 | undefined, damage: number): boolean {
-  const guard = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
+  const guard = activeFrontGuard(p);
   if (!guard || !origin || damage <= 0) return false;
   const delta = sub(origin, p.pos);
   const distance = Math.hypot(delta.x, delta.y);
@@ -22,13 +25,14 @@ export function blockFromFront(p: Player, origin: Vec2 | undefined, damage: numb
 export function consumeFrontGuard(p: Player, guard: Buff, counterOverride?: number): boolean {
   const counterMult = Math.max(guard.blockCounter ?? 0, counterOverride ?? 0);
   if (counterMult) {
-    const counter = p.buffs.find((b) => b.source === 'blockCounter' && b.remaining > 0);
+    const source = guard.source === 'frontGuard' ? 'blockCounter' : `blockCounter:${guard.source}`;
+    const counter = p.buffs.find((b) => b.source === source && b.remaining > 0);
     if (!counter)
       p.buffs.push({
         kind: 'counter',
         mult: counterMult,
         remaining: 4,
-        source: 'blockCounter',
+        source,
       });
     else {
       counter.mult = Math.max(counter.mult, counterMult);
@@ -62,28 +66,54 @@ export function mirrorDamage(p: Player, origin: Vec2 | undefined, damage: number
   return damage * 0.4;
 }
 
-/** One shared frontal guard; a weaker cast cannot erase or add to stronger blocks. */
+export function activeFrontGuard(p: Player, projected = false): Buff | undefined {
+  return p.buffs
+    .filter(
+      (b) =>
+        b.kind === 'frontGuard' &&
+        b.remaining > 0 &&
+        b.mult > 0 &&
+        (!projected || (b.projectedGuard && b.projectedGuardClass === p.classId)),
+    )
+    .sort((a, b) => a.remaining - b.remaining)[0];
+}
+
+/** Each source owns its charges and expiry. Recasting never banks the same grant twice. */
 export function grantFrontGuard(
   p: Player,
   charges: number,
   duration: number,
   counter?: number,
   projection?: { reach: number; halfWidth: number },
-  frontGuardArt?: import('../core/types').Buff['frontGuardArt'],
+  frontGuardArt?: Buff['frontGuardArt'],
+  source = 'frontGuard',
 ): void {
-  const old = p.buffs.find((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0);
+  const old = p.buffs.find(
+    (b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && b.source === source,
+  );
   if (old && (old.mult > charges || (old.mult === charges && old.remaining >= duration))) {
     old.blockCounter = Math.max(old.blockCounter ?? 0, counter ?? 0) || undefined;
     return;
   }
-  p.buffs = p.buffs.filter((b) => b.kind !== 'frontGuard');
+  p.buffs = p.buffs.filter((b) => b.kind !== 'frontGuard' || b.source !== source);
   p.buffs.push({
     kind: 'frontGuard',
     mult: charges,
     remaining: duration,
-    source: 'frontGuard',
+    source,
     frontGuardArt,
     blockCounter: Math.max(old?.blockCounter ?? 0, counter ?? 0) || undefined,
     ...(projection ? { projectedGuard: { ...projection }, projectedGuardClass: p.classId } : {}),
   });
+  const live = p.buffs
+    .filter((b) => b.kind === 'frontGuard' && b.remaining > 0)
+    .sort((a, b) => a.remaining - b.remaining);
+  let overflow = live.reduce((sum, b) => sum + b.mult, 0) - MAX_FRONT_GUARD_CHARGES;
+  for (const guard of live) {
+    if (overflow <= 0) break;
+    const removed = Math.min(guard.mult, overflow);
+    guard.mult -= removed;
+    overflow -= removed;
+    if (guard.mult === 0) p.buffs.splice(p.buffs.indexOf(guard), 1);
+  }
 }

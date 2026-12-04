@@ -97,6 +97,9 @@ export interface PlayerAbilityDef {
     | 'knightBash'
     | 'knightTaunt'
     | 'knightWall'
+    | 'barbarianRage'
+    | 'barbarianLeap'
+    | 'barbarianWhirlwind'
     | 'championEarth'
     | 'championRush'
     | 'championWind'
@@ -824,6 +827,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Rage',
+        visualStyle: 'barbarianRage',
         momentumWindow: 6,
         kind: 'selfBuff',
         cooldown: 14,
@@ -835,6 +839,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Leap',
+        visualStyle: 'barbarianLeap',
         kind: 'dash',
         cooldown: 7,
         damage: 0,
@@ -847,6 +852,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Whirlwind',
+        visualStyle: 'barbarianWhirlwind',
         spendsMomentum: true,
         kind: 'pbaoe',
         cooldown: 9,

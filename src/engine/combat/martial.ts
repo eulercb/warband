@@ -50,6 +50,7 @@ export function armMartialUtility(p: Player, ab: PlayerAbilityDef): void {
         mult: BLOOD_LEECH,
         remaining: ab.bloodRage,
         source: 'bloodRage',
+        ...(ab.visualStyle === 'barbarianRage' && { rageVisual: 'undyingRage' }),
       });
   }
 }

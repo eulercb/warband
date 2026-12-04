@@ -257,6 +257,7 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
+  rageVisual?: 'barbarianRage' | 'undyingRage';
   frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil' | 'crossingWard' | 'knightWall';
   kind: BuffKind;
   mult: number;
@@ -362,6 +363,8 @@ export interface BuffView {
     | 'mindWindup'
     | 'darkBlessing'
     | 'eternalPact'
+    | 'barbarianRage'
+    | 'undyingRage'
     | AbsorptionVisual
     | 'fieldProtection'
     | 'natureWard'
@@ -539,6 +542,7 @@ export interface AncestralView {
   casting: boolean;
   slot: ExtSlot;
   seedSlot?: ExtSlot;
+  authoredWindup?: boolean;
 }
 export interface PalmSweepCast {
   aim: Vec2;
@@ -1015,6 +1019,7 @@ export interface ZoneAllyBuff {
  * stays byte-identical when Forge is off.
  */
 export type NatureFieldArt =
+  | 'fieldAid'
   | 'vines'
   | 'briar'
   | 'spring'
@@ -1718,6 +1723,13 @@ export interface SkillArea {
     | 'paladinAnoint'
     | 'knightAegis'
     | 'knightWallSet'
+    | 'barbarianRage'
+    | 'undyingRage'
+    | 'leapTakeoff'
+    | 'barbarianLeap'
+    | 'thunderousLeap'
+    | 'barbarianWhirlwind'
+    | 'cyclonicFury'
     | 'championRush'
     | 'championWind'
     | 'battleRally'
@@ -1778,7 +1790,8 @@ export interface SkillArea {
     | 'doorArrive'
     | 'blinkDepart'
     | 'blinkArrive';
-  contacts?: { id: EntityId; pos: Vec2; radius: number }[];
+  contacts?: { id: EntityId; pos: Vec2; radius: number; angle?: number }[];
+  remoteRelease?: boolean;
   stoppedByCover?: boolean;
   crystalline?: boolean;
   daggerHand?: 0 | 1;
@@ -1803,6 +1816,7 @@ export type GameEvent =
       kind: SupportCueKind;
       natureRelay?: boolean;
       radiant?: boolean;
+      rage?: boolean;
       mageTransfer?: boolean;
       spellWeave?: boolean;
       defenseContact?: 'block' | 'parry';
@@ -1851,7 +1865,7 @@ export type GameEvent =
   | { t: 'spawn'; id: EntityId; kind: 'add'; pos: Vec2 }
   | { t: 'revive'; id: EntityId; pos: Vec2 }
   | { t: 'downed'; id: EntityId; pos: Vec2 }
-  | { t: 'dodge'; id: EntityId; pos: Vec2 }
+  | { t: 'dodge'; id: EntityId; pos: Vec2; leap?: boolean }
   | { t: 'fontRescue'; pos: Vec2 }
   | { t: 'reflection'; pos: Vec2 }
   | { t: 'mirrorShatter'; pos: Vec2; angle: number; targetId?: EntityId }
@@ -1905,6 +1919,8 @@ export type GameEvent =
 export type TelegraphKind = 'cone' | 'circle' | 'line';
 
 export interface Telegraph {
+  /** Attack shape whose rays can be intercepted by a projected guard. */
+  coverShape?: 'cone' | 'pbaoe' | 'beam';
   /** Which target coordinates move with the displayed caster or live victim. */
   anchor?: 'self' | 'path' | 'tracking';
   targetId?: EntityId;
@@ -2036,6 +2052,8 @@ export interface PlayerView {
   drawingProjectile?: boolean;
   drawProjectileCount?: number;
   druidPounce?: { angle: number; progress: number };
+  barbarianLeap?: { angle: number; progress: number };
+  whirlwindWindup?: { origin: Vec2; radius: number; pulling?: boolean; progress: number };
   rangerPounce?: boolean;
   rangerRoll?: { dir: Vec2; remaining: number; range: number };
   /** Live participation score (prior bosses + this fight), for HUD / pause menu. */
