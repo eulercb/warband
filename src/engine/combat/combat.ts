@@ -300,6 +300,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.coating = buff.coating;
     existing.natureWard = buff.natureWard;
     existing.blessingVisual = buff.blessingVisual;
+    existing.rageVisual = buff.rageVisual;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
     existing.openingCast = buff.openingCast;

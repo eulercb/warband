@@ -155,6 +155,7 @@ export function drawBuffGlows(
       ),
     );
     for (const b of buffs) {
+      if (b.visual === 'barbarianRage' || b.visual === 'undyingRage') continue;
       const glow = buffGlow(b.kind, b.mult);
       if (!glow) continue;
       drawRing(glow);
@@ -303,7 +304,7 @@ export function drawPlayer(
  * the body, so it reads on the sprite and rig paths and on mobile alike.
  */
 function drawCastRing(g: Graphics, x: number, y: number, r: number, p: PlayerView): void {
-  if (p.mobileRelease || p.castTimer <= 0 || p.castTimerMax <= 0) return;
+  if (p.mobileRelease || p.whirlwindWindup || p.castTimer <= 0 || p.castTimerMax <= 0) return;
   const frac = clamp(1 - p.castTimer / p.castTimerMax, 0, 1); // 0 at cast-start → 1 at finish
   const ringR = r + 5;
   g.circle(x, y, ringR).stroke({ width: 3, color: 0x0b1a33, alpha: 0.55 }); // faint track
@@ -1319,6 +1320,77 @@ export function drawZone(
       }
     }
     drawZoneMarks(g, z, x, y, r, fade);
+    return;
+  }
+
+  if (z.natureArt === 'fieldAid') {
+    const fade = zoneFadeAlpha(z.remaining, z.duration);
+    const cloth = Math.min(24 * scale, r * 0.29);
+    for (let layer = 1; layer <= 12; layer++) {
+      const extent = (layer / 12) * r;
+      g.circle(x, y, extent).fill({ color: 0xbda77b, alpha: fade * 0.021 });
+    }
+    for (let i = 0; i < 4; i++) {
+      const angle = Math.PI / 4 + (i * Math.PI) / 2;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const px = x + dx * r * 0.73;
+      const py = y + dy * r * 0.73;
+      g.ellipse(px, py + cloth * 0.18, cloth * 1.05, cloth * 0.43).fill({
+        color: 0x1d1812,
+        alpha: fade * 0.55,
+      });
+      if (i === 0 || i === 2) {
+        // Folded dressing and leather straps on a low supply chest.
+        g.roundRect(px - cloth * 0.67, py - cloth * 0.37, cloth * 1.32, cloth * 0.82, 3).fill({
+          color: 0x69462b,
+          alpha: fade * 0.94,
+        });
+        g.roundRect(px - cloth * 0.7, py - cloth * 0.61, cloth * 1.4, cloth * 0.61, 3)
+          .fill({ color: 0xc6a774, alpha: fade * 0.98 })
+          .stroke({ color: 0x71573a, width: 1.5, alpha: fade });
+        for (const side of [-1, 1]) {
+          const strapX = px + side * cloth * 0.5;
+          g.moveTo(strapX, py - cloth * 0.53)
+            .lineTo(strapX, py + cloth * 0.34)
+            .stroke({ color: 0x604432, width: Math.max(2, cloth * 0.15), alpha: fade });
+        }
+        g.ellipse(px, py - cloth * 0.42, cloth * 0.24, cloth * 0.16).fill({
+          color: 0xffe8b8,
+          alpha: fade,
+        });
+      } else {
+        // Secured pennants keep the medical stations readable above players.
+        const wind = Math.sin(time * 3.4 + i) * cloth * 0.12;
+        g.moveTo(px, py + cloth * 0.28)
+          .lineTo(px, py - cloth * 1.7)
+          .stroke({ color: 0xc59c66, width: Math.max(2, cloth * 0.09), alpha: fade });
+        g.moveTo(px, py - cloth * 1.61)
+          .quadraticCurveTo(
+            px + cloth * 0.43,
+            py - cloth * 1.77 - wind,
+            px + cloth,
+            py - cloth * 1.54,
+          )
+          .lineTo(px + cloth * 0.72, py - cloth * 1.17)
+          .lineTo(px + cloth * 0.96, py - cloth * 0.86)
+          .quadraticCurveTo(px + cloth * 0.5, py - cloth * 1.03 - wind, px, py - cloth * 0.84)
+          .closePath()
+          .fill({ color: 0xedd9ae, alpha: fade * 0.96 })
+          .stroke({ color: 0x927350, width: 1.2, alpha: fade });
+        const crestY = py - cloth * 1.24 - wind * 0.4;
+        g.moveTo(px + cloth * 0.18, crestY)
+          .lineTo(px + cloth * 0.55, crestY)
+          .moveTo(px + cloth * 0.36, crestY - cloth * 0.19)
+          .lineTo(px + cloth * 0.36, crestY + cloth * 0.19)
+          .stroke({ color: 0xa44036, width: Math.max(2, cloth * 0.13), alpha: fade });
+      }
+      const pulse = (time * 0.85 + i * 0.25) % 1;
+      g.circle(px - dx * cloth * pulse, py - dy * cloth * pulse - cloth * pulse * 0.45, 2).fill({
+        color: 0xffe4a9,
+        alpha: Math.sin(pulse * Math.PI) * fade,
+      });
+    }
     return;
   }
 

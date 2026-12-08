@@ -71,6 +71,7 @@ import {
   tickAncestralRelay,
   invalidateAncestralRelay,
   ancestralRelayView,
+  ancestralOrigin,
 } from '../combat/ancestralRelay';
 import {
   maneuverCast,
@@ -1645,6 +1646,7 @@ export class World {
       this.events.push({
         t: 'cast',
         ability: `${ab.name} (cast)`,
+        ...(ab.visualStyle === 'barbarianWhirlwind' && { visualStyle: ab.visualStyle }),
         sourceId: p.id,
         pos: { ...p.pos },
         side: 'player',
@@ -4288,17 +4290,21 @@ export class World {
     if (!raw) return null;
     // Show the Overcharged-swollen shape, so what the band dodges is what lands.
     const ab = this.affixAbility(boss, raw);
+    const coverShape =
+      ab.shape === 'cone' || ab.shape === 'pbaoe' || ab.shape === 'beam' ? ab.shape : undefined;
     if (a.forethought) {
       const preview = this.foresightPreview(boss, a);
       if (preview?.shape && (preview.mode === 'fixed' || preview.mode === 'self'))
         return {
           ...preview.shape,
+          coverShape,
           remainingWindup: Math.max(0, a.remaining),
           totalWindup: a.total,
         };
     }
 
     const base: Telegraph = {
+      coverShape,
       kind: 'circle',
       origin: { ...boss.pos },
       angle: a.aimAngle,
@@ -4509,6 +4515,22 @@ export class World {
             }
           : undefined,
       rangerPounce: p.glide?.ab.visualStyle === 'beastPounce' || undefined,
+      barbarianLeap:
+        p.glide?.ab.visualStyle === 'barbarianLeap'
+          ? {
+              angle: Math.atan2(p.glide.dir.y, p.glide.dir.x),
+              progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),
+            }
+          : undefined,
+      whirlwindWindup:
+        p.castAbility?.visualStyle === 'barbarianWhirlwind' && p.castTimerMax > 0
+          ? {
+              origin: p.castAbility.guidanceOrigin ?? ancestralOrigin(this, p, p.castAbility),
+              radius: boundedAbility(p.castAbility, this.arena).radius ?? 150,
+              pulling: !!p.castAbility.pull,
+              progress: 1 - p.castTimer / p.castTimerMax,
+            }
+          : undefined,
       rangerRoll:
         p.classId === 'ranger' && p.glide?.ab.slot === 'a3'
           ? {

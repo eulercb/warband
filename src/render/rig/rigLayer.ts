@@ -71,7 +71,9 @@ function castPoseSlot(slot: PlayerView['castSlot']) {
 
 function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cast' }>) {
   if (!rig) return;
-  if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
+  if (e.visualStyle === 'barbarianWhirlwind' || e.visualStyle === 'barbarianLeap') return;
+  if (e.visualStyle === 'barbarianRage') rig.triggerBarbarianRelease('rage');
+  else if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
     rig.triggerElemental(e.visualStyle);
   else if (e.rangedRelease === 'arrowRain') rig.triggerAttack('a2');
   else if (e.visualStyle === 'chaosLance') rig.triggerAttack(e.slot);
@@ -152,6 +154,17 @@ export class RigLayer {
             e.area.daggerHand,
             e.area.daggerDuration,
           );
+      if (e.t === 'skillArea') {
+        if (e.area.style === 'barbarianLeap' || e.area.style === 'thunderousLeap')
+          this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('land', e.area.angle);
+        if (e.area.style === 'barbarianWhirlwind' || e.area.style === 'cyclonicFury')
+          this.nodes
+            .get(e.sourceId)
+            ?.rig.triggerBarbarianRelease(
+              e.area.remoteRelease ? 'rage' : 'whirlwind',
+              e.area.angle,
+            );
+      }
       if (e.t === 'blink') this.nodes.get(e.id)?.rig.triggerBlink(e.presentation === 'mage');
       if (e.t === 'support' && e.defenseContact)
         this.nodes.get(e.targetId)?.rig.recoilDefense(e.defenseContact);
@@ -295,6 +308,8 @@ export class RigLayer {
         mobileRelease: p.mobileRelease,
         rangerRoll: p.rangerRoll,
         druidPounce: p.druidPounce,
+        barbarianLeap: p.barbarianLeap,
+        whirlwindWindup: p.whirlwindWindup?.progress,
         maulProgress,
         aim: p.aim,
         cheer: pose,

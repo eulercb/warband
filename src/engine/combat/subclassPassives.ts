@@ -135,7 +135,7 @@ export function subclassDamageMultiplier(p: Player, target: Target, hit?: Passiv
         putBuff(target, { kind: 'castSlow', mult: 1.3, remaining: 2, source: 'cunningSpellblade' });
       }
       if (sleight) {
-        grantFrontGuard(p, 1, 3);
+        grantFrontGuard(p, 1, 3, undefined, undefined, undefined, 'frontGuard:trickster');
         putBuff(p, { kind: 'moveSpeed', mult: 1.25, remaining: 2, source: 'sleightSpellblade' });
       }
       return ready.mult;
@@ -339,8 +339,7 @@ export function onSubclassChorus(world: World, p: Player, range: number): void {
   spendCooldown(p, id, 8);
   for (const ally of world.players) {
     if (ally.state !== 'alive' || ally.hp <= 0 || dist(p.pos, ally.pos) > range) continue;
-    if (ally.buffs.some((b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0)) continue;
-    putBuff(ally, { kind: 'frontGuard', mult: 1, remaining: 3, source: PREFIX + id + ':' + p.id });
+    grantFrontGuard(ally, 1, 3, undefined, undefined, undefined, PREFIX + id + ':' + p.id);
     world.events.push({
       t: 'support',
       sourceId: p.id,
@@ -462,7 +461,8 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
     if (gained) spendCooldown(p, id);
   }
   if (!ab.flowUsed) return;
-  if (id === 'openhand_flowguard') grantFrontGuard(p, 1, 3);
+  if (id === 'openhand_flowguard')
+    grantFrontGuard(p, 1, 3, undefined, undefined, undefined, 'frontGuard:flowguard');
   if (id === 'shadow_rhythm' && offCooldown(p, id)) {
     let reduced = false;
     for (const slot of ['a1', 'a2', 'a3', 'sub1', 'sub2'] as const) {

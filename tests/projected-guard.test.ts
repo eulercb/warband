@@ -1,4 +1,6 @@
 import { emptyGrandLoadout, changeGrand } from '../src/engine/content/grandSelections';
+import type { Camera } from '../src/render/pipeline/camera';
+import { drawProjectedCover } from '../src/render/pipeline/projectedCover';
 import { drawProjectedShield } from '../src/render/pipeline/defenseVisuals';
 import type { Graphics } from 'pixi.js';
 import { getMonster } from '../src/engine/content/monsters';
@@ -22,7 +24,7 @@ import {
 } from '../src/engine/content/forge';
 import { getClass, describeAbility, resolvedFrontGuard } from '../src/engine/content/classes';
 import { buffBadges } from '../src/render/overlays/buffGlyphs';
-import type { ExtSlot, Player, Projectile } from '../src/engine/core/types';
+import type { ExtSlot, Player, Projectile, Telegraph, Vec2 } from '../src/engine/core/types';
 const bolt = structuredClone(getMonster('lich').abilities.find((a) => a.shape === 'projectile')!);
 const A = 'kn_champion_g_a',
   B = 'kn_champion_g_b';
@@ -308,20 +310,29 @@ describe('Unbroken Champion projected shield', () => {
     expect(ally.hp).toBeLessThan(ally.maxHp);
     expect(guard(p)?.mult).toBe(2);
   });
-  it('stronger guard precedence preserves one pool, not stacked projected charges', () => {
+  it('keeps projected protection alongside personal reserves and refreshes the same cast source', () => {
     const { w, p } = setup();
     use(w, p);
-    grantFrontGuard(p, 1, 8);
-    expect(guard(p)?.mult).toBe(2);
-    expect(guard(p)?.projectedGuard).toBeDefined();
     grantFrontGuard(p, 4, 5);
-    expect(guard(p)?.mult).toBe(4);
-    expect(guard(p)?.projectedGuard).toBeUndefined();
     p.cooldowns.a2 = 0;
     use(w, p);
-    expect(guard(p)?.mult).toBe(4);
-    expect(guard(p)?.projectedGuard).toBeUndefined();
-    expect(p.buffs.filter((x) => x.kind === 'frontGuard')).toHaveLength(1);
+    const guards = p.buffs.filter((x) => x.kind === 'frontGuard');
+    expect(guards.map((x) => x.mult)).toEqual([2, 4]);
+    expect(guards[0].projectedGuard).toBeDefined();
+    expect(guards[1].projectedGuard).toBeUndefined();
+  });
+
+  it('retains the actual projected Taunt after Shield Wall expires', () => {
+    const { w, p, ally } = setup();
+    use(w, p);
+    guard(p)!.remaining = 0.1;
+    use(w, p, 'a1');
+    tickBuffs(p, 0.2);
+    expect(guard(p)).toMatchObject({ mult: 1, projectedGuard: { reach: 60 } });
+    shot(w);
+    step(w);
+    expect(ally.hp).toBe(ally.maxHp);
+    expect(guard(p)).toBeUndefined();
   });
   it('ordinary guard, Honed ranks, grands and the alternative identity remain separate', () => {
     const base = getClass('knight').abilities;
@@ -526,16 +537,18 @@ describe('Unbroken Champion projected shield', () => {
     for (const key of ['poly', 'fill', 'stroke', 'circle'] as const) calls[key].mockReturnValue(g);
     drawProjectedShield(g, w.serialize().players[0], { x: 100, y: 100 }, 2);
     const points = calls.poly.mock.calls[0][0] as number[];
-    expect(Math.min(...points.filter((_, i) => i % 2 === 0))).toBe(217);
-    expect(Math.max(...points.filter((_, i) => i % 2 === 0))).toBe(223);
+    const depth = points.filter((_, i) => i % 2 === 0);
+    expect(Math.min(...depth)).toBeLessThan(220);
+    expect(Math.max(...depth)).toBeGreaterThan(220);
+    expect(points).toHaveLength(20);
     expect(Math.min(...points.filter((_, i) => i % 2 === 1))).toBe(-20);
     expect(Math.max(...points.filter((_, i) => i % 2 === 1))).toBe(220);
-    expect(calls.circle).toHaveBeenCalledTimes(2);
+    expect(calls.circle).toHaveBeenCalledTimes(4);
     shot(w);
     step(w);
     calls.circle.mockClear();
     drawProjectedShield(g, w.serialize().players[0], { x: 100, y: 100 }, 2);
-    expect(calls.circle).toHaveBeenCalledTimes(1);
+    expect(calls.circle).toHaveBeenCalledTimes(3);
   });
   it.each(['missing', 'down', 'hp', 'aim'] as const)(
     'does not draw an unavailable projection: %s',
@@ -555,6 +568,31 @@ describe('Unbroken Champion projected shield', () => {
       expect(poly).not.toHaveBeenCalled();
     },
   );
+  it('reserves personal charges separately from projected interceptions', () => {
+    const { w, p } = setup();
+    use(w, p);
+    grantFrontGuard(p, 1, 0.5, 1.2, undefined, undefined, 'taunt');
+    shot(w);
+    step(w);
+    expect(p.buffs.find((b) => b.source === 'taunt')?.mult).toBe(1);
+    expect(guard(p)?.mult).toBe(1);
+  });
+  it('counts independent reserve pips and omits stale charges in the HUD', () => {
+    const { w, p } = setup();
+    use(w, p);
+    use(w, p, 'a1');
+    grantFrontGuard(p, 1, 3);
+    const visible = w.serialize().players[0].buffs;
+    const ordinary = visible.find((buff) => !buff.projectedGuard && buff.kind === 'frontGuard')!;
+    expect(
+      buffBadges([...visible, { ...ordinary, mult: 0 }, { ...ordinary, remaining: 0 }]).find(
+        (badge) => badge.glyph === '▰',
+      )?.label,
+    ).toContain('3 shared frontal blocks');
+    expect(buffBadges(visible).find((badge) => badge.glyph === '◖')?.label).toContain(
+      '1 damage block',
+    );
+  });
   it('exposes geometry and charge readout without leaking source class provenance', () => {
     const { w, p } = setup();
     use(w, p);
@@ -562,5 +600,109 @@ describe('Unbroken Champion projected shield', () => {
     expect(view.projectedGuard).toEqual({ reach: 60, halfWidth: 60 });
     expect(JSON.stringify(view)).not.toContain('Class');
     expect(buffBadges([view])[0].label).toContain('2 shared frontal blocks');
+  });
+});
+
+describe('projected cover telegraph', () => {
+  it('trims the cone to the shield shadow and shows pbaoe and beam coverage', () => {
+    const { w, p, ally, b } = setup();
+    use(w, p);
+    const views = w.serialize().players;
+    const g = { poly: vi.fn(), fill: vi.fn(), stroke: vi.fn() };
+    g.poly.mockReturnValue(g);
+    g.fill.mockReturnValue(g);
+    const camera = { scale: 1, worldToScreen: (point: Vec2) => point } as Camera;
+    const cone: Telegraph = {
+      coverShape: 'cone',
+      kind: 'cone',
+      origin: { x: 700, y: 400 },
+      angle: Math.PI,
+      range: 300,
+      halfAngle: Math.PI / 4,
+      radius: 0,
+      width: 0,
+      target: ally.pos,
+      remainingWindup: 1,
+      totalWindup: 1,
+    };
+    const draw = (telegraph: Telegraph) =>
+      drawProjectedCover(g as unknown as Graphics, telegraph, views, b.id, camera);
+    draw(cone);
+    const points = g.poly.mock.calls[0][0] as number[];
+    const xs = points.filter((_, i) => i % 2 === 0);
+    expect(Math.max(...xs)).toBeCloseTo(560);
+    expect(Math.min(...xs)).toBeCloseTo(400);
+    g.poly.mockClear();
+    draw({ ...cone, angle: 0 });
+    draw({ ...cone, coverShape: undefined });
+    draw({ ...cone, coverShape: 'pbaoe', radius: 100 });
+    expect(g.poly).not.toHaveBeenCalled();
+    draw({ ...cone, coverShape: 'pbaoe', radius: 300 });
+    expect(g.poly).toHaveBeenCalledTimes(1);
+    g.poly.mockClear();
+    const beam = {
+      ...cone,
+      coverShape: 'beam',
+      kind: 'line',
+      targetId: ally.id,
+      width: 24,
+    } as const;
+    draw(beam);
+    expect(g.poly).not.toHaveBeenCalled();
+    views[1].waveCover = [b.id];
+    draw(beam);
+    expect(g.poly.mock.calls[0][0]).toHaveLength(8);
+  });
+  it('draws across a wrap seam and skips inactive or misaligned shields', () => {
+    const { w, p, ally, b } = setup();
+    use(w, p);
+    p.pos = { x: 1540, y: 400 };
+    const views = w.serialize().players;
+    const g = { poly: vi.fn(), fill: vi.fn(), stroke: vi.fn() };
+    g.poly.mockReturnValue(g);
+    g.fill.mockReturnValue(g);
+    const camera = { scale: 1, worldToScreen: (point: Vec2) => point } as Camera;
+    const cone: Telegraph = {
+      coverShape: 'cone',
+      kind: 'cone',
+      origin: { x: 90, y: 400 },
+      angle: Math.PI + 0.3,
+      range: 210,
+      halfAngle: 0.24,
+      radius: 0,
+      width: 0,
+      target: ally.pos,
+      remainingWindup: 1,
+      totalWindup: 1,
+    };
+    const draw = (telegraph = cone) =>
+      drawProjectedCover(g as unknown as Graphics, telegraph, views, b.id, camera);
+    draw();
+    const points = g.poly.mock.calls[0][0] as number[];
+    expect(Math.max(...points.filter((_, i) => i % 2 === 0))).toBeCloseTo(0);
+    g.poly.mockClear();
+
+    views[0].state = 'downed';
+    draw();
+    views[0].state = 'alive';
+    views[0].hp = 0;
+    draw();
+    views[0].hp = 1;
+    views[0].aim = zero;
+    draw();
+    views[0].aim = { x: -1, y: 0 };
+    draw();
+    views[0].aim = { x: 1, y: 0 };
+    draw({ ...cone, range: 0 });
+    draw({ ...cone, origin: { x: 90, y: 200 }, range: 93 });
+    views[1].waveCover = [b.id];
+    draw({ ...cone, coverShape: 'beam', targetId: ally.id, target: cone.origin });
+    const buff = views[0].buffs.find((b) => b.kind === 'frontGuard')!;
+    buff.remaining = 0;
+    draw();
+    buff.remaining = 4;
+    buff.mult = 0;
+    draw();
+    expect(g.poly).not.toHaveBeenCalled();
   });
 });

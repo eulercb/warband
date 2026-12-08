@@ -1809,3 +1809,54 @@ Phone captures show [Turning Earth](images/knight-subclasses-earth-phone.png),
 and [Perfect Maneuver](images/knight-subclasses-step-phone.png).
 
 Next are Barbarian starting specials and grands.
+
+### Knight cover and Rally follow-up
+
+**Unbroken Champion** is the Champion Knight identity. Taunt and Shield Wall
+project an azure kite shield with one pip per projected charge. When the boss
+winds up a blockable cone, radial wave or beam, the blue part of the threat
+footprint shows what the shield intercepts. A blue ring on a character confirms
+that their full silhouette fits in cover. The mark updates as the shield moves,
+turns or loses charges. The [encounter plan](BOSS_AND_ENCOUNTER_REVAMP.md#projected-cover-in-enemy-visuals)
+carries this through to the eventual enemy attack art.
+
+**Rally** is a Battlemaster Knight subclass heal. Its recovery field now looks
+like a field-aid station with marked pennants, supply chests and drifting
+motes. The existing recovery duration, healing and radius still drive the field.
+
+Frontal guard reserves have separate timers by skill and caster. One contact
+spends the earliest-expiring compatible charge. Interception requires a
+projected charge. The six-charge cap favors charges that will last longest.
+Repeated casts from one source do not bank additional reserves. A late Taunt
+remains usable after earlier Shield Wall charges expire.
+
+Taunt and Shield Wall now also arm separate melee counters. Riposte’s counter,
+Menacing Roar’s challenge, Rally’s guarded hit and independent timed boosts
+already participate in the damage bonus system. The next eligible connecting
+hit spends ready counters. The biggest bonus applies in full, followed by
+half of the next and a quarter of the third. Multiple blocks from one skill
+refresh its own counter.
+
+[Shield and breath coverage](images/champion-projected-cover.png) ·
+[Battlemaster Rally field aid](images/battlemaster-field-aid.png)
+
+### Barbarian starting specials
+
+- **Rage** raises the axe into a shout with heat and embers. **Undying Rage**
+  adds the blood-price and leech cues for as long as those effects apply.
+- **Leap** loads into a tucked jump and lands with a ground impact at the
+  resolved endpoint. **Thunderous Leap** adds lightning and outward hit
+  cues where enemies are pushed.
+- **Whirlwind** winds the axe back and pivots through a complete turn. Its
+  perimeter shows at the damage beat. **Cyclonic Fury** carries dust inward
+  across its larger radius and marks actual pulls. Ancestral Relay delivers
+  the sweep at the standard when it redirects the cast.
+
+The three grands are selected from the Barbarian starting-skill upgrades
+after **Rage (Q)**, **Leap (E)** or **Whirlwind (R)**, respectively. The next
+class slice covers Berserker and Totem Warrior.
+
+[Undying Rage release](images/barbarian-undying-rage-phone.png) ·
+[Thunderous Leap touchdown](images/barbarian-thunderous-leap-phone.png) ·
+[Whirlwind wind-up](images/barbarian-whirlwind-windup-phone.png) ·
+[Cyclonic Fury contact](images/barbarian-cyclonic-fury-phone.png)

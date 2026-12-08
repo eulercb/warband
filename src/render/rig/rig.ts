@@ -32,6 +32,7 @@ import { drawBardLute, drawGreatAxe, drawStaffCrown } from './heroGear';
 import { drawMeleeGarment, drawSunShield } from './meleeGarments';
 import { drawKnightArmor, drawKnightShield } from './knightArmor';
 import { heroStance } from './math/heroStance';
+import { barbarianPose, type BarbarianPose } from './math/barbarianMotion';
 import { bladeSweepSeconds } from '../overlays/meleeVisual';
 import type { BladeAreaStyle, EntityId } from '../../engine/core/types';
 import type { Vec2 } from './math/vec';
@@ -129,6 +130,8 @@ export class CreatureRig {
   private arcaneFan = false;
   private bowDraw = 0;
   private preparingWeapon = false;
+  private barbarian?: BarbarianPose;
+  private barbarianRelease?: { kind: 'rage' | 'whirlwind' | 'land'; angle: number; age: number };
   private blade?: {
     style: BladeAreaStyle;
     angle: number;
@@ -259,6 +262,7 @@ export class CreatureRig {
     duration?: number,
   ): void {
     this.preparingWeapon = false;
+    this.barbarianRelease = undefined;
     this.rangedSlot = undefined;
     this.mageGesture = undefined;
     this.attackAge = weaponWindup(style);
@@ -271,6 +275,7 @@ export class CreatureRig {
 
   presentWeaponWindup(pose: WeaponWindupView | undefined, dt: number): void {
     if (pose) {
+      this.barbarianRelease = undefined;
       const age = this.preparingWeapon ? this.attackAge + dt : 0;
       this.preparingWeapon = true;
       this.blade = pose;
@@ -310,6 +315,10 @@ export class CreatureRig {
     this.mageGesture = style;
   }
 
+  triggerBarbarianRelease(kind: 'rage' | 'whirlwind' | 'land', angle = this.aimFacing): void {
+    this.barbarianRelease = { kind, angle, age: 0 };
+  }
+
   triggerDruidGesture(gesture: DruidGesture): void {
     this.triggerAttack();
     this.druidGesture = gesture;
@@ -318,6 +327,7 @@ export class CreatureRig {
   triggerAttack(slot?: ExtSlot, arcaneFan = false): void {
     if (this.preparingWeapon) return;
     if (this.blade?.duration && this.attackAge >= 0 && this.attackAge < this.blade.duration) return;
+    this.barbarianRelease = undefined;
     this.blade = undefined;
     this.rangedSlot = slot;
     this.arcaneFan = arcaneFan;
@@ -400,6 +410,19 @@ export class CreatureRig {
     this.recoilAge += dt;
     this.blockAge += dt;
     this.parryAge += dt;
+    this.barbarian = undefined;
+    if (this.spec.garment === 'barbarian' && ctx.state === 'alive' && !ctx.cheer) {
+      this.barbarian = barbarianPose(
+        facing,
+        ctx.barbarianLeap,
+        ctx.whirlwindWindup,
+        this.barbarianRelease,
+      );
+    }
+    if (this.barbarianRelease) {
+      this.barbarianRelease.age += dt;
+      if (this.barbarianRelease.age >= 0.52) this.barbarianRelease = undefined;
+    }
     const guard = Number(!!ctx.guarding || this.blockAge < 0.22);
     const parry = Number(!!ctx.parrying || this.parryAge < 0.23);
     this.shieldBrace += (guard - this.shieldBrace) * (1 - Math.exp(-dt * 16));
@@ -416,7 +439,7 @@ export class CreatureRig {
       (activeCarry - this.carryBlend) *
       (1 - Math.exp(-dt * (activeCarry > this.carryBlend ? 26 : 10)));
     this.aimFacing = this.lightningAge < 0.19 ? this.lightningAngle : facing;
-    const poseFacing = this.aimFacing;
+    const poseFacing = this.barbarian?.heading ?? this.aimFacing;
     this.facing = poseFacing;
     this.cos = Math.cos(poseFacing);
     this.sin = Math.sin(poseFacing);
@@ -426,7 +449,7 @@ export class CreatureRig {
         : 0;
     const roll = ctx.rangerRoll;
     const tumble = roll ? clamp(1 - roll.remaining / roll.range, 0, 1) : 0;
-    const crouch = roll ? Math.sin(tumble * Math.PI) : 0;
+    const crouch = roll ? Math.sin(tumble * Math.PI) : (this.barbarian?.crouch ?? 0);
     const leap = ctx.druidPounce ? Math.sin(clamp(ctx.druidPounce.progress, 0, 1) * Math.PI) : 0;
     const recoil = Math.min(7, R * 0.12) * Math.max(0, 1 - this.recoilAge / 0.18) ** 2;
     const release = this.rangedSlot === 'basic' ? this.rangedRelease : 0;
@@ -442,7 +465,8 @@ export class CreatureRig {
         R * (ctx.cheer?.lift ?? 0) +
         lean * this.sin +
         crouch * R * 0.3 -
-        leap * R * 1.25,
+        leap * R * 1.25 -
+        (this.barbarian?.lift ?? 0) * R,
     );
     this.view.rotation = roll
       ? Math.sin(tumble * Math.PI * 2) * (roll.dir.x >= 0 ? 0.83 : -0.83)
@@ -520,7 +544,14 @@ export class CreatureRig {
     if (this.spec.spine) this.updateSpine(R);
 
     const stance = this.facing;
-    if (!downed && (ctx.maulProgress !== undefined || (this.fullTurn && !this.preparingWeapon))) {
+    if (this.barbarian) {
+      this.facing = this.barbarian.heading;
+      this.cos = Math.cos(this.facing);
+      this.sin = Math.sin(this.facing);
+    } else if (
+      !downed &&
+      (ctx.maulProgress !== undefined || (this.fullTurn && !this.preparingWeapon))
+    ) {
       this.facing = ctx.maulProgress !== undefined ? facing : this.bladeAngle();
       this.cos = Math.cos(this.facing);
       this.sin = Math.sin(this.facing);
@@ -696,7 +727,14 @@ export class CreatureRig {
 
     const anchorLocal = this.spec.legs ? this.partLocal(this.spec.legs.anchorPart) : { x: 0, y: 0 };
     const shadowAt = this.bodyPoint(anchorLocal, R);
-    contactShadow(this.gGround, shadowAt.x, shadowAt.y, R * 1.05, R * 0.5);
+    const jump = this.barbarian?.lift ?? 0;
+    contactShadow(
+      this.gGround,
+      shadowAt.x,
+      shadowAt.y + jump * R,
+      R * (1.05 - 0.14 * jump),
+      R * 0.5,
+    );
 
     if (ctx.rangerRoll) {
       const { dir } = ctx.rangerRoll;
@@ -876,7 +914,18 @@ export class CreatureRig {
       // fully-extended straight limb that reads as a leg "stretching forever".
       const maxReach = (lg.l1 + lg.l2) * R * 0.98;
       const spin = this.fullTurn && !downed;
-      const pivot = spin ? this.bodyPoint({ x: 0.13, y: (i === 0 ? -1 : 1) * 0.88 }, R) : leg.foot;
+      const tuck = this.barbarian?.tuck ?? 0;
+      const poseFeet = this.barbarian && (tuck > 0 || this.barbarian.brace > 0.05);
+      const pivot =
+        spin || poseFeet
+          ? this.bodyPoint(
+              {
+                x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
+                y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
+              },
+              R,
+            )
+          : leg.foot;
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
       const forwardness = Math.cos(baseAng);
@@ -884,9 +933,13 @@ export class CreatureRig {
         windupT > 0 && forwardness > 0.2 ? windupT * forwardness * lg.liftHeight * R : 0;
       const lift = leg.stepping ? Math.sin(Math.PI * leg.t) * lg.liftHeight * R : 0;
       const step = spin && i === 1 ? Math.sin(Math.PI * this.bladePhase()) * R * 0.37 : 0;
-      const foot = { x: planted.x, y: planted.y - lift - raise - step };
+      const foot = {
+        x: planted.x,
+        y: planted.y - lift - raise - step - tuck * R * (i === 0 ? 0.58 : 0.91),
+      };
 
-      if (!leg.stepping && !downed) footShadow(this.gGround, planted.x, planted.y, wTip * 1.6);
+      if (!leg.stepping && !downed && tuck === 0)
+        footShadow(this.gGround, planted.x, planted.y, wTip * 1.6);
 
       const bendRef = lg.bendOutward ? anchor : bipedRef;
       if (this.spec.garment && !downed) shoulder.y -= 0.48 * R;
@@ -1074,7 +1127,13 @@ export class CreatureRig {
           hand = this.bodyPoint({ x: 0.22, y: -0.83 }, R);
           hand.y -= R * 0.65;
           const setup = this.weaponSetup;
-          if (this.blade?.style === 'axeSwing') {
+          if (this.barbarian) {
+            const { brace, shout, weaponAngle } = this.barbarian;
+            hand.x += (grip.x - Math.cos(weaponAngle) * R * 0.62 - hand.x) * brace;
+            hand.y += (grip.y - Math.sin(weaponAngle) * R * 0.62 - hand.y) * brace;
+            hand.x += (-this.cos * 0.15 + this.sin * 1.08) * R * shout;
+            hand.y -= (1.29 + this.cos * 0.38) * R * shout;
+          } else if (this.blade?.style === 'axeSwing') {
             const phase =
               this.weaponPreparation + bladeSweepSeconds('axeSwing', this.blade.halfAngle);
             const release = clamp((this.attackAge - phase) / this.weaponRecovery, 0, 1);
@@ -1442,6 +1501,7 @@ export class CreatureRig {
     const rainLift = garment === 'ranger' ? this.rainLift : 0;
     const parry = this.blade ? this.parryRecoil : this.parryBrace;
     const angle =
+      this.barbarian?.weaponAngle ??
       (this.maceStrike
         ? rest +
           Math.atan2(Math.sin(this.macePitch - rest), Math.cos(this.macePitch - rest)) *
@@ -1452,7 +1512,7 @@ export class CreatureRig {
             Math.atan2(Math.sin(delta), Math.cos(delta)) * active +
             plant * Math.atan2(Math.cos(rest), Math.sin(rest))
           : staffAngle - rainLift * 1.42) +
-      (this.blade ? -0.46 * parry : parry * (0.9 - 0.82 * this.parryRecoil));
+        (this.blade ? -0.46 * parry : parry * (0.9 - 0.82 * this.parryRecoil));
     const fx = Math.cos(angle);
     const fy = Math.sin(angle);
     const perp = { x: -fy, y: fx };
@@ -2034,6 +2094,19 @@ export class CreatureRig {
   }
 
   private gripPoint(R: number, ctx: RigDriveCtx, downed: boolean): Vec2 {
+    if (this.barbarian) {
+      const pose = this.barbarian;
+      const arm =
+        pose.heading + (pose.weaponAngle - pose.heading) * pose.brace + (1 - pose.brace) * 1.36;
+      return this.fitRaisedHand(
+        {
+          x: this.origin.x + Math.cos(arm) * pose.reach * R,
+          y: this.origin.y + (Math.sin(arm) * pose.reach - pose.weaponHeight) * R,
+        },
+        1,
+        R,
+      );
+    }
     const w = this.spec.weapon;
     let dist = 1.5;
     if (!downed && w) {

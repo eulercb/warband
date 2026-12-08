@@ -85,6 +85,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
             : ab.visualStyle === 'lightWarding'
               ? 'lightFlareguard'
               : undefined,
+      `frontGuard:${damageOrigin(p, ab)}`,
     );
   if (ab.visualStyle === 'championWind') {
     world.events.push({
@@ -579,21 +580,26 @@ export function healSupportAlly(
   onSubclassHeal(world, p, target, effective);
   if (ab.bardSong === 'harmony') applyBuff(p, makeBuff('harmony', 0, 8, 'bardHarmony'));
   if (ab.recoveryZone) {
-    // One grove per caster across base/subclass/copied heals; unrelated zones survive.
+    // One recovery field per caster across base/subclass/copied heals.
     world.groundZones = world.groundZones.filter((z) => !z.recovery || z.ownerId !== p.id);
-    const grove = ab.recoveryZone;
+    const field = ab.recoveryZone;
     spawnZone(world, {
       kind: 'sanctuary',
       recovery: true,
-      natureArt: ab.visualStyle === 'lightFlash' ? 'consecration' : undefined,
-      color: 0x6bbf59,
+      natureArt:
+        ab.visualStyle === 'battleRally'
+          ? 'fieldAid'
+          : ab.visualStyle === 'lightFlash'
+            ? 'consecration'
+            : undefined,
+      color: ab.visualStyle === 'battleRally' ? 0xd1ad76 : 0x6bbf59,
       pos: { ...target.pos },
-      radius: grove.radius,
-      duration: grove.duration,
+      radius: field.radius,
+      duration: field.duration,
       side: 'player',
       ownerId: p.id,
       damagePerTick: 0,
-      healPerTick: grove.tickHeal,
+      healPerTick: field.tickHeal,
     });
   }
   return effective;
@@ -640,7 +646,15 @@ export function guardCrossedAlly(
     applyBuff(ally, makeBuff('moveSpeed', guard.moveMult, guard.duration, 'packCrossing'));
     supportCue(world, p, ally, 'haste');
   } else {
-    grantFrontGuard(ally, 1, guard.duration, undefined, undefined, 'crossingWard');
+    grantFrontGuard(
+      ally,
+      1,
+      guard.duration,
+      undefined,
+      undefined,
+      'crossingWard',
+      `frontGuard:crossing:${damageOrigin(p, ab)}`,
+    );
     supportCue(world, p, ally, 'protect');
   }
   return true;

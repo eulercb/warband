@@ -176,6 +176,8 @@ export interface RigDriveCtx {
   drawingProjectile?: boolean;
   drawProjectileCount?: number;
   druidPounce?: import('../../engine/core/types').PlayerView['druidPounce'];
+  barbarianLeap?: import('../../engine/core/types').PlayerView['barbarianLeap'];
+  whirlwindWindup?: number;
   rangerRoll?: import('../../engine/core/types').PlayerView['rangerRoll'];
   sculpting?: boolean;
   castT?: number; // 0..1 rooted-cast progress

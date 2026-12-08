@@ -170,7 +170,7 @@ describe('loadout feasibility: every choice has a base-kit route', () => {
 
 describe('Knight recovery, tactics and solo Taunt', () => {
   it.each([false, true])(
-    'Taunt protects solo and preserves stronger blocks (composed=%s)',
+    'Taunt protects solo and adds its own reserve (composed=%s)',
     (composed) => {
       const { w, p, boss } = setup('kn_champion');
       if (composed)
@@ -188,11 +188,10 @@ describe('Knight recovery, tactics and solo Taunt', () => {
       expect(p.buffs.some((b) => b.kind === 'counter')).toBe(true);
       resolvePlayerAbility(w, p, 'a2', ZERO);
       resolvePlayerAbility(w, p, 'a1', ZERO);
-      expect(p.buffs.filter((b) => b.kind === 'frontGuard')).toHaveLength(1);
-      expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(2);
+      expect(p.buffs.filter((b) => b.kind === 'frontGuard').map((b) => b.mult)).toEqual([2, 1]);
     },
   );
-  it('front guard never stacks sources, preserves equal guards, and expires', () => {
+  it('grants from the same source preserve longer equal guards and expire', () => {
     const { w, p, boss } = setup('kn_champion');
     grantFrontGuard(p, 1, 4);
     grantFrontGuard(p, 1, 3);
