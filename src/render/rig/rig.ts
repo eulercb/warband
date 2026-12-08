@@ -32,7 +32,11 @@ import { drawBardLute, drawGreatAxe, drawStaffCrown } from './heroGear';
 import { drawMeleeGarment, drawSunShield } from './meleeGarments';
 import { drawKnightArmor, drawKnightShield } from './knightArmor';
 import { heroStance } from './math/heroStance';
-import { barbarianPose, type BarbarianPose } from './math/barbarianMotion';
+import {
+  barbarianPose,
+  type BarbarianPose,
+  type BarbarianReleaseKind,
+} from './math/barbarianMotion';
 import { bladeSweepSeconds } from '../overlays/meleeVisual';
 import type { BladeAreaStyle, EntityId } from '../../engine/core/types';
 import type { Vec2 } from './math/vec';
@@ -131,7 +135,11 @@ export class CreatureRig {
   private bowDraw = 0;
   private preparingWeapon = false;
   private barbarian?: BarbarianPose;
-  private barbarianRelease?: { kind: 'rage' | 'whirlwind' | 'land'; angle: number; age: number };
+  private barbarianRelease?: {
+    kind: BarbarianReleaseKind;
+    angle: number;
+    age: number;
+  };
   private blade?: {
     style: BladeAreaStyle;
     angle: number;
@@ -315,7 +323,7 @@ export class CreatureRig {
     this.mageGesture = style;
   }
 
-  triggerBarbarianRelease(kind: 'rage' | 'whirlwind' | 'land', angle = this.aimFacing): void {
+  triggerBarbarianRelease(kind: BarbarianReleaseKind, angle = this.aimFacing): void {
     this.barbarianRelease = { kind, angle, age: 0 };
   }
 
@@ -1131,8 +1139,17 @@ export class CreatureRig {
             const { brace, shout, weaponAngle } = this.barbarian;
             hand.x += (grip.x - Math.cos(weaponAngle) * R * 0.62 - hand.x) * brace;
             hand.y += (grip.y - Math.sin(weaponAngle) * R * 0.62 - hand.y) * brace;
-            hand.x += (-this.cos * 0.15 + this.sin * 1.08) * R * shout;
-            hand.y -= (1.29 + this.cos * 0.38) * R * shout;
+            const grasp = Math.max(0, -shout);
+            hand.x +=
+              ((-this.cos * 0.15 + this.sin * 1.08) * Math.max(0, shout) + this.cos * 1.6 * grasp) *
+              R;
+            hand.y +=
+              (-(1.29 + this.cos * 0.38) * Math.max(0, shout) + (this.sin * 1.6 - 0.38) * grasp) *
+              R;
+          } else if (this.axeGuard > 0) {
+            const haftAngle = this.facing + 1.57;
+            hand.x += (grip.x - Math.cos(haftAngle) * R * 0.7 - hand.x) * this.axeGuard;
+            hand.y += (grip.y - Math.sin(haftAngle) * R * 0.7 - hand.y) * this.axeGuard;
           } else if (this.blade?.style === 'axeSwing') {
             const phase =
               this.weaponPreparation + bladeSweepSeconds('axeSwing', this.blade.halfAngle);
@@ -1512,7 +1529,8 @@ export class CreatureRig {
             Math.atan2(Math.sin(delta), Math.cos(delta)) * active +
             plant * Math.atan2(Math.cos(rest), Math.sin(rest))
           : staffAngle - rainLift * 1.42) +
-        (this.blade ? -0.46 * parry : parry * (0.9 - 0.82 * this.parryRecoil));
+        (this.blade ? -0.46 * parry : parry * (0.9 - 0.82 * this.parryRecoil)) +
+        this.axeGuard * (0.21 + 0.15 * Math.max(0, 1 - this.blockAge / 0.22));
     const fx = Math.cos(angle);
     const fy = Math.sin(angle);
     const perp = { x: -fy, y: fx };
@@ -2093,6 +2111,12 @@ export class CreatureRig {
     return this.fitRaisedHand(side === -1 ? this.unshieldedBrace(point, r) : point, side, r, !lute);
   }
 
+  private get axeGuard(): number {
+    return this.spec.garment === 'barbarian' && !this.blade && !this.barbarian
+      ? this.shieldBrace
+      : 0;
+  }
+
   private gripPoint(R: number, ctx: RigDriveCtx, downed: boolean): Vec2 {
     if (this.barbarian) {
       const pose = this.barbarian;
@@ -2152,7 +2176,14 @@ export class CreatureRig {
     if (!downed && this.spec.garment === 'paladin')
       point.y -= R * (this.blade ? 0.64 + 0.8 * (1 - this.bladePhase()) : 0.94);
     if (!downed && this.spec.garment === 'rogue') point.y -= R * 0.48;
-    if (!downed && this.spec.garment === 'barbarian') point.y -= R * 0.72;
+    if (!downed && this.spec.garment === 'barbarian') {
+      const guard = this.axeGuard;
+      const recoil = Math.max(0, 1 - this.blockAge / 0.22) * 0.35;
+      const brace = this.bodyPoint({ x: 0.91 - recoil, y: 0.47 }, R);
+      point.x += (brace.x - point.x) * guard;
+      point.y += (brace.y - point.y) * guard;
+      point.y -= R * (0.72 + guard * 0.61);
+    }
     if (!downed && this.blade?.style === 'daggerSlash') point.y += R * 0.15;
     if (this.spec.garment === 'knight' && !downed) point.y -= R * 0.65;
     if (this.spec.garment === 'mage' && !downed) {

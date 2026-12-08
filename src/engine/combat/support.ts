@@ -35,6 +35,8 @@ const ABSORPTION_ART: Partial<
   lifePreserve: 'lifeBarrier',
   knightTaunt: 'bulwarkCall',
   championWind: 'bulwarkCall',
+  totemBear: 'bearReserve',
+  totemMend: 'spiritReserve',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -50,6 +52,12 @@ export function nearbySupportAllies(world: World, p: Player, range: number): Pla
 /** Both verses last eight seconds. A repeated verse refreshes, never adds stacks. */
 export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef): boolean {
   onSubclassFinisher(world, p, ab);
+  const style = ab.visualStyle;
+  const totemSpirit =
+    ab.kind === 'selfBuff' &&
+    (style === 'totemBear' || style === 'totemWolf' || style === 'totemMend')
+      ? style
+      : undefined;
   if (ab.mirrorImages) {
     const images = ab.mirrorImages;
     applyBuff(p, makeBuff('mirrorImages', images.count, images.duration, 'mirrorImages'));
@@ -84,9 +92,27 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
             ? 'propheticWard'
             : ab.visualStyle === 'lightWarding'
               ? 'lightFlareguard'
-              : undefined,
+              : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
+                ? 'totemGuard'
+                : undefined,
       `frontGuard:${damageOrigin(p, ab)}`,
     );
+  if (totemSpirit)
+    world.events.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xd3f2d6,
+      area: {
+        kind: 'circle',
+        style: totemSpirit,
+        origin: { ...p.pos },
+        radius: p.radius * 2.55,
+        range: 0,
+        angle: Math.atan2(p.aim.y, p.aim.x),
+        halfAngle: 0,
+      },
+    });
   if (ab.visualStyle === 'championWind') {
     world.events.push({
       t: 'skillArea',
@@ -124,7 +150,10 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
   if (ab.steadfastDuration) {
     p.buffs = p.buffs.filter((b) => b.kind !== 'root');
     p.shove = null;
-    applyBuff(p, makeBuff('steadfast', 0, ab.steadfastDuration, 'steadfast'));
+    applyBuff(p, {
+      ...makeBuff('steadfast', 0, ab.steadfastDuration, 'steadfast'),
+      totemSpirit,
+    });
   }
   if (ab.kind !== 'selfBuff' && ab.guardWindow) armMartialUtility(p, ab);
   if (ab.kind === 'selfBuff') {

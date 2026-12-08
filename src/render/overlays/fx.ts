@@ -1,3 +1,4 @@
+import { drawBerserkerChain, drawBerserkerFault } from './berserkerVisual';
 import { drawTentacleArms } from './tentacleVisual';
 import { drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
@@ -7,6 +8,7 @@ import {
   type BlinkVariant,
 } from './blinkVisual';
 import { drawElementalBurst } from './elementalBurst';
+import { drawTotemRelease } from './totemVisual';
 import {
   drawForceWake,
   drawLeapContact,
@@ -62,12 +64,18 @@ function areaFlashTtl(style: SkillArea['style']): number {
   switch (style) {
     case 'barbarianRage':
     case 'undyingRage':
+    case 'berserkerFrenzy':
+    case 'measuredMadness':
       return 0.52;
     case 'leapTakeoff':
       return 0.27;
     case 'barbarianLeap':
     case 'thunderousLeap':
     case 'barbarianWhirlwind':
+    case 'berserkerSlam':
+    case 'lingeringFault':
+    case 'berserkerChain':
+    case 'bindingChain':
     case 'cyclonicFury':
       return 0.58;
     case 'phaseDepart':
@@ -461,8 +469,15 @@ export class Fx {
         case 'cast': {
           if (
             e.visualStyle === 'barbarianRage' ||
+            e.visualStyle === 'berserkerFrenzy' ||
+            e.visualStyle === 'berserkerSlam' ||
+            e.visualStyle === 'berserkerChain' ||
             e.visualStyle === 'barbarianLeap' ||
-            e.visualStyle === 'barbarianWhirlwind'
+            e.visualStyle === 'barbarianWhirlwind' ||
+            e.visualStyle === 'totemBear' ||
+            e.visualStyle === 'totemWolf' ||
+            e.visualStyle === 'totemMend' ||
+            e.visualStyle === 'totemEarth'
           )
             break;
           const color = e.side === 'player' ? 0x8fd3ff : 0xff8a3d;
@@ -1035,6 +1050,7 @@ export class Fx {
     zones?: readonly ZoneView[],
     time = 0,
     guidedBursts?: readonly GuidedBurstView[],
+    enemyPosition?: (id: number) => Vec2 | undefined,
   ): void {
     // PixiJS Graphics is retained-mode: every circle/fill below APPENDS geometry.
     // Clear first so we fully redraw the live bursts each frame — otherwise every
@@ -1051,7 +1067,12 @@ export class Fx {
       const at = camera.worldToScreen(player.pos);
       const radius = PLAYER_RADIUS * camera.scale;
       const blood = buffs.some((buff) => buff.visual === 'undyingRage' && buff.remaining > 0);
-      if (blood || buffs.some((buff) => buff.visual === 'barbarianRage' && buff.remaining > 0)) {
+      const frenzy = buffs.some((buff) => buff.visual === 'berserkerFrenzy' && buff.remaining > 0);
+      if (
+        frenzy ||
+        blood ||
+        buffs.some((buff) => buff.visual === 'barbarianRage' && buff.remaining > 0)
+      ) {
         if (barbarianLeap) at.y -= radius * 2.55 * Math.sin(Math.PI * barbarianLeap.progress);
         this.drawMaterial(
           'barbarian-rage',
@@ -1060,12 +1081,30 @@ export class Fx {
           0,
           (time * 0.8 + player.id * 0.29) % 1,
           undefined,
-          blood ? 0xff717c : 0xffffff,
+          frenzy ? 0xff9e49 : blood ? 0xff717c : 0xffffff,
           radius * 1.75,
           0.72,
           true,
         );
-        drawRageEmbers(g, at, radius, time * 1.8, blood, 0.76);
+        drawRageEmbers(g, at, radius, time * (frenzy ? 2.7 : 1.8), blood || frenzy, 0.76);
+        if (buffs.some((buff) => buff.kind === 'wolfHunt' && buff.remaining > 0)) {
+          const heading = Math.atan2(aim.y, aim.x);
+          this.drawMaterial(
+            'barbarian-rage',
+            {
+              x: at.x - Math.cos(heading) * radius * 0.5,
+              y: at.y - Math.sin(heading) * radius * 0.5 + radius * 0.28,
+            },
+            radius * 1.25,
+            heading,
+            (time * 1.9) % 1,
+            undefined,
+            0xff6552,
+            radius * 0.54,
+            0.78,
+            true,
+          );
+        }
       }
       if (whirlwindWindup) {
         const { origin, radius: reach, progress, pulling } = whirlwindWindup;
@@ -1116,6 +1155,8 @@ export class Fx {
           spring: 'spring-water',
           grove: 'recovery-grove',
           fieldAid: 'spring-water',
+          earthTotem: 'grit-wave',
+          berserkerFault: 'grit-wave',
           lifeBloom: 'recovery-grove',
           snare: 'briar-bed',
           consecration: 'arcane-refraction',
@@ -1148,7 +1189,7 @@ export class Fx {
                 ? 0.48
                 : zone.natureArt === 'fieldAid'
                   ? 0.15
-                  : zone.natureArt === 'snare'
+                  : zone.natureArt === 'snare' || zone.natureArt === 'earthTotem'
                     ? 0.36
                     : 1),
           true,
@@ -1311,7 +1352,7 @@ export class Fx {
     for (const a of this.areaFlashes) {
       if (!a.active) continue;
       const movingOrigin = players?.find((p) => p.id === a.sourceId)?.pos;
-      this.drawAreaFlash(g, a, camera, movingOrigin);
+      this.drawAreaFlash(g, a, camera, movingOrigin, enemyPosition);
     }
 
     // Bursts.
@@ -1500,13 +1541,58 @@ export class Fx {
     return true;
   }
 
-  private drawAreaFlash(g: Graphics, a: AreaFlash, camera: Camera, movingOrigin?: Vec2): void {
+  private drawAreaFlash(
+    g: Graphics,
+    a: AreaFlash,
+    camera: Camera,
+    movingOrigin?: Vec2,
+    enemyPosition?: (id: number) => Vec2 | undefined,
+  ): void {
     const t = clamp(a.age / areaFlashTtl(a.area.style), 0, 1);
     const fade = 1 - t; // linear fade-out
     const fillAlpha = 0.28 * fade;
     const strokeAlpha = 0.8 * fade;
     const s = camera.scale;
     const { area, color } = a;
+
+    if (area.style === 'berserkerChain' || area.style === 'bindingChain') {
+      const origin = movingOrigin ?? area.origin;
+      const from = camera.worldToScreen(origin);
+      from.y -= 10 * s;
+      const bound = area.style === 'bindingChain';
+      const contacts = area.contacts ?? [];
+      if (!contacts.length) {
+        const length = area.range * s * (1 - t * t);
+        drawBerserkerChain(
+          g,
+          from,
+          {
+            x: from.x + Math.cos(area.angle) * length,
+            y: from.y + Math.sin(area.angle) * length,
+          },
+          s,
+          t,
+          false,
+        );
+      }
+      for (const contact of contacts) {
+        const delta = torusSub(enemyPosition?.(contact.id) ?? contact.pos, origin);
+        // The hook stays on the actual enemy while taut, then recoils.
+        const retract = 1 - Math.max(0, (t - 0.57) / 0.43) ** 2 * 0.91;
+        drawBerserkerChain(
+          g,
+          from,
+          {
+            x: from.x + delta.x * s * retract,
+            y: from.y + delta.y * s * retract,
+          },
+          s,
+          t,
+          bound,
+        );
+      }
+      return;
+    }
 
     if (area.kind === 'circle') {
       const c = camera.worldToScreen(area.origin);
@@ -1515,8 +1601,31 @@ export class Fx {
         return;
       }
       const R = area.radius * s;
-      if (area.style === 'barbarianRage' || area.style === 'undyingRage') {
-        const blood = area.style === 'undyingRage';
+      if (drawTotemRelease(g, c, R, area.angle, t, area.style)) return;
+      if (area.style === 'berserkerSlam' || area.style === 'lingeringFault') {
+        const greater = area.style === 'lingeringFault';
+        this.drawMaterial(
+          'grit-wave',
+          c,
+          R,
+          area.angle,
+          t,
+          undefined,
+          greater ? 0xec9162 : 0xb88a6f,
+          R,
+          fade * 0.97,
+        );
+        drawBerserkerFault(g, c, R, area.angle, fade, greater);
+        return;
+      }
+      if (
+        area.style === 'barbarianRage' ||
+        area.style === 'undyingRage' ||
+        area.style === 'berserkerFrenzy' ||
+        area.style === 'measuredMadness'
+      ) {
+        const frenzy = area.style === 'berserkerFrenzy' || area.style === 'measuredMadness';
+        const blood = frenzy || area.style === 'undyingRage';
         this.drawMaterial(
           'barbarian-rage',
           { x: c.x, y: c.y - R * (0.37 + t * 0.25) },
@@ -1524,12 +1633,24 @@ export class Fx {
           0,
           t,
           undefined,
-          blood ? 0xff6076 : 0xffffff,
+          frenzy ? 0xffa35b : blood ? 0xff6076 : 0xffffff,
           R * (0.7 + t * 0.25),
           fade ** 0.65 * 0.97,
           true,
         );
         drawRageEmbers(g, c, R * (0.58 + t * 0.13), t * 0.8, blood, fade);
+        if (area.style === 'measuredMadness')
+          this.drawMaterial(
+            'oath-chain',
+            c,
+            R * 0.72,
+            area.angle,
+            t,
+            undefined,
+            0xffda92,
+            R * 0.49,
+            fade * 0.8,
+          );
         return;
       }
       if (area.style === 'leapTakeoff') {
@@ -2834,6 +2955,28 @@ export class Fx {
           shield ? 0xd0edff : 0xffd093,
         );
         return;
+      }
+      if (area.heavyAxe) {
+        const full = area.halfAngle >= Math.PI;
+        if (full)
+          this.drawMaterial('grit-wave', o, R, area.angle, t, undefined, 0xe6ad7f, R, fade * 0.66);
+        else {
+          const plume = {
+            x: o.x + Math.cos(area.angle) * R * 0.48,
+            y: o.y + Math.sin(area.angle) * R * 0.48,
+          };
+          this.drawMaterial(
+            'grit-wave',
+            plume,
+            R * 0.53,
+            area.angle,
+            t,
+            undefined,
+            0xe6ad7f,
+            R * 0.47,
+            fade * 0.73,
+          );
+        }
       }
       if (isBladeArea(area.style) || area.style === 'moonClaw') {
         drawMeleeReach(g, o, R, { ...area, style: area.style }, a.age, areaFlashTtl(area.style));

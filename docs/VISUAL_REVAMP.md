@@ -1860,3 +1860,70 @@ class slice covers Berserker and Totem Warrior.
 [Thunderous Leap touchdown](images/barbarian-thunderous-leap-phone.png) ·
 [Whirlwind wind-up](images/barbarian-whirlwind-windup-phone.png) ·
 [Cyclonic Fury contact](images/barbarian-cyclonic-fury-phone.png)
+
+### Berserker and Totem Warrior
+
+**Berserker.** Frenzy uses a hotter blood-orange release and persistent embers.
+Measured Madness marks the guard grant at activation. While an actual block
+is ready, the Barbarian braces the axe across the body, recoils on contact and
+lowers it as the final charge expires. Rampage illuminates the held axe until
+the next basic spends the preparation. Blood Frenzy adds a low ember wake
+while its movement-based Momentum window is active. Avatar of Fury keeps
+the Rage art alive for its extended duration and Whirlwind's anticipation
+moves with the shorter wind-up.
+
+Reckless Cleave takes a short, mobile two-handed setup and reads live aim on
+release. Reaping Arc turns the existing circular payoff into a full-body axe
+swing with dust at the damage radius. Ground Slam breaks the ground on impact.
+If it spends Momentum, the fractures stay for the live slowing field.
+Lingering Fault makes the initial fracture brighter and keeps the resolved
+slow and fissure damage. Chain Pull renders interlocking iron links and a
+hook for each actual target. Binding Chain adds heated links and retains the
+enemy's existing stun indicator. The hook follows the pulled foe before
+recoiling. A miss shows the thrown chain without an attached target.
+
+[Measured Madness](images/berserker-measured-madness-phone.png) ·
+[Reaping Arc](images/berserker-reaping-arc-phone.png) ·
+[Lingering Fault](images/berserker-lingering-fault-phone.png) ·
+[Binding Chain](images/berserker-binding-chain-phone.png)
+
+**Totem Warrior.** Bear Spirit lowers into a brace under a broad bear mask.
+Each live frontal charge has an amber claw, and a successful block flashes
+on the side it stopped. The axe lights while the next melee counter is
+ready. Bear’s Reserve adds scored plates around the recipient while its
+absorption lasts. Wolf Spirit uses a peaked mask and frost at the feet
+through the walking Momentum window. Watchful Hunt gives it a live guard
+claw and the same directional block and counter feedback.
+
+Earth Totem throws a carved stone along the shortest wrapped path. Stones
+mark the resolved radius in flight and form around a cracked field on
+landing. The cracks brighten on the field's damage and slow ticks.
+Sheltering Earth raises green pennants and marks each ally who actually
+receives the field’s protection. Spirit Mend lifts jade leaves on release
+and marks the active control resistance, including on a full-health cleanse.
+Spirit Reserve shows green plates for the real shared absorption pool.
+
+Great Spirit uses the frontal guard and melee counter cues on Rage and
+follows the longer Totem guard and control-resistance windows. Ancestral
+Relay uses a floating mask to mark the live ancestor, spaced landmarks for
+the owner's next burst and a diamond where a committed cast will leave the
+next ancestor. A committed Whirlwind uses its authored preparation
+footprint. When spending Momentum actually grants Spirit Shelter, amber
+particles expand from the burst or field and each protected recipient
+shows a matching shell.
+
+The Totem Warrior review covered base and linked grands for
+`bb_totem_bear`, `bb_totem_wolf`, `bb_totem_quake` and `bb_totem_mend`,
+Great Spirit (`bb_totem_g_a`), Ancestral Relay (`bb_totem_g_b`) and Spirit
+Shelter (`totem_shelter`). The new visuals use the resolved cast, live grants
+and field timers, including Honed extensions and retained Forge payloads.
+The existing Totem cast timing and cooldowns are unchanged. Desktop and
+phone fixture casts exercised base-to-grand differences, Earth travel and
+the first field pulse, the remote Shelter recipient and guard contact.
+
+[Bear’s Reserve](images/totem-bear-reserve-phone.png) ·
+[Watchful Hunt](images/totem-watchful-hunt-phone.png) ·
+[Earth Totem travel](images/totem-earth-travel-phone.png) ·
+[Sheltering Earth](images/totem-sheltering-earth-phone.png) ·
+[Spirit Reserve](images/totem-spirit-reserve-phone.png) ·
+[Ancestral Relay](images/totem-ancestral-relay-phone.png)

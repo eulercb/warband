@@ -72,7 +72,15 @@ function castPoseSlot(slot: PlayerView['castSlot']) {
 function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cast' }>) {
   if (!rig) return;
   if (e.visualStyle === 'barbarianWhirlwind' || e.visualStyle === 'barbarianLeap') return;
-  if (e.visualStyle === 'barbarianRage') rig.triggerBarbarianRelease('rage');
+  if (e.visualStyle === 'barbarianRage' || e.visualStyle === 'berserkerFrenzy')
+    rig.triggerBarbarianRelease('rage');
+  else if (
+    e.visualStyle === 'totemBear' ||
+    e.visualStyle === 'totemWolf' ||
+    e.visualStyle === 'totemMend' ||
+    e.visualStyle === 'totemEarth'
+  )
+    rig.triggerBarbarianRelease(e.visualStyle);
   else if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
     rig.triggerElemental(e.visualStyle);
   else if (e.rangedRelease === 'arrowRain') rig.triggerAttack('a2');
@@ -155,8 +163,17 @@ export class RigLayer {
             e.area.daggerDuration,
           );
       if (e.t === 'skillArea') {
-        if (e.area.style === 'barbarianLeap' || e.area.style === 'thunderousLeap')
-          this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('land', e.area.angle);
+        if (e.area.style === 'berserkerChain' || e.area.style === 'bindingChain')
+          this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('chain', e.area.angle);
+        if (
+          e.area.style === 'barbarianLeap' ||
+          e.area.style === 'thunderousLeap' ||
+          e.area.style === 'berserkerSlam' ||
+          e.area.style === 'lingeringFault'
+        )
+          this.nodes
+            .get(e.sourceId)
+            ?.rig.triggerBarbarianRelease(e.area.remoteRelease ? 'rage' : 'land', e.area.angle);
         if (e.area.style === 'barbarianWhirlwind' || e.area.style === 'cyclonicFury')
           this.nodes
             .get(e.sourceId)
@@ -296,7 +313,8 @@ export class RigLayer {
               b.kind === 'precision' ||
               b.kind === 'radiantCharge' ||
               b.kind === 'spellblade' ||
-              b.kind === 'evocation'),
+              b.kind === 'evocation' ||
+              b.kind === 'rampage'),
         ),
         // A charged cast drives the cast pose. Sub slots have no dedicated pose, so they
         // fall back to the a1 cast pose; the cast bar over the head carries the progress.

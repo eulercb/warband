@@ -445,6 +445,8 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
             ally.maxHp * (0.04 + 0.02 * Math.min(3, ab.momentumUsed)),
           ),
           4,
+          false,
+          'spiritShelter',
         ) <= 0
       )
         continue;
@@ -458,7 +460,24 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
         kind: 'absorb',
       });
     }
-    if (gained) spendCooldown(p, id);
+    if (gained) {
+      spendCooldown(p, id);
+      world.events.push({
+        t: 'skillArea',
+        sourceId: p.id,
+        side: 'player',
+        color: 0xf8d7a3,
+        area: {
+          kind: 'circle',
+          style: 'spiritShelter',
+          origin: { ...(ab.finisherOrigin ?? p.pos) },
+          radius: 180,
+          range: 0,
+          angle: 0,
+          halfAngle: 0,
+        },
+      });
+    }
   }
   if (!ab.flowUsed) return;
   if (id === 'openhand_flowguard')

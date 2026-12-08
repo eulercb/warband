@@ -100,6 +100,12 @@ export interface PlayerAbilityDef {
     | 'barbarianRage'
     | 'barbarianLeap'
     | 'barbarianWhirlwind'
+    | import('../core/types').TotemSpirit
+    | 'totemEarth'
+    | 'berserkerFrenzy'
+    | 'berserkerSlam'
+    | 'berserkerChain'
+    | 'berserkerCleave'
     | 'championEarth'
     | 'championRush'
     | 'championWind'
