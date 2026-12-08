@@ -1,6 +1,6 @@
-import { drawBerserkerChain, drawBerserkerFault } from './berserkerVisual';
+import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
 import { drawTentacleArms } from './tentacleVisual';
-import { drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
+import { bladeSweepSeconds, drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
   BLINK_ARRIVE_TTL,
   BLINK_DEPART_TTL,
@@ -9,6 +9,15 @@ import {
 } from './blinkVisual';
 import { drawElementalBurst } from './elementalBurst';
 import { drawTotemRelease } from './totemVisual';
+import {
+  drawMonkBurst,
+  drawMonkControl,
+  drawMonkPull,
+  drawMonkState,
+  drawMonkStrike,
+  drawMonkWind,
+  drawMonkWindup,
+} from './monkVisual';
 import {
   drawForceWake,
   drawLeapContact,
@@ -74,10 +83,11 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'barbarianWhirlwind':
     case 'berserkerSlam':
     case 'lingeringFault':
-    case 'berserkerChain':
-    case 'bindingChain':
     case 'cyclonicFury':
       return 0.58;
+    case 'berserkerChain':
+    case 'bindingChain':
+      return 0.8;
     case 'phaseDepart':
     case 'phaseArrive':
     case 'phaseVeil':
@@ -121,6 +131,16 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return 0.62;
     case 'monkPalm':
       return 0.27;
+    case 'monkStrike':
+    case 'paralyzingBlow':
+    case 'monkControlContact':
+    case 'monkWindDepart':
+    case 'monkWindLand':
+      return 0.34;
+    case 'monkBurst':
+    case 'deathTouch':
+    case 'monkPullContact':
+      return 0.48;
     case 'lifeReproach':
     case 'lifeReproving':
     case 'axeSwing':
@@ -474,6 +494,9 @@ export class Fx {
             e.visualStyle === 'berserkerChain' ||
             e.visualStyle === 'barbarianLeap' ||
             e.visualStyle === 'barbarianWhirlwind' ||
+            e.visualStyle === 'monkStrike' ||
+            e.visualStyle === 'monkWind' ||
+            e.visualStyle === 'monkBurst' ||
             e.visualStyle === 'totemBear' ||
             e.visualStyle === 'totemWolf' ||
             e.visualStyle === 'totemMend' ||
@@ -562,7 +585,7 @@ export class Fx {
           break;
         }
         case 'dodge': {
-          if (e.leap) break;
+          if (e.leap || e.monkWind) break;
           this.spawnBurst(e.pos, {
             startR: 6,
             endR: 42,
@@ -1051,6 +1074,7 @@ export class Fx {
     time = 0,
     guidedBursts?: readonly GuidedBurstView[],
     enemyPosition?: (id: number) => Vec2 | undefined,
+    freeHand?: (id: number) => Vec2 | undefined,
   ): void {
     // PixiJS Graphics is retained-mode: every circle/fill below APPENDS geometry.
     // Clear first so we fully redraw the live bursts each frame — otherwise every
@@ -1066,6 +1090,42 @@ export class Fx {
       const { whirlwindWindup, barbarianLeap, buffs, aim } = player;
       const at = camera.worldToScreen(player.pos);
       const radius = PLAYER_RADIUS * camera.scale;
+      const wind = player.monkWind;
+      const charge = player.monkBurstWindup;
+      if (wind) {
+        const pulse = 0.7 + Math.sin(wind.progress * Math.PI) * 0.3;
+        drawMonkWind(g, at, radius, wind.angle, pulse, wind.gale);
+        const wake = {
+          x: at.x - Math.cos(wind.angle) * radius * 1.55,
+          y: at.y - Math.sin(wind.angle) * radius * 1.55,
+        };
+        this.drawMaterial(
+          'wind-gust',
+          wake,
+          radius * 2.8,
+          wind.angle,
+          (time * 3) % 1,
+          undefined,
+          wind.gale ? 0xacd6ff : 0xc3faeb,
+          radius * 0.54,
+          pulse * 0.6,
+          true,
+        );
+      }
+      if (charge)
+        drawMonkWindup(
+          g,
+          camera.worldToScreen(charge.origin),
+          radius,
+          charge.radius * camera.scale,
+          charge.progress,
+          charge.pulling,
+        );
+      const flow = buffs.some((b) => b.kind === 'flow' && b.remaining > 0);
+      const galeSpeed = buffs.some((b) => b.visual === 'galeSpeed' && b.remaining > 0);
+      const galeWard = buffs.some((b) => b.visual === 'galeWard' && b.remaining > 0);
+      if (flow || galeSpeed || galeWard)
+        drawMonkState(g, at, radius, time, flow, galeSpeed, galeWard);
       const blood = buffs.some((buff) => buff.visual === 'undyingRage' && buff.remaining > 0);
       const frenzy = buffs.some((buff) => buff.visual === 'berserkerFrenzy' && buff.remaining > 0);
       if (
@@ -1103,6 +1163,22 @@ export class Fx {
             radius * 0.54,
             0.78,
             true,
+          );
+        }
+      }
+      if (player.mobileRelease === 'berserkerChain') {
+        const grip = freeHand?.(player.id);
+        if (grip) {
+          const progress = 1 - player.castTimer / Math.max(0.001, player.castTimerMax);
+          const turn = Math.atan2(aim.y, aim.x) - 2.42 + progress * 1.63;
+          const length = radius * (0.83 + progress * 0.54);
+          drawBerserkerChain(
+            g,
+            grip,
+            { x: grip.x + Math.cos(turn) * length, y: grip.y + Math.sin(turn) * length },
+            camera.scale,
+            0.18,
+            false,
           );
         }
       }
@@ -1352,7 +1428,9 @@ export class Fx {
     for (const a of this.areaFlashes) {
       if (!a.active) continue;
       const movingOrigin = players?.find((p) => p.id === a.sourceId)?.pos;
-      this.drawAreaFlash(g, a, camera, movingOrigin, enemyPosition);
+      const chain = a.area.style === 'berserkerChain' || a.area.style === 'bindingChain';
+      const grip = chain && a.sourceId !== undefined ? freeHand?.(a.sourceId) : undefined;
+      this.drawAreaFlash(g, a, camera, movingOrigin, enemyPosition, grip);
     }
 
     // Bursts.
@@ -1547,6 +1625,7 @@ export class Fx {
     camera: Camera,
     movingOrigin?: Vec2,
     enemyPosition?: (id: number) => Vec2 | undefined,
+    freeHand?: Vec2,
   ): void {
     const t = clamp(a.age / areaFlashTtl(a.area.style), 0, 1);
     const fade = 1 - t; // linear fade-out
@@ -1555,10 +1634,72 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
 
+    switch (area.style) {
+      case 'monkStrike':
+      case 'paralyzingBlow':
+        drawMonkStrike(
+          g,
+          camera.worldToScreen(area.origin),
+          area.range * s,
+          area.angle,
+          area.halfAngle,
+          t,
+          area.style === 'paralyzingBlow',
+          area.flowUsed,
+        );
+        return;
+      case 'monkBurst':
+      case 'deathTouch':
+        drawMonkBurst(
+          g,
+          camera.worldToScreen(area.origin),
+          area.radius * s,
+          area.angle,
+          t,
+          area.style === 'deathTouch',
+          area.flowUsed,
+        );
+        return;
+      case 'monkWindDepart':
+      case 'monkWindLand':
+        drawMonkWind(
+          g,
+          camera.worldToScreen(area.origin),
+          area.radius * s,
+          area.angle,
+          fade,
+          !!area.gale,
+          area.style === 'monkWindLand',
+        );
+        return;
+      case 'monkControlContact': {
+        const pos = enemyPosition?.(a.sourceId ?? -1) ?? area.origin;
+        drawMonkControl(
+          g,
+          camera.worldToScreen(pos),
+          area.radius * s,
+          area.angle,
+          t,
+          !!area.amplified,
+        );
+        return;
+      }
+      case 'monkPullContact': {
+        const from = camera.worldToScreen(area.origin);
+        const delta = torusSub(enemyPosition?.(a.sourceId ?? -1) ?? area.origin, area.origin);
+        const target = { x: from.x + delta.x * s, y: from.y + delta.y * s };
+        drawMonkPull(g, from, target, area.radius * s, area.angle, t);
+        return;
+      }
+    }
+
     if (area.style === 'berserkerChain' || area.style === 'bindingChain') {
       const origin = movingOrigin ?? area.origin;
-      const from = camera.worldToScreen(origin);
-      from.y -= 10 * s;
+      const base = camera.worldToScreen(origin);
+      const from = freeHand ?? {
+        x: base.x + Math.sin(area.angle) * 10 * s,
+        y: base.y - (10 + Math.cos(area.angle) * 8) * s,
+      };
       const bound = area.style === 'bindingChain';
       const contacts = area.contacts ?? [];
       if (!contacts.length) {
@@ -1583,8 +1724,8 @@ export class Fx {
           g,
           from,
           {
-            x: from.x + delta.x * s * retract,
-            y: from.y + delta.y * s * retract,
+            x: from.x + (base.x + delta.x * s - from.x) * retract,
+            y: from.y + (base.y + delta.y * s - from.y) * retract,
           },
           s,
           t,
@@ -2977,6 +3118,16 @@ export class Fx {
             fade * 0.73,
           );
         }
+        drawBerserkerCleave(
+          g,
+          o,
+          R,
+          area.angle,
+          area.halfAngle,
+          Math.min(1, a.age / bladeSweepSeconds('axeSwing', area.halfAngle)),
+          fade,
+        );
+        return;
       }
       if (isBladeArea(area.style) || area.style === 'moonClaw') {
         drawMeleeReach(g, o, R, { ...area, style: area.style }, a.age, areaFlashTtl(area.style));

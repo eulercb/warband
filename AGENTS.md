@@ -43,6 +43,12 @@ If pruning exposes a spender with no actual attack payoff, fix its resource
 interaction rather than restoring an inactive claim. Check resolved prepared
 versus unprepared payloads through Honed, grands and retained Forge components.
 
+For Momentum, review generation and spendable stack lifetimes separately.
+One qualifying gain refreshes the whole bank, even at the cap. A source that
+starts while another is active must preserve banked stacks and the other
+source's eligible generation. Verify the HUD at zero, after spending and
+with a held bank after generation ends.
+
 Owner feedback, 2026-11-13: converting immediate damage into delayed, returning
 or poison portions carries a real delivery cost. Budget a modest explicit damage
 premium for the extra exposure, evasion and interruption risk; inspect each case

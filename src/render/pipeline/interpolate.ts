@@ -35,7 +35,14 @@ interface Buffered {
 }
 
 function liveBuffVisual(b: BuffView): boolean {
-  return b.kind === 'mirrorImages' || b.visual === 'barbarianRage' || b.visual === 'undyingRage';
+  return (
+    b.kind === 'mirrorImages' ||
+    b.kind === 'flow' ||
+    b.visual === 'barbarianRage' ||
+    b.visual === 'undyingRage' ||
+    b.visual === 'galeSpeed' ||
+    b.visual === 'galeWard'
+  );
 }
 
 /** How long to keep snapshots around (ms) and a hard cap on buffer length. */
@@ -134,6 +141,7 @@ export class SnapshotInterpolator {
       p.rangerPounce = current?.rangerPounce;
       p.druidPounce = current?.druidPounce;
       p.barbarianLeap = current?.barbarianLeap;
+      p.monkWind = current?.monkWind;
       p.form = current?.form;
       if (current) {
         p.guidanceOrigin = current.guidanceOrigin;
@@ -143,7 +151,9 @@ export class SnapshotInterpolator {
           p.tentacleWindup ||
           current.tentacleWindup ||
           p.whirlwindWindup ||
-          current.whirlwindWindup
+          current.whirlwindWindup ||
+          p.monkBurstWindup ||
+          current.monkBurstWindup
         ) {
           p.castSlot = current.castSlot;
           p.castTimer = current.castTimer;
@@ -159,6 +169,7 @@ export class SnapshotInterpolator {
         p.echoWindup = current.echoWindup;
         p.tentacleWindup = current.tentacleWindup;
         p.whirlwindWindup = current.whirlwindWindup;
+        p.monkBurstWindup = current.monkBurstWindup;
         p.buffs = p.buffs
           .filter((b) => !liveBuffVisual(b))
           .concat(current.buffs.filter(liveBuffVisual));

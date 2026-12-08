@@ -6,6 +6,7 @@ const RELEASE_TIMES: Partial<Record<NonNullable<PlayerAbilityDef['visualStyle']>
   rangerRain: 0.32,
   rangerStand: 0.32,
   rangerSnare: 0.24,
+  berserkerChain: 0.19,
 };
 
 export function mobileReleaseTime(ability: PlayerAbilityDef | undefined): number {

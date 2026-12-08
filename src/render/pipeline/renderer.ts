@@ -900,6 +900,7 @@ export class Renderer {
       (id) =>
         state.bosses.find((boss) => boss.id === id)?.pos ??
         state.adds.find((add) => add.id === id)?.pos,
+      (id) => this.rigs.freeHandScreen(id),
     );
     this.balloons.update(state, this.camera, dtMs);
 

@@ -177,6 +177,9 @@ export interface RigDriveCtx {
   drawProjectileCount?: number;
   druidPounce?: import('../../engine/core/types').PlayerView['druidPounce'];
   barbarianLeap?: import('../../engine/core/types').PlayerView['barbarianLeap'];
+  monkWind?: import('../../engine/core/types').PlayerView['monkWind'];
+  monkBurstWindup?: number;
+  palmSweep?: import('../../engine/core/types').PalmSweepView;
   whirlwindWindup?: number;
   rangerRoll?: import('../../engine/core/types').PlayerView['rangerRoll'];
   sculpting?: boolean;

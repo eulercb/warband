@@ -32,6 +32,7 @@ import { drawBardLute, drawGreatAxe, drawStaffCrown } from './heroGear';
 import { drawMeleeGarment, drawSunShield } from './meleeGarments';
 import { drawKnightArmor, drawKnightShield } from './knightArmor';
 import { heroStance } from './math/heroStance';
+import { monkPose, type MonkPose, type MonkRelease, type MonkReleaseKind } from './math/monkMotion';
 import {
   barbarianPose,
   type BarbarianPose,
@@ -134,6 +135,8 @@ export class CreatureRig {
   private arcaneFan = false;
   private bowDraw = 0;
   private preparingWeapon = false;
+  private monk?: MonkPose;
+  private monkRelease?: MonkRelease;
   private barbarian?: BarbarianPose;
   private barbarianRelease?: {
     kind: BarbarianReleaseKind;
@@ -271,6 +274,7 @@ export class CreatureRig {
   ): void {
     this.preparingWeapon = false;
     this.barbarianRelease = undefined;
+    this.monkRelease = undefined;
     this.rangedSlot = undefined;
     this.mageGesture = undefined;
     this.attackAge = weaponWindup(style);
@@ -325,6 +329,13 @@ export class CreatureRig {
 
   triggerBarbarianRelease(kind: BarbarianReleaseKind, angle = this.aimFacing): void {
     this.barbarianRelease = { kind, angle, age: 0 };
+  }
+
+  triggerMonkRelease(kind: MonkReleaseKind, angle: number): void {
+    if (this.spec.garment !== 'monk') return;
+    this.blade = undefined;
+    this.attackAge = -1;
+    this.monkRelease = { kind, angle, age: 0 };
   }
 
   triggerDruidGesture(gesture: DruidGesture): void {
@@ -405,6 +416,7 @@ export class CreatureRig {
   ): void {
     const dt = clamp(dtMs, 1, 100) / 1000;
     const R = this.baseRadius * scale;
+    this.freeHand = undefined;
     this.cheerPose = ctx.cheer;
     this.mobileRelease = ctx.mobileRelease;
     this.mobileProgress = ctx.castT ?? 0;
@@ -418,6 +430,20 @@ export class CreatureRig {
     this.recoilAge += dt;
     this.blockAge += dt;
     this.parryAge += dt;
+    this.monk = undefined;
+    if (this.spec.garment === 'monk' && ctx.state === 'alive' && !ctx.cheer)
+      this.monk = monkPose(
+        facing,
+        ctx.monkWind,
+        ctx.monkBurstWindup,
+        ctx.palmSweep,
+        this.monkRelease,
+      );
+    if (this.monkRelease) {
+      this.monkRelease.age += dt;
+      if (this.monkRelease.age >= 0.33 || ctx.monkWind || ctx.monkBurstWindup !== undefined)
+        this.monkRelease = undefined;
+    }
     this.barbarian = undefined;
     if (this.spec.garment === 'barbarian' && ctx.state === 'alive' && !ctx.cheer) {
       this.barbarian = barbarianPose(
@@ -429,7 +455,8 @@ export class CreatureRig {
     }
     if (this.barbarianRelease) {
       this.barbarianRelease.age += dt;
-      if (this.barbarianRelease.age >= 0.52) this.barbarianRelease = undefined;
+      if (this.barbarianRelease.age >= (this.barbarianRelease.kind === 'chain' ? 0.78 : 0.52))
+        this.barbarianRelease = undefined;
     }
     const guard = Number(!!ctx.guarding || this.blockAge < 0.22);
     const parry = Number(!!ctx.parrying || this.parryAge < 0.23);
@@ -447,7 +474,7 @@ export class CreatureRig {
       (activeCarry - this.carryBlend) *
       (1 - Math.exp(-dt * (activeCarry > this.carryBlend ? 26 : 10)));
     this.aimFacing = this.lightningAge < 0.19 ? this.lightningAngle : facing;
-    const poseFacing = this.barbarian?.heading ?? this.aimFacing;
+    const poseFacing = this.monk?.heading ?? this.barbarian?.heading ?? this.aimFacing;
     this.facing = poseFacing;
     this.cos = Math.cos(poseFacing);
     this.sin = Math.sin(poseFacing);
@@ -457,11 +484,15 @@ export class CreatureRig {
         : 0;
     const roll = ctx.rangerRoll;
     const tumble = roll ? clamp(1 - roll.remaining / roll.range, 0, 1) : 0;
-    const crouch = roll ? Math.sin(tumble * Math.PI) : (this.barbarian?.crouch ?? 0);
+    const crouch = roll
+      ? Math.sin(tumble * Math.PI)
+      : (this.monk?.crouch ?? this.barbarian?.crouch ?? 0);
     const leap = ctx.druidPounce ? Math.sin(clamp(ctx.druidPounce.progress, 0, 1) * Math.PI) : 0;
     const recoil = Math.min(7, R * 0.12) * Math.max(0, 1 - this.recoilAge / 0.18) ** 2;
     const release = this.rangedSlot === 'basic' ? this.rangedRelease : 0;
-    const lean = release * R * (this.spec.garment === 'warlock' ? -0.18 : 0.24);
+    const lean = this.monk
+      ? this.monk.lean * R
+      : release * R * (this.spec.garment === 'warlock' ? -0.18 : 0.24);
     this.view.pivot.set(
       pos.x - bite * Math.cos(this.blade?.angle ?? 0),
       pos.y - bite * Math.sin(this.blade?.angle ?? 0),
@@ -924,16 +955,19 @@ export class CreatureRig {
       const spin = this.fullTurn && !downed;
       const tuck = this.barbarian?.tuck ?? 0;
       const poseFeet = this.barbarian && (tuck > 0 || this.barbarian.brace > 0.05);
+      const stride = this.monk?.stride ?? 0;
       const pivot =
-        spin || poseFeet
-          ? this.bodyPoint(
-              {
-                x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
-                y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
-              },
-              R,
-            )
-          : leg.foot;
+        stride > 0
+          ? this.bodyPoint({ x: (i === 0 ? 0.97 : -1.44) * stride, y: i === 0 ? -0.62 : 0.68 }, R)
+          : spin || poseFeet
+            ? this.bodyPoint(
+                {
+                  x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
+                  y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
+                },
+                R,
+              )
+            : leg.foot;
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
       const forwardness = Math.cos(baseAng);
@@ -943,7 +977,7 @@ export class CreatureRig {
       const step = spin && i === 1 ? Math.sin(Math.PI * this.bladePhase()) * R * 0.37 : 0;
       const foot = {
         x: planted.x,
-        y: planted.y - lift - raise - step - tuck * R * (i === 0 ? 0.58 : 0.91),
+        y: planted.y - lift - raise - step - tuck * R * (i === 0 ? 0.58 : 0.91) - stride * R * 0.49,
       };
 
       if (!leg.stepping && !downed && tuck === 0)
@@ -1128,6 +1162,11 @@ export class CreatureRig {
           hand.y += (Math.sin(this.palmAngles[index]) - this.sin) * R * strike * 1.25;
         }
         hand.y -= R * ((arm.side === 1 ? 0.75 : 1.18) + strike * 0.14);
+        if (this.monk) {
+          const palm = arm.side === 1 ? this.monk.lead : this.monk.off;
+          hand = this.bodyPoint({ x: palm.forward, y: palm.spread * arm.side }, R);
+          hand.y -= R * palm.height;
+        }
       } else if (!downed && this.spec.garment === 'barbarian') {
         const angle = this.bladeAngle();
         if (arm.side === 1) hand = grip;
@@ -1160,6 +1199,11 @@ export class CreatureRig {
             hand.y += (grip.y - Math.sin(haftAngle) * R * 0.62 - hand.y) * brace;
           }
         }
+      }
+      if (!downed && arm.side === -1 && ctx.mobileRelease === 'berserkerChain') {
+        const load = Math.sin(Math.PI * (ctx.castT ?? 0) * 0.74) * R;
+        hand.x -= (this.cos * 0.86 - this.sin * 0.39) * load;
+        hand.y -= (this.sin * 0.86 + this.cos * 0.39 + 1.31) * load;
       }
       if (!downed && this.spec.garment === 'ranger') hand = this.rangerHand(arm.side, R);
       else if (!downed && this.spec.garment === 'bard') hand = this.bardHand(arm.side, R);
@@ -1311,7 +1355,7 @@ export class CreatureRig {
         (this.spec.garment === 'monk' || (arm.side === -1 && this.casterCarry))
       )
         hand.y -= R * (arm.side === -1 ? ctx.cheer.left : ctx.cheer.right);
-      if (!downed && this.spec.garment === 'monk' && arm.side === 1 && !this.blade) {
+      if (!downed && this.spec.garment === 'monk' && arm.side === 1 && !this.blade && !this.monk) {
         const brace = this.parryBrace;
         const guard = this.bodyPoint({ x: 0.92 - this.parryRecoil * 0.57, y: 0.39 }, R);
         hand.x += (guard.x - hand.x) * brace;
@@ -1341,6 +1385,7 @@ export class CreatureRig {
       if (this.spec.garment && !downed) {
         hand = clampToReach(hand, shoulder, (arm.l1 + arm.l2) * R * reachScale * 0.98);
       }
+      if (arm.side === -1 && !downed) this.freeHand = hand;
       if (
         arm.side === -1 &&
         !downed &&
@@ -1392,6 +1437,13 @@ export class CreatureRig {
           .lineTo(hand.x, hand.y)
           .stroke({ color: 0xd7c5a6, width: 0.3 * R, cap: 'round' });
         this.gFront.circle(hand.x, hand.y, 0.19 * R).fill({ color: 0xe8d9ba });
+        if (this.monk && this.monk.charge > 0.05) {
+          const charge = this.monk.charge;
+          this.gDecor
+            .circle(hand.x, hand.y, R * (0.26 + 0.19 * charge))
+            .fill({ color: 0x82d3b3, alpha: charge * 0.46 });
+          this.gDecor.circle(hand.x, hand.y, R * 0.15).fill({ color: 0xe7ffe4, alpha: charge });
+        }
       }
       if (mage) {
         this.gFront.circle(hand.x, hand.y, 0.13 * R).fill({ color: 0xe0b994 });
@@ -1991,6 +2043,13 @@ export class CreatureRig {
       garment === 'sorcerer' ||
       garment === 'warlock'
     );
+  }
+
+  private freeHand?: Vec2;
+
+  freeHandScreen(): Vec2 | undefined {
+    if (this.freeHand && this.view.visible) return this.view.toGlobal(this.freeHand);
+    return undefined;
   }
 
   private mobileRelease?: RigDriveCtx['mobileRelease'];

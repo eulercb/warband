@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { PalmSweepView, Vec2 } from '../../engine/core/types';
+import { drawMonkBurst, drawMonkStrike } from '../overlays/monkVisual';
 /** Body-bound paired arcs and travel cue, distinct from a stationary ancestor. */
 export function drawPalmSweep(
   g: Graphics,
@@ -14,7 +15,31 @@ export function drawPalmSweep(
     radius = r.radius * scale,
     color = r.blocked ? 0xacaab5 : 0xf4d19e;
   const alpha = r.active ? 0.85 : 0.3;
-  if (r.shape === 'meleeCone') {
+  if (r.monkDelivery) {
+    if (r.shape === 'meleeCone')
+      drawMonkStrike(
+        g,
+        p,
+        (r.range ?? 70) * scale,
+        r.angle ?? 0,
+        r.halfAngle ?? Math.PI / 4,
+        0,
+        r.monkDelivery === 'paralyzingBlow',
+        false,
+        alpha,
+      );
+    else if (!r.casting)
+      drawMonkBurst(
+        g,
+        p,
+        radius,
+        r.angle ?? 0,
+        0.12,
+        r.monkDelivery === 'deathTouch',
+        false,
+        alpha,
+      );
+  } else if (r.shape === 'meleeCone') {
     const angle = r.angle ?? 0,
       half = r.halfAngle ?? Math.PI / 4,
       reach = (r.range ?? 70) * scale;
@@ -31,7 +56,7 @@ export function drawPalmSweep(
       alpha,
     });
   }
-  if (r.active) {
+  if (r.active && !r.monkDelivery) {
     const from = screen(r.origin);
     g.moveTo(from.x, from.y)
       .lineTo(p.x, p.y)

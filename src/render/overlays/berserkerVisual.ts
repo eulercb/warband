@@ -104,3 +104,53 @@ export function drawBerserkerChain(
     )
     .stroke({ color: bound ? 0xff9d62 : 0xd1c2ab, alpha, width: Math.max(1.5, scale * 3) });
 }
+
+/** Broad, ragged steel ribbon and hot filings from the heavy two-handed cut. */
+export function drawBerserkerCleave(
+  g: Graphics,
+  at: Vec2,
+  radius: number,
+  angle: number,
+  halfAngle: number,
+  advance: number,
+  fade: number,
+): void {
+  const start = halfAngle >= Math.PI ? angle : angle - halfAngle;
+  const lead = start + advance * halfAngle * 2;
+  const arc = Math.min(1.25, 0.27 + advance * halfAngle * 2);
+  const outside: number[] = [];
+  const inside: number[] = [];
+  for (let i = 0; i <= 14; i++) {
+    const step = i / 14;
+    const a = lead - arc * step;
+    const thickness = Math.sin(Math.PI * (0.08 + step * 0.88));
+    const rim = radius * (0.97 - 0.065 * step + Math.sin(i * 2.4) * 0.022 * step);
+    const ox = Math.cos(a);
+    const oy = Math.sin(a);
+    outside.push(at.x + ox * rim, at.y + oy * rim);
+    const inner = rim - radius * thickness * (0.3 - step * 0.08);
+    inside.unshift(at.x + ox * inner, at.y + oy * inner);
+  }
+  g.poly([...outside, ...inside]).fill({ color: 0xd15834, alpha: fade * 0.67 });
+  g.poly(outside, false).stroke({
+    color: 0xffe7bc,
+    alpha: fade * 0.87,
+    width: Math.max(1.6, radius * 0.036),
+  });
+  for (let i = 0; i < 8; i++) {
+    const a = lead - (arc * (i + 0.5)) / 8;
+    const length = radius * (0.11 + (i % 3) * 0.043);
+    const x = at.x + Math.cos(a) * radius * 0.92;
+    const y = at.y + Math.sin(a) * radius * 0.92;
+    g.moveTo(x, y)
+      .lineTo(
+        x + (Math.cos(a) + Math.sin(a) * 0.7) * length,
+        y + (Math.sin(a) - Math.cos(a) * 0.7) * length,
+      )
+      .stroke({
+        color: i % 2 ? 0xff9a54 : 0xffdfa5,
+        alpha: fade * 0.93,
+        width: Math.max(1, radius * 0.018),
+      });
+  }
+}

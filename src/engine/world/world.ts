@@ -1646,7 +1646,11 @@ export class World {
       this.events.push({
         t: 'cast',
         ability: `${ab.name} (cast)`,
-        ...(ab.visualStyle === 'barbarianWhirlwind' && { visualStyle: ab.visualStyle }),
+        ...((ab.visualStyle === 'barbarianWhirlwind' ||
+          ab.visualStyle === 'monkBurst' ||
+          ab.visualStyle === 'berserkerChain') && {
+          visualStyle: ab.visualStyle,
+        }),
         sourceId: p.id,
         pos: { ...p.pos },
         side: 'player',
@@ -4520,6 +4524,23 @@ export class World {
           ? {
               angle: Math.atan2(p.glide.dir.y, p.glide.dir.x),
               progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),
+            }
+          : undefined,
+      monkWind:
+        p.glide?.ab.visualStyle === 'monkWind'
+          ? {
+              angle: Math.atan2(p.glide.dir.y, p.glide.dir.x),
+              progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),
+              gale: !!(p.glide.ab.buffMoveMult || p.glide.ab.steadfastDuration),
+            }
+          : undefined,
+      monkBurstWindup:
+        p.castAbility?.visualStyle === 'monkBurst' && p.castTimerMax > 0
+          ? {
+              origin: p.castAbility.guidanceOrigin ?? ancestralOrigin(this, p, p.castAbility),
+              radius: boundedAbility(p.castAbility, this.arena).radius ?? 150,
+              pulling: !!p.castAbility.pull,
+              progress: 1 - p.castTimer / p.castTimerMax,
             }
           : undefined,
       whirlwindWindup:

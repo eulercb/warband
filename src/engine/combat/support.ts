@@ -153,6 +153,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
     applyBuff(p, {
       ...makeBuff('steadfast', 0, ab.steadfastDuration, 'steadfast'),
       totemSpirit,
+      ...(style === 'monkWind' && { galeVisual: 'galeWard' }),
     });
   }
   if (ab.kind !== 'selfBuff' && ab.guardWindow) armMartialUtility(p, ab);

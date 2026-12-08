@@ -3066,7 +3066,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 250, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "monkWind", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -3082,7 +3082,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 250, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "monkWind", "after": "fireball" }
           ]
         },
         {
@@ -3355,7 +3355,8 @@
             { "path": "abilities.a3.name", "before": "Quivering Palm", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 130, "after": null },
-            { "path": "abilities.a3.range", "before": null, "after": 240 }
+            { "path": "abilities.a3.range", "before": null, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a3.castTime", "before": 0.4, "after": null },
@@ -3367,7 +3368,8 @@
             { "path": "abilities.a3.name", "before": "Quivering Palm", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 130, "after": null },
-            { "path": "abilities.a3.range", "before": null, "after": 240 }
+            { "path": "abilities.a3.range", "before": null, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null }
           ]
         },
         {
@@ -3740,7 +3742,7 @@
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 62, "after": null },
             { "path": "abilities.a1.stun", "before": 0.9, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": "barbarianRage" }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3755,7 +3757,7 @@
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 62, "after": null },
             { "path": "abilities.a1.stun", "before": 0.9, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": "barbarianRage" }
           ]
         },
         {
@@ -4051,7 +4053,7 @@
             { "path": "abilities.a2.prepareFlow", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 250, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "monkWind", "after": "clericHeal" }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -4067,7 +4069,7 @@
             { "path": "abilities.a2.prepareFlow", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 250, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            { "path": "abilities.a2.visualStyle", "before": "monkWind", "after": "clericHeal" }
           ]
         },
         {
@@ -4469,6 +4471,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 400 },
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4487,6 +4490,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 400 },
             { "path": "abilities.a3.slowDuration", "before": null, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": null, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4568,7 +4572,7 @@
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 250 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 5 },
@@ -4581,7 +4585,7 @@
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 250 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": "monkWind" }
           ]
         },
         {
@@ -4599,7 +4603,7 @@
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 400, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.25, "after": null },
@@ -4612,7 +4616,7 @@
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Step of the Wind" },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 400, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": "monkWind" }
           ]
         },
         {
@@ -4632,7 +4636,7 @@
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 5 },
@@ -4647,7 +4651,7 @@
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": "monkWind" }
           ]
         },
         {
@@ -4665,7 +4669,8 @@
             { "path": "abilities.a3.radius", "before": 155, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 18, "after": 5 },
@@ -4678,7 +4683,8 @@
             { "path": "abilities.a3.radius", "before": 155, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
           ]
         },
         {
@@ -4701,7 +4707,8 @@
             { "path": "abilities.a3.radius", "before": 150, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.bardSong", "before": "discord", "after": null },
@@ -4719,7 +4726,8 @@
             { "path": "abilities.a3.radius", "before": 150, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
           ]
         },
         {
@@ -4740,7 +4748,7 @@
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": null },
@@ -4756,7 +4764,7 @@
             },
             { "path": "abilities.a3.prepareFlow", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 250 },
-            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
+            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": "monkWind" }
           ]
         }
       ]
@@ -5011,7 +5019,8 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 62, "after": 420 },
-            { "path": "abilities.a1.stun", "before": 0.9, "after": null }
+            { "path": "abilities.a1.stun", "before": 0.9, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -5025,7 +5034,8 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 62, "after": 420 },
-            { "path": "abilities.a1.stun", "before": 0.9, "after": null }
+            { "path": "abilities.a1.stun", "before": 0.9, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": null }
           ]
         },
         {
