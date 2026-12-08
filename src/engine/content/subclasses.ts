@@ -636,6 +636,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '😤',
           '+40% damage, +20% speed for 6s; drain life, leech direct hits',
           buff('Frenzy', 12, {
+            visualStyle: 'berserkerFrenzy',
             buffDamageMult: 1.4,
             buffMoveMult: 1.2,
             buffDuration: 6,
@@ -648,14 +649,23 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Reckless Cleave',
           '🪓',
           'A huge arc for 48; spends Rage momentum',
-          melee('Reckless Cleave', 6, 48, { range: 90, halfAngleDeg: 60, spendsMomentum: true }),
+          melee('Reckless Cleave', 6, 48, {
+            range: 90,
+            halfAngleDeg: 60,
+            spendsMomentum: true,
+            visualStyle: 'berserkerCleave',
+          }),
         ),
         sk(
           'bb_berserker_slam',
           'Ground Slam',
           '💥',
           'A 150u shock for 40; spending Momentum leaves a slowing fissure',
-          nova('Ground Slam', 8, 40, 150, { spendsMomentum: true, momentumFissure: 4 }),
+          nova('Ground Slam', 8, 40, 150, {
+            visualStyle: 'berserkerSlam',
+            spendsMomentum: true,
+            momentumFissure: 4,
+          }),
         ),
         sk(
           // item 11 — Rage Leap was a near-duplicate of the Barbarian's base Leap
@@ -666,7 +676,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Chain Pull',
           '⛓️',
           'Hurl a chain 220u for 28 and pull foes; spend momentum for damage and reach',
-          cone('Chain Pull', 7, 28, 220, 26, { pull: 200, spendsMomentum: true }),
+          cone('Chain Pull', 7, 28, 220, 26, {
+            visualStyle: 'berserkerChain',
+            pull: 200,
+            spendsMomentum: true,
+          }),
         ),
       ],
     },
@@ -682,6 +696,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🐻',
           'For 6s resist hard control, take 20% less damage, and block two frontal hits; each block readies a counter',
           buff('Bear Spirit', 12, {
+            visualStyle: 'totemBear',
             buffDefMult: 0.8,
             buffDuration: 6,
             steadfastDuration: 6,
@@ -693,7 +708,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Wolf Spirit',
           '🐺',
           '+30% speed and damage for 5s; running builds momentum instead of hits',
-          buff('Wolf Spirit', 12, { buffMoveMult: 1.3, buffDamageMult: 1.3, wolfHunt: 5 }),
+          buff('Wolf Spirit', 12, {
+            visualStyle: 'totemWolf',
+            buffMoveMult: 1.3,
+            buffDamageMult: 1.3,
+            wolfHunt: 5,
+          }),
         ),
         sk(
           'bb_totem_quake',
@@ -701,6 +721,8 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🌍',
           'Place a 160u earth field for 4s; slows and pulses damage, improved by Momentum',
           zone('Earth Totem', 9, {
+            visualStyle: 'totemEarth',
+            natureArt: 'earthTotem',
             range: 380,
             radius: 160,
             zoneDuration: 4,
@@ -716,7 +738,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Spirit Mend',
           '💚',
           'Heal yourself for 80, cleanse movement/control effects and become steadfast for 2s',
-          buff('Spirit Mend', 10, { healOnUse: 80, cleanseOnHeal: true, steadfastDuration: 2 }),
+          buff('Spirit Mend', 10, {
+            visualStyle: 'totemMend',
+            healOnUse: 80,
+            cleanseOnHeal: true,
+            steadfastDuration: 2,
+          }),
         ),
       ],
     },

@@ -69,12 +69,12 @@ harder three- and four-player cases, and explicit adjust or retain decisions.
 The [class balance coverage plan](CLASS_BALANCE_COVERAGE.md) preserves the
 comparison method and evidence.
 
-| Order                  | Development work                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Knight projected cover, guard reserves and Rally, plus Barbarian starting specials and grands. |
-| Next                   | Review Barbarian Berserker and Totem Warrior abilities, passives, identities and grands.                                                                      |
-| Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.                       |
-| After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                 |
+| Order                  | Development work                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest the Barbarian Berserker and Totem Warrior visual pass.                         |
+| Next                   | Review the Monk’s remaining starting specials and their grands, then Open Hand and Shadow.                                                    |
+| Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.       |
+| After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size. |
 
 Use one bounded Sol 6.2 high design review where substantial planning is needed.
 Proceed with a mature authorized plan; surface unresolved material gameplay

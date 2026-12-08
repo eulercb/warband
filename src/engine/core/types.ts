@@ -248,7 +248,12 @@ export type AbsorptionVisual =
   | 'lightBarrier'
   | 'bulwarkCall'
   | 'fiendBarrier'
-  | 'soulBastion';
+  | 'soulBastion'
+  | 'bearReserve'
+  | 'spiritReserve'
+  | 'spiritShelter';
+
+export type TotemSpirit = 'totemBear' | 'totemWolf' | 'totemMend';
 
 export interface Buff {
   /** Keeps independent damage contributions separate while refreshing the same origin. */
@@ -257,8 +262,15 @@ export interface Buff {
   absorptionVisual?: AbsorptionVisual;
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
-  rageVisual?: 'barbarianRage' | 'undyingRage';
-  frontGuardArt?: 'propheticWard' | 'lightFlareguard' | 'lifeVigil' | 'crossingWard' | 'knightWall';
+  rageVisual?: 'barbarianRage' | 'undyingRage' | 'berserkerFrenzy';
+  totemSpirit?: TotemSpirit;
+  frontGuardArt?:
+    | 'propheticWard'
+    | 'lightFlareguard'
+    | 'lifeVigil'
+    | 'crossingWard'
+    | 'knightWall'
+    | 'totemGuard';
   kind: BuffKind;
   mult: number;
   remaining: number; // seconds
@@ -365,6 +377,9 @@ export interface BuffView {
     | 'eternalPact'
     | 'barbarianRage'
     | 'undyingRage'
+    | 'berserkerFrenzy'
+    | TotemSpirit
+    | 'totemGuard'
     | AbsorptionVisual
     | 'fieldProtection'
     | 'natureWard'
@@ -1020,6 +1035,8 @@ export interface ZoneAllyBuff {
  */
 export type NatureFieldArt =
   | 'fieldAid'
+  | 'earthTotem'
+  | 'berserkerFault'
   | 'vines'
   | 'briar'
   | 'spring'
@@ -1725,11 +1742,20 @@ export interface SkillArea {
     | 'knightWallSet'
     | 'barbarianRage'
     | 'undyingRage'
+    | 'berserkerFrenzy'
     | 'leapTakeoff'
     | 'barbarianLeap'
     | 'thunderousLeap'
     | 'barbarianWhirlwind'
     | 'cyclonicFury'
+    | TotemSpirit
+    | 'totemGuardContact'
+    | 'spiritShelter'
+    | 'measuredMadness'
+    | 'berserkerSlam'
+    | 'lingeringFault'
+    | 'berserkerChain'
+    | 'bindingChain'
     | 'championRush'
     | 'championWind'
     | 'battleRally'
@@ -1792,6 +1818,7 @@ export interface SkillArea {
     | 'blinkArrive';
   contacts?: { id: EntityId; pos: Vec2; radius: number; angle?: number }[];
   remoteRelease?: boolean;
+  heavyAxe?: boolean;
   stoppedByCover?: boolean;
   crystalline?: boolean;
   daggerHand?: 0 | 1;

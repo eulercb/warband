@@ -7,6 +7,7 @@ export function weaponStyle(ab: PlayerAbilityDef): BladeAreaStyle | undefined {
   if (ab.visualStyle === 'wrathfulSmite') return ab.knockback ? 'exilingJudgment' : 'wrathfulSmite';
   if (ab.visualStyle === 'knightBash') return ab.pull ? 'thunderclap' : 'knightBash';
   if (ab.visualStyle === 'championEarth') return ab.pull ? 'turningEarth' : 'championEarth';
+  if (ab.visualStyle === 'berserkerCleave') return 'axeSwing';
   if (ab.visualStyle === 'championRiposte') return 'championRiposte';
   if (ab.visualStyle === 'battleTrip')
     return ab.controlDamageBonus ? 'exploitFooting' : 'battleTrip';

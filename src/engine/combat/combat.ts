@@ -301,6 +301,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.natureWard = buff.natureWard;
     existing.blessingVisual = buff.blessingVisual;
     existing.rageVisual = buff.rageVisual;
+    existing.totemSpirit = buff.totemSpirit;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
     existing.openingCast = buff.openingCast;
@@ -710,7 +711,7 @@ export function damagePlayer(
     buffMult(target, 'damageTaken') *
     buffMult(target, 'auraBulwark') *
     target.damageTakenMult;
-  const blocked = blockFromFront(target, origin, incoming);
+  const blocked = blockFromFront(target, origin, incoming, sink.events);
   const contact = origin ?? impactCenter;
   const exposed = blocked ? 0 : mirrorDamage(target, contact, incoming);
   if (contact && exposed > 0 && exposed < incoming) {

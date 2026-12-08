@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { PlayerView, Vec2 } from '../../engine/core/types';
+import { drawTotemGuard, drawTotemSpiritState } from '../overlays/totemVisual';
 /** Authoritative timed states, shared by geometry, sprite and rig overlays. */
 export function drawDefenseState(
   g: Graphics,
@@ -75,7 +76,12 @@ export function drawDefenseState(
   const guards = p.buffs.filter(
     (b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && !b.projectedGuard,
   );
-  const guard = guards[0];
+  const totemCharges = guards.reduce(
+    (count, b) => count + (b.visual === 'totemGuard' ? b.mult : 0),
+    0,
+  );
+  if (totemCharges) drawTotemGuard(g, { x, y }, r, p.aim, totemCharges);
+  const guard = guards.find((b) => b.visual !== 'totemGuard');
   const angle = Math.atan2(p.aim.y, p.aim.x);
   if (guard) {
     const palette =
@@ -86,7 +92,7 @@ export function drawDefenseState(
     g.moveTo(x + Math.cos(angle - Math.PI / 3) * radius, y + Math.sin(angle - Math.PI / 3) * radius)
       .arc(x, y, radius, angle - Math.PI / 3, angle + Math.PI / 3)
       .stroke({ color: palette.rim, width: 3, alpha: 0.65 });
-    const count = guards.reduce((total, b) => total + b.mult, 0);
+    const count = guards.reduce((total, b) => total + b.mult, 0) - totemCharges;
     for (let i = 0; i < count; i++) {
       const a = angle + (i - (count - 1) / 2) * Math.min(0.55, 1.8 / Math.max(1, count - 1));
       const nx = Math.cos(a),
@@ -156,7 +162,21 @@ export function drawDefenseState(
       .lineTo(px - h + 2 * h * Math.min(1, parry.remaining / 2), py + h * 1.45)
       .stroke({ color: 0xffe3a0, width: Math.max(1.2, h * 0.21) });
   }
-  if (p.buffs.some((b) => b.kind === 'steadfast' && b.remaining > 0)) {
+  for (const buff of p.buffs)
+    if (
+      buff.remaining > 0 &&
+      (buff.visual === 'totemBear' || buff.visual === 'totemWolf' || buff.visual === 'totemMend')
+    )
+      drawTotemSpiritState(g, { x, y }, r, buff, time);
+  if (
+    p.buffs.some(
+      (b) =>
+        b.kind === 'steadfast' &&
+        b.remaining > 0 &&
+        b.visual !== 'totemBear' &&
+        b.visual !== 'totemMend',
+    )
+  ) {
     for (const dx of [-8, 8])
       g.moveTo(x + dx, y + r)
         .lineTo(x + dx, y + r + 5)

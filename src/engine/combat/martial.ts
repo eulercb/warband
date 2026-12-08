@@ -43,14 +43,25 @@ export function armMartialUtility(p: Player, ab: PlayerAbilityDef): void {
     if (duration)
       put(p, { kind: 'rageRhythm', mult: 0, remaining: duration, source: 'rageRhythm' });
     if (ab.wolfHunt)
-      put(p, { kind: 'wolfHunt', mult: 0, remaining: ab.wolfHunt, source: 'wolfHunt' });
+      put(p, {
+        kind: 'wolfHunt',
+        mult: 0,
+        remaining: ab.wolfHunt,
+        source: 'wolfHunt',
+        ...(ab.visualStyle === 'totemWolf' && { totemSpirit: 'totemWolf' }),
+      });
     if (ab.bloodRage)
       put(p, {
         kind: 'bloodRage',
         mult: BLOOD_LEECH,
         remaining: ab.bloodRage,
         source: 'bloodRage',
-        ...(ab.visualStyle === 'barbarianRage' && { rageVisual: 'undyingRage' }),
+        rageVisual:
+          ab.visualStyle === 'berserkerFrenzy'
+            ? 'berserkerFrenzy'
+            : ab.visualStyle === 'barbarianRage'
+              ? 'undyingRage'
+              : undefined,
       });
   }
 }

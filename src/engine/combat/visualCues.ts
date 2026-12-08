@@ -38,7 +38,7 @@ export function buffCues(
   },
 ): void {
   const radiant = effects.visualStyle === 'clericBlessing';
-  const rage = effects.visualStyle === 'barbarianRage';
+  const rage = effects.visualStyle === 'barbarianRage' || effects.visualStyle === 'berserkerFrenzy';
   if (effects.buffDamageMult)
     supportCue(world, source, target, 'empower', undefined, undefined, radiant, source.pos, rage);
   if (effects.buffDefMult)

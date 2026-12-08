@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
@@ -362,7 +362,15 @@ describe('content, synthesis and presentation', () => {
     const screen = (p: { x: number; y: number }) => p;
     drawAncestralRelay(g, ancestralRelayView(w, p)!, screen, 1, true, p.pos);
     resolvePlayerAbility(w, p, 'a1', zero);
-    drawAncestralRelay(g, ancestralRelayView(w, p)!, screen, 0.6, false, p.pos);
+    const ready = ancestralRelayView(w, p)!;
+    drawAncestralRelay(g, ready, screen, 0.6, false, p.pos);
+    const moveTo = vi.spyOn(g, 'moveTo');
+    const circle = vi.spyOn(g, 'circle');
+    drawAncestralRelay(g, ready, screen, 1, true, p.pos);
+    expect(moveTo).not.toHaveBeenCalledWith(p.pos.x, p.pos.y);
+    expect(circle).not.toHaveBeenCalledWith(ready.origin.x, ready.origin.y, ready.radius);
+    moveTo.mockRestore();
+    circle.mockRestore();
     use(w, p, 'a3');
     const committed = ancestralRelayView(w, p)!;
     drawAncestralRelay(g, committed, screen, 1, true, p.pos);

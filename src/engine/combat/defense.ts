@@ -1,5 +1,5 @@
 /** Directional charges and control resistance are separate from percentage mitigation. */
-import type { Buff, Player, Vec2 } from '../core/types';
+import type { Buff, GameEvent, Player, Vec2 } from '../core/types';
 import { sub } from '../core/torus';
 
 const MAX_FRONT_GUARD_CHARGES = 6;
@@ -11,7 +11,12 @@ export function isPhased(p: Player): boolean {
 export function isSteadfast(entity: { buffs?: Buff[] }): boolean {
   return !!entity.buffs?.some((b) => b.kind === 'steadfast' && b.remaining > 0);
 }
-export function blockFromFront(p: Player, origin: Vec2 | undefined, damage: number): boolean {
+export function blockFromFront(
+  p: Player,
+  origin: Vec2 | undefined,
+  damage: number,
+  events?: GameEvent[],
+): boolean {
   const guard = activeFrontGuard(p);
   if (!guard || !origin || damage <= 0) return false;
   const delta = sub(origin, p.pos);
@@ -19,6 +24,22 @@ export function blockFromFront(p: Player, origin: Vec2 | undefined, damage: numb
   const aim = Math.hypot(p.aim.x, p.aim.y);
   if (distance < 1e-6 || aim < 1e-6 || delta.x * p.aim.x + delta.y * p.aim.y < distance * aim * 0.5)
     return false;
+  if (guard.frontGuardArt === 'totemGuard')
+    events?.push({
+      t: 'skillArea',
+      sourceId: p.id,
+      side: 'player',
+      color: 0xffe1ad,
+      area: {
+        kind: 'circle',
+        style: 'totemGuardContact',
+        origin: { ...p.pos },
+        radius: p.radius * 2.1,
+        range: 0,
+        angle: Math.atan2(delta.y, delta.x),
+        halfAngle: 0,
+      },
+    });
   return consumeFrontGuard(p, guard);
 }
 /** Body blocks and projected interceptions consume exactly the same finite pool. */

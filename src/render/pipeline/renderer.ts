@@ -349,7 +349,7 @@ export class Renderer {
     this.drawTerrain(state, now);
     this.drawObstacles(state, now);
     this.drawZones(state, now / 1000);
-    this.drawApparitions(state);
+    this.drawApparitions(state, now / 1000);
     this.drawTelegraph(state);
     this.drawAimPreview(state);
     this.drawEntities(state, now); // geometry for flag-off, non-rig actors
@@ -897,6 +897,9 @@ export class Renderer {
       state.groundZones,
       now / 1000,
       state.guidedBursts,
+      (id) =>
+        state.bosses.find((boss) => boss.id === id)?.pos ??
+        state.adds.find((add) => add.id === id)?.pos,
     );
     this.balloons.update(state, this.camera, dtMs);
 
@@ -1160,7 +1163,7 @@ export class Renderer {
     }
   }
 
-  private drawApparitions(state: RenderState): void {
+  private drawApparitions(state: RenderState, time: number): void {
     const g = this.apparitionLayer;
     g.clear();
     for (const p of state.players) {
@@ -1201,6 +1204,7 @@ export class Renderer {
           this.camera.scale,
           p.id === state.localPlayerId,
           this.camera.worldToScreen(p.pos),
+          time,
         );
       if (p.shadowReprise)
         drawShadowAnchor(

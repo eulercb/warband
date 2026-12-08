@@ -1,3 +1,5 @@
+import { drawBerserkerFault } from '../overlays/berserkerVisual';
+import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
 import { sub as torusSub } from '../../engine/core/torus';
 import { ZONE_TICK_INTERVAL } from '../../engine/core/constants';
 import { playerVisualHeadroom } from '../rig/mageGarment';
@@ -141,8 +143,13 @@ export function drawBuffGlows(
   };
   if (flying) drawRing({ color: 0xbfe0ff, good: true });
   if (buffs) {
-    if (buffs.some((b) => b.kind === 'absorption' && b.mult > 0 && b.remaining > 0))
-      drawBubble(g, x, y, bodyR, timeSec);
+    const absorption = buffs.find((b) => b.kind === 'absorption' && b.mult > 0 && b.remaining > 0);
+    if (absorption) {
+      const style = absorption.visual;
+      if (style === 'bearReserve' || style === 'spiritReserve' || style === 'spiritShelter')
+        drawTotemAbsorption(g, { x, y }, bodyR, timeSec, style);
+      else drawBubble(g, x, y, bodyR, timeSec);
+    }
     const states = [...new Set(buffs.map(supportStateKind).filter((k) => k !== null))].slice(0, 3);
     states.forEach((kind, index) =>
       drawSupportSymbol(
@@ -1241,6 +1248,11 @@ export function drawZone(
   const r = z.radius * scale;
   const { x, y } = screen;
 
+  if (z.natureArt === 'earthTotem') {
+    drawEarthTotem(g, z, screen, scale, time);
+    return;
+  }
+
   if (z.wildWard) {
     if ((z.armRemaining ?? 0) > 0) {
       drawZoneArming(g, z, screen, scale, 0xe5a4ec, r);
@@ -1320,6 +1332,11 @@ export function drawZone(
       }
     }
     drawZoneMarks(g, z, x, y, r, fade);
+    return;
+  }
+
+  if (z.natureArt === 'berserkerFault') {
+    drawBerserkerFault(g, { x, y }, r, 0, zoneFadeAlpha(z.remaining, z.duration), false);
     return;
   }
 

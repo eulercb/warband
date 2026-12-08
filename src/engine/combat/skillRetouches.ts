@@ -59,6 +59,7 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
     spawnZone(world, {
       kind: 'entangle',
       color: 0xbc774e,
+      natureArt: 'berserkerFault',
       pos: { ...p.pos },
       ownerId: p.id,
       side: 'player',
