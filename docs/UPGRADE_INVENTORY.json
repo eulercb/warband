@@ -2878,6 +2878,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": null },
+            { "path": "abilities.a2.spendsMomentum", "before": true, "after": null },
             { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "fireball" }
           ],
           "atCap": [
@@ -2895,6 +2896,7 @@
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": null },
+            { "path": "abilities.a2.spendsMomentum", "before": true, "after": null },
             { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "fireball" }
           ]
         },
@@ -3989,6 +3991,7 @@
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.spendsMomentum", "before": true, "after": null },
             { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "clericHeal" }
           ],
           "atCap": [
@@ -4003,6 +4006,7 @@
             { "path": "abilities.a2.radius", "before": 120, "after": null },
             { "path": "abilities.a2.range", "before": 270, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
+            { "path": "abilities.a2.spendsMomentum", "before": true, "after": null },
             { "path": "abilities.a2.visualStyle", "before": "barbarianLeap", "after": "clericHeal" }
           ]
         },

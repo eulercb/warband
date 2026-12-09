@@ -143,7 +143,12 @@ describe('detached original Shadow strike', () => {
       expect(b.hp).toBe(hp);
       expect(p.cooldowns.a2).toBe(6);
       expect(w.events.filter((e) => e.t === 'cast' && e.slot === 'a3')).toHaveLength(1);
-      expect(w.events.filter((e) => e.t === 'skillArea')).toHaveLength(1);
+      expect(
+        w.events.filter((e) => e.t === 'skillArea' && e.area.style === 'monkBurst'),
+      ).toHaveLength(1);
+      expect(
+        w.events.filter((e) => e.t === 'skillArea' && e.area.style === 'shadowRhythm'),
+      ).toHaveLength(1);
     },
   );
   it.each([false, true])(

@@ -8,6 +8,7 @@ import { dist } from '../core/torus';
 import { healPlayer, type EventSink } from './combat';
 import type { World } from '../world/world';
 import { personallyCursed } from '../core/curses';
+import { monkSubclassCue } from './monkSubclass';
 /** Bounded passive hooks. All state is host-owned; no randomness or recursive hits. */
 import type { Buff, Player } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
@@ -481,7 +482,7 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
   }
   if (!ab.flowUsed) return;
   if (id === 'openhand_flowguard')
-    grantFrontGuard(p, 1, 3, undefined, undefined, undefined, 'frontGuard:flowguard');
+    grantFrontGuard(p, 1, 3, undefined, undefined, 'flowguard', 'frontGuard:flowguard');
   if (id === 'shadow_rhythm' && offCooldown(p, id)) {
     let reduced = false;
     for (const slot of ['a1', 'a2', 'a3', 'sub1', 'sub2'] as const) {
@@ -503,18 +504,17 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
     );
     if (!reduced && protectedMobility) {
       p.buffs = p.buffs.filter((b) => b.kind !== 'root' && !(b.kind === 'moveSpeed' && b.mult < 1));
-      putBuff(p, { kind: 'steadfast', mult: 1, remaining: 1, source: PREFIX + 'shadowRhythm' });
+      putBuff(p, {
+        kind: 'steadfast',
+        mult: 1,
+        remaining: 1,
+        source: PREFIX + 'shadowRhythm',
+        monkVisual: 'shadowRhythm',
+      });
     }
     if (reduced || protectedMobility) {
       spendCooldown(p, id, 4);
-      world.events.push({
-        t: 'support',
-        sourceId: p.id,
-        targetId: p.id,
-        from: { ...p.pos },
-        pos: { ...p.pos },
-        kind: 'empower',
-      });
+      monkSubclassCue(world, p, 'shadowRhythm', Math.atan2(p.aim.y, p.aim.x));
     }
   }
 }

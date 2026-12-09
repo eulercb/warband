@@ -99,7 +99,7 @@ describe('describeAbility (base-kit abilities)', () => {
   it('a leap: landing damage, radius, distance and i-frames', () => {
     // Barbarian Leap — landingDamage + radius + dash range + iframes.
     expect(describeAbility(CLASSES.barbarian.abilities.a2)).toBe(
-      '22 landing dmg · 120u radius · 270u dash · 0.25s i-frames · 7s cooldown',
+      '22 landing dmg · spend Momentum for +10% landing damage and +10u impact radius per stack · 120u radius · 270u dash · 0.25s i-frames · 7s cooldown',
     );
   });
 

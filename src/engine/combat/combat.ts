@@ -106,6 +106,7 @@ export interface EventSink {
  * styling. All optional; absent = an ordinary hit.
  */
 export interface HitMods {
+  shadowPrecision?: boolean;
   companionCommand?: import('../core/types').CompanionCommandCast;
   maneuverCast?: import('../core/types').ManeuverCast;
   thoughtBreak?: import('../core/types').ThoughtBreakCast;
@@ -302,6 +303,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.blessingVisual = buff.blessingVisual;
     existing.rageVisual = buff.rageVisual;
     existing.galeVisual = buff.galeVisual;
+    existing.monkVisual = buff.monkVisual;
     existing.totemSpirit = buff.totemSpirit;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
@@ -538,6 +540,10 @@ export function damageBoss(
     side: 'boss',
     crit: mods?.crit,
     backstab: mods?.backstab,
+    ...(effective > 0 &&
+      (mods?.shadowPrecision || counterBuff?.monkVisual === 'shadowCounter') && {
+        shadowContact: true,
+      }),
   });
   if (mods?.borrowed) return outgoing;
   if (mods?.direct) sink.onWhisperHit?.(source, boss, effective, mods.whisperCast);
@@ -624,6 +630,10 @@ export function damageAdd(
     side: 'boss',
     crit: mods?.crit,
     backstab: mods?.backstab,
+    ...(effective > 0 &&
+      (mods?.shadowPrecision || counterBuff?.monkVisual === 'shadowCounter') && {
+        shadowContact: true,
+      }),
   });
   if (mods?.borrowed) return outgoing;
   if (mods?.direct) sink.onWhisperHit?.(source, add, effective, mods.whisperCast);

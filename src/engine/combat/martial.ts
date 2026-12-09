@@ -216,13 +216,16 @@ export function consumeMartialFinishers(p: Player, ab: PlayerAbilityDef): Player
     out = {
       ...out,
       momentumUsed: momentum.mult,
+      ...(out.landingDamage != null
+        ? { landingDamage: out.landingDamage * (1 + momentum.mult * 0.1) }
+        : {}),
       damage: out.damage * (1 + momentum.mult * 0.1),
       ...(out.zoneTickDamage != null
         ? { zoneTickDamage: out.zoneTickDamage * (1 + momentum.mult * 0.1) }
         : {}),
       ...(out.kind === 'meleeCone'
         ? { range: (out.range ?? 70) + momentum.mult * 8 }
-        : { radius: (out.radius ?? 130) + momentum.mult * 10 }),
+        : { radius: (out.radius ?? (out.kind === 'dash' ? 120 : 130)) + momentum.mult * 10 }),
     };
   }
   if (out.momentumUsed && out.components && out.kind === 'groundZone')

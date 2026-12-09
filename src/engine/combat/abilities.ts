@@ -16,6 +16,7 @@ import { reserveRefuge, registerRefuge } from './refuge';
 import { reserveFont } from './revivalFont';
 import { launchGuidance, launchGuidedBurst, armPhaseOrigin, takeGuidanceOrigin } from './guidance';
 import { blinkArrival, dispelArrivalField } from './warding';
+import { monkSubclassCue, preparePrecision } from './monkSubclass';
 import { registerTransplant } from './fieldTransplant';
 import { SHADOW_COMMIT_DAMAGE } from '../content/shadowRules';
 import { armReturningShot } from './returningShot';
@@ -250,6 +251,7 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Ve
     radius,
     halfAngle: 0,
     contacts,
+    momentumSpent: ab.momentumUsed,
   });
   for (const b of world.bosses) {
     if (b.hp <= 0) continue;
@@ -293,6 +295,7 @@ function monkWindEndpoint(
     range: 0,
     halfAngle: 0,
     gale: !!(ab.buffMoveMult || ab.steadfastDuration),
+    ...(ab.crossingGuard && { crossing: true }),
   });
 }
 
@@ -321,7 +324,7 @@ function startGlide(
   }
   if (fireHeal && ab.healOnUse) healPlayer(world, p, p, ab.healOnUse);
   if (fireHeal) mobilitySpeed(world, p, ab);
-  if (ab.prepareCrit) applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
+  preparePrecision(world, p, ab);
   prepareMartialFlow(p, ab);
   const leap = ab.visualStyle === 'barbarianLeap';
   const monkWind = ab.visualStyle === 'monkWind';
@@ -698,22 +701,38 @@ function applyStrikeRiders(
   if (ab.castSlow != null && ab.castSlow > 1) {
     applyBuff(target, makeBuff('castSlow', ab.castSlow, ab.castSlowDuration ?? 3, 'castSlow'));
   }
-  // item 11 — forced movement: shove the enemy away from / pull it toward the caster.
+  resolveStrikeForce(world, from, target, ab, contacts);
+}
+
+function resolveStrikeForce(
+  world: World,
+  from: Vec2,
+  target: Boss | Add,
+  ab: PlayerAbilityDef,
+  contacts?: SkillArea['contacts'],
+): void {
   const prior = target.shove;
   const pos = target.pos;
   applyForcedMove(world, from, target, ab);
+  const wave = ab.visualStyle === 'wavePalm';
   if (
-    (contacts || (ab.visualStyle === 'monkBurst' && ab.pull)) &&
+    (contacts || (ab.visualStyle === 'monkBurst' && ab.pull) || wave || ab.flurryBarrage) &&
     (target.shove !== prior || target.pos !== pos)
   ) {
     const angle = target.shove
       ? Math.atan2(target.shove.vy, target.shove.vx)
       : angleOf(sub(target.pos, pos));
     contacts?.push({ id: target.id, pos: { ...pos }, radius: target.radius, angle });
-    if (ab.visualStyle === 'monkBurst' && ab.pull)
+    if ((ab.visualStyle === 'monkBurst' && ab.pull) || wave || ab.flurryBarrage)
       emitSkillArea(world, target.id, 0xdfc5fb, {
         kind: 'circle',
-        style: 'monkPullContact',
+        style: wave
+          ? ab.pull
+            ? 'palmPull'
+            : 'palmPush'
+          : ab.flurryBarrage
+            ? 'partingBarrage'
+            : 'monkPullContact',
         origin: { ...pos },
         radius: target.radius,
         range: 0,
@@ -959,6 +978,17 @@ export function resolvePlayerAbility(
             vadd(p.pos, vscale(ab.flowAim ?? ab.palmSweepCast?.aim ?? p.aim, range)),
           );
   }
+  if (ab.momentumUsed)
+    emitSkillArea(world, p.id, 0xffbf6b, {
+      kind: 'circle',
+      style: 'momentumRelease',
+      origin: { ...p.pos },
+      angle: angleOf(ab.flowAim ?? p.aim),
+      radius: p.radius,
+      range: 0,
+      halfAngle: 0,
+      momentumSpent: ab.momentumUsed,
+    });
   const chorus = beginSupportCast(world, p, ab);
   onManeuverCast(world, p, ab.maneuverCast);
   if (ab.components) {
@@ -1088,7 +1118,7 @@ export function resolvePlayerAbility(
       if (ab.healOnUse) healPlayer(world, p, p, ab.healOnUse);
       prepareSpellSurge(p, ab);
       prepareMartialFlow(p, ab);
-      if (ab.prepareCrit) applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
+      preparePrecision(world, p, ab);
       mobilitySpeed(world, p, ab);
       spendSecret(world, p, ab.whisperCast, from);
       world.events.push({
@@ -1097,12 +1127,14 @@ export function resolvePlayerAbility(
         from,
         to: { ...p.pos },
         ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
+        ...(ab.visualStyle === 'shadowStep' && { presentation: 'shadow' as const }),
         ...(ab.visualStyle === 'sorcererPhase' && {
           presentation: 'phase' as const,
           phased: !!ab.phaseShift,
         }),
         ...(p.classId === 'mage' &&
           ab.visualStyle !== 'sorcererPhase' &&
+          ab.visualStyle !== 'shadowStep' &&
           ab.visualStyle !== 'entropicWard' && {
             presentation:
               ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
@@ -1304,7 +1336,7 @@ export interface GlidingBarrage {
 
 function finishBarrage(world: World, ab: PlayerAbilityDef, force: GlidingBarrage['force']): void {
   for (const [target, origin] of force) {
-    if (target.hp > 0) applyForcedMove(world, origin, target, ab);
+    if (target.hp > 0) resolveStrikeForce(world, origin, target, ab);
   }
 }
 
@@ -1386,7 +1418,9 @@ function emitSequenceArea(
     radius: ab.flurryLaneHalfWidth ?? 0,
     halfAngle: ab.flurryLaneHalfWidth ? 0 : (ab.halfAngleDeg * Math.PI) / 180,
     daggerHand: hand,
+    flurryPunch: style === 'monkPalm' && ab.slot === 'basic' && !ab.flurryLaneHalfWidth,
     daggerDuration: duration,
+    ...(ab.flurryBarrage && { barrage: true, flowUsed: ab.flowUsed }),
   });
 }
 
@@ -1557,6 +1591,8 @@ function resolveConeAt(
     half = ((ab.halfAngleDeg ?? 45) * Math.PI) / 180,
     aimAngle = forcedAim ?? angleOf(ab.palmSweepCast?.aim ?? ab.flowAim ?? p.aim);
   const monkStrike = ab.visualStyle === 'monkStrike';
+  const wave = ab.visualStyle === 'wavePalm';
+  const shadow = ab.visualStyle === 'shadowStrike';
   const chainContacts: SkillArea['contacts'] = ab.visualStyle === 'berserkerChain' ? [] : undefined;
   if (!hitIds)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
@@ -1565,30 +1601,41 @@ function resolveConeAt(
         ? ab.controlDamageBonus
           ? 'paralyzingBlow'
           : 'monkStrike'
-        : chainContacts
-          ? ab.stun
-            ? 'bindingChain'
-            : 'berserkerChain'
-          : ab.visualStyle === 'dragonBreath'
-            ? ab.knockback
-              ? 'drivingBreath'
-              : 'dragonBreath'
-            : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-              ? ab.visualStyle
-              : ab.druidDelivery === 'maul'
-                ? 'druidMaul'
-                : ab.druidDelivery === 'gust'
-                  ? ab.freeze
-                    ? 'druidWinterGale'
-                    : 'druidGust'
-                  : weaponStyle(ab),
+        : wave
+          ? ab.pull
+            ? 'returningTide'
+            : 'wavePalm'
+          : shadow
+            ? ab.critChanceBonus
+              ? 'unerringAmbush'
+              : 'shadowStrike'
+            : chainContacts
+              ? ab.stun
+                ? 'bindingChain'
+                : 'berserkerChain'
+              : ab.visualStyle === 'dragonBreath'
+                ? ab.knockback
+                  ? 'drivingBreath'
+                  : 'dragonBreath'
+                : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+                  ? ab.visualStyle
+                  : ab.druidDelivery === 'maul'
+                    ? 'druidMaul'
+                    : ab.druidDelivery === 'gust'
+                      ? ab.freeze
+                        ? 'druidWinterGale'
+                        : 'druidGust'
+                      : weaponStyle(ab),
       origin: { ...origin },
       angle: aimAngle,
       range,
       radius: 0,
       halfAngle: half,
       contacts: chainContacts,
-      ...(monkStrike && { flowUsed: ab.flowUsed, remoteRelease: !!resolvedShadowCommit(ab) }),
+      ...((monkStrike || wave || shadow) && {
+        flowUsed: ab.flowUsed,
+        remoteRelease: !!resolvedShadowCommit(ab),
+      }),
       ...(ab.visualStyle === 'berserkerCleave' && { heavyAxe: true }),
       ...(ab.visualStyle === 'mageCold' && ab.freeze && { crystalline: true }),
     });
@@ -1610,7 +1657,9 @@ function resolveConeAt(
     if (contact) {
       hitIds?.push(b.id);
       // item 5: a directional cone strike can crit AND backstab (rear arc).
-      const amplified = monkStrike && controlledSpellMultiplier(b, ab.controlDamageBonus) > 1;
+      const amplified =
+        (monkStrike || wave || ab.flurryBarrage) &&
+        controlledSpellMultiplier(b, ab.controlDamageBonus) > 1;
       const hit = Math.min(
         b.hp,
         damageBoss(world, p, b, ab.damage, world.meleeHit(p, b, ab, contact)),
@@ -1632,7 +1681,8 @@ function resolveConeAt(
         a.hp,
         damageAdd(world, p, a, ab.damage * controlMult, world.critRoll(p, ab)),
       );
-      if (monkStrike && controlMult > 1 && hit > 0) monkControlContact(world, a, aimAngle, true);
+      if ((monkStrike || wave || ab.flurryBarrage) && controlMult > 1 && hit > 0)
+        monkControlContact(world, a, aimAngle, true);
       dealt += hit;
       chainContacts?.push({ id: a.id, pos: { ...a.pos }, radius: a.radius });
       if (deferredForce) deferredForce.set(a, contact);
@@ -1923,6 +1973,7 @@ function spawnComposedZone(
   transplant?: import('../core/types').FieldTransplantCast,
   font?: import('../core/types').FontSource,
   refuge?: import('../core/types').RefugeSource,
+  shadowCloud?: GroundZone['shadowCloud'],
 ): void {
   range = Math.min(range, Math.min(world.arena.w, world.arena.h) * 0.4);
   const centered = z.zoneKind === 'sanctuary' || z.zoneKind === 'consecration';
@@ -1933,6 +1984,7 @@ function spawnComposedZone(
   if (z.zoneKind === 'rainOfArrows' && range === 0) arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: z.natureArt,
+    shadowCloud,
     wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
@@ -2135,6 +2187,9 @@ function resolveComposedAbility(
           ab.fieldTransplantCast,
           reserveFont(world, p, ab),
           reserveRefuge(world, p, ab),
+          ab.visualStyle === 'shadowCloud'
+            ? { creeping: !!zoneEff.zone.zoneFollow, flow: !!ab.flowUsed }
+            : undefined,
         );
       buffSelf();
       break;
@@ -2157,7 +2212,7 @@ function resolveComposedAbility(
         else if (ab.iframes) applyBuff(p, makeBuff('invuln', 0, ab.iframes, 'dash'));
         prepareSpellSurge(p, ab);
         prepareMartialFlow(p, ab);
-        if (ab.prepareCrit) applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
+        preparePrecision(world, p, ab);
         spendSecret(world, p, ab.whisperCast!, from);
         world.events.push({
           t: 'blink',
@@ -2165,12 +2220,14 @@ function resolveComposedAbility(
           from,
           to: { ...p.pos },
           ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
+          ...(ab.visualStyle === 'shadowStep' && { presentation: 'shadow' as const }),
           ...(ab.visualStyle === 'sorcererPhase' && {
             presentation: 'phase' as const,
             phased: !!ab.phaseShift,
           }),
           ...(p.classId === 'mage' &&
             ab.visualStyle !== 'sorcererPhase' &&
+            ab.visualStyle !== 'shadowStep' &&
             ab.visualStyle !== 'entropicWard' && {
               presentation:
                 ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
@@ -2256,7 +2313,8 @@ function armRebuke(p: Player, ab: PlayerAbilityDef): void {
 /** Heal the caster for a fraction of the damage a lifesteal ability dealt. */
 function lifesteal(world: World, p: Player, ab: PlayerAbilityDef, dealt: number): void {
   if (ab.lifestealFrac && dealt > 0) {
-    healPlayer(world, p, p, dealt * ab.lifestealFrac);
+    const healed = healPlayer(world, p, p, dealt * ab.lifestealFrac);
+    if (healed > 0 && ab.visualStyle === 'shadowStrike') monkSubclassCue(world, p, 'shadowLeech');
   }
 }
 
@@ -2282,6 +2340,9 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
   if (ab.visualStyle === 'rangerStand') arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: ab.natureArt,
+    ...(ab.visualStyle === 'shadowCloud' && {
+      shadowCloud: { creeping: !!ab.zoneFollow, flow: !!ab.flowUsed },
+    }),
     wildWard: ab.visualStyle === 'wildWard' || undefined,
     mageBind: ab.bindCage,
     prison: ab.prison,
@@ -2458,6 +2519,9 @@ function spawnPlayerProjectile(
     ...(o.returningSource?.visualStyle === 'quarryArrow' && {
       presentation: o.impactRadius > 0 ? ('shatteringQuarry' as const) : ('quarryArrow' as const),
     }),
+    ...(o.returningSource?.visualStyle === 'shadowDart' && {
+      presentation: o.impactRadius > 0 ? ('splinteringDart' as const) : ('shadowDart' as const),
+    }),
     ...(o.returningSource?.visualStyle === 'lightGuiding' && {
       presentation: (o.pierce ?? 0) >= 2 ? ('lightLance' as const) : ('lightGuiding' as const),
     }),
@@ -2479,21 +2543,24 @@ function spawnPlayerProjectile(
     ...(o.returningSource?.visualStyle === 'hurlFlame' && {
       presentation: o.impactRadius > 0 ? ('hellfireMeteor' as const) : ('hurlFlame' as const),
     }),
-    impactStyle: earth
-      ? 'druidEarth'
-      : o.returningSource?.visualStyle === 'fireball'
-        ? p.charUpgradeIds?.includes('mg_gk_a1_a') && o.castSlow
-          ? 'mageSupernova'
-          : 'fireball'
-        : o.returningSource?.visualStyle === 'sorcererMeteor'
-          ? o.freeze
-            ? 'sorcererExtinction'
-            : 'sorcererMeteor'
-          : o.returningSource?.visualStyle === 'hurlFlame'
-            ? 'hellfireMeteor'
-            : o.returningSource?.visualStyle === 'quarryArrow'
-              ? 'quarryShatter'
-              : undefined,
+    impactStyle:
+      o.returningSource?.visualStyle === 'shadowDart'
+        ? 'shadowSplinters'
+        : earth
+          ? 'druidEarth'
+          : o.returningSource?.visualStyle === 'fireball'
+            ? p.charUpgradeIds?.includes('mg_gk_a1_a') && o.castSlow
+              ? 'mageSupernova'
+              : 'fireball'
+            : o.returningSource?.visualStyle === 'sorcererMeteor'
+              ? o.freeze
+                ? 'sorcererExtinction'
+                : 'sorcererMeteor'
+              : o.returningSource?.visualStyle === 'hurlFlame'
+                ? 'hellfireMeteor'
+                : o.returningSource?.visualStyle === 'quarryArrow'
+                  ? 'quarryShatter'
+                  : undefined,
     guidance: o.returningSource?.guidanceCast,
     id: world.allocId(),
     kind,
@@ -2562,6 +2629,7 @@ function emitSkillArea(world: World, sourceId: number, color: number, area: Skil
 }
 
 export interface SpawnZoneOpts {
+  shadowCloud?: GroundZone['shadowCloud'];
   natureArt?: import('../core/types').NatureFieldArt;
   wildWard?: boolean;
   prison?: boolean;
@@ -2614,6 +2682,7 @@ export interface SpawnZoneOpts {
  * GroundZone construction. */
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
+    shadowCloud: o.shadowCloud,
     natureArt: o.natureArt ?? (o.recovery ? 'grove' : undefined),
     wildWard: o.wildWard,
     mageBind: o.mageBind,

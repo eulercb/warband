@@ -1,4 +1,7 @@
+import { MOMENTUM_HOLD } from '../../engine/content/martialRules';
+import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martialResourceVisual';
 import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
+import { drawCrossingWind, drawMonkSubclassArea } from './monkSubclassVisuals';
 import { drawTentacleArms } from './tentacleVisual';
 import { bladeSweepSeconds, drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
@@ -411,6 +414,19 @@ export class Fx {
     for (const e of events) {
       switch (e.t) {
         case 'hit': {
+          if (e.shadowContact)
+            this.spawnAreaFlash(
+              {
+                kind: 'circle',
+                style: 'shadowPrecision',
+                origin: e.pos,
+                radius: 24,
+                angle: 0,
+                range: 0,
+                halfAngle: 0,
+              },
+              0xeae0ff,
+            );
           const dmg = Math.round(e.amount);
           // item 5: crits and backstabs read distinctly in the floating combat text —
           // crits pop bigger + gold with a bang; backstabs flash a sharper orange.
@@ -497,6 +513,12 @@ export class Fx {
             e.visualStyle === 'monkStrike' ||
             e.visualStyle === 'monkWind' ||
             e.visualStyle === 'monkBurst' ||
+            e.visualStyle === 'wavePalm' ||
+            e.visualStyle === 'wholeness' ||
+            e.visualStyle === 'shadowDart' ||
+            e.visualStyle === 'shadowStep' ||
+            e.visualStyle === 'shadowCloud' ||
+            e.visualStyle === 'shadowStrike' ||
             e.visualStyle === 'totemBear' ||
             e.visualStyle === 'totemWolf' ||
             e.visualStyle === 'totemMend' ||
@@ -663,6 +685,36 @@ export class Fx {
           break;
         }
         case 'blink': {
+          if (e.presentation === 'shadow') {
+            const travel = torusSub(e.to, e.from);
+            const angle = Math.atan2(travel.y, travel.x);
+            if (Math.hypot(travel.x, travel.y) > 1)
+              this.spawnAreaFlash(
+                {
+                  kind: 'circle',
+                  style: 'shadowDepart',
+                  origin: e.from,
+                  angle,
+                  radius: 30,
+                  range: 0,
+                  halfAngle: 0,
+                },
+                0xbfa1f8,
+              );
+            this.spawnAreaFlash(
+              {
+                kind: 'circle',
+                style: 'shadowArrive',
+                origin: e.to,
+                angle,
+                radius: 27,
+                range: 0,
+                halfAngle: 0,
+              },
+              0xbfa1f8,
+            );
+            break;
+          }
           if (e.presentation === 'entropy') {
             const travel = torusSub(e.to, e.from);
             const angle = Math.atan2(travel.y, travel.x);
@@ -1094,7 +1146,8 @@ export class Fx {
       const charge = player.monkBurstWindup;
       if (wind) {
         const pulse = 0.7 + Math.sin(wind.progress * Math.PI) * 0.3;
-        drawMonkWind(g, at, radius, wind.angle, pulse, wind.gale);
+        if (wind.crossing) drawCrossingWind(g, at, radius, wind.angle, pulse);
+        else drawMonkWind(g, at, radius, wind.angle, pulse, wind.gale);
         const wake = {
           x: at.x - Math.cos(wind.angle) * radius * 1.55,
           y: at.y - Math.sin(wind.angle) * radius * 1.55,
@@ -1126,6 +1179,19 @@ export class Fx {
       const galeWard = buffs.some((b) => b.visual === 'galeWard' && b.remaining > 0);
       if (flow || galeSpeed || galeWard)
         drawMonkState(g, at, radius, time, flow, galeSpeed, galeWard);
+      const actorAngle = Math.atan2(aim.y, aim.x);
+      if (flow) drawFlowMantle(g, at, radius, actorAngle, time, 0.94);
+      const momentum = buffs.find((b) => b.kind === 'momentum' && b.remaining > 0);
+      if (momentum)
+        drawMomentumSparks(
+          g,
+          { x: at.x, y: at.y - radius * 0.36 },
+          radius * (1 + 0.34 * Math.max(0, 1 - (MOMENTUM_HOLD - momentum.remaining) / 0.26)),
+          momentum.mult,
+          time * 4,
+          0,
+          Math.min(1, momentum.remaining * 2.6),
+        );
       const blood = buffs.some((buff) => buff.visual === 'undyingRage' && buff.remaining > 0);
       const frenzy = buffs.some((buff) => buff.visual === 'berserkerFrenzy' && buff.remaining > 0);
       if (
@@ -1535,6 +1601,9 @@ export class Fx {
     a.color = color;
     a.sourceId =
       area.sweepDuration ||
+      area.style === 'palmPush' ||
+      area.style === 'palmPull' ||
+      area.style === 'partingBarrage' ||
       ((area.style === 'daggerSlash' || area.style === 'monkPalm') && area.halfAngle >= Math.PI)
         ? sourceId
         : undefined;
@@ -1633,6 +1702,14 @@ export class Fx {
     const strokeAlpha = 0.8 * fade;
     const s = camera.scale;
     const { area, color } = a;
+    const from = camera.worldToScreen(area.origin);
+    if (area.style === 'palmPush' || area.style === 'palmPull' || area.style === 'partingBarrage') {
+      const delta = torusSub(enemyPosition?.(a.sourceId ?? -1) ?? area.origin, area.origin);
+      const contact = { x: from.x + delta.x * s, y: from.y + delta.y * s };
+      drawMonkSubclassArea(g, contact, area, s, t);
+      return;
+    }
+    if (drawMonkSubclassArea(g, from, area, s, t)) return;
 
     switch (area.style) {
       case 'monkStrike':
@@ -1662,15 +1739,25 @@ export class Fx {
         return;
       case 'monkWindDepart':
       case 'monkWindLand':
-        drawMonkWind(
-          g,
-          camera.worldToScreen(area.origin),
-          area.radius * s,
-          area.angle,
-          fade,
-          !!area.gale,
-          area.style === 'monkWindLand',
-        );
+        if (area.crossing)
+          drawCrossingWind(
+            g,
+            camera.worldToScreen(area.origin),
+            area.radius * s,
+            area.angle,
+            fade,
+            area.style === 'monkWindLand',
+          );
+        else
+          drawMonkWind(
+            g,
+            camera.worldToScreen(area.origin),
+            area.radius * s,
+            area.angle,
+            fade,
+            !!area.gale,
+            area.style === 'monkWindLand',
+          );
         return;
       case 'monkControlContact': {
         const pos = enemyPosition?.(a.sourceId ?? -1) ?? area.origin;
@@ -1812,11 +1899,17 @@ export class Fx {
         );
         return;
       }
+      if (area.style === 'momentumRelease') {
+        drawMomentumSparks(g, c, R, area.momentumSpent ?? 0, area.angle + t * 3, t, fade);
+        return;
+      }
       if (area.style === 'barbarianLeap' || area.style === 'thunderousLeap') {
         const thunder = area.style === 'thunderousLeap';
         this.drawMaterial('barbarian-leap', c, R, area.angle, t);
         if (thunder) this.drawMaterial('thunderous-leap', c, R, area.angle, t);
         drawLeapContact(g, c, R, area.angle, t, thunder);
+        if (area.momentumSpent)
+          drawMomentumSparks(g, c, R * 0.23, area.momentumSpent, area.angle + t * 3, t, fade);
         for (const hit of area.contacts ?? [])
           drawForceWake(
             g,
@@ -3127,6 +3220,10 @@ export class Fx {
           Math.min(1, a.age / bladeSweepSeconds('axeSwing', area.halfAngle)),
           fade,
         );
+        return;
+      }
+      if (area.flurryPunch) {
+        drawFlurryContact(g, o, R, area.angle, area.daggerHand === 1 ? 1 : -1, t, fade);
         return;
       }
       if (isBladeArea(area.style) || area.style === 'moonClaw') {

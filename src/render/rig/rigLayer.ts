@@ -80,7 +80,11 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
   if (
     e.visualStyle === 'monkStrike' ||
     e.visualStyle === 'monkWind' ||
-    e.visualStyle === 'monkBurst'
+    e.visualStyle === 'monkBurst' ||
+    e.visualStyle === 'wavePalm' ||
+    e.visualStyle === 'wholeness' ||
+    e.visualStyle === 'shadowStep' ||
+    e.visualStyle === 'shadowStrike'
   )
     return;
   if (e.visualStyle === 'barbarianRage' || e.visualStyle === 'berserkerFrenzy')
@@ -95,7 +99,12 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
   else if (e.visualStyle === 'fireball' || e.visualStyle === 'frostNova')
     rig.triggerElemental(e.visualStyle);
   else if (e.rangedRelease === 'arrowRain') rig.triggerAttack('a2');
-  else if (e.visualStyle === 'chaosLance') rig.triggerAttack(e.slot);
+  else if (
+    e.visualStyle === 'chaosLance' ||
+    e.visualStyle === 'shadowDart' ||
+    e.visualStyle === 'shadowCloud'
+  )
+    rig.triggerAttack(e.slot);
   else if (e.visualStyle === 'quarryArrow' || e.visualStyle === 'hunterVolley')
     rig.triggerAttack('a1');
   else if (e.visualStyle) rig.triggerMageGesture(e.visualStyle);
@@ -185,6 +194,11 @@ export class RigLayer {
           if (e.area.style === 'monkBurst' || e.area.style === 'deathTouch')
             rig?.triggerMonkRelease('burst', e.area.angle);
           if (e.area.style === 'monkWindLand') rig?.triggerMonkRelease('land', e.area.angle);
+          if (e.area.style === 'wavePalm' || e.area.style === 'returningTide')
+            rig?.triggerMonkRelease(e.area.style === 'wavePalm' ? 'wave' : 'tide', e.area.angle);
+          if (e.area.style === 'shadowStrike' || e.area.style === 'unerringAmbush')
+            rig?.triggerMonkRelease('shadow', e.area.angle);
+          if (e.area.style === 'wholeness') rig?.triggerMonkRelease('center', e.area.angle);
         }
         if (e.area.style === 'berserkerChain' || e.area.style === 'bindingChain')
           this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('chain', e.area.angle);

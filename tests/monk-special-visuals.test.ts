@@ -67,13 +67,33 @@ function setup(
   return { w, p, foe, step, areas, view };
 }
 
+describe('Monk Flurry contact art', () => {
+  it.each([false, true])('keeps every punch on the resolved footprint (grand %s)', (grand) => {
+    const { foe, step, areas } = setup(grand ? ['mo_gk_basic_b'] : []);
+    const hands: number[] = [];
+    step({ basic: true });
+    for (let i = 0; i < 40; i++) {
+      for (const area of areas('monkPalm')) {
+        expect(area.flurryPunch).toBe(!grand);
+        expect(area.halfAngle === 0).toBe(grand);
+        hands.push(area.daggerHand!);
+      }
+      step();
+    }
+    expect(hands).toEqual(grand ? [0, 1, 0, 1, 0] : [0, 1, 0]);
+    expect(foe.hp).toBeLessThan(bossHp);
+  });
+});
+
 describe('Monk starting special contact', () => {
   it.each([false, true])(
-    'keeps the reactive strike and actual stun on the same tick (grand %s)',
+    'aligns the prepared strike and actual stun on the release tick (grand %s)',
     (grand) => {
       const { foe, p, step, areas } = setup(grand ? ['mo_gk_a1_a', 'mo_stun'] : []);
       const style = grand ? 'paralyzingBlow' : 'monkStrike';
       step({ a1: true });
+      expect(foe.hp).toBe(bossHp);
+      for (let i = 0; i < 8 && p.castTimer > 0; i++) step();
       expect(foe.hp).toBeCloseTo(bossHp - p.abilities!.a1.damage);
       expect(foe.buffs.some((b) => b.kind === 'stun')).toBe(true);
       expect(areas(style)[0]).toMatchObject({
@@ -92,11 +112,24 @@ describe('Monk starting special contact', () => {
       if (composed) p.abilities!.a1 = recompose(decompose(p.abilities!.a1), p.abilities!.a1);
       applyBuff(foe, makeBuff('stun', 1, 1, 'stun'));
       step({ a1: true });
+      for (let i = 0; i < 8 && p.castTimer > 0; i++) step();
       expect(foe.hp).toBeCloseTo(bossHp - p.abilities!.a1.damage * 1.35);
       expect(areas('paralyzingBlow')).toHaveLength(1);
       expect(areas('monkControlContact')[0]).toMatchObject({ amplified: true, origin: foe.pos });
     },
   );
+
+  it('lets the Monk move during preparation and aim on the contact tick', () => {
+    const { foe, p, step, areas } = setup();
+    foe.pos = { x: 620, y: 330 };
+    step({ a1: true }, right);
+    for (let i = 0; i < 6; i++) step({}, right);
+    expect(p.pos.x).toBeGreaterThan(600);
+    expect(foe.hp).toBe(bossHp);
+    for (let i = 0; i < 3 && p.castTimer > 0; i++) step({}, idle, up);
+    expect(areas('monkStrike')[0]?.angle).toBeCloseTo(-Math.PI / 2);
+    expect(foe.hp).toBeLessThan(bossHp);
+  });
 
   it('uses Flow on the actual extended contact, including a vertical aim', () => {
     const { foe, step, areas, view } = setup();
@@ -242,6 +275,9 @@ describe('Step of the Wind artwork follows actual movement and grants', () => {
 it('separates the tucked glide, low landing, one-handed hit and gathered two-handed burst', () => {
   const fromRelease = (kind: 'strike' | 'burst' | 'land', age: number) =>
     monkPose(0, undefined, undefined, undefined, { kind, angle: -Math.PI / 2, age });
+  const loadedStrike = monkPose(0, undefined, undefined, undefined, undefined, 0.9)!;
+  expect(loadedStrike.lean).toBeLessThan(-0.45);
+  expect(loadedStrike.lead.forward).toBeLessThan(loadedStrike.off.forward);
   const setup = monkPose(0, undefined, 0.99, undefined, undefined)!;
   const strike = fromRelease('strike', 0)!;
   const release = fromRelease('burst', 0)!;

@@ -22,6 +22,7 @@ import type { World } from '../world/world';
 import { dist, pointInSegment, sub, wrapPos } from '../core/torus';
 import { applyBuff, makeBuff, healPlayer, damageBoss, damageAdd } from './combat';
 import { spawnZone } from './abilities';
+import { monkSubclassCue, preparePrecision } from './monkSubclass';
 
 const ABSORPTION_ART: Partial<
   Record<NonNullable<PlayerAbilityDef['visualStyle']>, AbsorptionVisual>
@@ -37,6 +38,7 @@ const ABSORPTION_ART: Partial<
   championWind: 'bulwarkCall',
   totemBear: 'bearReserve',
   totemMend: 'spiritReserve',
+  wholeness: 'wholeInSpirit',
   darkResilience: 'fiendBarrier',
   soulBastion: 'soulBastion',
   darkBlessing: 'fiendBarrier',
@@ -74,8 +76,9 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       }
     }
   }
-  if ((ab.kind === 'selfBuff' || ab.kind === 'groundZone') && ab.prepareCrit)
-    applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
+  if (ab.kind === 'selfBuff' || ab.kind === 'groundZone') preparePrecision(world, p, ab);
+  if (style === 'wholeness' && ab.kind === 'selfBuff')
+    monkSubclassCue(world, p, 'wholeness', Math.atan2(p.aim.y, p.aim.x));
   const frontGuard = resolvedFrontGuard(ab);
   if (frontGuard)
     grantFrontGuard(
@@ -92,9 +95,11 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
             ? 'propheticWard'
             : ab.visualStyle === 'lightWarding'
               ? 'lightFlareguard'
-              : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
-                ? 'totemGuard'
-                : undefined,
+              : style === 'shadowStep'
+                ? 'shadowGuard'
+                : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
+                  ? 'totemGuard'
+                  : undefined,
       `frontGuard:${damageOrigin(p, ab)}`,
     );
   if (totemSpirit)
@@ -240,10 +245,13 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
         false,
         ab.druidDelivery === 'pounce'
           ? 'natureBarrier'
-          : ab.visualStyle && ABSORPTION_ART[ab.visualStyle],
+          : style === 'monkWind' && ab.crossingGuard
+            ? 'shelteredCrossing'
+            : ab.visualStyle && ABSORPTION_ART[ab.visualStyle],
       );
       armReflection(world, p, ally, ab);
       if (gained <= 0) continue;
+      if (style === 'wholeness') monkSubclassCue(world, ally, 'wholeInSpirit');
       onSubclassProtection(p, gained);
       supportCue(
         world,

@@ -85,6 +85,8 @@ export function flowPayoff(
 
 /** Name only the geometry and payload that the receiving finisher actually uses. */
 export function momentumPayoff(kind: AbilityKind): string {
+  if (kind === 'dash')
+    return 'spend Momentum for +10% landing damage and +10u impact radius per stack';
   if (kind === 'meleeCone') return 'spend Momentum for +10% damage and +8u reach per stack';
   if (kind === 'groundZone')
     return 'spend Momentum for +10% damage per tick and +10u field radius per stack';

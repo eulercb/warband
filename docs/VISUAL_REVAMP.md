@@ -1968,7 +1968,9 @@ hand at release, follow the pulled enemies, then retract to that same hand.
 | E    | Step of the Wind / Gale Walker (`mo_gk_a2_a`)    | The Monk lowers into the direction of travel, with wind behind the moving feet and the landing cue at the actual stop. Wind Walker (`mo_wind`) carries the same wake over its longer path. Gale Walker shows outer wind ribbons and then independent foot and shoulder wisps while its speed and control resistance grants last. The heal marks the departure where it happened.                                          |
 | R    | Quivering Palm / Death Touch (`mo_gk_a3_a`)      | Both hands gather ki through the existing wind-up. Small marks show the resolved radius, and the release spreads to that perimeter with the first damage tick. Death Touch folds the pressure inward and leaves ribbons attached to enemies displaced by its pull. The ordinary Quivering Palm rank (`mo_palm`) widens the mark and adds a recipient flash when its stun lands, including when equipped with Death Touch. |
 
-Stunning Strike remains an immediate interrupt. Step of the Wind's direction,
+Stunning Strike gathers for 0.16 seconds while the Monk can move. Flow skips
+that setup for an immediate interrupt. Silent Death still queues its own
+detached strike on activation. Step of the Wind's direction,
 healing, invulnerability and Flow start on use, and the travel ends at actual
 cover contact or at the full resolved distance. Green motes follow a live Flow
 grant. A prepared Stunning Strike shows the longer reach, and a prepared
@@ -1980,21 +1982,7 @@ distinct preparation silhouette.
 
 Flurry of Blows and its Focused Flurry grand (`mo_gk_basic_b`) are covered in
 [the prior basics pass](#focused-flurry-and-martial-follow-through).
-The full subclass visual review remains open for these skills and their
-linked `_g` grands.
-
-- **Open Hand** has `mo_openhand_flurry`, `mo_openhand_wave`, `mo_openhand_wind`
-  and `mo_openhand_ki`. Its passive is Flowguard (`openhand_flowguard`) and its
-  identities are Perfect Harmony (`mo_openhand_g_a`) and Flowing Water
-  (`mo_openhand_g_b`).
-- **Shadow** has `mo_shadow_dart`, `mo_shadow_step`, `mo_shadow_cloud` and
-  `mo_shadow_strike`. Its passive is Shadow Rhythm (`shadow_rhythm`) and its
-  identities are Shadow Incarnate (`mo_shadow_g_a`) and Silent Death
-  (`mo_shadow_g_b`).
-
-This batch verifies Flowing Water and Silent Death where they intersect the
-starting skills. Ki Flow (`mo_ki`) retains the existing HP readout for its
-passive regeneration.
+Ki Flow (`mo_ki`) uses the existing HP readout for its passive regeneration.
 
 The browser fixture exercised the six resolved casts at 1280×800 with keyboard
 and pointer input and at 320×568 with the touch controls. It captured the
@@ -2006,3 +1994,81 @@ after a long dash.
 [Stunning Strike and Paralyzing Blow contact](images/monk-strike-compare-phone.png) ·
 [Step of the Wind, Gale Walker and its active resistance](images/monk-wind-compare-phone.png) ·
 [Quivering Palm contact and Death Touch wind-up, contact and recovery](images/monk-burst-compare-phone.png)
+
+### Open Hand and Shadow
+
+Equip the subclass skill through its first or second slot. Its individual
+grand comes from that skill's upgrade, and its identity grands come from the
+subclass. The `_g` suffix on each stable skill ID identifies its linked grand.
+
+| Subclass skill and linked grand                         | Runtime delivery                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flurry Barrage / Parting Barrage (`mo_openhand_flurry`) | Each alternating palm has a broad, hand-sided wake at its contact. Parting Barrage shows the longer contact reach and kicks a gold wake from each living foe it actually pushes on the final beat.                                          |
+| Wave Palm / Returning Tide (`mo_openhand_wave`)         | The Monk thrusts both palms into layered wave fronts across the resolved cone. Returning Tide draws the palms in and sends the inside fronts back toward the Monk. A wake follows each foe that actually moves.                             |
+| Wind Step / Sheltered Crossing (`mo_openhand_wind`)     | A low, reaching glide lays a leaf wake along the path. The first eligible ally crossed gets a directional guard tell. Sheltered Crossing adds an independent moving shell to the Monk for the actual absorption lifetime.                   |
+| Wholeness of Body / Whole in Spirit (`mo_openhand_ki`)  | The Monk gathers both hands and raises jade leaves when centering. Whole in Spirit unfurls gold leaves as absorption applies, including at full health, and carries them while absorption remains.                                          |
+| Shadow Dart / Splintering Dart (`mo_shadow_dart`)       | The cast sends a silver-edged dart in flight. A brief shard marks a single hit. Splintering Dart carries three vanes and fans shards across the resolved impact radius on collision. Flow's actual stun uses the existing enemy status row. |
+| Shadow Step / Guarded Arrival (`mo_shadow_step`)        | An outward smoke fold marks departure and an inward fold marks arrival. Guarded Arrival shows a dark frontal guard with a separate cue on the earned counter and its confirmed melee hit.                                                   |
+| Cloud of Shadow / Creeping Shadow (`mo_shadow_cloud`)   | A short-path smoke seed travels toward scattered marks at the resolved perimeter. Active fog curls inside that footprint. Creeping Shadow's silver hooks close in when the field first attaches and relax when it detaches.                 |
+| Shadow Strike / Unerring Ambush (`mo_shadow_strike`)    | A low swipe cuts across the resolved cone. Unerring Ambush shows the longer cut and a second angled edge. Violet wisps fold into the caster when the hit restores HP.                                                                       |
+
+Open Hand's Flowguard (`openhand_flowguard`) shows jade and gold at the live
+front block and flashes in the actual contact direction. Perfect Harmony
+(`mo_openhand_g_a`) uses the live Flow timer for its longer preparation, and
+the controlled-target contact cue for its native amplified cone strikes.
+Flowing Water (`mo_openhand_g_b`) carries the active palm fronts with the
+Monk. Barrage alternates its hands over the travel and keeps its final
+displacement cue. Dashed direction marks show where the glide can go and
+the existing queued-slot cue identifies a buffered action.
+
+Shadow Rhythm (`shadow_rhythm`) folds violet wisps around the Monk when it
+actually recovers mobility or grants control resistance during the protected
+recharge window. Shadow Incarnate (`mo_shadow_g_a`) marks the live prepared
+precision beside the hands and flashes the effective spending hit. Silent
+Death (`mo_shadow_g_b`) loads a crouched silhouette at departure, with the
+locked cone or burst marked by spaced tips. The silhouette disappears on
+release or cancellation and the hit stays at the detached origin. Ordinary
+ranks carry through to the rendered reach, travel, field and guard timers.
+The existing control indicators and HP/healing readouts carry individual stun,
+slow and healing outcomes.
+
+The browser fixture exercised the 16 native base and grand casts and Silent
+Death at 1280×800 and 320×568 with keyboard and pointer or touch controls.
+The Cloud comparison records its first damage tick and whether the field
+actually attached. At full range on a 320px viewport, the far edge of the
+Cloud footprint can extend under the controls or beyond the viewport. The
+Silent Death comparison records departure while the Monk moves, the original
+contact after the commitment and the recovery. The focused engine checks also
+exercise recomposed Barrage, Wind Step, Dart and Cloud payloads, Shadow's earned
+counter and its spending hit, and expiry of the field attachment and protection.
+
+[Wave Palm and Returning Tide](images/monk-open-hand-wave-compare-phone.png) ·
+[Sheltered Crossing and Whole in Spirit](images/monk-open-hand-protection-compare-phone.png) ·
+[Shadow Dart and Splintering Dart](images/monk-shadow-dart-compare-phone.png) ·
+[Cloud of Shadow preparation and Creeping Shadow contact](images/monk-shadow-cloud-compare-phone.png) ·
+[Silent Death departure, contact and recovery](images/monk-shadow-silent-death-compare-phone.png)
+
+### Momentum and Flow on the character
+
+Barbarian Momentum draws one flying ember per banked charge. Newly earned
+embers flare briefly and the bank dims near expiration. Spending sends those
+embers outward at the resolved cast. Leap also leaves an ember impact at the
+landing when it spends Momentum. Leap can spend the bank while Whirlwind
+recharges, adding 10% landing damage and 10 units of landing radius per charge.
+Qualifying melee hits can start a new bank after a spend while a
+Momentum source is active. Overlapping sources grant one shared bank. New
+stacks and qualifying hits at the cap refresh its four-second hold.
+Totem Warrior has Leap, Whirlwind and Earth Totem as spending choices. Bear
+Spirit and Spirit Mend stay available for defense and recovery on demand.
+
+The Monk carries two animated ribbons while Flow is ready. The base Flurry of
+Blows sends a short forward pressure wake from each alternating fist within
+its existing cone. Focused Flurry keeps its rectangular lane. Stunning Strike
+pulls the striking palm in close and shifts the Monk's weight forward into the
+hit. Flow preserves the immediate interrupt and longer reach.
+
+[Banked Momentum](images/barbarian-momentum-embers-phone.png) ·
+[Enhanced Leap landing](images/barbarian-momentum-leap-phone.png) ·
+[Flow ribbons after Step of the Wind](images/monk-flow-ribbons-phone.png) ·
+[Flurry of Blows forward punch](images/monk-flurry-forward-phone.png) ·
+[Stunning Strike preparation and contact](images/monk-palm-prepare-impact-phone.png)

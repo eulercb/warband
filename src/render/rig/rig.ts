@@ -438,6 +438,7 @@ export class CreatureRig {
         ctx.monkBurstWindup,
         ctx.palmSweep,
         this.monkRelease,
+        ctx.mobileRelease === 'monkStrike' ? ctx.castT : undefined,
       );
     if (this.monkRelease) {
       this.monkRelease.age += dt;
