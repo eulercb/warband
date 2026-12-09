@@ -1214,3 +1214,47 @@
     animation: none;
   }
 }
+
+.hud-momentum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+  min-height: 1.28rem;
+  margin-bottom: 0.15rem;
+  padding: 0.13rem 0.4rem;
+  color: #ffd49b;
+  background: #281c19;
+  border: 1px solid #806042;
+  border-radius: 5px;
+  font-size: 0.71rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-momentum-pips,
+.hud-momentum-generation {
+  display: inline-flex;
+  gap: 0.27rem;
+}
+
+.hud-momentum-pips i {
+  width: 0.38rem;
+  height: 0.38rem;
+  transform: rotate(45deg);
+  border: 1px solid #bf8953;
+}
+
+.hud-momentum-pips .filled {
+  background: #ffc365;
+  box-shadow: 0 0 4px #ff9150;
+}
+
+.hud-momentum-expiry {
+  color: #fff2cf;
+}
+
+.hud-momentum-generation {
+  color: #ddd0bc;
+  white-space: nowrap;
+}

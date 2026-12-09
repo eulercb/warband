@@ -270,8 +270,30 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Ve
 /** Native mobility uses the same authored self-speed payload as composed buffs. */
 function mobilitySpeed(world: World, p: Player, ab: PlayerAbilityDef): void {
   if (!ab.buffMoveMult) return;
-  applyBuff(p, makeBuff('moveSpeed', ab.buffMoveMult, ab.buffDuration ?? 4, 'mobilityMove'));
+  applyBuff(p, {
+    ...makeBuff('moveSpeed', ab.buffMoveMult, ab.buffDuration ?? 4, 'mobilityMove'),
+    ...(ab.visualStyle === 'monkWind' && { galeVisual: 'galeSpeed' }),
+  });
   supportCue(world, p, p, 'haste');
+}
+
+function monkWindEndpoint(
+  world: World,
+  p: Player,
+  ab: PlayerAbilityDef,
+  dir: Vec2,
+  style: 'monkWindDepart' | 'monkWindLand',
+): void {
+  emitSkillArea(world, p.id, CLASS_COLORS[p.classId], {
+    kind: 'circle',
+    style,
+    origin: { ...p.pos },
+    angle: angleOf(dir),
+    radius: p.radius,
+    range: 0,
+    halfAngle: 0,
+    gale: !!(ab.buffMoveMult || ab.steadfastDuration),
+  });
 }
 
 /**
@@ -302,7 +324,15 @@ function startGlide(
   if (ab.prepareCrit) applyBuff(p, makeBuff('precision', 1, ab.prepareCrit, 'preparedCrit'));
   prepareMartialFlow(p, ab);
   const leap = ab.visualStyle === 'barbarianLeap';
-  world.events.push({ t: 'dodge', id: p.id, pos: { ...p.pos }, ...(leap && { leap }) });
+  const monkWind = ab.visualStyle === 'monkWind';
+  world.events.push({
+    t: 'dodge',
+    id: p.id,
+    pos: { ...p.pos },
+    ...(leap && { leap }),
+    ...(monkWind && { monkWind }),
+  });
+  if (monkWind) monkWindEndpoint(world, p, ab, d, 'monkWindDepart');
   if (leap)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId], {
       kind: 'circle',
@@ -573,6 +603,7 @@ export function stepPlayerGlide(world: World, p: Player, dt: number): void {
   g.remaining -= step;
   if (ended || g.remaining <= 1e-6) {
     if (!g.palmSweep) applyDashLanding(world, p, g.ab, g.dir);
+    if (g.ab.visualStyle === 'monkWind') monkWindEndpoint(world, p, g.ab, g.dir, 'monkWindLand');
     if (g.palmSweep?.barrage) finishBarrage(world, g.ab, g.palmSweep.barrage.force);
     p.glide = null;
   }
@@ -641,6 +672,8 @@ function applyStrikeRiders(
   if (ab.stun) applyStun(world, target, ab.stun, 'stun');
   if (ab.freeze) {
     const frozen = applyStun(world, target, ab.freeze, 'freeze');
+    if (frozen > 0 && ab.visualStyle === 'monkBurst' && !isSteadfast(target))
+      monkControlContact(world, target, 0, false);
     if (
       frozen > 0 &&
       (ab.druidDelivery === 'gust' ||
@@ -669,15 +702,43 @@ function applyStrikeRiders(
   const prior = target.shove;
   const pos = target.pos;
   applyForcedMove(world, from, target, ab);
-  if (contacts && (target.shove !== prior || target.pos !== pos))
-    contacts.push({
-      id: target.id,
-      pos: { ...pos },
-      radius: target.radius,
-      angle: target.shove
-        ? Math.atan2(target.shove.vy, target.shove.vx)
-        : angleOf(sub(target.pos, pos)),
-    });
+  if (
+    (contacts || (ab.visualStyle === 'monkBurst' && ab.pull)) &&
+    (target.shove !== prior || target.pos !== pos)
+  ) {
+    const angle = target.shove
+      ? Math.atan2(target.shove.vy, target.shove.vx)
+      : angleOf(sub(target.pos, pos));
+    contacts?.push({ id: target.id, pos: { ...pos }, radius: target.radius, angle });
+    if (ab.visualStyle === 'monkBurst' && ab.pull)
+      emitSkillArea(world, target.id, 0xdfc5fb, {
+        kind: 'circle',
+        style: 'monkPullContact',
+        origin: { ...pos },
+        radius: target.radius,
+        range: 0,
+        angle,
+        halfAngle: 0,
+      });
+  }
+}
+
+function monkControlContact(
+  world: World,
+  target: Boss | Add,
+  angle: number,
+  amplified: boolean,
+): void {
+  emitSkillArea(world, target.id, 0xe9f8ee, {
+    kind: 'circle',
+    style: 'monkControlContact',
+    origin: { ...target.pos },
+    radius: target.radius,
+    range: 0,
+    angle,
+    halfAngle: 0,
+    amplified,
+  });
 }
 
 /**
@@ -1495,33 +1556,39 @@ function resolveConeAt(
   const range = ab.range ?? 70,
     half = ((ab.halfAngleDeg ?? 45) * Math.PI) / 180,
     aimAngle = forcedAim ?? angleOf(ab.palmSweepCast?.aim ?? ab.flowAim ?? p.aim);
+  const monkStrike = ab.visualStyle === 'monkStrike';
   const chainContacts: SkillArea['contacts'] = ab.visualStyle === 'berserkerChain' ? [] : undefined;
   if (!hitIds)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
-      style: chainContacts
-        ? ab.stun
-          ? 'bindingChain'
-          : 'berserkerChain'
-        : ab.visualStyle === 'dragonBreath'
-          ? ab.knockback
-            ? 'drivingBreath'
-            : 'dragonBreath'
-          : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-            ? ab.visualStyle
-            : ab.druidDelivery === 'maul'
-              ? 'druidMaul'
-              : ab.druidDelivery === 'gust'
-                ? ab.freeze
-                  ? 'druidWinterGale'
-                  : 'druidGust'
-                : weaponStyle(ab),
+      style: monkStrike
+        ? ab.controlDamageBonus
+          ? 'paralyzingBlow'
+          : 'monkStrike'
+        : chainContacts
+          ? ab.stun
+            ? 'bindingChain'
+            : 'berserkerChain'
+          : ab.visualStyle === 'dragonBreath'
+            ? ab.knockback
+              ? 'drivingBreath'
+              : 'dragonBreath'
+            : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+              ? ab.visualStyle
+              : ab.druidDelivery === 'maul'
+                ? 'druidMaul'
+                : ab.druidDelivery === 'gust'
+                  ? ab.freeze
+                    ? 'druidWinterGale'
+                    : 'druidGust'
+                  : weaponStyle(ab),
       origin: { ...origin },
       angle: aimAngle,
       range,
       radius: 0,
       halfAngle: half,
       contacts: chainContacts,
+      ...(monkStrike && { flowUsed: ab.flowUsed, remoteRelease: !!resolvedShadowCommit(ab) }),
       ...(ab.visualStyle === 'berserkerCleave' && { heavyAxe: true }),
       ...(ab.visualStyle === 'mageCold' && ab.freeze && { crystalline: true }),
     });
@@ -1543,10 +1610,13 @@ function resolveConeAt(
     if (contact) {
       hitIds?.push(b.id);
       // item 5: a directional cone strike can crit AND backstab (rear arc).
-      dealt += Math.min(
+      const amplified = monkStrike && controlledSpellMultiplier(b, ab.controlDamageBonus) > 1;
+      const hit = Math.min(
         b.hp,
         damageBoss(world, p, b, ab.damage, world.meleeHit(p, b, ab, contact)),
       );
+      if (amplified && hit > 0) monkControlContact(world, b, aimAngle, true);
+      dealt += hit;
       chainContacts?.push({ id: b.id, pos: { ...b.pos }, radius: b.radius });
       if (deferredForce) deferredForce.set(b, contact);
       applyStrikeRiders(world, contact, b, riders);
@@ -1557,16 +1627,13 @@ function resolveConeAt(
     const contact = contactAt(a.pos, a.radius);
     if (contact) {
       hitIds?.push(a.id);
-      dealt += Math.min(
+      const controlMult = controlledSpellMultiplier(a, ab.controlDamageBonus);
+      const hit = Math.min(
         a.hp,
-        damageAdd(
-          world,
-          p,
-          a,
-          ab.damage * controlledSpellMultiplier(a, ab.controlDamageBonus),
-          world.critRoll(p, ab),
-        ),
+        damageAdd(world, p, a, ab.damage * controlMult, world.critRoll(p, ab)),
       );
+      if (monkStrike && controlMult > 1 && hit > 0) monkControlContact(world, a, aimAngle, true);
+      dealt += hit;
       chainContacts?.push({ id: a.id, pos: { ...a.pos }, radius: a.radius });
       if (deferredForce) deferredForce.set(a, contact);
       applyStrikeRiders(world, contact, a, riders);
@@ -1588,59 +1655,71 @@ export function resolveBurstAt(
 ): void {
   const radius = ab.radius ?? 150;
   const whirlwind = ab.visualStyle === 'barbarianWhirlwind';
+  const monkBurst = ab.visualStyle === 'monkBurst';
   const contacts: SkillArea['contacts'] = whirlwind && ab.pull ? [] : undefined;
   if (!hitIds)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (ab.visualStyle === 'berserkerSlam'
-          ? ab.slowMult
-            ? 'lingeringFault'
-            : 'berserkerSlam'
-          : whirlwind
-            ? ab.pull
-              ? 'cyclonicFury'
-              : 'barbarianWhirlwind'
-            : ab.visualStyle === 'paladinVow'
+        (monkBurst
+          ? ab.pull
+            ? 'deathTouch'
+            : 'monkBurst'
+          : ab.visualStyle === 'berserkerSlam'
+            ? ab.slowMult
+              ? 'lingeringFault'
+              : 'berserkerSlam'
+            : whirlwind
               ? ab.pull
-                ? 'paladinGather'
-                : 'paladinChain'
-              : ab.visualStyle === 'lightRadiance'
-                ? ab.knockback
-                  ? 'lightReversal'
-                  : 'lightRadiance'
-                : ab.visualStyle === 'thornHail'
-                  ? (ab.knockback ?? 0) > 90
-                    ? 'drivingHail'
-                    : 'thornHail'
-                  : ab.visualStyle === 'deepTentacle'
-                    ? ab.castSlow && ab.castSlow > 1
-                      ? 'dreadReach'
-                      : 'deepTentacle'
-                    : ab.visualStyle === 'chaosTides'
-                      ? ab.pull
-                        ? 'graviticTides'
-                        : 'chaosTides'
-                      : ab.visualStyle === 'mageWard' && ab.knockback
-                        ? 'mageReversal'
-                        : ab.visualStyle === 'frostNova' && ab.pull
-                          ? 'magePolarVortex'
-                          : ab.visualStyle === 'mageSculpt' ||
-                              ab.visualStyle === 'mageWard' ||
-                              ab.visualStyle === 'frostNova' ||
-                              ab.visualStyle === 'fireball' ||
-                              ab.visualStyle === 'draconicScales' ||
-                              ab.visualStyle === 'hellishRebuke' ||
-                              ab.visualStyle === 'infernalCataclysm'
-                            ? ab.visualStyle
-                            : undefined) ??
+                ? 'cyclonicFury'
+                : 'barbarianWhirlwind'
+              : ab.visualStyle === 'paladinVow'
+                ? ab.pull
+                  ? 'paladinGather'
+                  : 'paladinChain'
+                : ab.visualStyle === 'lightRadiance'
+                  ? ab.knockback
+                    ? 'lightReversal'
+                    : 'lightRadiance'
+                  : ab.visualStyle === 'thornHail'
+                    ? (ab.knockback ?? 0) > 90
+                      ? 'drivingHail'
+                      : 'thornHail'
+                    : ab.visualStyle === 'deepTentacle'
+                      ? ab.castSlow && ab.castSlow > 1
+                        ? 'dreadReach'
+                        : 'deepTentacle'
+                      : ab.visualStyle === 'chaosTides'
+                        ? ab.pull
+                          ? 'graviticTides'
+                          : 'chaosTides'
+                        : ab.visualStyle === 'mageWard' && ab.knockback
+                          ? 'mageReversal'
+                          : ab.visualStyle === 'frostNova' && ab.pull
+                            ? 'magePolarVortex'
+                            : ab.visualStyle === 'mageSculpt' ||
+                                ab.visualStyle === 'mageWard' ||
+                                ab.visualStyle === 'frostNova' ||
+                                ab.visualStyle === 'fireball' ||
+                                ab.visualStyle === 'draconicScales' ||
+                                ab.visualStyle === 'hellishRebuke' ||
+                                ab.visualStyle === 'infernalCataclysm'
+                              ? ab.visualStyle
+                              : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
             : 'druidCyclone'
           : undefined),
       origin: { ...origin },
-      angle: whirlwind || ab.visualStyle === 'berserkerSlam' ? angleOf(ab.flowAim ?? p.aim) : 0,
+      angle:
+        monkBurst || whirlwind || ab.visualStyle === 'berserkerSlam'
+          ? angleOf(ab.flowAim ?? p.aim)
+          : 0,
+      ...(monkBurst && {
+        flowUsed: ab.flowUsed,
+        remoteRelease: !!resolvedShadowCommit(ab) || dist(origin, p.pos) > 1,
+      }),
       ...((whirlwind || ab.visualStyle === 'berserkerSlam') &&
         dist(origin, p.pos) > 1 && { remoteRelease: true }),
       range: 0,
@@ -1796,6 +1875,7 @@ function applyForgeBuffs(
       applyBuff(target, {
         ...makeBuff('moveSpeed', e.moveMult, e.duration, `${src}Move`),
         rageVisual: rage,
+        ...(ab.visualStyle === 'monkWind' && who === 'self' && { galeVisual: 'galeSpeed' }),
       });
   }
 }

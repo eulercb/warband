@@ -13,7 +13,7 @@ import {
   synthesizeAbility,
 } from '../src/engine/content/forge';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
-import { damageBoss } from '../src/engine/combat/combat';
+import { damageBoss, tickBuffs } from '../src/engine/combat/combat';
 import {
   armMartialUtility,
   onParryHit,
@@ -112,13 +112,15 @@ describe('subclass martial identities', () => {
     p.buffs = [];
     expect(directHitHealing(p, 20, true)).toBe(0);
   });
-  it('Wolf builds bounded momentum by walking rather than hitting and replaces blood rage', () => {
+  it('Wolf and Frenzy overlap, with both routes using the same bounded gain gate', () => {
     const { p } = fixture();
     armMartialUtility(p, skill('bb_berserker_frenzy'));
     armMartialUtility(p, skill('bb_totem_wolf'));
-    expect(p.buffs.some((b) => b.kind === 'bloodRage')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'bloodRage')).toBe(true);
     onMartialHit(p, 10, true);
-    expect(p.buffs.some((b) => b.kind === 'momentum')).toBe(false);
+    expect(p.buffs.find((b) => b.kind === 'momentum')?.mult).toBe(1);
+    tickBuffs(p, 0.4);
+    p.buffs = p.buffs.filter((b) => b.kind !== 'momentum');
     onHuntWalk(p, 60);
     onHuntWalk(p, 59);
     expect(p.huntDistance).toBe(119);
@@ -142,6 +144,32 @@ describe('subclass martial identities', () => {
     onHuntWalk(p, 120);
     armMartialUtility(p, { ...skill('bb_berserker_frenzy'), momentumWindow: undefined });
     expect(p.buffs.map((b) => b.kind)).toEqual(['bloodRage']);
+  });
+  it('overlapping blood-price sources keep the longer remaining window once', () => {
+    const { p } = fixture();
+    const frenzy = skill('bb_berserker_frenzy');
+    const rage = getClass('barbarian').abilities.a1;
+    armMartialUtility(p, { ...frenzy, bloodRage: 8 });
+    armMartialUtility(p, { ...rage, bloodRage: 6 });
+    expect(p.buffs.filter((b) => b.kind === 'bloodRage')).toMatchObject([
+      { remaining: 8, rageVisual: 'berserkerFrenzy' },
+    ]);
+    expect(directHitHealing(p, 20, true)).toBe(4);
+  });
+  it('keeps walk progress on shorter recasts and preserves the melee tail of a combined source', () => {
+    const { p } = fixture();
+    const hunt = { ...skill('bb_totem_wolf'), momentumWindow: 7, wolfHunt: 5 };
+    armMartialUtility(p, hunt);
+    onHuntWalk(p, 60);
+    onMartialHit(p, 10, true);
+    expect(p.buffs.some((b) => b.kind === 'momentum')).toBe(false);
+    armMartialUtility(p, { ...hunt, momentumWindow: undefined, wolfHunt: 2 });
+    onHuntWalk(p, 60);
+    expect(p.buffs.find((b) => b.kind === 'momentum')?.mult).toBe(1);
+    expect(p.buffs.find((b) => b.kind === 'wolfHunt')?.remaining).toBe(5);
+    tickBuffs(p, 5);
+    onMartialHit(p, 10, true);
+    expect(p.buffs.find((b) => b.kind === 'momentum')).toMatchObject({ mult: 1, remaining: 4 });
   });
   it('basic hits can extend an existing Flow by only one second total', () => {
     const { p } = fixture();

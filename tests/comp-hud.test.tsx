@@ -75,6 +75,30 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('<HUD>', () => {
+  it('shows ready Momentum, held stacks, independent timers and expiry', () => {
+    const rhythm: BuffView = { kind: 'rageRhythm', remaining: 3.6, mult: 0 };
+    const hunt: BuffView = { kind: 'wolfHunt', remaining: 1.3, mult: 0 };
+    const stack: BuffView = { kind: 'momentum', remaining: 2.56, mult: 3 };
+    useHudStore.getState().set({ active: true, classId: 'barbarian', buffs: [rhythm, hunt] });
+    render(<HUD />);
+    expect(screen.getByLabelText('0 of 3 stacks')).toBeTruthy();
+    expect(screen.getByText('Hit 4s')).toBeTruthy();
+    expect(screen.getByText('Run 2s')).toBeTruthy();
+    act(() => useHudStore.getState().set({ buffs: [stack] }));
+    expect(screen.getByLabelText('3 of 3 stacks')).toBeTruthy();
+    expect(screen.getByText('2.6s')).toBeTruthy();
+    expect(screen.getByText('Ready to spend')).toBeTruthy();
+    act(() =>
+      useHudStore.getState().set({
+        buffs: [
+          { ...stack, remaining: 0 },
+          { ...hunt, remaining: 0 },
+        ],
+      }),
+    );
+    expect(screen.queryByLabelText('Momentum')).toBeNull();
+  });
+
   it('shows Thought Break preparation only on its native consumers and while alive', () => {
     useStore.setState({ localClass: 'warlock', myCharUpgrades: ['wa_great_old_one_g_b'] });
     useHudStore.getState().set({

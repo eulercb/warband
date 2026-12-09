@@ -92,7 +92,7 @@ describe('describeAbility (base-kit abilities)', () => {
   it('a self-buff with a move bonus reads +dmg and +move', () => {
     // Barbarian Rage — buffDamageMult 1.35 + buffMoveMult 1.2.
     expect(describeAbility(CLASSES.barbarian.abilities.a1)).toBe(
-      'melee hits build up to 3 momentum during 6s; marked finishers gain +10% dmg per stack (at most 1 stack per 0.4s) · +35% dmg · +20% move · for 6s · 14s cooldown',
+      'melee hits build up to 3 momentum during 6s. Each gain refreshes the 4s hold (at most 1 gain per 0.4s) · +35% dmg · +20% move · for 6s · 14s cooldown',
     );
   });
 

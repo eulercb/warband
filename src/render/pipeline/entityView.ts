@@ -311,7 +311,14 @@ export function drawPlayer(
  * the body, so it reads on the sprite and rig paths and on mobile alike.
  */
 function drawCastRing(g: Graphics, x: number, y: number, r: number, p: PlayerView): void {
-  if (p.mobileRelease || p.whirlwindWindup || p.castTimer <= 0 || p.castTimerMax <= 0) return;
+  if (
+    p.mobileRelease ||
+    p.whirlwindWindup ||
+    p.monkBurstWindup ||
+    p.castTimer <= 0 ||
+    p.castTimerMax <= 0
+  )
+    return;
   const frac = clamp(1 - p.castTimer / p.castTimerMax, 0, 1); // 0 at cast-start → 1 at finish
   const ringR = r + 5;
   g.circle(x, y, ringR).stroke({ width: 3, color: 0x0b1a33, alpha: 0.55 }); // faint track

@@ -106,6 +106,9 @@ export interface PlayerAbilityDef {
     | 'berserkerSlam'
     | 'berserkerChain'
     | 'berserkerCleave'
+    | 'monkStrike'
+    | 'monkWind'
+    | 'monkBurst'
     | 'championEarth'
     | 'championRush'
     | 'championWind'
@@ -1149,6 +1152,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Stunning Strike',
+        visualStyle: 'monkStrike',
         consumesFlow: true,
         kind: 'meleeCone',
         cooldown: 8,
@@ -1160,6 +1164,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Step of the Wind',
+        visualStyle: 'monkWind',
         prepareFlow: 4,
         kind: 'dash',
         cooldown: 5,
@@ -1171,6 +1176,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Quivering Palm',
+        visualStyle: 'monkBurst',
         consumesFlow: true,
         kind: 'pbaoe',
         cooldown: 9,

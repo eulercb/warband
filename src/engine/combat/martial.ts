@@ -3,6 +3,8 @@ import {
   BLOOD_PRICE,
   BLOOD_LEECH,
   HUNT_STEP,
+  MOMENTUM_HOLD,
+  meleeMomentumTime,
   FLOW_EXTENSION_CAP,
   flowConeEffects,
   FLOW_AREA,
@@ -34,37 +36,42 @@ export function armMartialUtility(p: Player, ab: PlayerAbilityDef): void {
       remaining: ab.guardWindow,
       source: `martialGuard:${p.classId}:${ab.slot}`,
     });
-  if (ab.momentumWindow || ab.wolfHunt || ab.bloodRage) {
-    p.buffs = p.buffs.filter(
-      (b) => !['momentum', 'momentumBeat', 'rageRhythm', 'wolfHunt', 'bloodRage'].includes(b.kind),
-    );
-    p.huntDistance = 0;
-    const duration = Math.max(ab.momentumWindow ?? 0, ab.wolfHunt ?? 0);
-    if (duration)
-      put(p, { kind: 'rageRhythm', mult: 0, remaining: duration, source: 'rageRhythm' });
-    if (ab.wolfHunt)
+  const window = ab.momentumWindow ?? 0;
+  const hunt = ab.wolfHunt ?? 0;
+  if (window > hunt)
+    put(p, {
+      kind: 'rageRhythm',
+      mult: hunt > 0 ? window - hunt : 0,
+      remaining: window,
+      source: `rageRhythm:${p.classId}:${ab.slot}`,
+    });
+  if (hunt > 0) {
+    const current = ready(p, 'wolfHunt');
+    if (!current) p.huntDistance = 0;
+    if (!current || current.remaining <= hunt)
       put(p, {
         kind: 'wolfHunt',
         mult: 0,
-        remaining: ab.wolfHunt,
+        remaining: hunt,
         source: 'wolfHunt',
         ...(ab.visualStyle === 'totemWolf' && { totemSpirit: 'totemWolf' }),
       });
-    if (ab.bloodRage)
-      put(p, {
-        kind: 'bloodRage',
-        mult: BLOOD_LEECH,
-        remaining: ab.bloodRage,
-        source: 'bloodRage',
-        rageVisual:
-          ab.visualStyle === 'berserkerFrenzy'
-            ? 'berserkerFrenzy'
-            : ab.visualStyle === 'barbarianRage'
-              ? 'undyingRage'
-              : undefined,
-      });
   }
+  if (ab.bloodRage && (ready(p, 'bloodRage')?.remaining ?? 0) <= ab.bloodRage)
+    put(p, {
+      kind: 'bloodRage',
+      mult: BLOOD_LEECH,
+      remaining: ab.bloodRage,
+      source: 'bloodRage',
+      rageVisual:
+        ab.visualStyle === 'berserkerFrenzy'
+          ? 'berserkerFrenzy'
+          : ab.visualStyle === 'barbarianRage'
+            ? 'undyingRage'
+            : undefined,
+    });
 }
+
 export function prepareMartialFlow(p: Player, ab: PlayerAbilityDef): void {
   if (ab.prepareFlow)
     put(p, {
@@ -159,10 +166,8 @@ export function directHitHealing(
     : 0;
 }
 function gainMomentum(p: Player): void {
-  const rage = ready(p, 'rageRhythm');
-  if (!rage || ready(p, 'momentumBeat')) return;
   const stacks = Math.min(3, (ready(p, 'momentum')?.mult ?? 0) + 1);
-  put(p, { kind: 'momentum', mult: stacks, remaining: rage.remaining, source: 'martialMomentum' });
+  put(p, { kind: 'momentum', mult: stacks, remaining: MOMENTUM_HOLD, source: 'martialMomentum' });
   put(p, { kind: 'momentumBeat', mult: 0, remaining: 0.4, source: 'momentumBeat' });
 }
 /** Only resolved, ordinary walking is credited; teleports and shoves are excluded by World. */
@@ -191,7 +196,7 @@ export function onMartialHit(
     flow.remaining += extension;
     flow.flowExtended = (flow.flowExtended ?? 0) + extension;
   }
-  if (melee && !ready(p, 'wolfHunt')) gainMomentum(p);
+  if (melee && !ready(p, 'momentumBeat') && meleeMomentumTime(p.buffs) > 0) gainMomentum(p);
 }
 /** Commit finisher preparation after normal cast gates, carrying the resolved def. */
 export function consumeMartialFinishers(p: Player, ab: PlayerAbilityDef): PlayerAbilityDef {
@@ -206,7 +211,7 @@ export function consumeMartialFinishers(p: Player, ab: PlayerAbilityDef): Player
     };
   }
   const momentum = ab.spendsMomentum && ready(p, 'momentum');
-  if (momentum && ready(p, 'rageRhythm')) {
+  if (momentum) {
     p.buffs.splice(p.buffs.indexOf(momentum), 1);
     out = {
       ...out,

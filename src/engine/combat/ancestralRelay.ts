@@ -140,7 +140,7 @@ export function ancestralRelayView(w: World, p: Player): PlayerView['ancestralRe
   const s = station(p);
   const remote = casting ? cast.remote : !!s && dist(p.pos, s.pos) <= range;
   const momentum =
-    !casting && ab.spendsMomentum && p.buffs.some((b) => b.kind === 'rageRhythm' && b.remaining > 0)
+    !casting && ab.spendsMomentum
       ? Math.min(3, p.buffs.find((b) => b.kind === 'momentum' && b.remaining > 0)?.mult ?? 0)
       : 0;
   return {

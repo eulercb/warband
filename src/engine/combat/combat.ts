@@ -301,6 +301,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.natureWard = buff.natureWard;
     existing.blessingVisual = buff.blessingVisual;
     existing.rageVisual = buff.rageVisual;
+    existing.galeVisual = buff.galeVisual;
     existing.totemSpirit = buff.totemSpirit;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;

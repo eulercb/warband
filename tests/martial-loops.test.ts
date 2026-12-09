@@ -274,7 +274,7 @@ describe('Barbarian momentum', () => {
     resolvePlayerAbility(w, p, 'basic', ZERO);
     expect(p.buffs.find((b) => b.kind === 'momentum')!.mult).toBe(1);
   });
-  it('momentum expires with the rage window, refreshes without stockpiling, and blocked attempts do not spend it', () => {
+  it('momentum has its own expiry, survives a recast, and blocked attempts do not spend it', () => {
     const w = world('barbarian');
     const p = w.players[0];
     resolvePlayerAbility(w, p, 'a1', ZERO);
@@ -290,7 +290,39 @@ describe('Barbarian momentum', () => {
     resolvePlayerAbility(w, p, 'a1', ZERO);
     resolvePlayerAbility(w, p, 'basic', ZERO);
     resolvePlayerAbility(w, p, 'a1', ZERO);
+    expect(p.buffs.find((b) => b.kind === 'momentum')?.mult).toBe(1);
+  });
+  it('refreshes a full stack bank late in Rage and spends the bank after Rage ends', () => {
+    const w = world('barbarian');
+    const p = w.players[0];
+    resolvePlayerAbility(w, p, 'a1', ZERO);
+    tickBuffs(p, 4.2);
+    for (let i = 0; i < 4; i++) {
+      resolvePlayerAbility(w, p, 'basic', ZERO);
+      tickBuffs(p, 0.5);
+    }
+    expect(p.buffs.some((b) => b.kind === 'rageRhythm')).toBe(false);
+    expect(p.buffs.find((b) => b.kind === 'momentum')).toMatchObject({ mult: 3, remaining: 3.5 });
+    resolvePlayerAbility(w, p, 'basic', ZERO);
+    expect(p.buffs.find((b) => b.kind === 'momentum')!.remaining).toBe(3.5);
+    const payoff = consumeMartialFinishers(p, p.abilities!.a3);
+    expect(payoff.momentumUsed).toBe(3);
     expect(p.buffs.some((b) => b.kind === 'momentum')).toBe(false);
+  });
+
+  it('overlapping Rage and Frenzy preserve stacks and allow rebuilding after spending', () => {
+    const w = world('barbarian');
+    const p = w.players[0];
+    resolvePlayerAbility(w, p, 'a1', ZERO);
+    resolvePlayerAbility(w, p, 'basic', ZERO);
+    tickBuffs(p, 1);
+    sub(w, 'bb_berserker_frenzy');
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    expect(p.buffs.find((b) => b.kind === 'momentum')).toMatchObject({ mult: 1, remaining: 3 });
+    expect(consumeMartialFinishers(p, p.abilities!.a3).momentumUsed).toBe(1);
+    tickBuffs(p, 5.1);
+    resolvePlayerAbility(w, p, 'basic', ZERO);
+    expect(p.buffs.find((b) => b.kind === 'momentum')).toMatchObject({ mult: 1, remaining: 4 });
   });
   it('Frenzy/Wolf Spirit and cone/burst subclass finishers share the loop', () => {
     const w = world('barbarian');
@@ -309,6 +341,17 @@ describe('Barbarian momentum', () => {
     sub(w, 'bb_totem_quake');
     resolvePlayerAbility(w, p, 'sub1', ZERO);
     expect(p.buffs.some((b) => b.kind === 'momentum')).toBe(false);
+  });
+  it('the bot can spend its retained bank when a running-only window closes', () => {
+    const w = world('barbarian');
+    const p = w.players[0];
+    sub(w, 'bb_totem_wolf');
+    resolvePlayerAbility(w, p, 'sub1', ZERO);
+    p.cooldowns.a1 = 5;
+    applyBuff(p, makeBuff('momentum', 1, 4, 'testBank'));
+    expect(computeBotInput(w, p, 1).buttons.a3).toBe(false);
+    p.buffs.find((b) => b.kind === 'wolfHunt')!.remaining = 0;
+    expect(computeBotInput(w, p, 2).buttons.a3).toBe(true);
   });
   it('bots defer an available Whirlwind to build momentum, then use it at three stacks or expiry', () => {
     const w = world('barbarian');
@@ -329,6 +372,24 @@ describe('Barbarian momentum', () => {
 });
 
 describe('Monk movement and Flow', () => {
+  it('marks Paralyzing Blow amplification only on summons already under control', () => {
+    const w = world('monk');
+    const p = w.players[0];
+    const caught = add(w);
+    const fresh = add(w, 646);
+    applyBuff(caught, makeBuff('root', 0, 3, 'testRoot'));
+    Object.assign(p.abilities!.a1, { controlDamageBonus: 0.35 });
+    resolvePlayerAbility(w, p, 'a1', ZERO);
+    expect(caught.hp).toBeLessThan(fresh.hp);
+    expect(
+      w.events.flatMap((event) =>
+        event.t === 'skillArea' && event.area.style === 'monkControlContact'
+          ? [event.sourceId]
+          : [],
+      ),
+    ).toEqual([caught.id]);
+  });
+
   it('Step prepares one Flow; basics preserve it; a wide Palm casts immediately', () => {
     const w = world('monk');
     const p = w.players[0];
@@ -518,7 +579,7 @@ it('prepared finishers use default geometry safely and only live momentum can be
   tickBuffs(p, 0.5);
   damageBoss(w, p, w.boss!, 1, { melee: true });
   p.buffs = p.buffs.filter((b) => b.kind !== 'rageRhythm');
-  expect(consumeMartialFinishers(p, def)).toBe(def);
+  expect(consumeMartialFinishers(p, def).range).toBe(78);
 });
 it('Forge refresh adds eligible interaction fields and preserves absent fields when patching old components', () => {
   const sources = [

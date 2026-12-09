@@ -127,8 +127,8 @@ export function barbarianPose(
       shout: 0,
     };
   }
-  if (kind === 'chain' && age < 0.44) {
-    const pull = 1 - smooth(age / 0.44);
+  if (kind === 'chain' && age < 0.78) {
+    const pull = 1 - smooth((age - 0.21) / 0.55);
     return {
       heading: angle,
       weaponAngle: heading + 1.36 + pull * 0.53,

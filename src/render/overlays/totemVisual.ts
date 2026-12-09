@@ -181,6 +181,13 @@ export function drawTotemSpiritState(
   const wolf = buff.visual === 'totemWolf';
   const fade = Math.min(1, buff.remaining * 3);
   const color = bear ? AMBER : wolf ? ICE : JADE;
+  if (bear || wolf) {
+    const beat = 0.5 + 0.5 * Math.sin(time * (wolf ? 5.2 : 2.95));
+    const echo = { x: at.x + r * (wolf ? 0.92 : -0.96), y: at.y - r * (1.51 + beat * 0.15) };
+    const alpha = fade * (0.56 + beat * 0.22);
+    if (bear) bearMask(g, echo, r * 0.63, alpha);
+    else wolfMask(g, echo, r * 0.64, alpha);
+  }
   for (const side of [-1, 1]) {
     const phase = (time * (wolf ? 2.6 : 1.1) + (side > 0 ? 0.5 : 0)) % 1;
     const distance = wolf ? 0.6 + phase * 0.36 : bear ? 1.1 : 0.75 + phase * 0.24;

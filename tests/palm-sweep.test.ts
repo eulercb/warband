@@ -722,7 +722,8 @@ describe('continuous aimed cone geometry', () => {
 it('renders each travelling shape with matching geometry, including optional snapshot defaults', () => {
   const { w, p } = setup();
   const g = new Graphics();
-  const view = palmSweepView(w, p)!;
+  // A copied or composed skill without Monk delivery art keeps its original cue.
+  const view = { ...palmSweepView(w, p)!, monkDelivery: undefined };
   for (const shape of ['meleeCone', 'pbaoe', 'projectile', 'groundZone', undefined] as const) {
     drawPalmSweep(
       g,
@@ -776,6 +777,8 @@ it('buffers only while live and drops a queued skill whose contract is removed i
   const { w, p } = setup();
   resolvePlayerAbility(w, p, 'a1', right);
   applyBuff(p, makeBuff('root', 0, 4, 'root'));
+  expect(bufferFlowAction(w, p, 'a3', zero, right)).toBe(false);
+  p.buffs = [makeBuff('stun', 0, 1, 'stun')];
   expect(bufferFlowAction(w, p, 'a3', zero, right)).toBe(false);
   p.buffs = [];
   expect(bufferFlowAction(w, p, 'a3', zero, right)).toBe(true);

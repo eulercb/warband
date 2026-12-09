@@ -1,5 +1,7 @@
 import { boundedAbility } from './abilityLimits';
 import type { AbilityKind, PlayerAbilityDef } from './classes';
+import type { Buff } from '../core/types';
+export const MOMENTUM_HOLD = 4;
 export const BLOOD_PRICE = 0.02;
 export const BLOOD_LEECH = 0.2;
 export const HUNT_STEP = 120;
@@ -106,5 +108,17 @@ export function momentumPreparation(duration: number, hunt = 0): string | null {
   if (hunt >= duration) return null;
   if (hunt > 0)
     return `after the ${seconds(hunt)} hunt, melee hits build Momentum for the final ${seconds(duration - hunt)}`;
-  return `melee hits build up to 3 momentum during ${seconds(duration)}; marked finishers gain +10% dmg per stack (at most 1 stack per 0.4s)`;
+  return `melee hits build up to 3 momentum during ${seconds(duration)}. Each gain refreshes the ${MOMENTUM_HOLD}s hold (at most 1 gain per 0.4s)`;
+}
+
+/** A hunt in a different skill can overlap a melee window. A single hybrid
+ * window switches from walking to melee only during its own tail. */
+export function meleeMomentumTime(
+  buffs: readonly Pick<Buff, 'kind' | 'remaining' | 'mult'>[],
+): number {
+  let time = 0;
+  for (const buff of buffs)
+    if (buff.kind === 'rageRhythm' && (!buff.mult || buff.remaining <= buff.mult))
+      time = Math.max(time, buff.remaining);
+  return time;
 }

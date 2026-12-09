@@ -5,7 +5,11 @@ import { makeBuff } from '../src/engine/combat/combat';
 import { decompose, recompose } from '../src/engine/content/forge';
 import type { SkillArea, Vec2 } from '../src/engine/core/types';
 import { World } from '../src/engine/world/world';
-import { drawBerserkerChain, drawBerserkerFault } from '../src/render/overlays/berserkerVisual';
+import {
+  drawBerserkerChain,
+  drawBerserkerCleave,
+  drawBerserkerFault,
+} from '../src/render/overlays/berserkerVisual';
 import { barbarianPose } from '../src/render/rig/math/barbarianMotion';
 
 const still: Vec2 = { x: 0, y: 0 };
@@ -153,6 +157,44 @@ describe('Berserker visual delivery', () => {
     expect(releases[0].angle).toBeCloseTo(Math.PI);
   });
 
+  it('moves during the chain throw setup and first deals damage on release', () => {
+    const { w, p, foe, areas } = fixture('chain', true);
+    const step = (press: boolean) =>
+      w.step(
+        0.05,
+        new Map([
+          [
+            'p',
+            {
+              seq: w.tick,
+              move: { x: -1, y: 0 },
+              aim: right,
+              buttons: {
+                basic: false,
+                a1: false,
+                a2: false,
+                a3: false,
+                sub1: press,
+                revive: false,
+              },
+            },
+          ],
+        ]),
+      );
+    const start = p.pos.x;
+    step(true);
+    expect(w.serialize().players[0].mobileRelease).toBe('berserkerChain');
+    expect(foe.hp).toBe(10000);
+    expect(p.pos.x).toBeLessThan(start);
+    const releases: SkillArea[] = [];
+    for (let i = 0; i < 5; i++) {
+      step(false);
+      releases.push(...areas('bindingChain'));
+    }
+    expect(releases[0].contacts?.[0].id).toBe(foe.id);
+    expect(foe.hp).toBeLessThan(10000);
+  });
+
   it('records every Chain Pull contact, including summons', () => {
     const { w, p, foe, areas } = fixture('chain', true);
     const add = {
@@ -194,13 +236,14 @@ it('draws the hooked chain and lasting fracture with their alternate materials',
   for (const grand of [false, true]) {
     drawBerserkerChain(g, still, { x: 125, y: 45 }, 1, 0.2, grand);
     drawBerserkerFault(g, still, 150, 0.4, 0.6, grand);
+    drawBerserkerCleave(g, still, 100, 0, grand ? Math.PI : Math.PI / 3, 0.5, 0.8);
   }
   expect(g.context.instructions.length).toBeGreaterThan(60);
   expect(barbarianPose(0, undefined, undefined, { kind: 'chain', angle: 0, age: 0 })?.shout).toBe(
     -1,
   );
   expect(
-    barbarianPose(0, undefined, undefined, { kind: 'chain', angle: 0, age: 0.48 }),
+    barbarianPose(0, undefined, undefined, { kind: 'chain', angle: 0, age: 0.79 }),
   ).toBeUndefined();
   g.destroy();
 });

@@ -71,7 +71,18 @@ function castPoseSlot(slot: PlayerView['castSlot']) {
 
 function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cast' }>) {
   if (!rig) return;
-  if (e.visualStyle === 'barbarianWhirlwind' || e.visualStyle === 'barbarianLeap') return;
+  if (
+    e.visualStyle === 'barbarianWhirlwind' ||
+    e.visualStyle === 'barbarianLeap' ||
+    e.visualStyle === 'berserkerChain'
+  )
+    return;
+  if (
+    e.visualStyle === 'monkStrike' ||
+    e.visualStyle === 'monkWind' ||
+    e.visualStyle === 'monkBurst'
+  )
+    return;
   if (e.visualStyle === 'barbarianRage' || e.visualStyle === 'berserkerFrenzy')
     rig.triggerBarbarianRelease('rage');
   else if (
@@ -93,6 +104,10 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
 }
 
 export class RigLayer {
+  freeHandScreen(id: EntityId): Vec2 | undefined {
+    return this.nodes.get(id)?.rig.freeHandScreen();
+  }
+
   readonly container = new Container();
   private readonly illusions = new Map<string, Illusion>();
   private illusionEvents: GameEvent[] = [];
@@ -163,6 +178,14 @@ export class RigLayer {
             e.area.daggerDuration,
           );
       if (e.t === 'skillArea') {
+        if (!e.area.remoteRelease) {
+          const rig = this.nodes.get(e.sourceId)?.rig;
+          if (e.area.style === 'monkStrike' || e.area.style === 'paralyzingBlow')
+            rig?.triggerMonkRelease('strike', e.area.angle);
+          if (e.area.style === 'monkBurst' || e.area.style === 'deathTouch')
+            rig?.triggerMonkRelease('burst', e.area.angle);
+          if (e.area.style === 'monkWindLand') rig?.triggerMonkRelease('land', e.area.angle);
+        }
         if (e.area.style === 'berserkerChain' || e.area.style === 'bindingChain')
           this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('chain', e.area.angle);
         if (
@@ -327,6 +350,9 @@ export class RigLayer {
         rangerRoll: p.rangerRoll,
         druidPounce: p.druidPounce,
         barbarianLeap: p.barbarianLeap,
+        monkWind: p.monkWind,
+        monkBurstWindup: p.monkBurstWindup?.progress,
+        palmSweep: p.palmSweep,
         whirlwindWindup: p.whirlwindWindup?.progress,
         maulProgress,
         aim: p.aim,

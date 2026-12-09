@@ -1,3 +1,4 @@
+import { meleeMomentumTime, MOMENTUM_HOLD } from '../../engine/content/martialRules';
 import { silenceStatus } from '../../engine/core/silenceStatus';
 import { previewGrandStats } from '../../engine/content/grandStats';
 import { useSelectedCharUpgrades } from '../state/useSelectedCharUpgrades';
@@ -82,6 +83,36 @@ function AbsorptionBar({ buffs, maxHp }: { buffs: BuffView[]; maxHp: number }) {
       title={`${Math.ceil(amount)} absorption HP`}
       style={{ width: `${pct(amount, maxHp)}%` }}
     />
+  );
+}
+
+function MomentumStatus({ buffs }: { buffs: BuffView[] }) {
+  const stacks = buffs.find((b) => b.kind === 'momentum' && b.remaining > 0);
+  const melee = meleeMomentumTime(buffs);
+  const hunt = buffs.find((b) => b.kind === 'wolfHunt' && b.remaining > 0)?.remaining ?? 0;
+  if (!stacks && !melee && !hunt) return null;
+  return (
+    <div className="hud-momentum" aria-label="Momentum">
+      <strong>Momentum</strong>
+      <span className="hud-momentum-pips" aria-label={`${stacks?.mult ?? 0} of 3 stacks`}>
+        {[1, 2, 3].map((pip) => (
+          <i key={pip} className={pip <= (stacks?.mult ?? 0) ? 'filled' : undefined} />
+        ))}
+      </span>
+      {stacks && (
+        <span
+          className="hud-momentum-expiry"
+          title={`Stacks hold for ${MOMENTUM_HOLD}s after the last gain`}
+        >
+          {Math.ceil(stacks.remaining * 10) / 10}s
+        </span>
+      )}
+      <span className="hud-momentum-generation">
+        {melee > 0 && <span>Hit {Math.ceil(melee)}s</span>}
+        {hunt > 0 && <span>Run {Math.ceil(hunt)}s</span>}
+        {melee <= 0 && hunt <= 0 && <span>Ready to spend</span>}
+      </span>
+    </div>
   );
 }
 
@@ -573,9 +604,10 @@ export default function HUD({ onPause }: { onPause?: () => void } = {}) {
           </div>
         )}
         <div className={`hud-selfhp cls-${hud.classId ?? 'knight'}`}>
+          {hud.state === 'alive' && <MomentumStatus buffs={hud.buffs} />}
           <FaithStatus wound={hud.faithWound} protectedByFaith={hud.faithProtected} hp={hud.hp} />
           <div className="hud-self-row">
-            <BuffChips buffs={hud.buffs} />
+            <BuffChips buffs={hud.buffs.filter((buff) => buff.kind !== 'momentum')} />
             {passive && (
               <span
                 className="hud-buff-glyph"

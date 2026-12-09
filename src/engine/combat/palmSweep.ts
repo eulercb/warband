@@ -100,6 +100,12 @@ export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
     effect = resolvedPalmSweep(ab)!;
   const slot = active ? g.palmSweep!.cast.slot : casting ? p.castSlot! : ab.slot;
   return {
+    ...(ab.visualStyle === 'monkStrike' && {
+      monkDelivery: ab.controlDamageBonus ? ('paralyzingBlow' as const) : ('monkStrike' as const),
+    }),
+    ...(ab.visualStyle === 'monkBurst' && {
+      monkDelivery: ab.pull ? ('deathTouch' as const) : ('monkBurst' as const),
+    }),
     queuedSlot: p.flowQueue?.slot,
     shape: ab.kind,
     angle: Math.atan2(

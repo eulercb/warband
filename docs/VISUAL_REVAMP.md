@@ -1927,3 +1927,82 @@ the first field pulse, the remote Shelter recipient and guard contact.
 [Sheltering Earth](images/totem-sheltering-earth-phone.png) ·
 [Spirit Reserve](images/totem-spirit-reserve-phone.png) ·
 [Ancestral Relay](images/totem-ancestral-relay-phone.png)
+
+### Barbarian Momentum and follow-up art
+
+Rage and Frenzy used to replace each other's preparation and reset the existing
+Momentum bank. Each stack also expired with its originating Rage window.
+Momentum now holds up to three stacks for four seconds after the last
+qualifying gain, including gains at the cap. Spending empties the bank and
+generation continues while any applicable window is active.
+
+The melee and running windows can coexist when different skills supply them.
+A hunt on a single skill still uses walking for its hunt portion and uses
+melee during any remaining tail. Qualifying hits and walking share the same
+0.4s gain gate. Recasting preserves banked stacks, longer running windows
+and partial walking progress. Overlapping blood-price windows keep the
+longest remaining period with one drain and one leech effect.
+
+The local HUD shows the three slots, stack expiry to the tenth of a second
+and separate hit and run timers. A retained bank displays **Ready to spend**
+when generation ends. Ancestral Relay includes retained stacks in its
+finisher preview.
+
+Reckless Cleave and Reaping Arc now have a broad ragged steel wake and hot
+filings separate from the basic Reckless Swing. Bear and Wolf Spirit leave
+animated silhouettes while their respective windows remain active. Chain
+Pull adds a short mobile throw setup. The iron links extend from the free
+hand at release, follow the pulled enemies, then retract to that same hand.
+
+[Momentum HUD](images/barbarian-momentum-hud-phone.png) ·
+[Reckless Cleave grand](images/barbarian-reaping-arc-steel-phone.png) ·
+[Binding Chain](images/barbarian-hand-chain-phone.png) ·
+[Bear Spirit active](images/barbarian-bear-spirit-active-phone.png) ·
+[Wolf Spirit active](images/barbarian-wolf-spirit-active-phone.png)
+
+### Monk starting specials
+
+| Slot | Starting skill and linked grand                  | Runtime cues                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q    | Stunning Strike / Paralyzing Blow (`mo_gk_a1_a`) | A one-handed heel-palm strike reaches the edge of the resolved cone on the interrupt tick. Its recovery draws the lead hand back into guard. The grand splits the wake into violet ribs and marks the actual amplified contact if the foe was already controlled. Stunning Fist (`mo_stun`) retains the ordinary stun indicator for its longer duration.                                                                  |
+| E    | Step of the Wind / Gale Walker (`mo_gk_a2_a`)    | The Monk lowers into the direction of travel, with wind behind the moving feet and the landing cue at the actual stop. Wind Walker (`mo_wind`) carries the same wake over its longer path. Gale Walker shows outer wind ribbons and then independent foot and shoulder wisps while its speed and control resistance grants last. The heal marks the departure where it happened.                                          |
+| R    | Quivering Palm / Death Touch (`mo_gk_a3_a`)      | Both hands gather ki through the existing wind-up. Small marks show the resolved radius, and the release spreads to that perimeter with the first damage tick. Death Touch folds the pressure inward and leaves ribbons attached to enemies displaced by its pull. The ordinary Quivering Palm rank (`mo_palm`) widens the mark and adds a recipient flash when its stun lands, including when equipped with Death Touch. |
+
+Stunning Strike remains an immediate interrupt. Step of the Wind's direction,
+healing, invulnerability and Flow start on use, and the travel ends at actual
+cover contact or at the full resolved distance. Green motes follow a live Flow
+grant. A prepared Stunning Strike shows the longer reach, and a prepared
+Quivering Palm skips its wind-up and shows the larger burst at release. The
+same cue follows the ability's retained Forge delivery. Flowing Water carries
+the authored reach on the moving Monk and keeps its directional guidance.
+Silent Death shows the hit at the detached shadow's position and keeps its
+distinct preparation silhouette.
+
+Flurry of Blows and its Focused Flurry grand (`mo_gk_basic_b`) are covered in
+[the prior basics pass](#focused-flurry-and-martial-follow-through).
+The full subclass visual review remains open for these skills and their
+linked `_g` grands.
+
+- **Open Hand** has `mo_openhand_flurry`, `mo_openhand_wave`, `mo_openhand_wind`
+  and `mo_openhand_ki`. Its passive is Flowguard (`openhand_flowguard`) and its
+  identities are Perfect Harmony (`mo_openhand_g_a`) and Flowing Water
+  (`mo_openhand_g_b`).
+- **Shadow** has `mo_shadow_dart`, `mo_shadow_step`, `mo_shadow_cloud` and
+  `mo_shadow_strike`. Its passive is Shadow Rhythm (`shadow_rhythm`) and its
+  identities are Shadow Incarnate (`mo_shadow_g_a`) and Silent Death
+  (`mo_shadow_g_b`).
+
+This batch verifies Flowing Water and Silent Death where they intersect the
+starting skills. Ki Flow (`mo_ki`) retains the existing HP readout for its
+passive regeneration.
+
+The browser fixture exercised the six resolved casts at 1280×800 with keyboard
+and pointer input and at 320×568 with the touch controls. It captured the
+standing pose, travel or wind-up, contact and recovery as applicable. Each
+strike hit the Lich on its visible release tick. The Monk's cast balloon can
+overlap the target on a straight upward strike or clip near the phone edge
+after a long dash.
+
+[Stunning Strike and Paralyzing Blow contact](images/monk-strike-compare-phone.png) ·
+[Step of the Wind, Gale Walker and its active resistance](images/monk-wind-compare-phone.png) ·
+[Quivering Palm contact and Death Touch wind-up, contact and recovery](images/monk-burst-compare-phone.png)

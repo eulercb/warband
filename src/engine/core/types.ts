@@ -263,6 +263,7 @@ export interface Buff {
   natureWard?: boolean;
   blessingVisual?: 'darkBlessing' | 'eternalPact';
   rageVisual?: 'barbarianRage' | 'undyingRage' | 'berserkerFrenzy';
+  galeVisual?: 'galeSpeed' | 'galeWard';
   totemSpirit?: TotemSpirit;
   frontGuardArt?:
     | 'propheticWard'
@@ -378,6 +379,8 @@ export interface BuffView {
     | 'barbarianRage'
     | 'undyingRage'
     | 'berserkerFrenzy'
+    | 'galeSpeed'
+    | 'galeWard'
     | TotemSpirit
     | 'totemGuard'
     | AbsorptionVisual
@@ -568,6 +571,7 @@ export interface PalmSweepCast {
   dir: Vec2;
 }
 export interface PalmSweepView {
+  monkDelivery?: 'monkStrike' | 'paralyzingBlow' | 'monkBurst' | 'deathTouch';
   queuedSlot?: ExtSlot;
   shape?: import('../content/classes').AbilityKind;
   angle?: number;
@@ -1756,6 +1760,14 @@ export interface SkillArea {
     | 'lingeringFault'
     | 'berserkerChain'
     | 'bindingChain'
+    | 'monkStrike'
+    | 'paralyzingBlow'
+    | 'monkWindDepart'
+    | 'monkWindLand'
+    | 'monkBurst'
+    | 'deathTouch'
+    | 'monkControlContact'
+    | 'monkPullContact'
     | 'championRush'
     | 'championWind'
     | 'battleRally'
@@ -1818,6 +1830,9 @@ export interface SkillArea {
     | 'blinkArrive';
   contacts?: { id: EntityId; pos: Vec2; radius: number; angle?: number }[];
   remoteRelease?: boolean;
+  flowUsed?: boolean;
+  gale?: boolean;
+  amplified?: boolean;
   heavyAxe?: boolean;
   stoppedByCover?: boolean;
   crystalline?: boolean;
@@ -1892,7 +1907,7 @@ export type GameEvent =
   | { t: 'spawn'; id: EntityId; kind: 'add'; pos: Vec2 }
   | { t: 'revive'; id: EntityId; pos: Vec2 }
   | { t: 'downed'; id: EntityId; pos: Vec2 }
-  | { t: 'dodge'; id: EntityId; pos: Vec2; leap?: boolean }
+  | { t: 'dodge'; id: EntityId; pos: Vec2; leap?: boolean; monkWind?: boolean }
   | { t: 'fontRescue'; pos: Vec2 }
   | { t: 'reflection'; pos: Vec2 }
   | { t: 'mirrorShatter'; pos: Vec2; angle: number; targetId?: EntityId }
@@ -2080,6 +2095,8 @@ export interface PlayerView {
   drawProjectileCount?: number;
   druidPounce?: { angle: number; progress: number };
   barbarianLeap?: { angle: number; progress: number };
+  monkWind?: { angle: number; progress: number; gale: boolean };
+  monkBurstWindup?: { origin: Vec2; progress: number; radius: number; pulling: boolean };
   whirlwindWindup?: { origin: Vec2; radius: number; pulling?: boolean; progress: number };
   rangerPounce?: boolean;
   rangerRoll?: { dir: Vec2; remaining: number; range: number };
