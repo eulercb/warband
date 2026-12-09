@@ -750,6 +750,7 @@ export function recompose(
         break;
       case 'landingDamage':
         def.landingDamage = e.amount;
+        if (def.visualStyle === 'barbarianLeap') def.spendsMomentum = true;
         break;
       case 'lifesteal':
         def.lifestealFrac = e.frac;

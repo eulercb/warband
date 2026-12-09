@@ -251,7 +251,9 @@ export type AbsorptionVisual =
   | 'soulBastion'
   | 'bearReserve'
   | 'spiritReserve'
-  | 'spiritShelter';
+  | 'spiritShelter'
+  | 'shelteredCrossing'
+  | 'wholeInSpirit';
 
 export type TotemSpirit = 'totemBear' | 'totemWolf' | 'totemMend';
 
@@ -264,12 +266,15 @@ export interface Buff {
   blessingVisual?: 'darkBlessing' | 'eternalPact';
   rageVisual?: 'barbarianRage' | 'undyingRage' | 'berserkerFrenzy';
   galeVisual?: 'galeSpeed' | 'galeWard';
+  monkVisual?: 'shadowPrecision' | 'shadowCounter' | 'shadowRhythm';
   totemSpirit?: TotemSpirit;
   frontGuardArt?:
     | 'propheticWard'
     | 'lightFlareguard'
     | 'lifeVigil'
     | 'crossingWard'
+    | 'flowguard'
+    | 'shadowGuard'
     | 'knightWall'
     | 'totemGuard';
   kind: BuffKind;
@@ -372,6 +377,9 @@ export interface BuffView {
     | 'lightFlareguard'
     | 'lifeVigil'
     | 'crossingWard'
+    | 'flowguard'
+    | 'shadowGuard'
+    | NonNullable<Buff['monkVisual']>
     | 'knightWall'
     | 'mindWindup'
     | 'darkBlessing'
@@ -571,7 +579,17 @@ export interface PalmSweepCast {
   dir: Vec2;
 }
 export interface PalmSweepView {
-  monkDelivery?: 'monkStrike' | 'paralyzingBlow' | 'monkBurst' | 'deathTouch';
+  monkDelivery?:
+    | 'monkStrike'
+    | 'paralyzingBlow'
+    | 'monkBurst'
+    | 'deathTouch'
+    | 'barrage'
+    | 'partingBarrage'
+    | 'wavePalm'
+    | 'returningTide';
+  progress?: number;
+  hand?: 0 | 1;
   queuedSlot?: ExtSlot;
   shape?: import('../content/classes').AbilityKind;
   angle?: number;
@@ -1128,7 +1146,8 @@ export interface Projectile {
     | 'sorcererMeteor'
     | 'sorcererExtinction'
     | 'hellfireMeteor'
-    | 'quarryShatter';
+    | 'quarryShatter'
+    | 'shadowSplinters';
   presentation?:
     | 'arcaneBolt'
     | 'arcaneBarrage'
@@ -1157,6 +1176,8 @@ export interface Projectile {
     | 'lightDawnSmite'
     | 'hunterVolley'
     | 'concentratedVolley'
+    | 'shadowDart'
+    | 'splinteringDart'
     | 'hellfireMeteor';
   reflected?: boolean;
   guidance?: GuidanceCast;
@@ -1535,6 +1556,7 @@ export interface PendingStrike {
 }
 
 export interface GroundZone {
+  shadowCloud?: { creeping: boolean; flow: boolean };
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
@@ -1764,10 +1786,28 @@ export interface SkillArea {
     | 'paralyzingBlow'
     | 'monkWindDepart'
     | 'monkWindLand'
+    | 'momentumRelease'
     | 'monkBurst'
     | 'deathTouch'
     | 'monkControlContact'
     | 'monkPullContact'
+    | 'wavePalm'
+    | 'returningTide'
+    | 'palmPush'
+    | 'palmPull'
+    | 'partingBarrage'
+    | 'wholeness'
+    | 'wholeInSpirit'
+    | 'shadowStrike'
+    | 'unerringAmbush'
+    | 'shadowDartContact'
+    | 'shadowSplinters'
+    | 'shadowDepart'
+    | 'shadowArrive'
+    | 'shadowRhythm'
+    | 'shadowPrecision'
+    | 'shadowLeech'
+    | 'monkGuardContact'
     | 'championRush'
     | 'championWind'
     | 'battleRally'
@@ -1832,8 +1872,12 @@ export interface SkillArea {
   remoteRelease?: boolean;
   flowUsed?: boolean;
   gale?: boolean;
+  crossing?: boolean;
+  barrage?: boolean;
   amplified?: boolean;
   heavyAxe?: boolean;
+  momentumSpent?: number;
+  flurryPunch?: boolean;
   stoppedByCover?: boolean;
   crystalline?: boolean;
   daggerHand?: 0 | 1;
@@ -1874,6 +1918,7 @@ export type GameEvent =
       crit?: boolean;
       /** item 5: a backstab (rear-arc melee bonus) — also styled distinctly. */
       backstab?: boolean;
+      shadowContact?: boolean;
     }
   | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId }
   | {
@@ -1921,7 +1966,7 @@ export type GameEvent =
       id: EntityId;
       from: Vec2;
       to: Vec2;
-      presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase' | 'entropy';
+      presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase' | 'entropy' | 'shadow';
       warded?: boolean;
       phased?: boolean;
     }
@@ -2095,7 +2140,7 @@ export interface PlayerView {
   drawProjectileCount?: number;
   druidPounce?: { angle: number; progress: number };
   barbarianLeap?: { angle: number; progress: number };
-  monkWind?: { angle: number; progress: number; gale: boolean };
+  monkWind?: { angle: number; progress: number; gale: boolean; crossing?: boolean };
   monkBurstWindup?: { origin: Vec2; progress: number; radius: number; pulling: boolean };
   whirlwindWindup?: { origin: Vec2; radius: number; pulling?: boolean; progress: number };
   rangerPounce?: boolean;
@@ -2191,6 +2236,7 @@ export interface ProjectileView {
 }
 
 export interface ZoneView {
+  shadowCloud?: GroundZone['shadowCloud'];
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;

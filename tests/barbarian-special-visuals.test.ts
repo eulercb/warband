@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  drawFlurryContact,
+  drawFlowMantle,
+  drawMomentumSparks,
+} from '../src/render/overlays/martialResourceVisual';
 import { Graphics } from 'pixi.js';
 import { applyBuff, makeBuff } from '../src/engine/combat/combat';
 import { decompose, recompose } from '../src/engine/content/forge';
@@ -97,6 +102,22 @@ describe('Barbarian authored special delivery', () => {
     expect(Boolean(foe.shove)).toBe(grand);
   });
 
+  it.each([false, true])(
+    'spends retained Momentum on Leap while Whirlwind recharges (Forge %s)',
+    (forge) => {
+      const { p, foe, step, view, areas } = setup();
+      if (forge) p.abilities!.a2 = recompose(decompose(p.abilities!.a2), p.abilities!.a2);
+      p.cooldowns.a3 = 7;
+      foe.pos.x = 960;
+      applyBuff(p, makeBuff('momentum', 3, 4, 'martialMomentum'));
+      step({ a2: true });
+      expect(view().buffs.some((buff) => buff.kind === 'momentum')).toBe(false);
+      expect(areas('momentumRelease')[0]?.momentumSpent).toBe(3);
+      for (let i = 0; i < 30 && view().barbarianLeap; i++) step();
+      expect(areas('barbarianLeap')[0]).toMatchObject({ radius: 150, momentumSpent: 3 });
+      expect(foe.hp).toBeCloseTo(10000 - 22 * 1.3);
+    },
+  );
   it.each([false, true])('matches Whirlwind preparation and impact reach (grand %s)', (grand) => {
     const { p, foe, step, view, areas } = setup(grand ? ['bb_gk_a3_b'] : []);
     const style = grand ? 'cyclonicFury' : 'barbarianWhirlwind';
@@ -226,4 +247,20 @@ it('refreshes and clears the rendition when a speed grant is replaced', () => {
   expect(view().buffs[0].visual).toBe('barbarianRage');
   applyBuff(p, { ...speed, rageVisual: undefined });
   expect(view().buffs[0].visual).toBeUndefined();
+});
+
+it('draws each held spark, spent sparks, and the distinct Monk resource and strikes', () => {
+  const g = new Graphics();
+  const at = { x: 0, y: 0 };
+  drawMomentumSparks(g, at, 14, 3, 0.4, 0, 1);
+  expect(g.context.instructions).toHaveLength(6);
+  g.clear();
+  drawMomentumSparks(g, at, 14, 2, 0.4, 0.75, 0.5);
+  expect(g.context.instructions).toHaveLength(4);
+  g.clear();
+  drawFlowMantle(g, at, 14, Math.PI / 3, 0.4, 1);
+  expect(g.context.instructions).toHaveLength(4);
+  drawFlurryContact(g, at, 66, Math.PI / 3, -1, 0.4, 0.65);
+  expect(g.context.instructions).toHaveLength(7);
+  g.destroy();
 });

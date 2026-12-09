@@ -109,6 +109,12 @@ export interface PlayerAbilityDef {
     | 'monkStrike'
     | 'monkWind'
     | 'monkBurst'
+    | 'wavePalm'
+    | 'wholeness'
+    | 'shadowDart'
+    | 'shadowStep'
+    | 'shadowCloud'
+    | 'shadowStrike'
     | 'championEarth'
     | 'championRush'
     | 'championWind'
@@ -849,6 +855,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
         slot: 'a2',
         name: 'Leap',
         visualStyle: 'barbarianLeap',
+        spendsMomentum: true,
         kind: 'dash',
         cooldown: 7,
         damage: 0,

@@ -41,7 +41,15 @@ function liveBuffVisual(b: BuffView): boolean {
     b.visual === 'barbarianRage' ||
     b.visual === 'undyingRage' ||
     b.visual === 'galeSpeed' ||
-    b.visual === 'galeWard'
+    b.visual === 'galeWard' ||
+    b.visual === 'crossingWard' ||
+    b.visual === 'flowguard' ||
+    b.visual === 'shadowGuard' ||
+    b.visual === 'shadowCounter' ||
+    b.visual === 'shadowRhythm' ||
+    b.visual === 'shadowPrecision' ||
+    b.visual === 'shelteredCrossing' ||
+    b.visual === 'wholeInSpirit'
   );
 }
 
@@ -144,6 +152,8 @@ export class SnapshotInterpolator {
       p.monkWind = current?.monkWind;
       p.form = current?.form;
       if (current) {
+        p.palmSweep = current.palmSweep;
+        p.shadowCommits = current.shadowCommits;
         p.guidanceOrigin = current.guidanceOrigin;
         if (
           p.echoWindup ||

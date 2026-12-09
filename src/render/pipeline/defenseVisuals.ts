@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { PlayerView, Vec2 } from '../../engine/core/types';
 import { drawTotemGuard, drawTotemSpiritState } from '../overlays/totemVisual';
+import { drawMonkRecipient } from '../overlays/monkSubclassVisuals';
 /** Authoritative timed states, shared by geometry, sprite and rig overlays. */
 export function drawDefenseState(
   g: Graphics,
@@ -74,7 +75,14 @@ export function drawDefenseState(
       .stroke({ color: 0xffebbe, width: 1.5 });
   }
   const guards = p.buffs.filter(
-    (b) => b.kind === 'frontGuard' && b.remaining > 0 && b.mult > 0 && !b.projectedGuard,
+    (b) =>
+      b.kind === 'frontGuard' &&
+      b.remaining > 0 &&
+      b.mult > 0 &&
+      !b.projectedGuard &&
+      b.visual !== 'flowguard' &&
+      b.visual !== 'crossingWard' &&
+      b.visual !== 'shadowGuard',
   );
   const totemCharges = guards.reduce(
     (count, b) => count + (b.visual === 'totemGuard' ? b.mult : 0),
@@ -83,6 +91,7 @@ export function drawDefenseState(
   if (totemCharges) drawTotemGuard(g, { x, y }, r, p.aim, totemCharges);
   const guard = guards.find((b) => b.visual !== 'totemGuard');
   const angle = Math.atan2(p.aim.y, p.aim.x);
+  if (p.state === 'alive') drawMonkRecipient(g, { x, y }, r, angle, time, p.buffs);
   if (guard) {
     const palette =
       guard.visual === 'lightFlareguard' || guard.visual === 'lifeVigil'

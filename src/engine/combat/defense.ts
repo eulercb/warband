@@ -24,7 +24,9 @@ export function blockFromFront(
   const aim = Math.hypot(p.aim.x, p.aim.y);
   if (distance < 1e-6 || aim < 1e-6 || delta.x * p.aim.x + delta.y * p.aim.y < distance * aim * 0.5)
     return false;
-  if (guard.frontGuardArt === 'totemGuard')
+  const art = guard.frontGuardArt;
+  const totem = art === 'totemGuard';
+  if (totem || art === 'flowguard' || art === 'shadowGuard' || art === 'crossingWard')
     events?.push({
       t: 'skillArea',
       sourceId: p.id,
@@ -32,12 +34,13 @@ export function blockFromFront(
       color: 0xffe1ad,
       area: {
         kind: 'circle',
-        style: 'totemGuardContact',
+        style: totem ? 'totemGuardContact' : 'monkGuardContact',
         origin: { ...p.pos },
         radius: p.radius * 2.1,
         range: 0,
         angle: Math.atan2(delta.y, delta.x),
         halfAngle: 0,
+        amplified: art === 'shadowGuard',
       },
     });
   return consumeFrontGuard(p, guard);
@@ -54,6 +57,7 @@ export function consumeFrontGuard(p: Player, guard: Buff, counterOverride?: numb
         mult: counterMult,
         remaining: 4,
         source,
+        ...(guard.frontGuardArt === 'shadowGuard' && { monkVisual: 'shadowCounter' }),
       });
     else {
       counter.mult = Math.max(counter.mult, counterMult);

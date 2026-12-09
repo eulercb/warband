@@ -99,7 +99,18 @@ export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
   const ab = boundedAbility(prepared, w.arena),
     effect = resolvedPalmSweep(ab)!;
   const slot = active ? g.palmSweep!.cast.slot : casting ? p.castSlot! : ab.slot;
+  const barrage = active ? g.palmSweep!.barrage : undefined;
+  const progress = active ? 1 - g.remaining / effect.distance : undefined;
   return {
+    ...(ab.flurryBarrage && {
+      monkDelivery: ab.knockback ? ('partingBarrage' as const) : ('barrage' as const),
+      hand: p.monkLeadHand === 0 ? 1 : 0,
+      progress: barrage ? barrage.travelled / (barrage.length / 3) - barrage.beat : progress,
+    }),
+    ...(ab.visualStyle === 'wavePalm' && {
+      monkDelivery: ab.pull ? ('returningTide' as const) : ('wavePalm' as const),
+      progress,
+    }),
     ...(ab.visualStyle === 'monkStrike' && {
       monkDelivery: ab.controlDamageBonus ? ('paralyzingBlow' as const) : ('monkStrike' as const),
     }),

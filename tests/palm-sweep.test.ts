@@ -476,6 +476,22 @@ function input(
   );
 }
 describe('Flowing Water whole-kit chain', () => {
+  it.each([false, true])(
+    'shows the Barrage stance and current hand for the glide (grand %s)',
+    (grand) => {
+      const ids = ['mo_openhand_g_b', ...(grand ? ['mo_openhand_flurry_g'] : [])];
+      const { w, p } = setup(skills[0], ids);
+      p.lastFlowSlot = 'sub1';
+      const monkDelivery = grand ? 'partingBarrage' : 'barrage';
+      expect(palmSweepView(w, p)).toMatchObject({ slot: 'sub1', active: false, monkDelivery });
+      resolvePlayerAbility(w, p, 'sub1', right);
+      stepPlayerGlide(w, p, 0.04);
+      expect(palmSweepView(w, p)).toMatchObject({ active: true, monkDelivery, hand: 0 });
+      stepPlayerGlide(w, p, 0.18);
+      expect(palmSweepView(w, p)).toMatchObject({ active: true, monkDelivery, hand: 1 });
+    },
+  );
+
   it('alternates all three Barrage contacts, then pushes once at the end of the glide', () => {
     const { w, p, b } = setup(skills[0], ['mo_openhand_g_b', 'mo_openhand_flurry_g']);
     expect(p.subAbilities!.sub1!.knockback).toBe(120);

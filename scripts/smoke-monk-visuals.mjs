@@ -131,6 +131,7 @@ try {
           buffs: p.buffs,
           wind: p.monkWind,
           windup: p.monkBurstWindup,
+          strikePrep: p.mobileRelease === 'monkStrike',
           areas: world.events.flatMap((e) => (e.t === 'skillArea' ? [e.area] : [])),
         };
       }
@@ -188,12 +189,20 @@ try {
       await shot('rest');
       const first = await press(spec.slot);
       if (spec.slot === 'a1') {
-        assert.ok(first.hp < 10000);
-        const area = first.areas.find((a) => a.style === spec.style);
+        assert.equal(first.hp, 10000);
+        assert.ok(first.strikePrep);
+        await shot('windup');
+        const contact = await page.evaluate(() => {
+          let frame = window.monkFixture.read();
+          for (let i = 0; i < 20 && frame.strikePrep; i++) frame = window.monkFixture.step();
+          return frame;
+        });
+        assert.ok(contact.hp < 10000);
+        const area = contact.areas.find((a) => a.style === spec.style);
         assert.ok(area);
         assert.ok(Math.abs(area.angle - (mobile ? -Math.PI / 2 : 0)) < 0.2);
         if (spec.controlled)
-          assert.ok(first.areas.some((a) => a.style === 'monkControlContact' && a.amplified));
+          assert.ok(contact.areas.some((a) => a.style === 'monkControlContact' && a.amplified));
         await shot('contact');
       } else if (spec.slot === 'a2') {
         assert.ok(first.wind);

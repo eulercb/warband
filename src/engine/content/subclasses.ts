@@ -1205,7 +1205,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Wave Palm',
           '🌊',
           'Aim a 200u palm-wave for 34, pushing foes back 100u',
-          cone('Wave Palm', 7, 34, 220, 25, { knockback: 100, consumesFlow: true }),
+          cone('Wave Palm', 7, 34, 220, 25, {
+            knockback: 100,
+            consumesFlow: true,
+            visualStyle: 'wavePalm',
+          }),
         ),
         sk(
           'mo_openhand_wind',
@@ -1217,6 +1221,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             healOnUse: 22,
             prepareFlow: 4,
             crossingGuard: { width: 40, duration: 3 },
+            visualStyle: 'monkWind',
           }),
         ),
         sk(
@@ -1224,7 +1229,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Wholeness of Body',
           '💚',
           'Center yourself: heal 80 and prepare Flow for 4s, even at full health',
-          buff('Wholeness of Body', 10, { healOnUse: 80, prepareFlow: 4 }),
+          buff('Wholeness of Body', 10, {
+            healOnUse: 80,
+            prepareFlow: 4,
+            visualStyle: 'wholeness',
+          }),
         ),
       ],
     },
@@ -1239,14 +1248,19 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Shadow Dart',
           '🌑',
           'A silent dart for 38; Flow adds a brief stun',
-          proj('Shadow Dart', 5, 38, { consumesFlow: true }),
+          proj('Shadow Dart', 5, 38, { consumesFlow: true, visualStyle: 'shadowDart' }),
         ),
         sk(
           'mo_shadow_step',
           'Shadow Step',
           '🌫️',
           'Blink 300u with i-frames; prepare Flow for 4s',
-          blink('Shadow Step', 5, { range: 300, iframes: 0.35, prepareFlow: 4 }),
+          blink('Shadow Step', 5, {
+            range: 300,
+            iframes: 0.35,
+            prepareFlow: 4,
+            visualStyle: 'shadowStep',
+          }),
         ),
         sk(
           'mo_shadow_cloud',
@@ -1258,6 +1272,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
             zoneTickDamage: 11,
             zoneKind: 'poison',
             consumesFlow: true,
+            visualStyle: 'shadowCloud',
           }),
         ),
         sk(
@@ -1265,7 +1280,12 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Shadow Strike',
           '🥷',
           'A lethal ambush for 60',
-          melee('Shadow Strike', 7, 60, { range: 60, lifestealFrac: 0.15, consumesFlow: true }),
+          melee('Shadow Strike', 7, 60, {
+            range: 60,
+            lifestealFrac: 0.15,
+            consumesFlow: true,
+            visualStyle: 'shadowStrike',
+          }),
         ),
       ],
     },

@@ -1,4 +1,5 @@
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
+import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
 import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
 import { sub as torusSub } from '../../engine/core/torus';
 import { ZONE_TICK_INTERVAL } from '../../engine/core/constants';
@@ -148,7 +149,8 @@ export function drawBuffGlows(
       const style = absorption.visual;
       if (style === 'bearReserve' || style === 'spiritReserve' || style === 'spiritShelter')
         drawTotemAbsorption(g, { x, y }, bodyR, timeSec, style);
-      else drawBubble(g, x, y, bodyR, timeSec);
+      else if (style !== 'shelteredCrossing' && style !== 'wholeInSpirit')
+        drawBubble(g, x, y, bodyR, timeSec);
     }
     const states = [...new Set(buffs.map(supportStateKind).filter((k) => k !== null))].slice(0, 3);
     states.forEach((kind, index) =>
@@ -572,6 +574,10 @@ export function drawAddOverlay(
 // ---------------------------------------------------------------------------
 
 export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, scale: number): void {
+  if (pr.presentation === 'shadowDart' || pr.presentation === 'splinteringDart') {
+    drawShadowDart(g, pr, screen, scale);
+    return;
+  }
   const color = pr.color ?? PROJECTILE_COLORS[pr.kind] ?? 0xffffff;
   const { x, y } = screen;
 
@@ -1257,6 +1263,12 @@ export function drawZone(
 
   if (z.natureArt === 'earthTotem') {
     drawEarthTotem(g, z, screen, scale, time);
+    return;
+  }
+  if (z.shadowCloud) {
+    drawShadowCloud(g, z, screen, scale, time);
+    if (!(z.armRemaining && z.armRemaining > 0))
+      drawZoneMarks(g, z, x, y, r, zoneFadeAlpha(z.remaining, z.duration));
     return;
   }
 

@@ -58,6 +58,7 @@ import {
   finishReturningStep,
 } from '../combat/returningShot';
 import { tickShadowCommits, shadowCommitViews } from '../combat/shadowCommit';
+import { monkSubclassCue } from '../combat/monkSubclass';
 import { resolvedShadowCommit } from '../content/classes';
 import { resolvedPalmSweep } from '../content/classes';
 import {
@@ -1648,6 +1649,7 @@ export class World {
         ability: `${ab.name} (cast)`,
         ...((ab.visualStyle === 'barbarianWhirlwind' ||
           ab.visualStyle === 'monkBurst' ||
+          ab.visualStyle === 'monkStrike' ||
           ab.visualStyle === 'berserkerChain') && {
           visualStyle: ab.visualStyle,
         }),
@@ -2097,6 +2099,8 @@ export class World {
       else hitAdd.hp -= proj.damage * controlledSpellMultiplier(hitAdd, proj.controlDamageBonus);
       this.applyProjRiders(hitAdd, proj);
     }
+    if (proj.presentation === 'shadowDart')
+      monkSubclassCue(this, body, 'shadowDartContact', Math.atan2(proj.vel.y, proj.vel.x));
     if (apex && dealt > 0)
       this.events.push({
         t: 'skillArea',
@@ -2277,6 +2281,7 @@ export class World {
           (ready ? preparedSubclassCritBonus(source) : 0)
         : 1,
       ...(ready ? { prepared: true } : {}),
+      ...(ready && ready.monkVisual === 'shadowPrecision' && { shadowPrecision: true }),
       ...(bonus?.kind === 'meleeCone' ? { melee: true } : {}),
     };
   }
@@ -4532,6 +4537,7 @@ export class World {
               angle: Math.atan2(p.glide.dir.y, p.glide.dir.x),
               progress: 1 - p.glide.remaining / (p.glide.ab.range ?? 220),
               gale: !!(p.glide.ab.buffMoveMult || p.glide.ab.steadfastDuration),
+              ...(p.glide.ab.crossingGuard && { crossing: true }),
             }
           : undefined,
       monkBurstWindup:
@@ -4677,6 +4683,7 @@ export class World {
           }))
         : undefined,
       groundZones: this.groundZones.map((z) => ({
+        shadowCloud: z.shadowCloud,
         wildWard: z.wildWard,
         mageBind: z.mageBind,
         prison: z.prison,
