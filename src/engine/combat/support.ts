@@ -1,3 +1,4 @@
+import { prepareMonkParry } from './martial';
 import { damageOrigin } from './damageBonuses';
 import { armReflection } from './reflection';
 import { spendSecret } from './whispers';
@@ -80,7 +81,15 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
   if (style === 'wholeness' && ab.kind === 'selfBuff')
     monkSubclassCue(world, p, 'wholeness', Math.atan2(p.aim.y, p.aim.x));
   const frontGuard = resolvedFrontGuard(ab);
-  if (frontGuard)
+  if (frontGuard?.parry)
+    prepareMonkParry(
+      p,
+      frontGuard.duration,
+      'shadowGuard',
+      `parry:${damageOrigin(p, ab)}`,
+      frontGuard.counter,
+    );
+  else if (frontGuard)
     grantFrontGuard(
       p,
       frontGuard.charges,
@@ -95,11 +104,9 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
             ? 'propheticWard'
             : ab.visualStyle === 'lightWarding'
               ? 'lightFlareguard'
-              : style === 'shadowStep'
-                ? 'shadowGuard'
-                : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
-                  ? 'totemGuard'
-                  : undefined,
+              : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
+                ? 'totemGuard'
+                : undefined,
       `frontGuard:${damageOrigin(p, ab)}`,
     );
   if (totemSpirit)
@@ -684,15 +691,23 @@ export function guardCrossedAlly(
     applyBuff(ally, makeBuff('moveSpeed', guard.moveMult, guard.duration, 'packCrossing'));
     supportCue(world, p, ally, 'haste');
   } else {
-    grantFrontGuard(
-      ally,
-      1,
-      guard.duration,
-      undefined,
-      undefined,
-      'crossingWard',
-      `frontGuard:crossing:${damageOrigin(p, ab)}`,
-    );
+    if (guard.parry)
+      prepareMonkParry(
+        ally,
+        guard.duration,
+        'crossingWard',
+        `parry:crossing:${damageOrigin(p, ab)}`,
+      );
+    else
+      grantFrontGuard(
+        ally,
+        1,
+        guard.duration,
+        undefined,
+        undefined,
+        'crossingWard',
+        `frontGuard:crossing:${damageOrigin(p, ab)}`,
+      );
     supportCue(world, p, ally, 'protect');
   }
   return true;

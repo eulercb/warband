@@ -139,6 +139,7 @@ export type EffectComponent =
       charges: number;
       duration: number;
       counter?: number;
+      parry?: boolean;
       projection?: { reach: number; halfWidth: number };
     }
   | { kind: 'steadfast'; duration: number }
@@ -804,6 +805,7 @@ export function recompose(
           charges: e.charges,
           duration: e.duration,
           ...(e.counter ? { counter: e.counter } : {}),
+          ...(e.parry && { parry: true }),
           ...(e.projection ? { projection: { ...e.projection } } : {}),
         };
         break;

@@ -143,11 +143,36 @@ export function onParryHit(p: Player, ab: PlayerAbilityDef, dealt: number): void
   put(p, { kind: 'parryReady', mult: 0.6, remaining: ab.parryOnHit, source: 'parryDef' });
 }
 
+export function prepareMonkParry(
+  p: Player,
+  duration: number,
+  visual: 'flowguard' | 'crossingWard' | 'shadowGuard',
+  source: string,
+  counter?: number,
+): void {
+  put(p, {
+    kind: 'parryReady',
+    mult: 0.6,
+    remaining: duration,
+    source,
+    monkVisual: visual,
+    parryCounter: counter,
+  });
+}
+
 export function spendParry(p: Player, incoming: number): number {
   if (incoming <= 0) return incoming;
   const parry = ready(p, 'parryReady');
   if (!parry) return incoming;
   p.buffs.splice(p.buffs.indexOf(parry), 1);
+  if (parry.parryCounter)
+    put(p, {
+      kind: 'counter',
+      mult: parry.parryCounter,
+      remaining: 4,
+      source: `parryCounter:${parry.source}`,
+      monkVisual: 'shadowCounter',
+    });
   return incoming * parry.mult;
 }
 /** Voluntary blood cost bypasses wards, causes no hit procs, and cannot kill. */

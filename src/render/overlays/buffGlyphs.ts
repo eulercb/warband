@@ -90,6 +90,13 @@ function describe(
         good: true,
         label: `Mirror images: ${Math.round(mult)} left; each reduces one direct hit by 60%, then breaks; ground damage bypasses`,
       };
+    case 'parryReady':
+      return {
+        glyph: '✋',
+        color: 0xb1ebce,
+        good: true,
+        label: 'Parry prepared: 40% less damage on the next incoming hit',
+      };
     case 'frontGuard':
       return {
         glyph: '◖',

@@ -189,11 +189,12 @@ describe.each([false, true])('support roles composed=%s', (composed) => {
       mult: 2,
       remaining: 6,
     });
-    expect(w.players[2].buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'parryReady')).toBe(true);
+    expect(w.players[2].buffs.some((b) => b.kind === 'parryReady')).toBe(false);
     expect(w.players[3].buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
     expect(p.pos.x).toBeCloseTo(880);
   });
-  it('Wind Step never supports through cover or while rooted, and a granted block is directional', () => {
+  it('Wind Step never supports through cover or while rooted, and its parry handles the next hit from either side', () => {
     const { w, p, ally } = setup('mo_openhand_wind', composed);
     ally.pos = { x: 850, y: 400 };
     w.obstacles = [
@@ -207,7 +208,7 @@ describe.each([false, true])('support roles composed=%s', (composed) => {
     ];
     cast(w, p);
     stepPlayerGlide(w, p, 1);
-    expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'parryReady')).toBe(false);
     w.obstacles = [];
     p.pos = { x: 600, y: 400 };
     ally.pos = { x: 700, y: 400 };
@@ -218,8 +219,8 @@ describe.each([false, true])('support roles composed=%s', (composed) => {
     cast(w, p);
     stepPlayerGlide(w, p, 1);
     ally.aim = { x: 1, y: 0 };
-    expect(damagePlayer(w, ally, 10, { x: 600, y: 400 })).toBe(10);
-    expect(damagePlayer(w, ally, 10, { x: 800, y: 400 })).toBe(0);
+    expect(damagePlayer(w, ally, 10, { x: 600, y: 400 })).toBe(6);
+    expect(damagePlayer(w, ally, 10, { x: 800, y: 400 })).toBe(10);
   });
   it('Wind Step cannot reach through thin cover even when an ally is inside the path endcap', () => {
     const { w, p, ally } = setup('mo_openhand_wind', composed);
@@ -228,7 +229,7 @@ describe.each([false, true])('support roles composed=%s', (composed) => {
     cast(w, p);
     stepPlayerGlide(w, p, 1);
     expect(p.pos.x).toBeLessThan(700);
-    expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'parryReady')).toBe(false);
   });
   it('Hail is close disengagement, retaining damage and applying slow/forced movement without moving allies', () => {
     const { w, p, ally, boss } = setup('rg_hunter_hail', composed);
@@ -379,11 +380,11 @@ describe('growth and compatibility', () => {
       w.players.reverse();
       cast(w, p);
       stepPlayerGlide(w, p, 1);
-      expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+      expect(ally.buffs.some((b) => b.kind === 'parryReady')).toBe(true);
       expect(
         w.players
           .filter((a) => a !== ally)
-          .some((a) => a.buffs.some((b) => b.kind === 'frontGuard')),
+          .some((a) => a.buffs.some((b) => b.kind === 'parryReady')),
       ).toBe(false);
     }
   });

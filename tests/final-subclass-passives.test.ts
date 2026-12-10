@@ -92,7 +92,7 @@ describe('final passive cohort: every individual choice works with base kit', ()
           p.cooldowns.a2 = 5;
           resolvePlayerAbility(w, p, 'a3', ZERO);
           if (id === 'mo_openhand')
-            expect(p.buffs.find((b) => b.kind === 'frontGuard')?.mult).toBe(1);
+            expect(p.buffs.find((b) => b.kind === 'parryReady')?.mult).toBe(0.6);
           else expect(p.cooldowns.a2).toBe(3);
           break;
         case 'rg_hunter':
@@ -184,7 +184,7 @@ describe('Barbarian follow-through and shelter', () => {
 });
 
 describe('Monk passive defense and mobility', () => {
-  it('Flowguard preserves stronger guards and blocks only the front', () => {
+  it('Flowguard coexists with shields and reduces one exposed hit from any direction', () => {
     const { w, p, boss } = setup('mo_openhand');
     grantFrontGuard(p, 2, 5);
     onSubclassFinisher(w, p, { ...p.abilities!.a1, flowUsed: true });
@@ -193,9 +193,9 @@ describe('Monk passive defense and mobility', () => {
     onSubclassFinisher(w, p, { ...p.abilities!.a1, flowUsed: true });
     const hp = p.hp;
     damagePlayer(w, p, 10, boss.pos);
-    expect(p.hp).toBe(hp);
+    expect(p.hp).toBeCloseTo(hp - 6);
     damagePlayer(w, p, 10, boss.pos);
-    expect(p.hp).toBeLessThan(hp);
+    expect(p.hp).toBeCloseTo(hp - 16);
   });
   it('Shadow Rhythm affects only running equipped movement specials and preserves unused gate', () => {
     const { w, p } = setup('mo_shadow', 1);
@@ -231,7 +231,7 @@ describe('Monk passive defense and mobility', () => {
         resolvePlayerAbility(w, p, 'a2', ZERO);
         p.cooldowns.a2 = 5;
         resolvePlayerAbility(w, p, 'sub1', ZERO);
-        if (id === 'mo_openhand') expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+        if (id === 'mo_openhand') expect(p.buffs.some((b) => b.kind === 'parryReady')).toBe(true);
         else expect(p.cooldowns.a2).toBe(3);
       }
   });

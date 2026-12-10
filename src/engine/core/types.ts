@@ -266,7 +266,14 @@ export interface Buff {
   blessingVisual?: 'darkBlessing' | 'eternalPact';
   rageVisual?: 'barbarianRage' | 'undyingRage' | 'berserkerFrenzy';
   galeVisual?: 'galeSpeed' | 'galeWard';
-  monkVisual?: 'shadowPrecision' | 'shadowCounter' | 'shadowRhythm';
+  parryCounter?: number;
+  monkVisual?:
+    | 'shadowPrecision'
+    | 'shadowCounter'
+    | 'shadowRhythm'
+    | 'flowguard'
+    | 'crossingWard'
+    | 'shadowGuard';
   totemSpirit?: TotemSpirit;
   frontGuardArt?:
     | 'propheticWard'
@@ -1557,6 +1564,7 @@ export interface PendingStrike {
 
 export interface GroundZone {
   shadowCloud?: { creeping: boolean; flow: boolean };
+  rogueVial?: 'base' | 'grand';
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
@@ -1799,6 +1807,10 @@ export interface SkillArea {
     | 'wholeness'
     | 'wholeInSpirit'
     | 'shadowStrike'
+    | 'rogueBackstab'
+    | 'rogueAssassinate'
+    | 'rogueLeech'
+    | 'rogueContact'
     | 'unerringAmbush'
     | 'shadowDartContact'
     | 'shadowSplinters'
@@ -1966,7 +1978,15 @@ export type GameEvent =
       id: EntityId;
       from: Vec2;
       to: Vec2;
-      presentation?: 'mage' | 'door' | 'doorRelocation' | 'phase' | 'entropy' | 'shadow';
+      presentation?:
+        | 'mage'
+        | 'door'
+        | 'doorRelocation'
+        | 'phase'
+        | 'entropy'
+        | 'shadow'
+        | 'rogueShadow'
+        | 'rogueDeath';
       warded?: boolean;
       phased?: boolean;
     }
@@ -2237,6 +2257,7 @@ export interface ProjectileView {
 
 export interface ZoneView {
   shadowCloud?: GroundZone['shadowCloud'];
+  rogueVial?: GroundZone['rogueVial'];
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;

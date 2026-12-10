@@ -12,7 +12,7 @@ const at = (p: Vec2, angle: number, r: number): Vec2 => ({
   y: p.y + Math.sin(angle) * r,
 });
 
-/** A tapered pressure wake with a curved shoulder and a clean leading edge. */
+/** A pressure wake made of detached, tapering air streaks. */
 function wake(
   g: Graphics,
   point: Vec2,
@@ -22,14 +22,20 @@ function wake(
   color: number,
   alpha: number,
 ): void {
-  const back = at(point, heading + Math.PI, length);
-  const side = at(point, heading + Math.PI / 2, width);
-  const bow = at(side, heading + Math.PI, length * 0.55);
-  const lip = at(point, heading - Math.PI / 2, width * 0.32);
-  g.moveTo(back.x, back.y)
-    .quadraticCurveTo(bow.x, bow.y, point.x, point.y)
-    .quadraticCurveTo(lip.x, lip.y, back.x, back.y)
-    .fill({ color, alpha });
+  for (let i = 0; i < 4; i++) {
+    const t = i / 4;
+    const grain = at(point, heading + Math.PI, t * length);
+    const drift = at(grain, heading + Math.PI / 2, Math.sin(t * 4) * width * 0.46);
+    const tail = at(drift, heading + Math.PI, length * (0.19 - t * 0.08));
+    g.moveTo(tail.x, tail.y)
+      .lineTo(drift.x, drift.y)
+      .stroke({
+        color,
+        width: Math.max(0.65, width * (0.35 - t * 0.23)),
+        alpha: alpha * (0.95 - t * 0.57),
+        cap: 'round',
+      });
+  }
 }
 
 export function drawMonkStrike(

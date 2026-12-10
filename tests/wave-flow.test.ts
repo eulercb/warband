@@ -124,7 +124,7 @@ describe('Wave Palm Flow payoff', () => {
     resolvePlayerAbility(w, p, 'sub1', right);
     expect(p.glide?.palmSweep).toBeDefined();
     expect(p.glide?.ab.knockback).toBe(140);
-    expect(p.buffs.filter((b) => b.kind === 'frontGuard')).toHaveLength(1);
+    expect(p.buffs.filter((b) => b.kind === 'parryReady')).toHaveLength(1);
     const hp = b.hp,
       force = displacement(b);
     stepPlayerGlide(w, p, 1);

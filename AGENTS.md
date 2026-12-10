@@ -270,6 +270,14 @@ Keep secondary geometry only when it adds readable structure, direction,
 contact, protection or timing. Confirm that temporary art follows the actual
 recipient and expires with the state, including ordinary upgrade extensions.
 
+For a new material, compare the before and after at normal zoom during
+preparation, contact and fade. Check at least two advancing frames to see that
+the material changes internally and reads apart from its footprint. Turn off
+the secondary accents for one inspection. If the main layer becomes
+indistinguishable, fix its motion and contrast before restoring accents. If
+the accents dominate the combined result, reduce or remove them. Provide
+representative captures for materials introduced by a class pass.
+
 For ranged field formation, audit targeting, in-flight delivery, and active
 state as one sequence. Give each authored payload a suitable travel cue and
 show the real footprint from commitment to activation. Broken landmarks

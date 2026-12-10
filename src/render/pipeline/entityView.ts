@@ -164,6 +164,18 @@ export function drawBuffGlows(
       ),
     );
     for (const b of buffs) {
+      if (b.kind === 'venom' && b.remaining > 0) {
+        for (let i = 0; i < 6; i++) {
+          const phase = (i / 6 + timeSec * 0.83) % 1;
+          const side = Math.sin(i * 11.67 + phase * 2) * bodyR * 0.75;
+          g.circle(
+            x + side,
+            y + bodyR * (0.52 - phase * 1.7),
+            Math.max(0.8, bodyR * (0.16 - phase * 0.07)),
+          ).fill({ color: 0xbada54, alpha: Math.sin(Math.PI * phase) * 0.86 });
+        }
+      }
+
       if (b.visual === 'barbarianRage' || b.visual === 'undyingRage') continue;
       const glow = buffGlow(b.kind, b.mult);
       if (!glow) continue;
@@ -1269,6 +1281,49 @@ export function drawZone(
     drawShadowCloud(g, z, screen, scale, time);
     if (!(z.armRemaining && z.armRemaining > 0))
       drawZoneMarks(g, z, x, y, r, zoneFadeAlpha(z.remaining, z.duration));
+    return;
+  }
+
+  if (z.rogueVial) {
+    const tint = z.rogueVial === 'grand' ? 0xdfff83 : 0xaedb68;
+    if (z.armFrom && z.armRemaining && z.armRemaining > 0) {
+      const progress = 1 - z.armRemaining / (z.armTotal || 1);
+      const from = torusSub(z.armFrom, z.pos);
+      const px = x + from.x * (1 - progress) * scale;
+      const py = y + from.y * (1 - progress) * scale - Math.sin(Math.PI * progress) * 38 * scale;
+      const angle = progress * Math.PI * 4;
+      const dx = Math.cos(angle) * 6 * scale,
+        dy = Math.sin(angle) * 6 * scale;
+      g.moveTo(px - dx, py - dy)
+        .lineTo(px + dx, py + dy)
+        .stroke({ color: 0x244537, width: 8 * scale, cap: 'round' });
+      g.moveTo(px - dx, py - dy)
+        .lineTo(px + dx, py + dy)
+        .stroke({ color: tint, width: 4 * scale, cap: 'round' });
+      g.circle(px + dx, py + dy, 2 * scale).fill({ color: 0xdba876 });
+      return;
+    }
+    const age = z.duration - z.remaining;
+    const fade = Math.min(1, z.remaining * 2);
+    for (let i = 0; i < 23; i++) {
+      const angle = i * 2.39996 + time * 0.13;
+      const rush = (i * 0.618 + time * 0.3) % 1;
+      const distance = r * (0.1 + rush * 0.88);
+      const px = x + Math.cos(angle) * distance,
+        py = y + Math.sin(angle) * distance;
+      g.circle(px, py, Math.max(0.65, scale * (1 + (i % 3)))).fill({
+        color: tint,
+        alpha: Math.sin(rush * Math.PI) * fade * 0.7,
+      });
+      if (age < 0.32) {
+        const shard = age * r * (0.3 + (i % 4) * 0.28);
+        const sx = x + Math.cos(angle) * shard,
+          sy = y + Math.sin(angle) * shard - Math.sin(age * 9) * 11;
+        g.moveTo(sx, sy)
+          .lineTo(sx + Math.cos(angle) * 5 * scale, sy + Math.sin(angle) * 5 * scale)
+          .stroke({ color: tint, width: 1.6 * scale, alpha: 1 - age / 0.32 });
+      }
+    }
     return;
   }
 

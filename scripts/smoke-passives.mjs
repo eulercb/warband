@@ -194,7 +194,7 @@ try {
           if (passiveId === 'openhand_flowguard')
             await page
               .locator('.hud-selfhp')
-              .getByTitle(/Frontal guard: 1 damage blocks/)
+              .getByTitle(/Parry prepared/)
               .waitFor();
         }
       }

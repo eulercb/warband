@@ -523,7 +523,7 @@ it('draws the Focused Flurry lane with a moving palm front', () => {
     camera,
   );
   fx.draw(g, camera);
-  expect(instructionCount(g)).toBe(2);
+  expect(instructionCount(g)).toBe(11);
   g.destroy();
 });
 

@@ -114,6 +114,9 @@ export interface PlayerAbilityDef {
     | 'shadowDart'
     | 'shadowStep'
     | 'shadowCloud'
+    | 'rogueBackstab'
+    | 'rogueShadowstep'
+    | 'rogueVial'
     | 'shadowStrike'
     | 'championEarth'
     | 'championRush'
@@ -272,6 +275,7 @@ export interface PlayerAbilityDef {
     charges: number;
     duration: number;
     counter?: number;
+    parry?: boolean;
     projection?: { reach: number; halfWidth: number };
   };
   steadfastDuration?: number;
@@ -435,7 +439,7 @@ export interface PlayerAbilityDef {
   /** Successful low-health rescue readies the recipient's next direct hit. */
   rescueStrike?: { mult: number; duration: number };
   /** First living ally actually crossed during a dash is cleansed and receives the crossing payoff. */
-  crossingGuard?: { width: number; duration: number; moveMult?: number };
+  crossingGuard?: { width: number; duration: number; moveMult?: number; parry?: boolean };
   warCry?: { radius: number; duration: number };
   /** Single-target poison prepared for the next appropriate positive direct hit. */
   venomHonedStacks?: number;
@@ -466,7 +470,13 @@ export function resolvedFrontGuard(def: PlayerAbilityDef): PlayerAbilityDef['fro
   if (!def.components) return def.frontGuard;
   const e = def.components.effects.find((e) => e.kind === 'frontGuard');
   return e?.kind === 'frontGuard'
-    ? { charges: e.charges, duration: e.duration, counter: e.counter, projection: e.projection }
+    ? {
+        charges: e.charges,
+        duration: e.duration,
+        counter: e.counter,
+        projection: e.projection,
+        ...(e.parry && { parry: true }),
+      }
     : undefined;
 }
 
@@ -909,6 +919,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Backstab',
+        visualStyle: 'rogueBackstab',
         consumesPrecision: true,
         kind: 'meleeCone',
         cooldown: 5,
@@ -925,6 +936,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Shadowstep',
+        visualStyle: 'rogueShadowstep',
         prepareCrit: 4,
         kind: 'blink',
         cooldown: 6,
@@ -935,6 +947,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Poison Vial',
+        visualStyle: 'rogueVial',
         slowMult: 0.8,
         slowDuration: 1.2,
         kind: 'groundZone',
@@ -1587,7 +1600,11 @@ export function describeAbility(
     parts.push(
       `${def.mirrorImages.count} mirror images for ${s(def.mirrorImages.duration)}; each reduces one direct hit by 60%, then breaks; ground damage bypasses`,
     );
-  if (def.frontGuard)
+  if (def.frontGuard?.parry)
+    parts.push(
+      `prepare a parry for ${s(def.frontGuard.duration)} (40% less damage on the next incoming hit)`,
+    );
+  else if (def.frontGuard)
     parts.push(
       `block ${def.frontGuard.charges} frontal damage hits in a 120° arc for ${s(def.frontGuard.duration)}; aim to face attacks; ground hazards and control bypass it`,
     );
@@ -1798,7 +1815,7 @@ export function describeAbility(
     );
   if (def.crossingGuard)
     parts.push(
-      `first living ally crossed within ${n(def.crossingGuard.width)}u is cleansed and gains ${def.crossingGuard.moveMult ? `+${n((def.crossingGuard.moveMult - 1) * 100)}% movement speed` : 'one frontal block'} for ${s(def.crossingGuard.duration)}`,
+      `first living ally crossed within ${n(def.crossingGuard.width)}u is cleansed and gains ${def.crossingGuard.moveMult ? `+${n((def.crossingGuard.moveMult - 1) * 100)}% movement speed` : def.crossingGuard.parry ? 'a parry (40% less damage on the next incoming hit)' : 'one frontal block'} for ${s(def.crossingGuard.duration)}`,
     );
   if (def.warCry)
     parts.push(

@@ -2005,15 +2005,14 @@ subclass. The `_g` suffix on each stable skill ID identifies its linked grand.
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Flurry Barrage / Parting Barrage (`mo_openhand_flurry`) | Each alternating palm has a broad, hand-sided wake at its contact. Parting Barrage shows the longer contact reach and kicks a gold wake from each living foe it actually pushes on the final beat.                                          |
 | Wave Palm / Returning Tide (`mo_openhand_wave`)         | The Monk thrusts both palms into layered wave fronts across the resolved cone. Returning Tide draws the palms in and sends the inside fronts back toward the Monk. A wake follows each foe that actually moves.                             |
-| Wind Step / Sheltered Crossing (`mo_openhand_wind`)     | A low, reaching glide lays a leaf wake along the path. The first eligible ally crossed gets a directional guard tell. Sheltered Crossing adds an independent moving shell to the Monk for the actual absorption lifetime.                   |
+| Wind Step / Sheltered Crossing (`mo_openhand_wind`)     | A low, reaching glide lays a leaf wake along the path. The first eligible ally crossed gets a prepared parry cue. Sheltered Crossing adds an independent moving shell to the Monk for the actual absorption lifetime.                       |
 | Wholeness of Body / Whole in Spirit (`mo_openhand_ki`)  | The Monk gathers both hands and raises jade leaves when centering. Whole in Spirit unfurls gold leaves as absorption applies, including at full health, and carries them while absorption remains.                                          |
 | Shadow Dart / Splintering Dart (`mo_shadow_dart`)       | The cast sends a silver-edged dart in flight. A brief shard marks a single hit. Splintering Dart carries three vanes and fans shards across the resolved impact radius on collision. Flow's actual stun uses the existing enemy status row. |
-| Shadow Step / Guarded Arrival (`mo_shadow_step`)        | An outward smoke fold marks departure and an inward fold marks arrival. Guarded Arrival shows a dark frontal guard with a separate cue on the earned counter and its confirmed melee hit.                                                   |
+| Shadow Step / Guarded Arrival (`mo_shadow_step`)        | An outward smoke fold marks departure and an inward fold marks arrival. Guarded Arrival shows a prepared parry with a separate cue on the earned counter and its confirmed melee hit.                                                       |
 | Cloud of Shadow / Creeping Shadow (`mo_shadow_cloud`)   | A short-path smoke seed travels toward scattered marks at the resolved perimeter. Active fog curls inside that footprint. Creeping Shadow's silver hooks close in when the field first attaches and relax when it detaches.                 |
 | Shadow Strike / Unerring Ambush (`mo_shadow_strike`)    | A low swipe cuts across the resolved cone. Unerring Ambush shows the longer cut and a second angled edge. Violet wisps fold into the caster when the hit restores HP.                                                                       |
 
-Open Hand's Flowguard (`openhand_flowguard`) shows jade and gold at the live
-front block and flashes in the actual contact direction. Perfect Harmony
+Open Hand's Flowguard (`openhand_flowguard`) shows jade and gold during its parry preparation and flashes in the actual contact direction. Perfect Harmony
 (`mo_openhand_g_a`) uses the live Flow timer for its longer preparation, and
 the controlled-target contact cue for its native amplified cone strikes.
 Flowing Water (`mo_openhand_g_b`) carries the active palm fronts with the
@@ -2072,3 +2071,52 @@ hit. Flow preserves the immediate interrupt and longer reach.
 [Flow ribbons after Step of the Wind](images/monk-flow-ribbons-phone.png) ·
 [Flurry of Blows forward punch](images/monk-flurry-forward-phone.png) ·
 [Stunning Strike preparation and contact](images/monk-palm-prepare-impact-phone.png)
+
+### Monk material and parry follow-up
+
+A bounded high-effort design review traced the Monk’s three guard sources and
+checked the Rogue’s native and grand delivery paths. The resulting pass keeps
+attack geometry authoritative while changing how each material moves.
+
+Focused Flurry keeps its rectangular lane and sends streaks down that lane
+on each punch. Wave Palm carries animated water and spray through the resolved
+cone. Returning Tide runs the water inward and pulls both palms back. Shadow
+Strike drops into a low cut, holds the contact pose longer, and sheds smoke
+and fine pressure fragments. Unerring Ambush shows the grand's longer reach
+and an extra trail. The other Monk wakes, including preparations, travel and
+deflection cues, use smaller tapered streams in place of solid crescents.
+
+Cloud of Shadow previously used animated vector crescents above a flat purple
+circle. It now combines two animated smoke textures with a few drifting grains.
+Creeping Shadow changes the drift when the field attaches to a damaged foe.
+Field placement, damage, control and attachment timing use the existing rules.
+
+Flowguard, Wind Step and Guarded Arrival prepare a parry for three seconds.
+The next exposed hit uses the shared 40% reduction. Each source refreshes its
+own preparation, and one parry is spent per hit. Wind Step still cleanses the
+first ally crossed. Guarded Arrival still heals on arrival and earns its 30%
+stronger melee counter on a successful parry. Sheltered Crossing keeps its
+absorption. The Monk braces with the forearm, recoils on contact and relaxes
+back into stance. This fits the reactive deflection style of the
+[2024 Monk's Deflect Attacks](https://www.dndbeyond.com/sources/dnd/free-rules/character-classes#Monk).
+
+[Focused Flurry, Wave Palm and Returning Tide](images/monk-pressure-water-phone.png) ·
+[Creeping Shadow at contact](images/monk-creeping-smoke-desktop.png) ·
+[Shadow Strike, Unerring Ambush and Guarded Arrival](images/monk-ambush-parry-phone.png)
+
+### Rogue starting specials
+
+- **Backstab (Q)** drives the main dagger forward with pressure streaks and
+  sparks on actual contact. **Assassinate** warms the heavier cut and shows a
+  recovery cue only when the damage restores HP.
+- **Shadowstep (E)** sheds smoke at departure and draws it in at arrival.
+  **Death from Shadow** gives the longer step a broader fold and a warm tint.
+  Prepared precision keeps its live weapon cue and the grand heal uses the
+  existing recovery indicator.
+- **Poison Vial (R)** sends a rotating bottle from the throwing gesture to the
+  resolved field. Splintered glass gives way to the settling vapor. **Grand
+  Venom** has a larger, warmer cloud and keeps rising poison droplets on
+  affected enemies while their venom remains, even outside the field.
+
+[Assassinate, Death from Shadow and Grand Venom](images/rogue-specials-grands-phone.png) ·
+[Base and grand vial in flight](images/rogue-vial-travel-phone.png)

@@ -4049,10 +4049,10 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'mo_shadow_step',
     'Guarded Arrival',
     '🌫️',
-    'Shadow Step heals 15 on use and blocks one frontal hit for 3s; blocking readies a 30% stronger melee counter',
+    'Shadow Step heals 15 and prepares a parry for 3s; parrying readies a 30% stronger melee counter',
     (ab) => {
       addN(ab, 'healOnUse', 15);
-      ab.frontGuard = { charges: 1, duration: 3, counter: 1.3 };
+      ab.frontGuard = { charges: 1, duration: 3, counter: 1.3, parry: true };
     },
   ),
   gsk(
@@ -4564,7 +4564,7 @@ const MARTIAL_HONED: Record<string, { desc: string; tune: (ab: PlayerAbilityDef)
     },
   },
   mo_openhand_wind: {
-    desc: 'Increase self-healing by 12%, crossing width by 4u (cap 65u), crossing guard by 0.2s (cap 6s), and Flow preparation by 0.25s (cap 8s); recharge improves by 4%',
+    desc: 'Increase self-healing by 12%, crossing width by 4u (cap 65u), crossing parry by 0.2s (cap 6s), and Flow preparation by 0.25s (cap 8s); recharge improves by 4%',
     tune: (ab) => {
       mul(ab, 'healOnUse', 1.12);
       const crossing = ab.crossingGuard!;

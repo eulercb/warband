@@ -26,13 +26,17 @@ function ribbon(
   color: number,
   alpha: number,
 ): void {
-  const heel = at(tip, -length, angle, width * 0.38);
-  const shoulder = at(tip, -length * 0.55, angle, -width);
-  const lip = at(tip, -length * 0.25, angle, width * 0.14);
-  g.moveTo(heel.x, heel.y)
-    .quadraticCurveTo(shoulder.x, shoulder.y, tip.x, tip.y)
-    .quadraticCurveTo(lip.x, lip.y, heel.x, heel.y)
-    .fill({ color, alpha });
+  // Individually sized grains leave gaps, so several wakes can overlap without
+  // turning into a row of identical solid silhouettes.
+  for (let i = 0; i < 5; i++) {
+    const t = i / 5;
+    const drift = Math.sin(t * Math.PI) * width * (0.45 + i * 0.13);
+    const grain = at(tip, -length * t, angle, drift);
+    g.circle(grain.x, grain.y, Math.max(0.6, Math.abs(width) * (0.21 - t * 0.12))).fill({
+      color,
+      alpha: alpha * (0.88 - t * 0.53),
+    });
+  }
 }
 
 /** Continuous wave fronts mark the resolved angle and reach even at initial contact. */
@@ -49,22 +53,17 @@ export function drawPalmWave(
 ): void {
   const alpha = (1 - age) * opacity;
   const palette = returning ? 0x79c9ff : JADE;
-  for (let band = 0; band < 3; band++) {
-    const travel = returning ? -age : age;
-    const fraction = band === 0 ? 1 : 1 - band * 0.22 + travel * 0.22;
-    const outer = reach * fraction;
-    const inner = outer - reach * (0.09 - band * 0.014) * (1 - age * 0.46);
-    const span = half * (1 - band * 0.14);
-    const start = at(origin, outer, angle - span);
-    const end = at(origin, inner, angle + span);
-    g.moveTo(start.x, start.y)
-      .arc(origin.x, origin.y, outer, angle - span, angle + span)
-      .lineTo(end.x, end.y)
-      .arc(origin.x, origin.y, inner, angle + span, angle - span, true)
-      .closePath()
-      .fill({
-        color: band === 0 ? (flow ? GOLD : FOAM) : palette,
-        alpha: alpha * (0.82 - band * 0.15),
+  for (let i = 0; i < 18; i++) {
+    const phase = (i * 0.618 + (returning ? -age : age) * 0.81 + 2) % 1;
+    const heading = angle + Math.sin(i * 12.97 + age * 2.4) * half;
+    const foam = at(origin, reach * (0.42 + phase * 0.58), heading);
+    const tail = at(foam, reach * (returning ? 0.045 : -0.045), heading);
+    g.moveTo(tail.x, tail.y)
+      .lineTo(foam.x, foam.y)
+      .stroke({
+        color: flow ? GOLD : FOAM,
+        width: Math.max(1, reach * 0.022),
+        alpha: alpha * Math.sin(phase * Math.PI),
       });
   }
   for (let i = 0; i < 7; i++) {
@@ -185,12 +184,11 @@ export function drawShadowCloud(
     g.ellipse(seed.x, seed.y, size, size * 0.56).fill({ color: SILVER, alpha: 0.82 });
     return;
   }
-  g.circle(p.x, p.y, radius * 0.91).fill({ color: SHADE, alpha: alpha * 0.23 });
   for (let i = 0; i < 19; i++) {
     const angle = i * 2.399963 + time * (zone.followsTarget ? -0.74 : 0.34);
     const extent = radius * (0.22 + (i % 6) * 0.12);
     const curl = at(p, extent, angle);
-    ribbon(g, curl, angle + 0.88, radius * 0.31, radius * 0.125, SHADE, alpha * 0.66);
+    ribbon(g, curl, angle + 0.88, radius * 0.31, radius * 0.096, SHADE, alpha * 0.45);
     ribbon(g, curl, angle + 0.88, radius * 0.18, radius * 0.051, rim, alpha * 0.44);
   }
   if (presentation.creeping) {

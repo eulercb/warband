@@ -4684,6 +4684,7 @@ export class World {
         : undefined,
       groundZones: this.groundZones.map((z) => ({
         shadowCloud: z.shadowCloud,
+        rogueVial: z.rogueVial,
         wildWard: z.wildWard,
         mageBind: z.mageBind,
         prison: z.prison,

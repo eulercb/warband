@@ -442,7 +442,7 @@ export class CreatureRig {
       );
     if (this.monkRelease) {
       this.monkRelease.age += dt;
-      if (this.monkRelease.age >= 0.33 || ctx.monkWind || ctx.monkBurstWindup !== undefined)
+      if (this.monkRelease.age >= 0.43 || ctx.monkWind || ctx.monkBurstWindup !== undefined)
         this.monkRelease = undefined;
     }
     this.barbarian = undefined;
@@ -2016,7 +2016,13 @@ export class CreatureRig {
     const monkParry = this.spec.garment === 'monk' ? this.parryBrace : 0;
     const brace = Math.max(this.shieldBrace, monkParry);
     const recoil = Math.max(this.blockRecoil, monkParry * this.parryRecoil);
-    const target = this.bodyPoint({ x: 0.96 - recoil * 0.54, y: -0.28 }, R);
+    const target = this.bodyPoint(
+      {
+        x: 0.96 - recoil * 0.54,
+        y: -0.28 - monkParry * this.parryRecoil * 0.69,
+      },
+      R,
+    );
     return {
       x: hand.x + (target.x - hand.x) * brace,
       y: hand.y + (target.y - R * 1.36 - hand.y) * brace,
@@ -2032,6 +2038,13 @@ export class CreatureRig {
     };
     if (this.spec.garment !== 'rogue') return point;
     point.y -= R * 0.5;
+    if (this.mageGesture === 'rogueVial') {
+      const release = this.rangedRelease;
+      const u = Math.cos(this.aimFacing),
+        v = Math.sin(this.aimFacing);
+      point.x += R * (u * 1.64 + v * 0.42) * release;
+      point.y += R * (v * 1.64 - 1.28) * release;
+    }
     return this.fitRaisedHand(this.unshieldedBrace(point, R), -1, R);
   }
 
@@ -2235,7 +2248,12 @@ export class CreatureRig {
     }
     if (!downed && this.spec.garment === 'paladin')
       point.y -= R * (this.blade ? 0.64 + 0.8 * (1 - this.bladePhase()) : 0.94);
-    if (!downed && this.spec.garment === 'rogue') point.y -= R * 0.48;
+    if (!downed && this.spec.garment === 'rogue') {
+      point.y -= R * 0.48;
+      const thrust = this.mageGesture === 'rogueBackstab' ? this.rangedRelease : 0;
+      point.x += Math.cos(this.aimFacing) * R * 1.4 * thrust;
+      point.y += Math.sin(this.aimFacing) * R * 1.4 * thrust - R * 0.35 * thrust;
+    }
     if (!downed && this.spec.garment === 'barbarian') {
       const guard = this.axeGuard;
       const recoil = Math.max(0, 1 - this.blockAge / 0.22) * 0.35;
