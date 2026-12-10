@@ -735,6 +735,24 @@ export function damagePlayer(
     });
   }
   const guarded = spendParry(target, exposed);
+  if (guarded < exposed && target.classId === 'monk') {
+    const approach = contact ? sub(contact, target.pos) : target.aim;
+    sink.events.push({
+      t: 'skillArea',
+      sourceId: target.id,
+      side: 'player',
+      color: 0xb9f9da,
+      area: {
+        kind: 'circle',
+        style: 'monkGuardContact',
+        origin: { ...target.pos },
+        angle: Math.atan2(approach.y, approach.x),
+        radius: target.radius,
+        range: 0,
+        halfAngle: 0,
+      },
+    });
+  }
   if (blocked || guarded < exposed)
     sink.events.push({
       t: 'support',

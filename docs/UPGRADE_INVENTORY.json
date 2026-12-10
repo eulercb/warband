@@ -2917,7 +2917,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 240, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "rogueShadowstep", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": null, "after": 0.7 },
@@ -2932,7 +2932,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 240, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "rogueShadowstep", "after": "fireball" }
           ]
         },
         {
@@ -3156,7 +3156,11 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 240 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "knightBash",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 6 },
@@ -3168,7 +3172,11 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 60, "after": 240 },
             { "path": "abilities.a3.stun", "before": 0.8, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "knightBash", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "knightBash",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3180,14 +3188,16 @@
             { "path": "abilities.a3.kind", "before": "dash", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Roll", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 220, "after": 240 }
+            { "path": "abilities.a3.range", "before": 220, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 5, "after": 6 },
             { "path": "abilities.a3.kind", "before": "dash", "after": "blink" },
             { "path": "abilities.a3.name", "before": "Roll", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
-            { "path": "abilities.a3.range", "before": 220, "after": 240 }
+            { "path": "abilities.a3.range", "before": 220, "after": 240 },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ]
         },
         {
@@ -3204,7 +3214,11 @@
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 400, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "clericBlessing",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.25, "after": null },
@@ -3216,7 +3230,11 @@
             { "path": "abilities.a3.name", "before": "Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": 400, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "clericBlessing", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "clericBlessing",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3234,7 +3252,11 @@
             { "path": "abilities.a3.radius", "before": 135, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "barbarianWhirlwind",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.castTime", "before": 0.4, "after": null },
@@ -3247,7 +3269,11 @@
             { "path": "abilities.a3.radius", "before": 135, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.spendsMomentum", "before": true, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": "barbarianWhirlwind", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "barbarianWhirlwind",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3266,7 +3292,11 @@
             },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "paladinShield",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 16, "after": 6 },
@@ -3280,7 +3310,11 @@
             },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "paladinShield", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "paladinShield",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3297,7 +3331,8 @@
             { "path": "abilities.a3.radius", "before": 155, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ],
           "atCap": [
             { "path": "abilities.a3.cooldown", "before": 18, "after": 6 },
@@ -3309,7 +3344,8 @@
             { "path": "abilities.a3.radius", "before": 155, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ]
         },
         {
@@ -3327,7 +3363,8 @@
             { "path": "abilities.a3.radius", "before": 150, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ],
           "atCap": [
             { "path": "abilities.a3.bardSong", "before": "discord", "after": null },
@@ -3340,7 +3377,8 @@
             { "path": "abilities.a3.radius", "before": 150, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
-            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null }
+            { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
+            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
           ]
         },
         {
@@ -3358,7 +3396,11 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 130, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "monkBurst",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.castTime", "before": 0.4, "after": null },
@@ -3371,7 +3413,11 @@
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.radius", "before": 130, "after": null },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "monkBurst", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "monkBurst",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3387,7 +3433,11 @@
             { "path": "abilities.a3.name", "before": "Dark One's Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "darkBlessing",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.buffDamageMult", "before": 1.3, "after": null },
@@ -3398,7 +3448,11 @@
             { "path": "abilities.a3.name", "before": "Dark One's Blessing", "after": "Shadowstep" },
             { "path": "abilities.a3.prepareCrit", "before": null, "after": 4 },
             { "path": "abilities.a3.range", "before": null, "after": 240 },
-            { "path": "abilities.a3.visualStyle", "before": "darkBlessing", "after": null }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "darkBlessing",
+              "after": "rogueShadowstep"
+            }
           ]
         }
       ]
@@ -3587,7 +3641,11 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 58, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "barbarianRage"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.buffDamageMult", "before": null, "after": 1.35 },
@@ -3603,7 +3661,11 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 58, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "barbarianRage"
+            }
           ]
         },
         {
@@ -4024,7 +4086,11 @@
             { "path": "abilities.a2.prepareCrit", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 240, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "rogueShadowstep",
+              "after": "clericHeal"
+            }
           ],
           "atCap": [
             { "path": "abilities.a2.balanceDamageScale", "before": null, "after": 0.8 },
@@ -4036,7 +4102,11 @@
             { "path": "abilities.a2.prepareCrit", "before": 4, "after": null },
             { "path": "abilities.a2.range", "before": 240, "after": 400 },
             { "path": "abilities.a2.rescueHealBonus", "before": null, "after": 0.3 },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "clericHeal" }
+            {
+              "path": "abilities.a2.visualStyle",
+              "before": "rogueShadowstep",
+              "after": "clericHeal"
+            }
           ]
         },
         {
@@ -4353,6 +4423,7 @@
             { "path": "abilities.a3.radius", "before": 105, "after": 120 },
             { "path": "abilities.a3.slowDuration", "before": 1.2, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": 0.8, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "rogueVial", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": 4, "after": 5 },
             { "path": "abilities.a3.zoneTickDamage", "before": 11, "after": 12 }
           ],
@@ -4365,6 +4436,7 @@
             { "path": "abilities.a3.radius", "before": 105, "after": 120 },
             { "path": "abilities.a3.slowDuration", "before": 1.2, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": 0.8, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "rogueVial", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": 4, "after": 5 },
             { "path": "abilities.a3.zoneTickDamage", "before": 11, "after": 12 }
           ]
@@ -4946,7 +5018,8 @@
             { "path": "abilities.a1.halfAngleDeg", "before": 32, "after": null },
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": 58, "after": 420 }
+            { "path": "abilities.a1.range", "before": 58, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "rogueBackstab", "after": null }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4961,7 +5034,8 @@
             { "path": "abilities.a1.halfAngleDeg", "before": 32, "after": null },
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Inspiration" },
-            { "path": "abilities.a1.range", "before": 58, "after": 420 }
+            { "path": "abilities.a1.range", "before": 58, "after": 420 },
+            { "path": "abilities.a1.visualStyle", "before": "rogueBackstab", "after": null }
           ]
         },
         {
@@ -14516,7 +14590,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Shadow Step heals 15 on use and blocks one frontal hit for 3s; blocking readies a 30% stronger melee counter",
+      "description": "Shadow Step heals 15 and prepares a parry for 3s; parrying readies a 30% stronger melee counter",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -14529,7 +14603,7 @@
             {
               "path": "subAbilities.sub1.frontGuard",
               "before": null,
-              "after": { "charges": 1, "duration": 3, "counter": 1.3 }
+              "after": { "charges": 1, "duration": 3, "counter": 1.3, "parry": true }
             },
             { "path": "subAbilities.sub1.healOnUse", "before": null, "after": 15 }
           ],
@@ -14537,7 +14611,7 @@
             {
               "path": "subAbilities.sub1.frontGuard",
               "before": null,
-              "after": { "charges": 1, "duration": 3, "counter": 1.3 }
+              "after": { "charges": 1, "duration": 3, "counter": 1.3, "parry": true }
             },
             { "path": "subAbilities.sub1.healOnUse", "before": null, "after": 15 }
           ]
@@ -20691,7 +20765,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Increase self-healing by 12%, crossing width by 4u (cap 65u), crossing guard by 0.2s (cap 6s), and Flow preparation by 0.25s (cap 8s); recharge improves by 4% (stacks to 5).",
+      "description": "Increase self-healing by 12%, crossing width by 4u (cap 65u), crossing parry by 0.2s (cap 6s), and Flow preparation by 0.25s (cap 8s); recharge improves by 4% (stacks to 5).",
       "disposition": "retain",
       "rationale": "Keep clear role-aware numeric fallback; advanced routes belong in separate decisions.",
       "pilotPriority": false,

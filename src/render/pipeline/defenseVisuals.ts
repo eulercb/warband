@@ -148,7 +148,7 @@ export function drawDefenseState(
     }
   }
   const parry = p.buffs.find((buff) => buff.kind === 'parryReady');
-  if (parry) {
+  if (parry && !parry.visual) {
     const h = Math.max(6, r * 0.65);
     const px = x - r - h * 1.1;
     const py = y + h * 0.85;

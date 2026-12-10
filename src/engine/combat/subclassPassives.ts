@@ -1,3 +1,4 @@
+import { prepareMonkParry } from './martial';
 import { supportCue } from './visualCues';
 import { refundRecharge } from '../content/abilityLimits';
 import { prepareCompanionWard } from './companions';
@@ -481,8 +482,7 @@ export function onSubclassFinisher(world: World, p: Player, ab: PlayerAbilityDef
     }
   }
   if (!ab.flowUsed) return;
-  if (id === 'openhand_flowguard')
-    grantFrontGuard(p, 1, 3, undefined, undefined, 'flowguard', 'frontGuard:flowguard');
+  if (id === 'openhand_flowguard') prepareMonkParry(p, 3, 'flowguard', 'parry:flowguard');
   if (id === 'shadow_rhythm' && offCooldown(p, id)) {
     let reduced = false;
     for (const slot of ['a1', 'a2', 'a3', 'sub1', 'sub2'] as const) {

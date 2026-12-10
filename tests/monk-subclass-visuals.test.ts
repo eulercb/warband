@@ -154,7 +154,7 @@ it.each([false, true])(
     expect(projectile.presentation).toBe(grand ? 'splinteringDart' : 'shadowDart');
     const g = new Graphics();
     drawShadowDart(g, projectile, { x: 50, y: 60 }, 0.6);
-    expect(g.context.instructions).toHaveLength(grand ? 6 : 2);
+    expect(g.context.instructions).toHaveLength(grand ? 30 : 10);
     g.destroy();
     for (let i = 0; i < 40 && foe.hp === foe.maxHp; i++) step();
     expect(foe.hp).toBeLessThan(foe.maxHp);
@@ -163,34 +163,38 @@ it.each([false, true])(
   },
 );
 
-it('projects actual Guarded Arrival, counter contact and Shadow Rhythm while recharge is protected', () => {
-  const { w, p, foe, step, view, areas } = setup('mo_shadow_step', [
-    'mo_shadow_step_g',
-    'mo_shadow_g_a',
-  ]);
-  step({ sub1: true });
-  expect(w.events.find((e) => e.t === 'blink')).toMatchObject({
-    presentation: 'shadow',
-    to: p.pos,
-  });
-  expect(view().buffs).toContainEqual(expect.objectContaining({ visual: 'shadowGuard' }));
-  expect(view().buffs).toContainEqual(expect.objectContaining({ visual: 'shadowPrecision' }));
-  for (let i = 0; i < 24; i++) step();
-  foe.pos = { x: p.pos.x + 60, y: p.pos.y };
-  damagePlayer(w, p, 30, foe.pos);
-  expect(view().buffs.some((b) => b.visual === 'shadowGuard')).toBe(false);
-  expect(view().buffs.some((b) => b.visual === 'shadowCounter')).toBe(true);
-  expect(areas('monkGuardContact')).toHaveLength(1);
-  const cooldown = p.cooldowns.sub1!;
-  step({ a1: true });
-  expect(areas('shadowRhythm')).toHaveLength(1);
-  expect(p.cooldowns.sub1).toBeCloseTo(cooldown - 0.02);
-  expect(view().buffs.some((b) => b.visual === 'shadowRhythm')).toBe(true);
-  expect(w.events.some((e) => e.t === 'hit' && e.shadowContact && e.targetId === foe.id)).toBe(
-    true,
-  );
-  expect(view().buffs.some((b) => b.visual === 'shadowPrecision')).toBe(false);
-});
+it.each([false, true])(
+  'projects actual Guarded Arrival, counter contact and Shadow Rhythm through Forge=%s',
+  (composed) => {
+    const { w, p, foe, step, view, areas, compose } = setup('mo_shadow_step', [
+      'mo_shadow_step_g',
+      'mo_shadow_g_a',
+    ]);
+    if (composed) compose();
+    step({ sub1: true });
+    expect(w.events.find((e) => e.t === 'blink')).toMatchObject({
+      presentation: 'shadow',
+      to: p.pos,
+    });
+    expect(view().buffs).toContainEqual(expect.objectContaining({ visual: 'shadowGuard' }));
+    expect(view().buffs).toContainEqual(expect.objectContaining({ visual: 'shadowPrecision' }));
+    for (let i = 0; i < 24; i++) step();
+    foe.pos = { x: p.pos.x + 60, y: p.pos.y };
+    damagePlayer(w, p, 30, foe.pos);
+    expect(view().buffs.some((b) => b.visual === 'shadowGuard')).toBe(false);
+    expect(view().buffs.some((b) => b.visual === 'shadowCounter')).toBe(true);
+    expect(areas('monkGuardContact')).toHaveLength(1);
+    const cooldown = p.cooldowns.sub1!;
+    step({ a1: true });
+    expect(areas('shadowRhythm')).toHaveLength(1);
+    expect(p.cooldowns.sub1).toBeCloseTo(cooldown - 0.02);
+    expect(view().buffs.some((b) => b.visual === 'shadowRhythm')).toBe(true);
+    expect(w.events.some((e) => e.t === 'hit' && e.shadowContact && e.targetId === foe.id)).toBe(
+      true,
+    );
+    expect(view().buffs.some((b) => b.visual === 'shadowPrecision')).toBe(false);
+  },
+);
 
 it('shows the armed Flow cloud, then follows the actual first hit before detaching', () => {
   const { w, p, foe, step, compose } = setup('mo_shadow_cloud', ['mo_shadow_cloud_g']);

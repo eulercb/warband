@@ -64,21 +64,21 @@ function burst(heading: number, load: number, open: number): MonkPose {
 }
 
 function wave(heading: number, force: number, returning: boolean): MonkPose {
-  const travel = returning ? -0.46 : 1.44;
+  const travel = returning ? -1.07 : 1.86;
   return {
     heading,
-    lean: force * (returning ? -0.42 : 0.73),
-    crouch: 0.25 * force,
+    lean: force * (returning ? -0.63 : 1.01),
+    crouch: 0.49 * force,
     stride: 0,
     charge: 0,
     lead: {
       forward: 0.83 + travel * force,
-      spread: 0.6 - 0.22 * force,
+      spread: 0.6 + 0.26 * force,
       height: 0.75 + force * 0.46,
     },
     off: {
       forward: 0.38 + (travel + 0.22) * force,
-      spread: 0.6 - 0.21 * force,
+      spread: 0.6 + 0.19 * force,
       height: 1.18 + force * 0.02,
     },
   };
@@ -87,13 +87,13 @@ function wave(heading: number, force: number, returning: boolean): MonkPose {
 function shadow(heading: number, force: number, dart: boolean): MonkPose {
   return {
     heading,
-    lean: force * (dart ? 0.28 : 0.69),
-    crouch: force * (dart ? 0.17 : 0.76),
+    lean: force * (dart ? 0.28 : 1.05),
+    crouch: force * (dart ? 0.17 : 0.94),
     stride: 0,
     charge: 0,
     lead: {
-      forward: 0.83 + force * 1.15,
-      spread: 0.6 + force * 0.61,
+      forward: 0.83 + force * (dart ? 1.15 : 1.72),
+      spread: 0.6 + force * (dart ? 0.61 : 0.12),
       height: 0.75 + force * (dart ? 0.48 : -0.11),
     },
     off: { forward: 0.38 - force * 0.98, spread: 0.6 + force * 0.27, height: 1.18 - force * 0.38 },
@@ -143,8 +143,10 @@ export function monkPose(
     }
     return sweep.shape === 'meleeCone' ? strike(angle, 0.9) : burst(angle, 0, 0.81);
   }
-  if (!release || release.age >= 0.33) return;
-  const force = 1 - eased((release.age - 0.046) / 0.24);
+  if (!release) return;
+  const sustained = release.kind === 'wave' || release.kind === 'tide' || release.kind === 'shadow';
+  if (release.age >= (sustained ? 0.43 : 0.33)) return;
+  const force = 1 - eased((release.age - (sustained ? 0.07 : 0.046)) / (sustained ? 0.34 : 0.24));
   if (release.kind === 'strike') return strike(release.angle, force);
   if (release.kind === 'wave' || release.kind === 'tide')
     return wave(release.angle, force, release.kind === 'tide');

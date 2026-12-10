@@ -29,7 +29,7 @@ export const SUBCLASS_PASSIVES: Record<string, SubclassPassiveDef> = {
     classId: 'monk',
     name: 'Flowguard',
     icon: '✋',
-    desc: 'Spending Flow grants one frontal damage block for 3s. Aim toward the attack; ground and rear damage bypass it. Charges do not stack.',
+    desc: 'Spending Flow prepares a parry for 3s. The next incoming hit deals 40% less damage.',
   },
   mo_shadow: {
     id: 'shadow_rhythm',

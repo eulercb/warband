@@ -104,7 +104,7 @@ describe('body-carried Palm', () => {
     use(w, p, 'a3', right);
     expect(p.castTimer).toBe(0);
     expect(palmSweepView(w, p)).toMatchObject({ active: true, radius: 165, dir: right });
-    expect(p.buffs.filter((b) => b.kind === 'frontGuard')).toHaveLength(1);
+    expect(p.buffs.filter((b) => b.kind === 'parryReady')).toHaveLength(1);
     expect(p.buffs.some((b) => b.kind === 'invuln')).toBe(false);
     for (let i = 0; i < 8; i++) stepPlayerGlide(w, p, 0.05);
     expect(p.pos.x).toBe(930);

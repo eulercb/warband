@@ -307,6 +307,9 @@ export const MATERIAL_TEXTURE_NAMES = [
   'thunderous-leap',
   'barbarian-whirlwind',
   'cyclonic-fury',
+  'martial-pressure',
+  'palm-water',
+  'ground-vapor',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -519,6 +522,9 @@ export class Fx {
             e.visualStyle === 'shadowStep' ||
             e.visualStyle === 'shadowCloud' ||
             e.visualStyle === 'shadowStrike' ||
+            e.visualStyle === 'rogueBackstab' ||
+            e.visualStyle === 'rogueShadowstep' ||
+            e.visualStyle === 'rogueVial' ||
             e.visualStyle === 'totemBear' ||
             e.visualStyle === 'totemWolf' ||
             e.visualStyle === 'totemMend' ||
@@ -685,6 +691,29 @@ export class Fx {
           break;
         }
         case 'blink': {
+          if (e.presentation === 'rogueShadow' || e.presentation === 'rogueDeath') {
+            const delta = torusSub(e.to, e.from);
+            const angle = Math.atan2(delta.y, delta.x);
+            const grand = e.presentation === 'rogueDeath';
+            for (const [origin, style] of [
+              [e.from, 'shadowDepart'],
+              [e.to, 'shadowArrive'],
+            ] as const)
+              this.spawnAreaFlash(
+                {
+                  kind: 'circle',
+                  style,
+                  origin,
+                  angle,
+                  radius: grand ? 50 : 34,
+                  range: 0,
+                  halfAngle: 0,
+                  amplified: grand,
+                },
+                grand ? 0xeca5a8 : 0xb6a8d0,
+              );
+            break;
+          }
           if (e.presentation === 'shadow') {
             const travel = torusSub(e.to, e.from);
             const angle = Math.atan2(travel.y, travel.x);
@@ -1287,6 +1316,44 @@ export class Fx {
 
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      if (zone.shadowCloud || zone.rogueVial) {
+        const center = camera.worldToScreen(zone.pos);
+        const size = zone.radius * camera.scale;
+        const phase = (time * (zone.followsTarget ? 0.76 : 0.44)) % 1;
+        const tint = zone.shadowCloud
+          ? zone.followsTarget
+            ? 0xc99fff
+            : 0x9875d5
+          : zone.rogueVial === 'grand'
+            ? 0xc8e450
+            : 0x92ca60;
+        const opacity = Math.min(1, (zone.duration - zone.remaining) * 4 + 0.3, zone.remaining * 3);
+        this.drawMaterial(
+          'ground-vapor',
+          center,
+          size,
+          time * 0.16,
+          phase,
+          undefined,
+          tint,
+          size,
+          opacity,
+          true,
+        );
+        this.drawMaterial(
+          'ground-vapor',
+          center,
+          size * 0.89,
+          -time * 0.22,
+          (phase + 0.46) % 1,
+          undefined,
+          tint,
+          size * 0.89,
+          opacity * 0.63,
+          true,
+        );
+        continue;
+      }
       const hex = zone.side === 'player' && zone.curseStyle === 'hex';
       const pit = zone.side === 'player' && zone.curseStyle === 'searing';
       const dread = zone.side === 'player' && zone.curseStyle === 'dread';
@@ -1708,6 +1775,77 @@ export class Fx {
       const contact = { x: from.x + delta.x * s, y: from.y + delta.y * s };
       drawMonkSubclassArea(g, contact, area, s, t);
       return;
+    }
+    const reach = area.range * s;
+    if (area.style === 'wavePalm' || area.style === 'returningTide' || area.barrage) {
+      const pulling = area.style === 'returningTide';
+      this.drawMaterial(
+        area.barrage ? 'martial-pressure' : 'palm-water',
+        from,
+        reach,
+        area.angle,
+        pulling ? 1 - t : t,
+        area.halfAngle,
+        pulling ? 0x9de8ff : 0xb7ffdb,
+        reach,
+        fade,
+      );
+    }
+    if (
+      area.style === 'shadowStrike' ||
+      area.style === 'unerringAmbush' ||
+      area.style === 'rogueBackstab' ||
+      area.style === 'rogueAssassinate'
+    ) {
+      const rogue = area.style === 'rogueBackstab' || area.style === 'rogueAssassinate';
+      const grand = area.style === 'rogueAssassinate' || area.style === 'unerringAmbush';
+      this.drawMaterial(
+        'martial-pressure',
+        from,
+        reach,
+        area.angle,
+        t,
+        area.halfAngle,
+        rogue ? (grand ? 0xffc2b1 : 0xffecd6) : grand ? 0xdcb5ff : 0xa892e8,
+        reach,
+        fade,
+      );
+      if (rogue) return;
+    }
+    if (area.style === 'rogueContact') {
+      const size = area.radius * s;
+      for (let i = 0; i < (area.amplified ? 15 : 8); i++) {
+        const angle = area.angle + Math.sin(i * 12.4) * 1.7;
+        const distance = size * (0.2 + t * (0.7 + (i % 4) * 0.18));
+        const ux = Math.cos(angle),
+          uy = Math.sin(angle);
+        const x = from.x + ux * distance,
+          y = from.y + uy * distance;
+        g.moveTo(x, y)
+          .lineTo(x - ux * size * 0.28, y - uy * size * 0.28)
+          .stroke({ color, width: Math.max(0.8, (1 - t) * 1.8), alpha: fade });
+      }
+      return;
+    }
+    if (
+      area.style === 'rogueLeech' ||
+      area.style === 'shadowArrive' ||
+      area.style === 'shadowDepart'
+    ) {
+      const rogue = area.style === 'rogueLeech' || color !== 0xbfa1f8;
+      const size = area.radius * s * (0.9 + t * 0.65);
+      this.drawMaterial(
+        'ground-vapor',
+        from,
+        size,
+        area.angle + t * 0.7,
+        area.style === 'shadowDepart' ? t : 1 - t,
+        undefined,
+        rogue ? color : 0xbfa1f8,
+        size * 0.79,
+        fade,
+      );
+      if (area.style === 'rogueLeech') return;
     }
     if (drawMonkSubclassArea(g, from, area, s, t)) return;
 
@@ -3266,20 +3404,28 @@ export class Fx {
         return;
       }
       if (area.style === 'monkPalm') {
-        linePoly(g, o.x, o.y, ux, uy, nx, ny, L, hw).fill({ color: 0x79b9a8, alpha: fade * 0.14 });
-        const at = (d: number, width: number) => [
-          o.x + ux * d + nx * width,
-          o.y + uy * d + ny * width,
-        ];
-        const wave = L * (0.48 + 0.52 * Math.min(1, a.age / 0.11));
-        g.poly([
-          ...at(wave, 0),
-          ...at(wave - L * 0.22, -hw),
-          ...at(wave - L * 0.36, -hw * 0.56),
-          ...at(wave - L * 0.14, 0),
-          ...at(wave - L * 0.36, hw * 0.56),
-          ...at(wave - L * 0.22, hw),
-        ]).fill({ color: 0xbdf6de, alpha: fade * 0.83 });
+        const front = Math.min(1, 0.45 + a.age / 0.15) * L;
+        const trail = { x: o.x + ux * front * 0.53, y: o.y + uy * front * 0.53 };
+        this.drawMaterial(
+          'martial-pressure',
+          trail,
+          front * 0.53,
+          area.angle,
+          t,
+          undefined,
+          0xbdf6de,
+          hw,
+          fade,
+        );
+        for (let i = 0; i < 11; i++) {
+          const side = Math.sin(i * 12.543) * hw * 0.94;
+          const travel = front * (0.38 + ((i * 0.618 + t) % 1) * 0.62);
+          const x = o.x + ux * travel + nx * side;
+          const y = o.y + uy * travel + ny * side;
+          g.moveTo(x - ux * L * 0.075, y - uy * L * 0.075)
+            .lineTo(x, y)
+            .stroke({ color: 0xc8ffe6, width: 1.35, alpha: fade * 0.6, cap: 'round' });
+        }
         return;
       }
       if (area.style === 'lightning') {

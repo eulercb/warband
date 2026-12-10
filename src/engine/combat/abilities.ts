@@ -1128,6 +1128,9 @@ export function resolvePlayerAbility(
         to: { ...p.pos },
         ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
         ...(ab.visualStyle === 'shadowStep' && { presentation: 'shadow' as const }),
+        ...(ab.visualStyle === 'rogueShadowstep' && {
+          presentation: ab.healOnUse ? ('rogueDeath' as const) : ('rogueShadow' as const),
+        }),
         ...(ab.visualStyle === 'sorcererPhase' && {
           presentation: 'phase' as const,
           phased: !!ab.phaseShift,
@@ -1135,6 +1138,7 @@ export function resolvePlayerAbility(
         ...(p.classId === 'mage' &&
           ab.visualStyle !== 'sorcererPhase' &&
           ab.visualStyle !== 'shadowStep' &&
+          ab.visualStyle !== 'rogueShadowstep' &&
           ab.visualStyle !== 'entropicWard' && {
             presentation:
               ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
@@ -1593,39 +1597,44 @@ function resolveConeAt(
   const monkStrike = ab.visualStyle === 'monkStrike';
   const wave = ab.visualStyle === 'wavePalm';
   const shadow = ab.visualStyle === 'shadowStrike';
+  const rogue = ab.visualStyle === 'rogueBackstab';
   const chainContacts: SkillArea['contacts'] = ab.visualStyle === 'berserkerChain' ? [] : undefined;
   if (!hitIds)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
-      style: monkStrike
-        ? ab.controlDamageBonus
-          ? 'paralyzingBlow'
-          : 'monkStrike'
-        : wave
-          ? ab.pull
-            ? 'returningTide'
-            : 'wavePalm'
-          : shadow
-            ? ab.critChanceBonus
-              ? 'unerringAmbush'
-              : 'shadowStrike'
-            : chainContacts
-              ? ab.stun
-                ? 'bindingChain'
-                : 'berserkerChain'
-              : ab.visualStyle === 'dragonBreath'
-                ? ab.knockback
-                  ? 'drivingBreath'
-                  : 'dragonBreath'
-                : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-                  ? ab.visualStyle
-                  : ab.druidDelivery === 'maul'
-                    ? 'druidMaul'
-                    : ab.druidDelivery === 'gust'
-                      ? ab.freeze
-                        ? 'druidWinterGale'
-                        : 'druidGust'
-                      : weaponStyle(ab),
+      style: rogue
+        ? ab.lifestealFrac
+          ? 'rogueAssassinate'
+          : 'rogueBackstab'
+        : monkStrike
+          ? ab.controlDamageBonus
+            ? 'paralyzingBlow'
+            : 'monkStrike'
+          : wave
+            ? ab.pull
+              ? 'returningTide'
+              : 'wavePalm'
+            : shadow
+              ? ab.critChanceBonus
+                ? 'unerringAmbush'
+                : 'shadowStrike'
+              : chainContacts
+                ? ab.stun
+                  ? 'bindingChain'
+                  : 'berserkerChain'
+                : ab.visualStyle === 'dragonBreath'
+                  ? ab.knockback
+                    ? 'drivingBreath'
+                    : 'dragonBreath'
+                  : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+                    ? ab.visualStyle
+                    : ab.druidDelivery === 'maul'
+                      ? 'druidMaul'
+                      : ab.druidDelivery === 'gust'
+                        ? ab.freeze
+                          ? 'druidWinterGale'
+                          : 'druidGust'
+                        : weaponStyle(ab),
       origin: { ...origin },
       angle: aimAngle,
       range,
@@ -1660,10 +1669,9 @@ function resolveConeAt(
       const amplified =
         (monkStrike || wave || ab.flurryBarrage) &&
         controlledSpellMultiplier(b, ab.controlDamageBonus) > 1;
-      const hit = Math.min(
-        b.hp,
-        damageBoss(world, p, b, ab.damage, world.meleeHit(p, b, ab, contact)),
-      );
+      const mods = world.meleeHit(p, b, ab, contact);
+      const hit = Math.min(b.hp, damageBoss(world, p, b, ab.damage, mods));
+      if (rogue && hit > 0) rogueContact(world, b, aimAngle, !!(mods.crit || mods.backstab));
       if (amplified && hit > 0) monkControlContact(world, b, aimAngle, true);
       dealt += hit;
       chainContacts?.push({ id: b.id, pos: { ...b.pos }, radius: b.radius });
@@ -1683,6 +1691,7 @@ function resolveConeAt(
       );
       if ((monkStrike || wave || ab.flurryBarrage) && controlMult > 1 && hit > 0)
         monkControlContact(world, a, aimAngle, true);
+      if (rogue && hit > 0) rogueContact(world, a, aimAngle, false);
       dealt += hit;
       chainContacts?.push({ id: a.id, pos: { ...a.pos }, radius: a.radius });
       if (deferredForce) deferredForce.set(a, contact);
@@ -1974,6 +1983,7 @@ function spawnComposedZone(
   font?: import('../core/types').FontSource,
   refuge?: import('../core/types').RefugeSource,
   shadowCloud?: GroundZone['shadowCloud'],
+  rogueVial?: GroundZone['rogueVial'],
 ): void {
   range = Math.min(range, Math.min(world.arena.w, world.arena.h) * 0.4);
   const centered = z.zoneKind === 'sanctuary' || z.zoneKind === 'consecration';
@@ -1985,6 +1995,7 @@ function spawnComposedZone(
   spawnZone(world, {
     natureArt: z.natureArt,
     shadowCloud,
+    rogueVial,
     wildWard: z.wildWard,
     mageBind: z.mageBind,
     prison: z.prison,
@@ -2190,6 +2201,7 @@ function resolveComposedAbility(
           ab.visualStyle === 'shadowCloud'
             ? { creeping: !!zoneEff.zone.zoneFollow, flow: !!ab.flowUsed }
             : undefined,
+          ab.visualStyle === 'rogueVial' ? (zoneEff.zone.zonePoison ? 'grand' : 'base') : undefined,
         );
       buffSelf();
       break;
@@ -2221,6 +2233,9 @@ function resolveComposedAbility(
           to: { ...p.pos },
           ...(ab.visualStyle === 'entropicWard' && { presentation: 'entropy' as const }),
           ...(ab.visualStyle === 'shadowStep' && { presentation: 'shadow' as const }),
+          ...(ab.visualStyle === 'rogueShadowstep' && {
+            presentation: ab.healOnUse ? ('rogueDeath' as const) : ('rogueShadow' as const),
+          }),
           ...(ab.visualStyle === 'sorcererPhase' && {
             presentation: 'phase' as const,
             phased: !!ab.phaseShift,
@@ -2228,6 +2243,7 @@ function resolveComposedAbility(
           ...(p.classId === 'mage' &&
             ab.visualStyle !== 'sorcererPhase' &&
             ab.visualStyle !== 'shadowStep' &&
+            ab.visualStyle !== 'rogueShadowstep' &&
             ab.visualStyle !== 'entropicWard' && {
               presentation:
                 ab.swap && (from.x !== p.pos.x || from.y !== p.pos.y)
@@ -2310,11 +2326,25 @@ function armRebuke(p: Player, ab: PlayerAbilityDef): void {
   applyBuff(p, buff);
 }
 
+function rogueContact(world: World, target: Boss | Add, angle: number, amplified: boolean): void {
+  emitSkillArea(world, target.id, amplified ? 0xffbba2 : 0xffe9d6, {
+    kind: 'circle',
+    style: 'rogueContact',
+    origin: { ...target.pos },
+    radius: target.radius,
+    range: 0,
+    halfAngle: 0,
+    angle,
+    amplified,
+  });
+}
+
 /** Heal the caster for a fraction of the damage a lifesteal ability dealt. */
 function lifesteal(world: World, p: Player, ab: PlayerAbilityDef, dealt: number): void {
   if (ab.lifestealFrac && dealt > 0) {
     const healed = healPlayer(world, p, p, dealt * ab.lifestealFrac);
     if (healed > 0 && ab.visualStyle === 'shadowStrike') monkSubclassCue(world, p, 'shadowLeech');
+    if (healed > 0 && ab.visualStyle === 'rogueBackstab') monkSubclassCue(world, p, 'rogueLeech');
   }
 }
 
@@ -2344,6 +2374,7 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
       shadowCloud: { creeping: !!ab.zoneFollow, flow: !!ab.flowUsed },
     }),
     wildWard: ab.visualStyle === 'wildWard' || undefined,
+    rogueVial: ab.visualStyle === 'rogueVial' ? (ab.zonePoison ? 'grand' : 'base') : undefined,
     mageBind: ab.bindCage,
     prison: ab.prison,
     kind,
@@ -2630,6 +2661,7 @@ function emitSkillArea(world: World, sourceId: number, color: number, area: Skil
 
 export interface SpawnZoneOpts {
   shadowCloud?: GroundZone['shadowCloud'];
+  rogueVial?: GroundZone['rogueVial'];
   natureArt?: import('../core/types').NatureFieldArt;
   wildWard?: boolean;
   prison?: boolean;
@@ -2683,6 +2715,7 @@ export interface SpawnZoneOpts {
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
     shadowCloud: o.shadowCloud,
+    rogueVial: o.rogueVial,
     natureArt: o.natureArt ?? (o.recovery ? 'grove' : undefined),
     wildWard: o.wildWard,
     mageBind: o.mageBind,
