@@ -251,7 +251,11 @@ try {
               projectiles: world.projectiles.length,
               allyHp: world.players[1]?.hp,
               allyRescue: world.players[1]?.buffs.some((b) => b.kind === 'rescueStrike'),
-              allyGuard: world.players[1]?.buffs.find((b) => b.kind === 'frontGuard')?.mult,
+              allyCrossingParry: world
+                .serialize()
+                .players[1]?.buffs.find(
+                  (b) => b.kind === 'parryReady' && b.visual === 'crossingWard',
+                ),
               allyRoot: world.players[1]?.buffs.some((b) => b.kind === 'root'),
               thornsSlow: boss.buffs.some((b) => b.kind === 'moveSpeed' && b.mult === 0.65),
               pushed: !!boss.shove,
@@ -311,7 +315,8 @@ try {
         assert.equal(p.allyHp, 130.5);
       }
       if (mode === 'wind') {
-        assert.equal(p.allyGuard, 1);
+        assert.equal(p.allyCrossingParry?.mult, 0.6);
+        assert.ok(p.allyCrossingParry?.remaining > 0);
         assert.equal(p.allyRoot, false);
       }
       if (mode === 'thorns') {
