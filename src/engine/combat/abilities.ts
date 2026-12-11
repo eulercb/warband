@@ -1376,7 +1376,7 @@ function advanceGlidingBarrage(
       barrage.hits = [];
       const hand = p.monkLeadHand ?? 0;
       p.monkLeadHand = hand === 0 ? 1 : 0;
-      emitSequenceArea(world, p, strike, angle, hand, 'monkPalm', undefined, origin);
+      emitSequenceArea(world, p, strike, angle, hand, 'monkPalm', undefined, origin, true);
     }
     const boundary = beat === 2 ? end : Math.min(end, (beat + 1) * phaseLength);
     resolveConeAt(world, p, strike, at(boundary), barrage.hits, origin, angle, barrage.force);
@@ -1413,6 +1413,7 @@ function emitSequenceArea(
   style: MeleeSequence['style'],
   duration?: number,
   origin = p.pos,
+  travellingBarrage = false,
 ): void {
   emitSkillArea(world, p.id, CLASS_COLORS[p.classId], {
     kind: ab.flurryLaneHalfWidth ? 'line' : 'cone',
@@ -1426,6 +1427,7 @@ function emitSequenceArea(
     flurryPunch: style === 'monkPalm' && ab.slot === 'basic' && !ab.flurryLaneHalfWidth,
     daggerDuration: duration,
     ...(ab.flurryBarrage && { barrage: true, flowUsed: ab.flowUsed }),
+    ...(travellingBarrage && { travellingBarrage: true }),
   });
 }
 
@@ -1598,7 +1600,10 @@ function resolveConeAt(
   const monkStrike = ab.visualStyle === 'monkStrike';
   const wave = ab.visualStyle === 'wavePalm';
   const shadow = ab.visualStyle === 'shadowStrike';
-  const rogue = ab.visualStyle === 'rogueBackstab';
+  const rogue =
+    ab.visualStyle === 'rogueBackstab' || ab.visualStyle === 'rogueAssassinate'
+      ? ab.visualStyle
+      : undefined;
   const rogueStrike =
     ab.visualStyle === 'rogueDeathStrike' || ab.visualStyle === 'rogueMirrorCut'
       ? ab.visualStyle
@@ -1608,40 +1613,37 @@ function resolveConeAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'cone',
       style:
-        rogueStrike ??
-        (rogue
-          ? ab.lifestealFrac
-            ? 'rogueAssassinate'
-            : 'rogueBackstab'
-          : monkStrike
-            ? ab.controlDamageBonus
-              ? 'paralyzingBlow'
-              : 'monkStrike'
-            : wave
-              ? ab.pull
-                ? 'returningTide'
-                : 'wavePalm'
-              : shadow
-                ? ab.critChanceBonus
-                  ? 'unerringAmbush'
-                  : 'shadowStrike'
-                : chainContacts
-                  ? ab.stun
-                    ? 'bindingChain'
-                    : 'berserkerChain'
-                  : ab.visualStyle === 'dragonBreath'
-                    ? ab.knockback
-                      ? 'drivingBreath'
-                      : 'dragonBreath'
-                    : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
-                      ? ab.visualStyle
-                      : ab.druidDelivery === 'maul'
-                        ? 'druidMaul'
-                        : ab.druidDelivery === 'gust'
-                          ? ab.freeze
-                            ? 'druidWinterGale'
-                            : 'druidGust'
-                          : weaponStyle(ab)),
+        (rogueStrike === 'rogueMirrorCut' && ab.echoFraction ? 'rogueEchoingCut' : rogueStrike) ??
+        rogue ??
+        (monkStrike
+          ? ab.controlDamageBonus
+            ? 'paralyzingBlow'
+            : 'monkStrike'
+          : wave
+            ? ab.pull
+              ? 'returningTide'
+              : 'wavePalm'
+            : shadow
+              ? ab.critChanceBonus
+                ? 'unerringAmbush'
+                : 'shadowStrike'
+              : chainContacts
+                ? ab.stun
+                  ? 'bindingChain'
+                  : 'berserkerChain'
+                : ab.visualStyle === 'dragonBreath'
+                  ? ab.knockback
+                    ? 'drivingBreath'
+                    : 'dragonBreath'
+                  : ab.visualStyle === 'mageCold' || ab.visualStyle === 'mageShield'
+                    ? ab.visualStyle
+                    : ab.druidDelivery === 'maul'
+                      ? 'druidMaul'
+                      : ab.druidDelivery === 'gust'
+                        ? ab.freeze
+                          ? 'druidWinterGale'
+                          : 'druidGust'
+                        : weaponStyle(ab)),
       origin: { ...origin },
       angle: aimAngle,
       range,
@@ -2212,7 +2214,11 @@ function resolveComposedAbility(
           ab.visualStyle === 'shadowCloud'
             ? { creeping: !!zoneEff.zone.zoneFollow, flow: !!ab.flowUsed }
             : undefined,
-          ab.visualStyle === 'rogueVial' ? (zoneEff.zone.zonePoison ? 'grand' : 'base') : undefined,
+          ab.visualStyle === 'rogueVial'
+            ? zoneEff.zone.zonePoison && !zoneEff.zone.zonePoison.onExit
+              ? 'grand'
+              : 'base'
+            : undefined,
           rogueFieldArt(ab.visualStyle, ab.range ?? 500, zoneEff.zone.allyBuff?.moveMult),
         );
       buffSelf();
@@ -2356,7 +2362,8 @@ function lifesteal(world: World, p: Player, ab: PlayerAbilityDef, dealt: number)
   if (ab.lifestealFrac && dealt > 0) {
     const healed = healPlayer(world, p, p, dealt * ab.lifestealFrac);
     if (healed > 0 && ab.visualStyle === 'shadowStrike') monkSubclassCue(world, p, 'shadowLeech');
-    if (healed > 0 && ab.visualStyle === 'rogueBackstab') monkSubclassCue(world, p, 'rogueLeech');
+    if (healed > 0 && (ab.visualStyle === 'rogueBackstab' || ab.visualStyle === 'rogueAssassinate'))
+      monkSubclassCue(world, p, 'rogueLeech');
   }
 }
 
@@ -2386,7 +2393,12 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
       shadowCloud: { creeping: !!ab.zoneFollow, flow: !!ab.flowUsed },
     }),
     wildWard: ab.visualStyle === 'wildWard' || undefined,
-    rogueVial: ab.visualStyle === 'rogueVial' ? (ab.zonePoison ? 'grand' : 'base') : undefined,
+    rogueVial:
+      ab.visualStyle === 'rogueVial'
+        ? ab.zonePoison && !ab.zonePoison.onExit
+          ? 'grand'
+          : 'base'
+        : undefined,
     rogueField: rogueFieldArt(ab.visualStyle, ab.range ?? 500, ab.zoneAllyMoveMult),
     mageBind: ab.bindCage,
     prison: ab.prison,

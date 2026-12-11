@@ -7,6 +7,8 @@ import { abilityForSlot } from './abilities';
 import { hasBuff, isRooted } from './combat';
 import { dist, wrapCoord } from '../core/torus';
 
+import { SHADOW_REPRISE_RETURN_BUFFER } from '../content/delayedRules';
+
 export function resolvedShadowReprise(ab: PlayerAbilityDef) {
   if (!ab.components) return ab.shadowReprise;
   const effect = ab.components.effects.find((e) => e.kind === 'shadowReprise');
@@ -57,10 +59,11 @@ export function recordShadowReprise(
     remaining: Math.min(6, Math.max(0, r.lifetime)),
     window: Math.min(2, Math.max(0, r.returnWindow)),
     returnRemaining: 0,
-    range: Math.min(
-      ab.kind === 'blink' ? (ab.range ?? r.range) : r.range,
-      Math.min(w.arena.w, w.arena.h) * 0.4,
-    ),
+    range:
+      Math.min(
+        ab.kind === 'blink' ? (ab.range ?? r.range) : r.range,
+        Math.min(w.arena.w, w.arena.h) * 0.4,
+      ) + (ab.kind === 'blink' ? SHADOW_REPRISE_RETURN_BUFFER : 0),
     prepared: r.prepared,
   };
 }

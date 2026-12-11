@@ -12,6 +12,7 @@ import type {
 import { World } from '../src/engine/world/world';
 import {
   drawRogueArea,
+  drawRogueBindingWeb,
   drawRogueBuff,
   drawRogueField,
   drawRogueGuard,
@@ -185,7 +186,7 @@ it.each([false, true])('shows a prepared Mirror Cut phase and actual echo, grand
   step('sub2');
   const contact = step('sub1');
   expect(foe.hp).toBeLessThan(10000);
-  expect(areas('rogueMirrorCut')[0]).toMatchObject({ range: 85 });
+  expect(areas(grand ? 'rogueEchoingCut' : 'rogueMirrorCut')[0]).toMatchObject({ range: 85 });
   expect(areas('rogueEchoContact')).toHaveLength(grand ? 1 : 0);
   expect(areas('rogueSpellbladeContact')).toHaveLength(1);
   expect(contact.players[0].buffs.some((b) => b.visual === 'rogueMirrorPhase')).toBe(true);
@@ -201,10 +202,12 @@ it.each([false, true])(
     const { step, world, foe, areas } = setup([skill], [skill + '_g'], composed);
     const contact = step('sub1');
     const hits = world.events.flatMap((event) =>
-      event.t === 'hit' && event.targetId === foe.id ? [event.amount] : [],
+      event.t === 'hit' && event.targetId === foe.id ? [event] : [],
     );
     expect(hits).toHaveLength(2);
-    expect(hits[1]).toBeCloseTo(hits[0] * 0.35);
+    expect(hits[0].echoingCut).toBeUndefined();
+    expect(hits[1].echoingCut).toBe(true);
+    expect(hits[1].amount).toBeCloseTo(hits[0].amount * 0.35);
     expect(areas('rogueEchoContact')).toHaveLength(1);
     expect(contact.players[0].buffs.some((b) => b.visual === 'rogueMirrorPhase')).toBe(false);
   },
@@ -337,6 +340,7 @@ it('draws moving projectile, field, contact and recipient textures without gener
   for (const style of [
     'rogueDeathStrike',
     'rogueMirrorCut',
+    'rogueEchoingCut',
     'rogueBladeContact',
     'rogueBoltContact',
     'rogueCoatContact',
@@ -347,10 +351,15 @@ it('draws moving projectile, field, contact and recipient textures without gener
   ] as const)
     advances((time) => drawRogueArea(g, zero, { ...area, style, amplified: true }, 1, time));
   advances((time) => drawRogueArea(g, zero, { ...area, style: 'rogueBladeContact' }, 1, time));
+  const echo = { ...area, style: 'rogueEchoingCut' } as const;
+  drawFrame(() => drawRogueArea(g, zero, echo, 1, 0.05));
+  const firstSlash = g.context.instructions.length;
+  drawFrame(() => drawRogueArea(g, zero, echo, 1, 0.29));
+  expect(g.context.instructions.length).toBeGreaterThan(firstSlash);
+  advances((time) => drawRogueArea(g, zero, { ...area, style: 'rogueShieldContact' }, 1, time));
   expect(drawRogueArea(g, zero, area, 1, 0.2)).toBe(false);
   for (const visual of [
     'rogueMirrorPhase',
-    'rogueWeb',
     'rogueCunning',
     'rogueSleightSpeed',
     'rogueSmokeSpeed',
@@ -359,6 +368,11 @@ it('draws moving projectile, field, contact and recipient textures without gener
     advances((time) =>
       drawRogueBuff(g, zero, 16, { kind: 'moveSpeed', remaining: 1, mult: 1, visual }, time),
     );
+  advances((time) => drawRogueBindingWeb(g, zero, 16, time, 1));
+  const web = drawFrame(() => drawRogueBindingWeb(g, zero, 16, 0.3, 1));
+  expect(g.getLocalBounds().minY).toBeLessThan(-14);
+  expect(g.getLocalBounds().maxY).toBeGreaterThan(12);
+  expect(drawFrame(() => drawRogueBindingWeb(g, zero, 16, 0.3, 0.05))).not.toBe(web);
   advances((time) =>
     drawRogueBuff(g, zero, 16, { kind: 'grandOpening', remaining: 2, mult: 1.25 }, time),
   );
@@ -368,5 +382,10 @@ it('draws moving projectile, field, contact and recipient textures without gener
     { kind: 'frontGuard', visual: 'rogueSleight', remaining: 1, mult: 1 },
   ];
   advances((time) => drawRogueGuard(g, zero, 16, Math.PI / 2, time, guards));
+  const multiple = g.context.instructions.length;
+  drawFrame(() => drawRogueGuard(g, zero, 16, 0, 0.4, [{ ...guards[0], mult: 1 }]));
+  expect(g.context.instructions.length).toBeGreaterThan(0);
+  expect(g.context.instructions.length).toBeLessThan(multiple);
+  expect(drawFrame(() => drawRogueGuard(g, zero, 16, 0, 0.4, []))).toBe('[]');
   g.destroy();
 });

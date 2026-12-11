@@ -2,7 +2,7 @@ import { damageOrigin } from './damageBonuses';
 import { poisonAllocation } from '../content/delayedRules';
 /** Shared, bounded active-skill payloads. Copied skills do not require donor passives. */
 import type { World } from '../world/world';
-import type { Player, Boss, Add } from '../core/types';
+import type { Player, Boss, Add, Buff } from '../core/types';
 import { resolvedCoating, type PlayerAbilityDef } from '../content/classes';
 import { dist } from '../core/torus';
 import { applyBuff, damageBoss, damageAdd, isFlying, makeBuff, zoneReachesAir } from './combat';
@@ -38,7 +38,7 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
   }
   const coating = resolvedCoating(ab);
   if (coating) {
-    const source = `venomReady:${p.classId}`;
+    const source = `venomReady:${p.classId}:${ab.slot}`;
     const ready = p.buffs.find(
       (b) => b.kind === 'venomReady' && b.source === source && b.remaining > 0,
     );
@@ -73,6 +73,11 @@ export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef)
     });
 }
 
+export function ownsCoating(p: Player, buff: Buff): boolean {
+  const prefix = `venomReady:${p.classId}`;
+  return buff.source === prefix || !!buff.source?.startsWith(`${prefix}:`);
+}
+
 export function applyCoating(
   world: World,
   p: Player,
@@ -80,28 +85,28 @@ export function applyCoating(
   prepared?: boolean,
 ): void {
   if (p.state !== 'alive' || p.hp <= 0 || target.hp <= 0 || world.scene !== null) return;
-  const coat = p.buffs.find(
-    (b) =>
-      b.kind === 'venomReady' &&
-      b.remaining > 0 &&
-      b.coating &&
-      b.source === `venomReady:${p.classId}`,
-  );
-  if (
-    !coat?.coating ||
-    (!prepared && p.buffs.some((b) => b.kind === 'precision' && b.remaining > 0))
-  )
-    return;
-  const amount = coat.coating.damage * (prepared ? 1.5 : 1);
-  const source = `venom:${p.id}`;
-  const old = target.buffs.find((b) => b.source === source && b.remaining > 0);
-  if (old && (old.mult > amount || (old.mult === amount && old.remaining >= coat.coating.duration)))
-    return;
-  p.buffs.splice(p.buffs.indexOf(coat), 1);
-  const poison = makeBuff('venom', amount, coat.coating.duration, source);
-  poison.venom = { ownerId: p.id, accum: 0, ticks: 0 };
-  applyBuff(target, poison);
-  rogueContactCue(world, target, 'rogueCoatContact', Math.atan2(p.aim.y, p.aim.x), !!prepared);
+  if (!prepared && p.buffs.some((b) => b.kind === 'precision' && b.remaining > 0)) return;
+  let applied = false;
+  for (const coat of p.buffs.filter(
+    (b) => b.kind === 'venomReady' && b.remaining > 0 && ownsCoating(p, b),
+  )) {
+    if (!coat.coating) continue;
+    const amount = coat.coating.damage * (prepared ? 1.5 : 1);
+    const source = `venom:${p.id}:${coat.source}`;
+    const old = target.buffs.find((b) => b.source === source && b.remaining > 0);
+    if (
+      old &&
+      (old.mult > amount || (old.mult === amount && old.remaining >= coat.coating.duration))
+    )
+      continue;
+    p.buffs.splice(p.buffs.indexOf(coat), 1);
+    const poison = makeBuff('venom', amount, coat.coating.duration, source);
+    poison.venom = { ownerId: p.id, accum: old?.venom?.accum ?? 0, ticks: 0 };
+    applyBuff(target, poison);
+    applied = true;
+  }
+  if (applied)
+    rogueContactCue(world, target, 'rogueCoatContact', Math.atan2(p.aim.y, p.aim.x), !!prepared);
 }
 
 /** Tick before ordinary buff decay so the final second is delivered, including large time steps. */
@@ -134,7 +139,7 @@ export function tickVenoms(world: World, dt: number): void {
   }
 }
 
-/** Host-only field poison shares Coated Blade's owner pool and preserves ticking phase. */
+/** Host-only field poison shares one pool per caster and preserves ticking phase. */
 export function applyFieldPoison(
   world: World,
   owner: Player,
@@ -149,9 +154,9 @@ export function applyFieldPoison(
     world.scene !== null
   )
     return;
-  const source = `venom:${owner.id}`;
+  const source = `venom:${owner.id}:field`;
   const old = target.buffs.find((b) => b.source === source && b.remaining > 0);
-  if (old && (old.mult > damage || (old.mult === damage && !old.venom?.field))) return;
+  if (old && old.mult > damage) return;
   const recipients = [
     ...world.aliveBosses(),
     ...world.adds.filter((a) => a.hp > 0 && !a.charm),

@@ -34,10 +34,8 @@ two basic contacts through the existing recovery cadence. Envenomed Blades
 healing. Deadly Poison `ro_poison` extends the vial and reports actual exit
 poison. The ordinary Assassinate pick `ro_assassin` relies on the live
 Shadowstep cooldown display and the existing recipient speed cue.
-Two presentation classifications merit a later starting-skill audit.
-Envenomed Blades can select Assassinate’s lunge art through its lifesteal
-field. Deadly Poison can select Grand Venom’s field art through its exit
-poison rider. Both ordinary upgrades use their own gameplay outcomes.
+Envenomed Blades keeps the ordinary Backstab pose while reporting its actual
+healing. Deadly Poison keeps the ordinary Vial art while adding the exit poison.
 
 ## Passives and identities
 

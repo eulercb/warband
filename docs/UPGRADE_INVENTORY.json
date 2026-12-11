@@ -1545,7 +1545,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Vial gains +7 tick magnitude, +1.5s and +18u; keep full ground damage and add 2s poison on effective exit, up to 3 foes; strongest owner poison wins",
+      "description": "Vial gains +7 tick magnitude, +1.5s and +18u; keep full ground damage and add 2s poison on effective exit, up to 3 foes; strongest field poison per caster wins",
       "disposition": "adjust",
       "rationale": "Review live field changes and wording; prefer a useful timing, coverage or resource decision.",
       "pilotPriority": true,
@@ -6237,7 +6237,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Vial gains +22 tick magnitude, +65u, +4s and 50% slow; 66% ground / 44% following poison rate (110% combined), up to 3 foes, lingering 2s; strongest owner poison wins",
+      "description": "Vial gains +22 tick magnitude, +65u, +4s and 50% slow; 66% ground / 44% following poison rate (110% combined), up to 3 foes, lingering 2s; strongest field poison per caster wins",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": true,
@@ -7104,12 +7104,22 @@
           "once": [
             { "path": "abilities.a1.critChanceBonus", "before": 0.3, "after": 0.44999999999999996 },
             { "path": "abilities.a1.damage", "before": 50, "after": 95 },
-            { "path": "abilities.a1.lifestealFrac", "before": null, "after": 0.15 }
+            { "path": "abilities.a1.lifestealFrac", "before": null, "after": 0.15 },
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "rogueAssassinate"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.critChanceBonus", "before": 0.3, "after": 0.44999999999999996 },
             { "path": "abilities.a1.damage", "before": 50, "after": 95 },
-            { "path": "abilities.a1.lifestealFrac", "before": null, "after": 0.15 }
+            { "path": "abilities.a1.lifestealFrac", "before": null, "after": 0.15 },
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "rogueAssassinate"
+            }
           ]
         }
       ]
@@ -9941,7 +9951,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Shadowstep leaves a 6s departure anchor. A later prepared direct hit unlocks a 2s return: press Shadowstep again. Prepared executions grow stronger",
+      "description": "Shadowstep leaves a 6s anchor. Land a prepared direct hit to unlock a 2s return with +120u reach. Slash +8% crit, Backstab +0.25× crit damage, Shadowstep precision +2s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": true,
@@ -10079,7 +10089,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Shadowstep coats your next direct hit with 12/s poison for 4s; Assassin preparation and coatings last longer",
+      "description": "Shadowstep coats your next direct hit with 12/s poison for 4s; Shadowstep and Assassin skills that prepare precision gain +1s. Coated Blade poison lasts +2s (max 6s). Backstab and Assassin strikes gain +8% crit",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": true,
@@ -10199,7 +10209,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Spellblade empowers any positive direct hit and slows its target; prepared base strikes and Trickster spells reach farther",
+      "description": "Spellblade empowers any positive direct hit and slows its target by 35% and lengthens wind-ups by 30% for 2s. Slash and Backstab reach +10u, Shadowstep precision +1s, Ensnaring Strike radius +15u, Shield Spell grants at least 5s precision",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -10295,7 +10305,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "A spent Spellblade grants a frontal block and 25% movement for 2s; Trickster utilities recover sooner",
+      "description": "Spend Spellblade for one 3s frontal block and +25% speed for 2s. Shield Spell cooldown −15%, Backstab, Mage Hand Bolt and Mirror Cut +8% crit, Ensnaring Strike gives allies +15% speed",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -14862,7 +14872,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Snare deals 75% field + 50% following poison damage rate (125% combined); poison lingers 2s, up to three foes; strongest owner poison wins",
+      "description": "Snare deals 75% field + 50% following poison damage rate (125% combined); poison lingers 2s, up to three foes; strongest field poison per caster wins",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,

@@ -156,11 +156,11 @@ describe('delayed conversion premiums', () => {
     tickVenoms(w, 0.5);
     expect(boss.maxHp - boss.hp).toBeCloseTo(z.damagePerTick * 2);
   });
-  it('Grand Venom keeps its smaller 66/44 allocation premium when stronger coating excludes its poison', () => {
+  it('Grand Venom keeps its smaller 66/44 allocation premium when stronger field residue excludes its poison', () => {
     const { w, p, boss } = setup('rogue', ['ro_grand_venom']);
     const z = castZone(w, 'a3');
-    const stronger = makeBuff('venom', 1000, 6, `venom:${p.id}`);
-    stronger.venom = { ownerId: p.id, accum: 0, ticks: 0 };
+    const stronger = makeBuff('venom', 1000, 6, `venom:${p.id}:field`);
+    stronger.venom = { ownerId: p.id, accum: 0, ticks: 0, field: true };
     applyBuff(boss, stronger);
     zoneTick(w, z);
     expect(boss.maxHp - boss.hp).toBeCloseTo(z.damagePerTick * 0.66);
@@ -278,7 +278,7 @@ describe('Vial allocation and following poison', () => {
     const other = { ...p, id: 999, buffs: [] };
     w.players.push(other);
     applyFieldPoison(w, other, boss, 10);
-    expect(boss.buffs.filter((b) => b.kind === 'venom')).toHaveLength(2);
+    expect(boss.buffs.filter((b) => b.kind === 'venom')).toHaveLength(3);
     const z = castZone(w, 'a3');
     zoneTick(w, z);
     p.state = 'downed';

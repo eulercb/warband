@@ -12,7 +12,11 @@ import {
   GUIDED_BURST_TEXT,
   GUIDE_RELAY_TEXT,
 } from './guidanceRules';
-import { poisonAllocation, poisonAllocationDescription } from './delayedRules';
+import {
+  SHADOW_REPRISE_RETURN_BUFFER,
+  poisonAllocation,
+  poisonAllocationDescription,
+} from './delayedRules';
 import { returningShotFits, returningShotDescription } from './returningRules';
 import { shadowCommitKind, shadowCommitDescription } from './shadowRules';
 import { boundedAbility, effectiveRecharge } from './abilityLimits';
@@ -115,6 +119,7 @@ export interface PlayerAbilityDef {
     | 'shadowStep'
     | 'shadowCloud'
     | 'rogueBackstab'
+    | 'rogueAssassinate'
     | 'rogueShadowstep'
     | 'rogueVial'
     | 'rogueDeathStrike'
@@ -1755,7 +1760,7 @@ export function describeAbility(
   if (def.shadowReprise) {
     const r = def.shadowReprise;
     parts.push(
-      `departure anchor ${r.lifetime}s, later ${r.prepared ? 'prepared ' : ''}direct hit unlocks ${r.returnWindow}s return; press this skill again within ${def.kind === 'blink' ? (def.range ?? r.range) : r.range}u`,
+      `departure anchor ${r.lifetime}s, later ${r.prepared ? 'prepared ' : ''}direct hit unlocks ${r.returnWindow}s return; press this skill again within ${def.kind === 'blink' ? `blink range + ${SHADOW_REPRISE_RETURN_BUFFER}u` : `${r.range}u`}`,
     );
   }
   if (refugeField(def)) parts.push(REFUGE_TEXT);
@@ -1833,7 +1838,7 @@ export function describeAbility(
     );
   if (def.venomCoating)
     parts.push(
-      `coat next positive direct hit within ${s(def.venomCoating.window)}, poison ${n(def.venomCoating.damage * dmgMul)} dmg/s for ${s(def.venomCoating.duration)}; prepared precision +50% poison; while precision is held, basics preserve coating; no stacks from the same caster`,
+      `coat next positive direct hit within ${s(def.venomCoating.window)}, poison ${n(def.venomCoating.damage * dmgMul)} dmg/s for ${s(def.venomCoating.duration)}; prepared precision +50% poison; while precision is held, basics preserve coating; different coatings and field poison stack`,
     );
   if (def.momentumFissure)
     parts.push(

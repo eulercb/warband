@@ -1,3 +1,4 @@
+import { SHADOW_REPRISE_RETURN_BUFFER } from './delayedRules';
 import { FOCUSED_FLURRY_HALF_WIDTH } from './flurryRules';
 import { GUIDANCE_TEXT, guidedBurstFits } from './guidanceRules';
 import { returningShotFits, RETURNING_DAMAGE_TEXT } from './returningRules';
@@ -549,7 +550,7 @@ const ROGUE: CharUpgradeDef[] = [
     'ro_poison',
     'Deadly Poison',
     '☠️',
-    'Vial gains +7 tick magnitude, +1.5s and +18u; keep full ground damage and add 2s poison on effective exit, up to 3 foes; strongest owner poison wins',
+    'Vial gains +7 tick magnitude, +1.5s and +18u; keep full ground damage and add 2s poison on effective exit, up to 3 foes; strongest field poison per caster wins',
     ({ abilities: a }) => {
       a.a3.zonePoison ??= { share: 0, onExit: true };
       addN(a.a3, 'zoneTickDamage', 7);
@@ -1318,7 +1319,7 @@ const GRAND: CharUpgradeDef[] = [
     'ro_grand_venom',
     'Grand Venom',
     '☠️',
-    'Vial gains +22 tick magnitude, +65u, +4s and 50% slow; 66% ground / 44% following poison rate (110% combined), up to 3 foes, lingering 2s; strongest owner poison wins',
+    'Vial gains +22 tick magnitude, +65u, +4s and 50% slow; 66% ground / 44% following poison rate (110% combined), up to 3 foes, lingering 2s; strongest field poison per caster wins',
     ({ abilities: a }) => {
       a.a3.zonePoison = { share: 0.4, onExit: false, damageMult: 1.1 };
       addN(a.a3, 'zoneTickDamage', 22);
@@ -1707,6 +1708,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     '🗡️',
     'Backstab gains +45 damage, +15% crit chance and heals you 15% of damage dealt',
     (ab) => {
+      if (ab.visualStyle === 'rogueBackstab') ab.visualStyle = 'rogueAssassinate';
       addN(ab, 'damage', 45);
       addN(ab, 'critChanceBonus', 0.15);
       addN(ab, 'lifestealFrac', 0.15);
@@ -2779,7 +2781,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ro_assassin_g_a',
     'Shadow Reprise',
     '💀',
-    'Shadowstep leaves a 6s departure anchor. A later prepared direct hit unlocks a 2s return: press Shadowstep again. Prepared executions grow stronger',
+    `Shadowstep leaves a 6s anchor. Land a prepared direct hit to unlock a 2s return with +${SHADOW_REPRISE_RETURN_BUFFER}u reach. Slash +8% crit, Backstab +0.25× crit damage, Shadowstep precision +2s`,
     (a) => {
       addN(a.basic, 'critChanceBonus', 0.08);
       addN(a.a1, 'critMultBonus', 0.25);
@@ -2805,7 +2807,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ro_assassin_g_b',
     'One with Shadow',
     '🌑',
-    'Shadowstep coats your next direct hit with 12/s poison for 4s; Assassin preparation and coatings last longer',
+    'Shadowstep coats your next direct hit with 12/s poison for 4s; Shadowstep and Assassin skills that prepare precision gain +1s. Coated Blade poison lasts +2s (max 6s). Backstab and Assassin strikes gain +8% crit',
     (a) => {
       a.a2.venomCoating = { damage: 12, duration: 4, window: 6 };
       addN(a.a2, 'prepareCrit', 1);
@@ -2826,7 +2828,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ro_trickster_g_a',
     "Archmage's Cunning",
     '✨',
-    'Spellblade empowers any positive direct hit and slows its target; prepared base strikes and Trickster spells reach farther',
+    'Spellblade empowers any positive direct hit and slows its target by 35% and lengthens wind-ups by 30% for 2s. Slash and Backstab reach +10u, Shadowstep precision +1s, Ensnaring Strike radius +15u, Shield Spell grants at least 5s precision',
     (a) => {
       addN(a.basic, 'range', 10);
       addN(a.a1, 'range', 10);
@@ -2846,7 +2848,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ro_trickster_g_b',
     'Sleight of Time',
     '⏳',
-    'A spent Spellblade grants a frontal block and 25% movement for 2s; Trickster utilities recover sooner',
+    'Spend Spellblade for one 3s frontal block and +25% speed for 2s. Shield Spell cooldown −15%, Backstab, Mage Hand Bolt and Mirror Cut +8% crit, Ensnaring Strike gives allies +15% speed',
     (a) => {
       addN(a.a1, 'critChanceBonus', 0.08);
     },
@@ -4128,7 +4130,7 @@ export const PILOT_SUB_SKILL_GRANDS: CharUpgradeDef[] = [
     'rg_beast_snare',
     'Clinging Snare',
     '🪤',
-    'Snare deals 75% field + 50% following poison damage rate (125% combined); poison lingers 2s, up to three foes; strongest owner poison wins',
+    'Snare deals 75% field + 50% following poison damage rate (125% combined); poison lingers 2s, up to three foes; strongest field poison per caster wins',
     natureGrand('groundZone', (ab) => {
       if (ab.zoneTickDamage) ab.zonePoison = { share: 0.4, onExit: false, damageMult: 1.25 };
       else amplify(ab, 0.25, 0.15);
@@ -6639,7 +6641,7 @@ function forgeCharUpgrade(seed: number, base: CharUpgradeDef): CharUpgradeDef {
                                       : base.id === 'wa_fiend_g_a'
                                         ? `${getClass('warlock').abilities.a3.name} opens an adjusting firing conduit with temporary cover along your aim; press it again for one aimed ember. See the skill preview for duration, reach and damage`
                                         : base.id === 'ro_assassin_g_a'
-                                          ? `${getClass('rogue').abilities.a2.name} leaves a 6s departure anchor. A later direct hit unlocks a 2s return: press the same skill again. Prepared executions grow stronger`
+                                          ? `${getClass('rogue').abilities.a2.name} leaves a 6s departure anchor. A later direct hit unlocks a 2s return: press the same skill again. Reforged blink returns gain +${SHADOW_REPRISE_RETURN_BUFFER}u reach`
                                           : swapDescName(
                                               base.desc,
                                               canonSubclassName(base.subclassId),

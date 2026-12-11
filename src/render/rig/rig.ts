@@ -33,7 +33,13 @@ import { drawMeleeGarment, drawSunShield } from './meleeGarments';
 import { drawKnightArmor, drawKnightShield } from './knightArmor';
 import { heroStance } from './math/heroStance';
 import { rogueStrikePose, type RogueStrike } from './math/rogueMotion';
-import { monkPose, type MonkPose, type MonkRelease, type MonkReleaseKind } from './math/monkMotion';
+import {
+  monkPose,
+  monkSweepPose,
+  type MonkPose,
+  type MonkRelease,
+  type MonkReleaseKind,
+} from './math/monkMotion';
 import {
   barbarianPose,
   type BarbarianPose,
@@ -138,6 +144,7 @@ export class CreatureRig {
   private preparingWeapon = false;
   private monk?: MonkPose;
   private monkRelease?: MonkRelease;
+  private monkSweepRecovery?: { sweep: NonNullable<RigDriveCtx['palmSweep']>; age: number };
   private rogueStrike?: { kind: RogueStrike; angle: number; age: number };
   private roguePose?: ReturnType<typeof rogueStrikePose>;
   private barbarian?: BarbarianPose;
@@ -447,7 +454,7 @@ export class CreatureRig {
     this.blockAge += dt;
     this.parryAge += dt;
     this.monk = undefined;
-    if (this.spec.garment === 'monk' && ctx.state === 'alive' && !ctx.cheer)
+    if (this.spec.garment === 'monk' && ctx.state === 'alive' && !ctx.cheer) {
       this.monk = monkPose(
         facing,
         ctx.monkWind,
@@ -456,6 +463,14 @@ export class CreatureRig {
         this.monkRelease,
         ctx.mobileRelease === 'monkStrike' ? ctx.castT : undefined,
       );
+      if (ctx.palmSweep?.active) this.monkSweepRecovery = { sweep: ctx.palmSweep, age: 0 };
+      else if (this.monkSweepRecovery) {
+        const recovery = this.monkSweepRecovery;
+        recovery.age += dt;
+        if (this.monk || ctx.castSlot || recovery.age >= 0.19) this.monkSweepRecovery = undefined;
+        else this.monk = monkSweepPose(recovery.sweep, facing, (1 - recovery.age / 0.19) ** 2);
+      }
+    } else this.monkSweepRecovery = undefined;
     if (this.monkRelease) {
       this.monkRelease.age += dt;
       if (this.monkRelease.age >= 0.43 || ctx.monkWind || ctx.monkBurstWindup !== undefined)
@@ -609,6 +624,12 @@ export class CreatureRig {
       this.sin = Math.sin(this.facing);
       rogue.age += dt;
       if (this.roguePose.drive <= 0) this.rogueStrike = undefined;
+    } else if (this.monk?.travelPoseWeight !== undefined) {
+      const delta = this.monk.heading - stance;
+      this.facing =
+        stance + Math.atan2(Math.sin(delta), Math.cos(delta)) * this.monk.travelPoseWeight;
+      this.cos = Math.cos(this.facing);
+      this.sin = Math.sin(this.facing);
     } else if (this.barbarian) {
       this.facing = this.barbarian.heading;
       this.cos = Math.cos(this.facing);
@@ -984,6 +1005,7 @@ export class CreatureRig {
       const tuck = this.barbarian?.tuck ?? 0;
       const poseFeet = this.barbarian && (tuck > 0 || this.barbarian.brace > 0.05);
       const stride = this.monk?.stride ?? 0;
+      const travelHeading = this.monk?.travelHeading;
       const lunge = this.roguePose?.stride ?? 0;
       const pivot =
         lunge > 0
@@ -991,17 +1013,22 @@ export class CreatureRig {
               x: leg.foot.x + this.cos * R * (i === 0 ? lunge : -lunge * 0.57),
               y: leg.foot.y + this.sin * R * (i === 0 ? lunge : -lunge * 0.57),
             }
-          : stride > 0
-            ? this.bodyPoint({ x: (i === 0 ? 0.97 : -1.44) * stride, y: i === 0 ? -0.62 : 0.68 }, R)
-            : spin || poseFeet
+          : travelHeading !== undefined
+            ? this.monkSweepFoot(leg.foot, R, i, travelHeading, stride)
+            : stride > 0
               ? this.bodyPoint(
-                  {
-                    x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
-                    y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
-                  },
+                  { x: (i === 0 ? 0.97 : -1.44) * stride, y: i === 0 ? -0.62 : 0.68 },
                   R,
                 )
-              : leg.foot;
+              : spin || poseFeet
+                ? this.bodyPoint(
+                    {
+                      x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
+                      y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
+                    },
+                    R,
+                  )
+                : leg.foot;
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
       const forwardness = Math.cos(baseAng);
@@ -1035,6 +1062,20 @@ export class CreatureRig {
           .stroke({ color: 0xaa865f, width: Math.max(0.7, R * 0.04) });
       }
     }
+  }
+
+  private monkSweepFoot(
+    foot: Vec2,
+    radius: number,
+    side: number,
+    heading: number,
+    stride: number,
+  ): Vec2 {
+    const forward = (side === 0 ? 0.97 : -1.44) * radius;
+    const across = (side === 0 ? -0.62 : 0.68) * radius;
+    const x = this.origin.x + Math.cos(heading) * forward - Math.sin(heading) * across;
+    const y = this.origin.y + Math.sin(heading) * forward + Math.cos(heading) * across;
+    return { x: foot.x + (x - foot.x) * stride, y: foot.y + (y - foot.y) * stride };
   }
 
   private drawSpine(R: number, timeSec: number, bodyScale: number, ctx: RigDriveCtx): void {

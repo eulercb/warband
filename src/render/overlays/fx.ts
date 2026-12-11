@@ -235,6 +235,7 @@ interface Floater {
   active: boolean;
   world: Vec2;
   age: number;
+  offsetX: number;
   text: Text;
 }
 
@@ -378,7 +379,7 @@ export class Fx {
       text.anchor.set(0.5);
       text.visible = false;
       textLayer.addChild(text);
-      this.floaters.push({ active: false, world: { x: 0, y: 0 }, age: 0, text });
+      this.floaters.push({ active: false, world: { x: 0, y: 0 }, age: 0, offsetX: 0, text });
     }
     for (let i = 0; i < BURST_CAP; i++) {
       this.bursts.push({
@@ -415,6 +416,7 @@ export class Fx {
   // --- Events -> FX ---------------------------------------------------------
 
   processEvents(events: GameEvent[], camera: Camera): void {
+    const primaryHits = new Map<number, Floater>();
     for (const e of events) {
       switch (e.t) {
         case 'hit': {
@@ -437,7 +439,8 @@ export class Fx {
           let color = e.side === 'player' ? 0xff5a5a : 0xffe066;
           let str = String(dmg);
           let scale = 1;
-          if (e.crit) {
+          if (e.echoingCut) color = 0xe4bdff;
+          else if (e.crit) {
             color = 0xffd23f;
             str = `${dmg}!`;
             scale = 1.5;
@@ -445,7 +448,14 @@ export class Fx {
             color = 0xff8a3d;
             scale = 1.25;
           }
-          this.spawnFloater(e.pos, str, color, scale);
+          const number = this.spawnFloater(e.pos, str, color, scale);
+          if (e.echoingCut) {
+            const strike = primaryHits.get(e.targetId);
+            const strikeSize = strike ? strike.text.text.length * strike.text.scale.x : 3;
+            const separation = 7 + (strikeSize + str.length) * 6;
+            if (strike) strike.offsetX = -separation / 2;
+            number.offsetX = separation / 2;
+          } else primaryHits.set(e.targetId, number);
           this.flashes.set(e.targetId, HIT_FLASH_TIME);
           if (e.amount >= 40 || e.crit) {
             camera.addShake(clamp(e.amount * (e.crit ? 0.12 : 0.08), 2, 10));
@@ -524,6 +534,7 @@ export class Fx {
             e.visualStyle === 'shadowCloud' ||
             e.visualStyle === 'shadowStrike' ||
             e.visualStyle === 'rogueBackstab' ||
+            e.visualStyle === 'rogueAssassinate' ||
             e.visualStyle === 'rogueShadowstep' ||
             e.visualStyle === 'rogueVial' ||
             e.visualStyle === 'rogueDeathStrike' ||
@@ -553,7 +564,7 @@ export class Fx {
           break;
         }
         case 'skillArea': {
-          this.spawnAreaFlash(e.area, e.color, e.sourceId);
+          if (!e.area.travellingBarrage) this.spawnAreaFlash(e.area, e.color, e.sourceId);
           break;
         }
         case 'spawn': {
@@ -1644,7 +1655,7 @@ export class Fx {
       if (!f.active) continue;
       const t = clamp(f.age / FLOATER_TTL, 0, 1);
       const scr = camera.worldToScreen(f.world);
-      f.text.position.set(scr.x, scr.y - 18 - FLOATER_RISE_PX * t);
+      f.text.position.set(scr.x + f.offsetX, scr.y - 18 - FLOATER_RISE_PX * t);
       f.text.alpha = 1 - t;
     }
   }
@@ -1657,16 +1668,18 @@ export class Fx {
 
   // --- Pool helpers ---------------------------------------------------------
 
-  private spawnFloater(pos: Vec2, str: string, color: number, scale = 1): void {
+  private spawnFloater(pos: Vec2, str: string, color: number, scale = 1): Floater {
     const f = this.acquireFloater();
     f.active = true;
     f.age = 0;
+    f.offsetX = 0;
     f.world.x = pos.x;
     f.world.y = pos.y;
     f.text.text = str;
     f.text.style.fill = color;
     f.text.scale.set(scale); // item 5: crits/backstabs pop larger (default 1)
     f.text.visible = true;
+    return f;
   }
 
   private acquireFloater(): Floater {
@@ -3805,35 +3818,87 @@ function drawMoltenRupture(
   }
 }
 
-export function drawIceClasp(g: Graphics, c: Vec2, r: number, t: number, fade: number): void {
-  const lock = Math.min(1, t * 4);
-  for (const side of [-1, 1]) {
-    const x = c.x + side * r * (0.83 - lock * 0.28);
-    const y = c.y + r * 0.31;
-    const shoulder = x + side * r * 0.26;
-    const inward = x - side * r * (0.27 + lock * 0.2);
-    g.poly([
-      shoulder,
-      y + r * 0.12,
-      shoulder + side * r * 0.12,
-      y - r * 0.65,
-      inward,
-      y - r * 0.91,
-      inward - side * r * 0.12,
-      y - r * 0.01,
-    ])
-      .fill({ color: 0x7bc4ee, alpha: fade * 0.78 })
-      .stroke({ color: 0xd4f4ff, width: 1.5, alpha: fade });
-    g.poly([
-      shoulder + side * r * 0.12,
-      y - r * 0.65,
-      inward,
-      y - r * 0.91,
-      inward,
-      y - r * 0.42,
-    ]).fill({ color: 0xe4f9ff, alpha: fade * 0.88 });
-    g.moveTo(shoulder, y + r * 0.12)
-      .lineTo(inward, y - r * 0.42)
-      .stroke({ color: 0xb6e6ff, width: 1.3, alpha: fade });
+export function drawFrozenBody(
+  g: Graphics,
+  c: Vec2,
+  rx: number,
+  ry: number,
+  time: number,
+  remaining: number,
+): void {
+  const fade = Math.min(1, remaining * 5);
+  const r = Math.min(rx, ry);
+  const at = (x: number, y: number): [number, number] => [c.x + rx * x, c.y + ry * y];
+  const base = at(0.22, 0.83);
+  const left = at(-0.97, 0.59);
+  const topLeft = at(-0.87, -0.49);
+  const crest = at(-0.42, -1.32);
+  const peak = at(0.42, -1.56);
+  const topRight = at(0.93, -0.58);
+  const right = at(1.02, 0.56);
+  const center = at(0.17, -0.21);
+  g.poly([...base, ...left, ...topLeft, ...crest, ...peak, ...topRight, ...right])
+    .fill({ color: 0x72cdec, alpha: fade * 0.28 })
+    .stroke({ color: 0x85d6ef, width: Math.max(1.2, r * 0.077), alpha: fade * 0.72 });
+  g.poly([...base, ...left, ...topLeft, ...crest, ...center]).fill({
+    color: 0xacdefc,
+    alpha: fade * 0.28,
+  });
+  g.poly([...peak, ...topRight, ...right, ...center]).fill({ color: 0x5a9cf0, alpha: fade * 0.23 });
+  g.poly([...crest, ...peak, ...topRight, ...center]).fill({ color: 0xb6ecff, alpha: fade * 0.34 });
+  g.moveTo(...left)
+    .lineTo(...center)
+    .lineTo(...peak)
+    .stroke({ color: 0xe2f6ff, width: Math.max(1.05, r * 0.061), alpha: fade * 0.74 });
+  g.moveTo(...crest)
+    .lineTo(...center)
+    .lineTo(...right)
+    .stroke({ color: 0xb3eaff, width: Math.max(0.9, r * 0.043), alpha: fade * 0.66 });
+
+  // A grazing highlight crosses the translucent faces while the ice holds.
+  for (let i = 0; i < 2; i++) {
+    const phase = (time * 0.83 + i / 2) % 1;
+    const side = -0.73 + phase * 1.46;
+    const glow = Math.sin(phase * Math.PI) * fade;
+    g.moveTo(...at(side - 0.1, -1.09 + Math.abs(side) * 0.44))
+      .lineTo(...at(side + 0.17, -0.06))
+      .lineTo(...at(side + 0.03, 0.51 - Math.abs(side) * 0.25))
+      .stroke({ color: 0x9edeff, width: Math.max(2, r * 0.19), alpha: glow * 0.31, cap: 'round' });
+    g.moveTo(...at(side - 0.07, -0.97 + Math.abs(side) * 0.44))
+      .lineTo(...at(side + 0.16, -0.06))
+      .stroke({
+        color: 0xf3fdff,
+        width: Math.max(1.15, r * 0.071),
+        alpha: glow * 0.77,
+        cap: 'round',
+      });
+  }
+
+  for (const [x, y, height, lean] of [
+    [-0.97, 0.49, 1.27, -0.33],
+    [-0.71, 0.81, 0.72, -0.24],
+    [0.68, 0.83, 0.88, 0.44],
+    [0.92, 0.6, 1.46, 0.22],
+  ]) {
+    const tip = at(x + lean, y - height);
+    const mid = at(x - 0.07, y - height * 0.32);
+    const outer = at(x + 0.19, y - height * 0.36);
+    const foot = at(x, y);
+    g.poly([...foot, ...at(x - 0.24, y - height * 0.31), ...tip, ...outer])
+      .fill({ color: 0x73bfed, alpha: fade * 0.69 })
+      .stroke({ color: 0xb6eeff, width: Math.max(0.9, r * 0.045), alpha: fade * 0.77 });
+    g.poly([...tip, ...mid, ...foot, ...outer]).fill({
+      color: 0xdff8ff,
+      alpha: fade * (0.76 + 0.13 * Math.sin(time * 5.7 + x * 9)),
+    });
+  }
+  for (let i = 0; i < 4; i++) {
+    const phase = (i * 0.618 + time * 0.57) % 1;
+    const [x, y] = at(i * 0.4 - 0.63, -0.77 + phase * 1.4);
+    const size = Math.max(1, r * 0.066);
+    g.poly([x - size, y, x, y - size * 1.7, x + size, y, x, y + size * 1.7]).fill({
+      color: 0xe7faff,
+      alpha: Math.sin(phase * Math.PI) * fade * 0.82,
+    });
   }
 }

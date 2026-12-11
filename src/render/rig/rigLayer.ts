@@ -86,6 +86,7 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
     e.visualStyle === 'shadowStep' ||
     e.visualStyle === 'shadowStrike' ||
     e.visualStyle === 'rogueBackstab' ||
+    e.visualStyle === 'rogueAssassinate' ||
     e.visualStyle === 'rogueDeathStrike' ||
     e.visualStyle === 'rogueMirrorCut'
   )
@@ -118,6 +119,10 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
 export class RigLayer {
   freeHandScreen(id: EntityId): Vec2 | undefined {
     return this.nodes.get(id)?.rig.freeHandScreen();
+  }
+
+  bodyBounds(id: EntityId) {
+    return this.nodes.get(id)?.rig.view.getBounds();
   }
 
   readonly container = new Container();
@@ -179,7 +184,7 @@ export class RigLayer {
           this.nodes.get(hit.id)?.rig.triggerLightningRecoil(e.area.angle);
         }
       }
-      if (e.t === 'skillArea' && isBladeArea(e.area.style))
+      if (e.t === 'skillArea' && !e.area.travellingBarrage && isBladeArea(e.area.style))
         this.nodes
           .get(e.sourceId)
           ?.rig.triggerBlade(
@@ -206,7 +211,8 @@ export class RigLayer {
             e.area.style === 'rogueBackstab' ||
             e.area.style === 'rogueAssassinate' ||
             e.area.style === 'rogueDeathStrike' ||
-            e.area.style === 'rogueMirrorCut'
+            e.area.style === 'rogueMirrorCut' ||
+            e.area.style === 'rogueEchoingCut'
           )
             rig?.triggerRogueStrike(e.area.style, e.area.angle);
         }
@@ -502,7 +508,7 @@ export class RigLayer {
           }
           if (e.t === 'skillArea' && e.area.style === 'savageBite')
             copy.strike = { angle: e.area.angle, started: now };
-          if (e.t === 'skillArea' && isBladeArea(e.area.style))
+          if (e.t === 'skillArea' && !e.area.travellingBarrage && isBladeArea(e.area.style))
             copy.rig.triggerBlade(
               e.area.style,
               e.area.angle,

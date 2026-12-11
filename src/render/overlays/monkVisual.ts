@@ -48,8 +48,9 @@ export function drawMonkStrike(
   grand: boolean,
   flow = false,
   opacity = 1,
+  attached = false,
 ): void {
-  const fade = (1 - age) * opacity;
+  const fade = (attached ? 1 : 1 - age) * opacity;
   const tint = grand ? AMETHYST : JADE;
   // The tips mark the authoritative cone immediately. Its interior breaks into
   // separated wakes so the trail never reads as a persistent ground warning.
@@ -57,7 +58,7 @@ export function drawMonkStrike(
   for (let i = 0; i < count; i++) {
     const skew = (i / (count - 1)) * 2 - 1;
     const direction = angle + skew * half * (half >= Math.PI ? (count - 1) / count : 0.95);
-    const edge = at(p, direction, reach * (1 - age * 0.12));
+    const edge = at(p, direction, reach * (attached ? 1 : 1 - age * 0.12));
     const length = reach * (0.57 - Math.abs(skew) * 0.24) * (1 - age * 0.48);
     wake(g, edge, direction, length, reach * (0.14 - Math.abs(skew) * 0.045), tint, fade * 0.54);
     wake(g, edge, direction, length * 0.51, reach * 0.041, flow ? GOLD : WHITE, fade * 0.8);
@@ -77,13 +78,14 @@ export function drawMonkBurst(
   pulling: boolean,
   flow = false,
   opacity = 1,
+  attached = false,
 ): void {
-  const fade = (1 - age) * opacity;
+  const fade = (attached ? 1 : 1 - age) * opacity;
   const tint = pulling ? AMETHYST : JADE;
   const sweep = Math.sqrt(age);
   for (let i = 0; i < 12; i++) {
     const heading = angle + (i / 12) * TAU;
-    const edge = at(p, heading + 0.13 * Math.sin(i * 9), radius * (1 - age * 0.046));
+    const edge = at(p, heading + 0.13 * Math.sin(i * 9), radius * (attached ? 1 : 1 - age * 0.046));
     wake(g, edge, heading + 0.4, radius * 0.17, radius * 0.051, tint, fade * 0.63);
     const wave = pulling ? 1 - sweep * 0.88 : 0.46 + sweep * 0.45;
     const a = heading + (pulling ? -1.2 : 0.32) * sweep;

@@ -21,6 +21,8 @@ export interface MonkPose {
   lean: number;
   crouch: number;
   stride: number;
+  travelHeading?: number;
+  travelPoseWeight?: number;
   charge: number;
   lead: Palm;
   off: Palm;
@@ -100,6 +102,54 @@ function shadow(heading: number, force: number, dart: boolean): MonkPose {
   };
 }
 
+/** Keep the strike aimed while the legs trail in the actual travel direction. */
+export function monkSweepPose(sweep: PalmSweepView, heading: number, recovery = 1): MonkPose {
+  const angle = sweep.angle ?? heading;
+  const progress = clamp(sweep.progress ?? 0, 0, 1);
+  const beat = eased(sweep.beatProgress ?? 0);
+  const pulse = Math.sin(Math.PI * progress);
+  const thrust = 1 - 0.32 * eased(progress);
+  let attack: MonkPose;
+  switch (sweep.monkDelivery) {
+    case 'wavePalm':
+    case 'returningTide':
+      attack = wave(angle, thrust, sweep.monkDelivery === 'returningTide');
+      break;
+    case 'barrage':
+    case 'partingBarrage':
+      attack = strike(angle, 1 - 0.63 * beat);
+      if (sweep.hand === 1) [attack.lead, attack.off] = [attack.off, attack.lead];
+      break;
+    case 'shadowStrike':
+    case 'unerringAmbush':
+      attack = shadow(angle, thrust, false);
+      break;
+    default:
+      attack = !sweep.monkDelivery
+        ? strike(angle, 0)
+        : sweep.shape === 'meleeCone'
+          ? strike(angle, thrust)
+          : burst(angle, 0, thrust);
+  }
+  const ground = Math.atan2(sweep.dir.y, sweep.dir.x);
+  const stance = strike(angle, 0);
+  const settle = (arm: Palm, rest: Palm) => ({
+    forward: rest.forward + (arm.forward - rest.forward) * recovery,
+    spread: rest.spread + (arm.spread - rest.spread) * recovery,
+    height: rest.height + (arm.height - rest.height) * recovery,
+  });
+  return {
+    ...attack,
+    lean: (attack.lean + 0.31 * Math.cos(ground - angle)) * recovery,
+    crouch: (attack.crouch + 0.21 + pulse * 0.18) * recovery,
+    stride: (0.64 + pulse * 0.44) * recovery,
+    travelHeading: ground,
+    travelPoseWeight: recovery,
+    lead: settle(attack.lead, stance.lead),
+    off: settle(attack.off, stance.off),
+  };
+}
+
 export function monkPose(
   heading: number,
   wind: PlayerView['monkWind'],
@@ -133,16 +183,7 @@ export function monkPose(
     };
   }
   if (preparation !== undefined) return burst(heading, eased(preparation), 0);
-  if (sweep?.active && sweep.monkDelivery) {
-    const angle = sweep.angle ?? heading;
-    if (sweep.monkDelivery === 'wavePalm' || sweep.monkDelivery === 'returningTide')
-      return wave(angle, 0.92, sweep.monkDelivery === 'returningTide');
-    if (sweep.monkDelivery === 'barrage' || sweep.monkDelivery === 'partingBarrage') {
-      const pose = strike(angle, 1 - 0.57 * eased(sweep.progress ?? 0));
-      return sweep.hand === 1 ? { ...pose, lead: pose.off, off: pose.lead } : pose;
-    }
-    return sweep.shape === 'meleeCone' ? strike(angle, 0.9) : burst(angle, 0, 0.81);
-  }
+  if (sweep?.active) return monkSweepPose(sweep, heading);
   if (!release) return;
   const sustained = release.kind === 'wave' || release.kind === 'tide' || release.kind === 'shadow';
   if (release.age >= (sustained ? 0.43 : 0.33)) return;

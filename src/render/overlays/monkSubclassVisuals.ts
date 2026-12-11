@@ -50,8 +50,9 @@ export function drawPalmWave(
   returning: boolean,
   flow: boolean,
   opacity = 1,
+  attached = false,
 ): void {
-  const alpha = (1 - age) * opacity;
+  const alpha = (attached ? 1 : 1 - age) * opacity;
   const palette = returning ? 0x79c9ff : JADE;
   for (let i = 0; i < 18; i++) {
     const phase = (i * 0.618 + (returning ? -age : age) * 0.81 + 2) % 1;
@@ -68,7 +69,7 @@ export function drawPalmWave(
   }
   for (let i = 0; i < 7; i++) {
     const heading = angle + (i / 3 - 1) * half;
-    const bead = at(origin, reach * (1 - age * (returning ? 0.31 : -0.13)), heading);
+    const bead = at(origin, reach * (attached ? 1 : 1 - age * (returning ? 0.31 : -0.13)), heading);
     ribbon(
       g,
       bead,
@@ -91,12 +92,13 @@ export function drawBarragePalm(
   age: number,
   flow: boolean,
   opacity = 1,
+  attached = false,
 ): void {
-  const alpha = (1 - age) * opacity;
+  const alpha = (attached ? 1 - age * 0.5 : 1 - age) * opacity;
   const sign = hand === 0 ? -1 : 1;
   for (let i = 0; i < 5; i++) {
     const heading = angle + (i / 2 - 1) * half * 0.98;
-    const tip = at(origin, reach * (1 - age * 0.11), heading);
+    const tip = at(origin, reach * (attached ? 1 : 1 - age * 0.11), heading);
     const twist = heading + sign * 0.39;
     const length = reach * (0.7 - 0.1 * Math.abs(i - 2)) * (1 - age * 0.35);
     ribbon(g, tip, twist, length, reach * 0.21 * sign, JADE, alpha * 0.67);
@@ -113,12 +115,14 @@ export function drawShadowSwipe(
   age: number,
   grand: boolean,
   flow: boolean,
+  opacity = 1,
+  attached = false,
 ): void {
-  const fade = 1 - age;
+  const fade = (1 - age * (attached ? 0.54 : 1)) * opacity;
   for (let i = 0; i < 7; i++) {
     const vector = angle + (i / 3 - 1) * half;
-    const tip = at(p, reach * (1 + age * 0.05), vector);
-    const length = reach * (0.58 + Math.sin(i * 1.6) * 0.16);
+    const tip = at(p, reach * (attached ? 1 : 1 + age * 0.05), vector);
+    const length = reach * (0.58 + Math.sin(i * 1.6 + (attached ? age * 5 : 0)) * 0.16);
     const heading = vector - 0.62;
     ribbon(g, tip, heading, length, reach * 0.24, SHADE, fade * 0.94);
     ribbon(g, tip, heading, length * 0.55, reach * 0.1, flow ? GOLD : SILVER, fade * 0.86);

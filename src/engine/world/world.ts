@@ -138,6 +138,7 @@ import {
 } from '../content/abilityLimits';
 import {
   applyCoating,
+  ownsCoating,
   tickVenoms,
   updateUpgradeZone,
   onUpgradeZoneDamage,
@@ -2378,8 +2379,10 @@ export class World {
               ? ownsWhisperRefrain(p, b)
               : b.kind === 'evocation'
                 ? p.subclassPassiveId === 'evoker_arcane_cadence'
-                : b.source ===
-                  `${b.kind === 'brambleReady' ? 'closeBurst' : b.kind}:${p.classId}`)),
+                : b.kind === 'venomReady'
+                  ? ownsCoating(p, b)
+                  : b.source ===
+                    `${b.kind === 'brambleReady' ? 'closeBurst' : b.kind}:${p.classId}`)),
       );
   }
 
@@ -2505,7 +2508,10 @@ export class World {
     }
     if (pilot?.echo && (prepared || pilot.mirrorEcho) && !pilot.cast.echoSpent && effective > 0) {
       pilot.cast.echoSpent = true;
-      if (damageEcho(this, source, target, effective * pilot.echo) > 0 && pilot.mirrorEcho)
+      if (
+        damageEcho(this, source, target, effective * pilot.echo, pilot.mirrorEcho) > 0 &&
+        pilot.mirrorEcho
+      )
         rogueContactCue(this, target, 'rogueEchoContact', angleOf(source.aim));
     }
     if (effective > 0) applyCoating(this, source, target, prepared);

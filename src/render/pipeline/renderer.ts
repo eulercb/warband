@@ -62,7 +62,8 @@ import { Rng } from '../../engine/core/math';
 import { Camera } from './camera';
 import { topBandFade, staggerOffset, rewardMarker, menuMarker } from './labelLayout';
 import { METEOR_LANE_SPACING } from '../../engine/combat/spellCombos';
-import { drawIceClasp, Fx, MATERIAL_TEXTURE_NAMES, type MaterialTextures } from '../overlays/fx';
+import { drawFrozenBody, Fx, MATERIAL_TEXTURE_NAMES, type MaterialTextures } from '../overlays/fx';
+import { drawRogueBindingWeb } from '../overlays/rogueVisuals';
 import { Balloons } from '../overlays/balloons';
 import {
   drawPlayer,
@@ -113,6 +114,7 @@ export class Renderer {
   private readonly materialLayer = new Container();
   private readonly fieldMaterialLayer = new Container();
   private readonly fxLayer = new Graphics();
+  private readonly enemyConditionLayer = new Graphics();
   private readonly enemyStatusLayer = new Graphics();
   private readonly fxTextLayer = new Container();
   private readonly labelLayer = new Container();
@@ -180,6 +182,7 @@ export class Renderer {
       this.entitiesLayer, // geometry bodies (flag-off actors)
       this.sprites.container, // retained sprite bodies (flag-on actors)
       this.rigs.container, // retained articulated rig bodies (rig-opted actors)
+      this.enemyConditionLayer, // body-bound conditions sit below labels and damage numbers
       this.overlayLayer, // vector bars/rings for sprite- and rig-driven actors
       this.projectilesLayer,
       this.materialLayer,
@@ -359,6 +362,7 @@ export class Renderer {
     this.drawOverlays(state, now); // vector bars/rings for sprite- and rig-driven actors
     this.drawProjectiles(state, now / 1000); // geometry for flag-off projectiles
     this.enemyStatusLayer.clear();
+    this.enemyConditionLayer.clear();
     for (const target of [...state.bosses, ...state.adds]) {
       if (target.hp <= 0) continue;
       const at = this.camera.worldToScreen(target.pos);
@@ -399,15 +403,39 @@ export class Renderer {
           .stroke({ color: 0xffd79b, width: 1.7 });
         this.enemyStatusLayer.circle(x, y, 1.8).fill(0xffead0);
       }
+      const bodyR = Math.max(9, radius * this.camera.scale);
       const freeze = target.buffs.find((buff) => buff.visual === 'ice' && buff.remaining > 0);
-      if (!freeze) continue;
-      drawIceClasp(
-        this.enemyStatusLayer,
-        at,
-        Math.max(9, radius * this.camera.scale),
-        1,
-        0.78 * Math.min(1, 0.55 + freeze.remaining * 3),
-      );
+      if (freeze) {
+        const bounds = this.rigs.bodyBounds(target.id) ?? this.sprites.bodyBounds(target.id);
+        const maxExtent = bodyR * 3.8;
+        const centerX = bounds ? (bounds.minX + bounds.maxX) / 2 - this.root.x : at.x;
+        const centerY = bounds ? (bounds.minY + bounds.maxY) / 2 - this.root.y : at.y;
+        if (
+          bounds?.isPositive &&
+          Math.hypot(centerX - at.x, centerY - at.y) <= bodyR * 1.3 &&
+          bounds.minX >= at.x + this.root.x - maxExtent &&
+          bounds.maxX <= at.x + this.root.x + maxExtent &&
+          bounds.minY >= at.y + this.root.y - maxExtent &&
+          bounds.maxY <= at.y + this.root.y + maxExtent
+        ) {
+          const rx = Math.max(9, Math.min(bodyR * 2.25, bounds.width * 0.49));
+          const ry = Math.max(9, Math.min(bodyR * 1.75, bounds.height * 0.49));
+          drawFrozenBody(
+            this.enemyConditionLayer,
+            {
+              x: centerX,
+              y: centerY + ry * 0.35,
+            },
+            rx,
+            ry,
+            now / 1000,
+            freeze.remaining,
+          );
+        } else
+          drawFrozenBody(this.enemyConditionLayer, at, bodyR, bodyR, now / 1000, freeze.remaining);
+      }
+      const web = target.buffs.find((buff) => buff.visual === 'rogueWeb' && buff.remaining > 0);
+      if (web) drawRogueBindingWeb(this.enemyConditionLayer, at, bodyR, now / 1000, web.remaining);
     }
     for (const player of state.players) {
       if (
