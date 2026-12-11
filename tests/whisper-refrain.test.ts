@@ -179,7 +179,7 @@ describe('Whispers departure refrain', () => {
     expect(image(p)).toBeUndefined();
     const links = w.events.filter((e) => e.t === 'support' && e.targetId === boss.id);
     expect(links).toHaveLength(3);
-    expect(links[0]).toMatchObject({ from: { x: 500, y: 400 } });
+    expect(links[0]).toMatchObject({ bardArt: 'whisperEcho', from: { x: 500, y: 400 } });
   });
 
   it('late interleaved fan/pierce hits cannot spend the same cast again', () => {
@@ -335,7 +335,16 @@ describe('Whispers departure refrain', () => {
     const view = buffView(image(p)!);
     const calls: Array<{ method: string; args: unknown[] }> = [];
     const drawing: Record<string, (...args: unknown[]) => unknown> = {};
-    for (const method of ['circle', 'ellipse', 'fill', 'stroke', 'moveTo', 'lineTo'])
+    for (const method of [
+      'arc',
+      'quadraticCurveTo',
+      'circle',
+      'ellipse',
+      'fill',
+      'stroke',
+      'moveTo',
+      'lineTo',
+    ])
       drawing[method] = (...args: unknown[]) => {
         calls.push({ method, args });
         return drawing;
@@ -343,7 +352,9 @@ describe('Whispers departure refrain', () => {
     const graphics = drawing as unknown as Graphics;
     drawWhisperAfterimage(graphics, view, zero, 0.25, true, 0);
     expect(calls.find((c) => c.method === 'circle')?.args).toEqual([0, 0, 45]);
-    expect(calls.find((c) => c.method === 'ellipse')?.args).toEqual([0, -4.25, 8.5, 12.75]);
+    expect(calls.find((c) => c.method === 'ellipse' && c.args[0] === 0)?.args).toEqual([
+      0, -4.25, 8.5, 12.75,
+    ]);
     expect(
       calls.filter((c) => c.method === 'stroke' && (c.args[0] as { width: number }).width === 3),
     ).toHaveLength(3);

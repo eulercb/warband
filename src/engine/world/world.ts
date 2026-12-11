@@ -2106,6 +2106,22 @@ export class World {
       monkSubclassCue(this, body, 'shadowDartContact', Math.atan2(proj.vel.y, proj.vel.x));
     if (dealt > 0) {
       const angle = Math.atan2(proj.vel.y, proj.vel.x);
+      if (proj.presentation === 'soulRendingInsult')
+        this.events.push({
+          t: 'skillArea',
+          sourceId: body.id,
+          side: 'player',
+          color: 0xffc6ed,
+          area: {
+            kind: 'circle',
+            style: 'soulInsultContact',
+            origin: { ...body.pos },
+            radius: body.radius,
+            range: 0,
+            angle,
+            halfAngle: 0,
+          },
+        });
       if (proj.presentation === 'rogueDeadlyThrow' || proj.presentation === 'rogueSeekingBlade')
         rogueContactCue(this, body, 'rogueBladeContact', angle, !!proj.consumesPrecision, proj.pos);
       if (proj.presentation === 'rogueMageHand' || proj.presentation === 'rogueThreadingBolt')
@@ -2541,7 +2557,7 @@ export class World {
       color: 0x89c96a,
       area: {
         kind: 'circle',
-        style: burst.nature ? 'druidBramble' : undefined,
+        style: burst.nature ? 'druidBramble' : burst.valor ? 'bardCourage' : undefined,
         origin: { ...source.pos },
         angle: 0,
         range: 0,

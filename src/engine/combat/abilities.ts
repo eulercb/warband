@@ -67,6 +67,7 @@ import {
   beginSupportCast,
   nearbySupportAllies,
   healSupportAlly,
+  trySongRescue,
   guardCrossedAlly,
 } from './support';
 import {
@@ -900,7 +901,11 @@ export function resolvePlayerAbility(
       ab.closeBurst.duration,
       `closeBurst:${p.classId}`,
     );
-    charge.closeBurst = { ...ab.closeBurst, nature: ab.druidDelivery === 'roar' };
+    charge.closeBurst = {
+      ...ab.closeBurst,
+      nature: ab.druidDelivery === 'roar',
+      valor: ab.visualStyle === 'bardBolster',
+    };
     applyBuff(p, charge);
   }
   ab.guidanceOrigin ??= takeGuidanceOrigin(world, p, ab);
@@ -1245,6 +1250,7 @@ export function resolvePlayerAbility(
     }
 
     case 'heal': {
+      if (trySongRescue(world, p, ab, ab.range ?? 400)) break;
       const target = lowestHpAllyInRange(world, p.pos, ab.range ?? 400, ab.cleanseOnHeal);
       if (target) healSupportAlly(world, p, target, ab.damage, ab);
       break;
@@ -2111,7 +2117,7 @@ function resolveComposedAbility(
     }
   };
   const healAlly = (range: number): void => {
-    if (!healEff || healEff.kind !== 'heal') return;
+    if (!healEff || healEff.kind !== 'heal' || trySongRescue(world, p, ab, range)) return;
     const t = lowestHpAllyInRange(world, p.pos, range, ab.cleanseOnHeal);
     if (t) healSupportAlly(world, p, t, healEff.amount, ab);
   };
@@ -2591,6 +2597,8 @@ function spawnPlayerProjectile(
             p.charUpgradeIds?.includes('rg_gk_basic_b')
           ? { presentation: 'railshot' as const }
           : {}),
+    ...(o.returningSource?.visualStyle === 'soulRendingInsult' &&
+      o.pierce && { presentation: 'soulRendingInsult' as const }),
     ...(o.returningSource?.visualStyle === 'brambleSpear' && {
       presentation: 'brambleSpear' as const,
     }),

@@ -299,15 +299,21 @@ it.each([false, true])(
       p.subAbilities!.sub1 = recompose(decompose(p.subAbilities!.sub1!), p.subAbilities!.sub1!);
     resolvePlayerAbility(w, p, 'sub1', zero);
     expect(p.buffs.some((b) => b.kind === 'brambleReady')).toBe(true);
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'valorCourage')).toBe(true);
     w.boss!.pos.x = 900;
     resolvePlayerAbility(w, p, 'basic', zero);
     impact(w);
     expect(p.buffs.some((b) => b.kind === 'brambleReady')).toBe(true);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'bardCourage')).toBe(false);
     w.boss!.pos.x = 650;
     const before = w.boss!.hp;
     resolvePlayerAbility(w, p, 'basic', zero);
     impact(w);
     expect(before - w.boss!.hp).toBe(15 + 24);
+    expect(
+      w.events.filter((e) => e.t === 'skillArea' && e.area.style === 'bardCourage'),
+    ).toMatchObject([{ area: { origin: p.pos, radius: 90 } }]);
+    expect(w.serialize().players[0].buffs.some((b) => b.visual === 'valorCourage')).toBe(false);
     expect(p.buffs.some((b) => b.kind === 'brambleReady')).toBe(false);
     const next = w.boss!.hp;
     resolvePlayerAbility(w, p, 'basic', zero);

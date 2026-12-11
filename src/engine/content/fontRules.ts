@@ -1,5 +1,5 @@
 import type { PlayerAbilityDef } from './classes';
-export const FONT_TEXT = (family: 'sanctuary' | 'bloom') =>
+export const FONT_TEXT = (family: import('../core/types').FontFamily) =>
   `one ${family === 'sanctuary' ? 'area' : 'single-ally'} rescue attempt per owner per encounter, separate from the other font; ${family === 'sanctuary' ? 'all downed allies' : 'one downed ally'} inside consume this field for a 3s revive channel without shared revive stock; can rescue you`;
 export function revivalFont(ab: Omit<PlayerAbilityDef, 'slot'> & { slot?: string }): boolean {
   return (

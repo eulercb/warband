@@ -41,7 +41,14 @@ export function buffCues(
 ): void {
   const radiant = effects.visualStyle === 'clericBlessing';
   const rage = effects.visualStyle === 'barbarianRage' || effects.visualStyle === 'berserkerFrenzy';
-  const bard = effects.visualStyle === 'bardInspiration' ? 'inspiration' : undefined;
+  const bard =
+    effects.visualStyle === 'bardInspiration'
+      ? 'inspiration'
+      : effects.visualStyle === 'bardHymn'
+        ? 'hymn'
+        : effects.visualStyle === 'bardBolster'
+          ? 'bolster'
+          : undefined;
   if (effects.buffDamageMult)
     supportCue(
       world,

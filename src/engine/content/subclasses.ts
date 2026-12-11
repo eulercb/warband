@@ -1124,6 +1124,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🎺',
           '+30% damage for 6s; two verses turn it into a group chorus',
           buff('Battle Hymn', 12, {
+            visualStyle: 'bardHymn',
             buffDamageMult: 1.3,
             buffDuration: 6,
             range: 420,
@@ -1136,6 +1137,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🛡️',
           'Cleanse yourself, resist hard control for 3s and gain 20% movement for 5s; two verses spread cleanse and haste to nearby allies',
           buff('Bolster', 12, {
+            visualStyle: 'bardBolster',
             cleanseOnHeal: true,
             steadfastDuration: 3,
             buffMoveMult: 1.2,
@@ -1196,7 +1198,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Healing Refrain',
           '🎶',
           'Heal an ally for 65; effective healing prepares harmony',
-          heal('Healing Refrain', 5, 65, { bardSong: 'harmony' }),
+          heal('Healing Refrain', 5, 65, { visualStyle: 'bardRefrain', bardSong: 'harmony' }),
         ),
       ],
     },

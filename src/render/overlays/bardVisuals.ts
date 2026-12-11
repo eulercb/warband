@@ -51,12 +51,14 @@ export function drawBardSupport(
   const chorus = arts.includes('chorus');
   const shelter = arts.includes('shelter');
   const rally = arts.includes('rally');
-  const tint = healing ? MINT : chorus || rally ? VIOLET : GOLD;
+  const refrain = arts.includes('refrain') || arts.includes('refrainRelay');
+  const echo = arts.includes('whisperEcho');
+  const tint = refrain ? MINT : echo ? VIOLET : healing ? MINT : chorus || rally ? VIOLET : GOLD;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
   if (length > 11 && !rally) {
-    const count = healing ? 4 : 6;
+    const count = healing || refrain || echo ? 4 : 6;
     for (let i = 0; i < count; i++) {
       const u = ((i + 0.65) / count + t * 0.52) % 1;
       const x = from.x + dx * u;
@@ -64,7 +66,47 @@ export function drawBardSupport(
       note(g, x, y, size * (0.76 + (i % 2) * 0.29), i % 3 === 0 ? CREAM : tint, fade * 0.95);
     }
   }
-  if (healing) {
+  if (refrain || echo) {
+    // A second, offset voice only on the actual relay. Echo claws close on the hit instead.
+    const voices = arts.includes('refrainRelay') ? 2 : 1;
+    for (let voice = 0; voice < voices; voice++) {
+      const r = size * (3.1 + voice * 1.12 + (echo ? -1.7 : 1.3) * t);
+      for (const side of [-1, 1]) {
+        const x = to.x + side * r;
+        const y = to.y - size * (0.6 + 1.4 * t);
+        g.moveTo(to.x + side * r * 0.31, y + r * 0.85)
+          .quadraticCurveTo(x + side * r * 0.48, y + r * 0.35, x, y - r * 0.46)
+          .stroke({ color: voice ? VIOLET : tint, width, alpha: fade, cap: 'round' });
+        if (!echo) note(g, x, y - r * 0.46, size, voice ? CREAM : MINT, fade);
+      }
+    }
+  } else if (arts.includes('bolster') || arts.includes('hymn')) {
+    const haste = arts.includes('bolster');
+    for (const side of [-1, 1]) {
+      const x = to.x + side * size * (3 + t * 1.3);
+      const y = to.y + size * (0.8 - t * 3.7);
+      // Ascending chevrons for haste, a fan of gold pipes for damage.
+      for (let i = 0; i < (chorus ? 3 : 2); i++) {
+        const py = y - i * size;
+        if (haste) {
+          g.moveTo(x - size * 0.78, py)
+            .lineTo(x, py - size * 0.65)
+            .lineTo(x + size * 0.78, py)
+            .stroke({ color: i ? CREAM : GOLD, width, alpha: fade, join: 'round' });
+        } else {
+          const px = x + side * size * i * 0.8;
+          g.moveTo(x - side * size * 0.65, y)
+            .lineTo(px, py - size * 1.6)
+            .stroke({ color: i ? GOLD : CREAM, width, alpha: fade, cap: 'round' });
+          g.ellipse(px, py - size * 1.6, size * 0.4, size * 0.26).fill({
+            color: CREAM,
+            alpha: fade,
+          });
+        }
+      }
+      note(g, x - side * size, y - 2 * size, size, chorus ? VIOLET : GOLD, fade);
+    }
+  } else if (healing) {
     for (const side of [-1, 1]) {
       const r = (19 + t * 10) * scale;
       g.moveTo(to.x - side * r * 0.16, to.y + r * 0.35)
@@ -103,6 +145,20 @@ export function drawBardSupport(
   if (shelter) drawBardShelter(g, to, scale * (16 + 8 * t), 0, fade);
 }
 
+/** One unspent close-hit burst, carried beside the caster while armed. */
+export function drawValorCourage(g: Graphics, at: Vec2, r: number, time: number): void {
+  const size = Math.max(5, r * 0.48);
+  const x = at.x + r * 1.95,
+    y = at.y - r * 0.6 + Math.sin(time * 5) * 2;
+  g.circle(x, y - size * 0.5, size * 1.25).fill({ color: 0x4f2b15, alpha: 0.94 });
+  note(g, x - size * 0.28, y, size, GOLD, 1);
+  for (const sign of [-1, 1]) {
+    g.moveTo(x + sign * size, y - size * 0.5)
+      .lineTo(x + sign * size * 1.65, y - size * 0.5)
+      .stroke({ width: 2, color: CREAM, alpha: 0.9 });
+  }
+}
+
 /** Three overlapping wave plates follow the actual absorption buff. */
 export function drawBardShelter(
   g: Graphics,
@@ -111,20 +167,38 @@ export function drawBardShelter(
   time: number,
   alpha = 0.95,
 ): void {
-  const wobble = Math.sin(time * 5) * r * 0.08;
+  const pulse = 0.84 + 0.16 * Math.sin(time * 5);
+  const spread = r * 1.55 + 5;
   for (const side of [-1, 1]) {
-    const x = at.x + side * (r * 0.93 + wobble);
-    const y = at.y - r * 0.12;
-    g.moveTo(x - side * r * 0.3, y + r * 0.83)
-      .quadraticCurveTo(x + side * r * 0.84, y + r * 0.1, x - side * r * 0.29, y - r * 1.18)
-      .quadraticCurveTo(x + side * r * 0.34, y + r * 0.12, x - side * r * 0.3, y + r * 0.83)
-      .fill({ color: 0xad77d2, alpha: alpha * 0.4 })
-      .stroke({ color: VIOLET, alpha, width: Math.max(1.6, r * 0.105), join: 'round' });
+    const x = at.x + side * spread * 0.86;
+    const y = at.y - r * 0.22;
+    for (let band = 0; band < 3; band++) {
+      const grow = 0.82 + band * 0.17;
+      const reach = spread * grow;
+      g.moveTo(x - side * reach * 0.35, y + reach * 0.68)
+        .quadraticCurveTo(
+          x + side * reach * 0.79,
+          y + reach * 0.04,
+          x - side * reach * 0.4,
+          y - reach * 0.86,
+        )
+        .stroke({
+          color: band === 1 ? CREAM : VIOLET,
+          alpha: alpha * pulse * (band === 1 ? 1 : 0.72),
+          width: Math.max(2, r * (band === 1 ? 0.19 : 0.1)),
+          cap: 'round',
+        });
+    }
+    const notePhase = (time * 0.65 + (side + 1) * 0.18) % 1;
+    note(
+      g,
+      x + side * spread * 0.16,
+      y - spread * (0.19 + notePhase * 0.65),
+      Math.max(5, r * 0.36),
+      CREAM,
+      alpha * Math.sin(Math.PI * notePhase),
+    );
   }
-  const y = at.y + r * 0.54;
-  g.moveTo(at.x - r * 0.55, y)
-    .quadraticCurveTo(at.x, y + r * 0.53, at.x + r * 0.55, y)
-    .stroke({ color: CREAM, alpha, width: Math.max(1.4, r * 0.08), cap: 'round' });
 }
 
 /** The broken footprint is present on the impact frame; movement follows the resolved direction. */
@@ -138,6 +212,23 @@ export function drawBardArea(
   const r = area.radius * scale;
   const fade = (1 - t) ** 1.2;
   const width = Math.max(1.55, scale * 3.1);
+  if (area.style === 'bardCourage') {
+    g.circle(at.x, at.y, r).fill({ color: GOLD, alpha: fade * 0.14 });
+    for (let i = 0; i < 10; i++) {
+      const angle = (i * TURN) / 10;
+      const dx = Math.cos(angle),
+        dy = Math.sin(angle);
+      const reach = r * (0.55 + 0.45 * t);
+      const x = at.x + dx * r,
+        y = at.y + dy * r;
+      g.moveTo(x, y)
+        .lineTo(at.x + dx * reach - dy * width, at.y + dy * reach + dx * width)
+        .lineTo(at.x + dx * reach + dy * width, at.y + dy * reach - dx * width)
+        .fill({ color: GOLD, alpha: fade });
+      if (i % 2 === 0) note(g, at.x + dx * reach, at.y + dy * reach, width * 2.3, CREAM, fade);
+    }
+    return true;
+  }
   if (area.style === 'bardWhispers' || area.style === 'bardCrescendo') {
     const grand = area.style === 'bardCrescendo';
     const edgeFade = (1 - t) ** 4;

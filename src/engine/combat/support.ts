@@ -22,6 +22,7 @@ import type { PlayerAbilityDef } from '../content/classes';
 import type { World } from '../world/world';
 import { dist, pointInSegment, sub, wrapPos } from '../core/torus';
 import { applyBuff, makeBuff, healPlayer, damageBoss, damageAdd } from './combat';
+import { reserveFont } from './revivalFont';
 import { spawnZone } from './abilities';
 import { monkSubclassCue, preparePrecision } from './monkSubclass';
 
@@ -184,6 +185,7 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
     ab.visualStyle !== 'battleRally' &&
     ab.visualStyle !== 'bardInspiration' &&
     ab.visualStyle !== 'bardHealingWord' &&
+    ab.visualStyle !== 'bardRefrain' &&
     (ab.kind === 'heal' ||
       ab.kind === 'buffAlly' ||
       (ab.absorption && ab.absorption.target !== 'self'))
@@ -382,7 +384,11 @@ export function spendSupportChorus(world: World, p: Player, ab: PlayerAbilityDef
   for (const ally of nearbySupportAllies(world, p, ab.range ?? 420)) {
     if (ab.cleanseOnHeal) cleanseMovement(ally);
     applyBuff(ally, makeBuff('moveSpeed', 1.15, ab.buffDuration ?? 6, 'chorusMove'));
-    if (ab.visualStyle === 'bardInspiration')
+    if (
+      ab.visualStyle === 'bardInspiration' ||
+      ab.visualStyle === 'bardBolster' ||
+      ab.visualStyle === 'bardHymn'
+    )
       supportCue(
         world,
         p,
@@ -457,7 +463,8 @@ export function healSupportAlly(
   const rescue = target.hp <= target.maxHp * 0.35;
   const requested = amount * (rescue ? 1 + (ab.rescueHealBonus ?? 0) : 1);
   const due = target.faithWound?.amount ?? 0;
-  const bard = ab.visualStyle === 'bardHealingWord';
+  const refrain = ab.visualStyle === 'bardRefrain';
+  const bard = ab.visualStyle === 'bardHealingWord' || refrain;
   const effective = healPlayer(world, p, target, requested, bard);
   const paid = due - (target.faithWound?.amount ?? 0);
   if (ab.visualStyle === 'paladinBless' && (effective > 0 || paid > 0))
@@ -504,7 +511,7 @@ export function healSupportAlly(
       ab.visualStyle === 'paladinHands',
     p.pos,
     undefined,
-    bard ? (ab.recoveryZone ? 'rebirth' : 'healingWord') : undefined,
+    refrain ? 'refrain' : bard ? (ab.recoveryZone ? 'rebirth' : 'healingWord') : undefined,
   );
   if (ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash')
     world.events.push({
@@ -652,7 +659,7 @@ export function healSupportAlly(
       )
       .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id)[0];
     // Plain attributed healing: no rescue, overflow, verses, pet ward or another relay.
-    if (other && healPlayer(world, p, other, effective * relay.fraction) > 0)
+    if (other && healPlayer(world, p, other, effective * relay.fraction, refrain) > 0)
       supportCue(
         world,
         p,
@@ -662,35 +669,86 @@ export function healSupportAlly(
         ab.visualStyle === 'natureMend' || ab.visualStyle === 'lifeCure',
         ab.visualStyle === 'paladinBless',
         target.pos,
+        undefined,
+        refrain ? 'refrainRelay' : undefined,
       );
   }
   onSubclassHeal(world, p, target, effective);
   if (ab.bardSong === 'harmony') applyBuff(p, makeBuff('harmony', 0, 8, 'bardHarmony'));
-  if (ab.recoveryZone) {
-    // One recovery field per caster across base/subclass/copied heals.
-    world.groundZones = world.groundZones.filter((z) => !z.recovery || z.ownerId !== p.id);
-    const field = ab.recoveryZone;
-    spawnZone(world, {
-      kind: 'sanctuary',
-      recovery: true,
-      bardField: bard ? 'rebirth' : undefined,
-      natureArt:
-        ab.visualStyle === 'battleRally'
-          ? 'fieldAid'
-          : ab.visualStyle === 'lightFlash'
-            ? 'consecration'
-            : undefined,
-      color: ab.visualStyle === 'battleRally' ? 0xd1ad76 : 0x6bbf59,
-      pos: { ...target.pos },
-      radius: field.radius,
-      duration: field.duration,
-      side: 'player',
-      ownerId: p.id,
-      damagePerTick: 0,
-      healPerTick: field.tickHeal,
-    });
-  }
+  if (ab.recoveryZone) placeRecoveryGrove(world, p, target, ab);
   return effective;
+}
+
+export function trySongRescue(
+  world: World,
+  p: Player,
+  ab: PlayerAbilityDef,
+  range: number,
+): boolean {
+  if (
+    !ab.recoveryZone?.rebirth ||
+    world.scene !== null ||
+    world.finished ||
+    world.deadlineActive ||
+    !reserveFont(world, p, ab)
+  )
+    return false;
+  const target = world.players
+    .filter((ally) => {
+      if (
+        ally.state !== 'downed' ||
+        ally.downedTimer <= 0 ||
+        world.fontRescues.some((rescue) => rescue.targetId === ally.id)
+      )
+        return false;
+      const delta = sub(ally.pos, p.pos);
+      const distance = Math.hypot(delta.x, delta.y);
+      return distance <= range && p.aim.x * delta.x + p.aim.y * delta.y >= distance * 0.82;
+    })
+    .sort((a, b) => dist(p.pos, a.pos) - dist(p.pos, b.pos) || a.id - b.id)[0];
+  if (!target) return false;
+  placeRecoveryGrove(world, p, target, ab);
+  supportCue(
+    world,
+    p,
+    target,
+    'heal',
+    undefined,
+    undefined,
+    undefined,
+    p.pos,
+    undefined,
+    'rebirth',
+  );
+  return true;
+}
+
+function placeRecoveryGrove(world: World, p: Player, target: Player, ab: PlayerAbilityDef): void {
+  // One recovery field per caster across base/subclass/copied heals.
+  world.groundZones = world.groundZones.filter((z) => !z.recovery || z.ownerId !== p.id);
+  const field = ab.recoveryZone!;
+  const font = field.rebirth ? reserveFont(world, p, ab) : undefined;
+  if (font && target.state === 'downed') font.targetId = target.id;
+  spawnZone(world, {
+    kind: 'sanctuary',
+    recovery: true,
+    bardField: ab.visualStyle === 'bardHealingWord' ? 'rebirth' : undefined,
+    revivalFont: font,
+    natureArt:
+      ab.visualStyle === 'battleRally'
+        ? 'fieldAid'
+        : ab.visualStyle === 'lightFlash'
+          ? 'consecration'
+          : undefined,
+    color: ab.visualStyle === 'battleRally' ? 0xd1ad76 : 0x6bbf59,
+    pos: { ...target.pos },
+    radius: field.radius,
+    duration: field.duration,
+    side: 'player',
+    ownerId: p.id,
+    damagePerTick: 0,
+    healPerTick: field.tickHeal,
+  });
 }
 
 /** Called on actual travelled segments, so cover cannot grant protection through walls. */

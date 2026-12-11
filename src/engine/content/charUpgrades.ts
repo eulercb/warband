@@ -1856,6 +1856,7 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
         addN(ab, 'pierce', 2);
         addN(ab, 'damage', 10);
         addN(ab, 'projSpeed', 180);
+        ab.visualStyle = 'soulRendingInsult';
       },
       [],
       true,
@@ -1879,12 +1880,12 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     'ba_gk_a2_a',
     'Song of Rebirth',
     '🎶',
-    'Effective Healing Word leaves a 90u recovery grove for 3s, healing 5/tick; +20 healing',
+    'Healing Word gains +20 healing and a 3s recovery grove. Aim at a downed ally for one rescue per encounter without shared stock',
     casterGrand(
       'heal',
       (ab) => {
         addN(ab, 'damage', 20);
-        ab.recoveryZone = { radius: 90, duration: 3, tickHeal: 5 };
+        ab.recoveryZone = { radius: 90, duration: 3, tickHeal: 5, rebirth: true };
       },
       ['bardSong'],
     ),

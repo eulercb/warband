@@ -6,6 +6,10 @@ import { revivalFont } from '../content/fontRules';
 import { REVIVE_TIME } from '../core/constants';
 import { dist } from '../core/torus';
 import { abilityForSlot } from './abilities';
+function fontFamily(ab: PlayerAbilityDef): FontSource['family'] | undefined {
+  if (ab.kind === 'heal' && ab.slot !== 'basic' && ab.recoveryZone?.rebirth) return 'rebirth';
+  return revivalFont(ab) ? ab.revivalFont : undefined;
+}
 function sourceLive(w: World, ownerId: number, s: FontSource): boolean {
   const p = w.players.find((p) => p.id === ownerId);
   return (
@@ -17,18 +21,19 @@ function sourceLive(w: World, ownerId: number, s: FontSource): boolean {
     p.classId === s.ownerClass &&
     (p.fontEpoch ?? 0) === s.epoch &&
     abilityForSlot(p, s.slot) === s.source &&
-    revivalFont(s.source)
+    fontFamily(s.source) === s.family
   );
 }
 export function fontKey(ownerId: number, family: FontSource['family']): string {
   return `${ownerId}:${family}`;
 }
 export function reserveFont(w: World, p: Player, ab: PlayerAbilityDef): FontSource | undefined {
-  if (!revivalFont(ab) || w.fontSpent.has(fontKey(p.id, ab.revivalFont!))) return undefined;
+  const family = fontFamily(ab);
+  if (!family || w.fontSpent.has(fontKey(p.id, family))) return undefined;
   const source = abilityForSlot(p, ab.slot);
   if (!source) return undefined;
   return {
-    family: ab.revivalFont!,
+    family,
     source,
     slot: ab.slot,
     ownerClass: p.classId,
@@ -68,6 +73,7 @@ export function claimFonts(w: World): void {
     const targets = w.players
       .filter(
         (p) =>
+          (z.revivalFont!.targetId === undefined || z.revivalFont!.targetId === p.id) &&
           p.state === 'downed' &&
           p.downedTimer > 0 &&
           dist(p.pos, z.pos) <= z.radius + p.radius &&
@@ -76,7 +82,7 @@ export function claimFonts(w: World): void {
       .sort((a, b) => a.downedTimer - b.downedTimer || a.id - b.id);
     if (!targets.length) continue;
     w.fontSpent.add(fontKey(z.ownerId, z.revivalFont!.family));
-    used.add(z.id);
+    if (z.revivalFont!.family !== 'rebirth') used.add(z.id);
     for (const target of z.revivalFont!.family === 'sanctuary' ? targets : targets.slice(0, 1)) {
       w.fontRescues.push({
         ownerId: z.ownerId,
@@ -104,8 +110,9 @@ export function fontCanSaveWipe(w: World): boolean {
   });
 }
 export function fontRecoveryView(w: World, p: Player) {
-  return fontForTarget(w, p)
-    ? { progress: Math.min(1, p.reviveProgress / REVIVE_TIME) }
+  const rescue = fontForTarget(w, p);
+  return rescue
+    ? { progress: Math.min(1, p.reviveProgress / REVIVE_TIME), family: rescue.source.family }
     : undefined;
 }
 

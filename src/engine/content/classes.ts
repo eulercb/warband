@@ -144,6 +144,10 @@ export interface PlayerAbilityDef {
     | 'lightGuiding'
     | 'lightFlash'
     | 'bardInspiration'
+    | 'bardHymn'
+    | 'bardBolster'
+    | 'bardRefrain'
+    | 'soulRendingInsult'
     | 'bardHealingWord'
     | 'bardWhispers'
     | 'lightWarding'
@@ -327,7 +331,13 @@ export interface PlayerAbilityDef {
   overflowShield?: boolean;
   rescueHealBonus?: number;
   /** One non-stacking recovery grove at the healed ally's location. */
-  recoveryZone?: { radius: number; duration: number; tickHeal: number; balanceHealScale?: number };
+  recoveryZone?: {
+    radius: number;
+    duration: number;
+    tickHeal: number;
+    balanceHealScale?: number;
+    rebirth?: boolean;
+  };
   /** Share a timed ward with nearby OTHER allies when this utility resolves. */
   allyWard?: { range: number; mult: number; duration: number };
   /** Mitigation refreshed on allies standing in this ground zone. */
@@ -1576,6 +1586,8 @@ export function describeAbility(
     );
   if (def.recoveryZone) {
     const g = def.recoveryZone;
+    if (g.rebirth)
+      parts.push('aim at a downed ally for one 3s rescue per encounter without shared stock');
     parts.push(
       `effective heal plants ${n(g.radius)}u recovery grove, ${n(g.tickHeal)}/tick for ${s(g.duration)}; one per caster`,
     );

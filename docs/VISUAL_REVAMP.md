@@ -2192,3 +2192,32 @@ Next are the Bard’s Valor and Whispers subclass kits, including their
 identities, grands and upgrades. Check Soul-Rending Insult against the
 existing Vicious Mockery animation during that review. The arena and
 encounter pass follows the remaining class visuals.
+
+### Bard support and Mantle follow-up
+
+**Vicious Mockery's Soul-Rending Insult grand** fires a braided wave with a
+bright core and contact pulses on the foes it pierces. **Sheltering Cadence**
+places wide, pulsing gold and mauve waves around the recipient while the
+barrier is active.
+
+**Healing Word's Song of Rebirth grand** can place its recovery grove at
+a downed ally in the Bard's aim. The grove starts one three-second rescue
+per Bard per encounter without spending the shared stock. A grove placed by
+a heal can also watch for one downed ally inside it. After the rescue is
+claimed, the grove continues healing for the rest of its own duration.
+
+Battle Hymn and Bolster show who received the chorus. Steadfast Hymn shows
+the control resistance, and Resounding Courage shows when its close-range
+burst is ready and when it lands. Healing Refrain shows who was healed and
+Shared Refrain traces the relay to the second recipient. Mantle of Whispers
+shows the departure echo and its remaining charges, including the extra
+charge from Lingering Performance.
+Astra 6.3 Medium handled the motion and effect design for this group.
+The next group covers Blade Flourish's grand, Shatter, Words of Terror,
+Psychic Blade, and the remaining subclass identity and passive tells.
+
+[Soul-Rending Insult in flight](images/bard-soul-rending-insult-phone.png) ·
+[Rebirth rescue on phone](images/bard-song-of-rebirth-rescue-phone.png) ·
+[Sheltering Cadence's barrier](images/bard-sheltering-cadence-followup-phone.png) ·
+[Shared Refrain's healing relay](images/bard-shared-refrain-phone.png) ·
+[Resounding Courage burst](images/bard-resounding-courage-phone.png)
