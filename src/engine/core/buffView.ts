@@ -35,6 +35,8 @@ export function buffView(b: Buff): BuffView {
   if (b.kind === 'absorption' && b.absorptionVisual) view.visual = b.absorptionVisual;
   if (b.kind === 'damageTaken' && b.natureWard) view.visual = 'natureWard';
   if (b.kind === 'root' && b.source === 'zoneRoot') view.visual = 'natureRoot';
+  if (b.rogueVisual) view.visual = b.rogueVisual;
+  if (b.kind === 'invuln' && b.source === 'mirrorCut') view.visual = 'rogueMirrorPhase';
   if (b.kind === 'brambleReady' && b.closeBurst?.nature) view.visual = 'natureBramble';
   if (b.kind === 'damageTaken' && b.source === 'zoneAllyDef' && b.mult < 1)
     view.visual = 'fieldProtection';

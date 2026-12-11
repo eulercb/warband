@@ -96,17 +96,19 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
       frontGuard.duration,
       frontGuard.counter,
       frontGuard.projection,
-      ab.visualStyle === 'knightWall'
-        ? 'knightWall'
-        : ab.visualStyle === 'lifePreserve'
-          ? 'lifeVigil'
-          : ab.visualStyle === 'entropicWard'
-            ? 'propheticWard'
-            : ab.visualStyle === 'lightWarding'
-              ? 'lightFlareguard'
-              : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
-                ? 'totemGuard'
-                : undefined,
+      ab.visualStyle === 'rogueSpellShield'
+        ? 'rogueSpellShield'
+        : ab.visualStyle === 'knightWall'
+          ? 'knightWall'
+          : ab.visualStyle === 'lifePreserve'
+            ? 'lifeVigil'
+            : ab.visualStyle === 'entropicWard'
+              ? 'propheticWard'
+              : ab.visualStyle === 'lightWarding'
+                ? 'lightFlareguard'
+                : style === 'totemBear' || style === 'totemWolf' || style === 'barbarianRage'
+                  ? 'totemGuard'
+                  : undefined,
       `frontGuard:${damageOrigin(p, ab)}`,
     );
   if (totemSpirit)

@@ -132,13 +132,25 @@ export function subclassDamageMultiplier(p: Player, target: Target, hit?: Passiv
           kind: 'moveSpeed',
           mult: 0.65,
           remaining: 2,
-          source: 'cunningSpellblade',
+          source: 'cunningSpellbladeMove',
         });
-        putBuff(target, { kind: 'castSlow', mult: 1.3, remaining: 2, source: 'cunningSpellblade' });
+        putBuff(target, {
+          kind: 'castSlow',
+          mult: 1.3,
+          remaining: 2,
+          source: 'cunningSpellblade',
+          rogueVisual: 'rogueCunning',
+        });
       }
       if (sleight) {
-        grantFrontGuard(p, 1, 3, undefined, undefined, undefined, 'frontGuard:trickster');
-        putBuff(p, { kind: 'moveSpeed', mult: 1.25, remaining: 2, source: 'sleightSpellblade' });
+        grantFrontGuard(p, 1, 3, undefined, undefined, 'rogueSleight', 'frontGuard:trickster');
+        putBuff(p, {
+          kind: 'moveSpeed',
+          mult: 1.25,
+          remaining: 2,
+          source: 'sleightSpellblade',
+          rogueVisual: 'rogueSleightSpeed',
+        });
       }
       return ready.mult;
     }

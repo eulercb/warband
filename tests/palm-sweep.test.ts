@@ -14,6 +14,7 @@ import {
   flowChainAction,
   palmDirection,
   palmSweepView,
+  flowingReadySlots,
   reservePalmSweep,
   startPalmSweep,
   validPalmSweep,
@@ -69,6 +70,9 @@ function setup(skill = skills[0], ids = ['mo_openhand_g_b']) {
   b.decisionTimer = 1000;
   return { w, p, b };
 }
+function prepare(p: Player) {
+  applyBuff(p, makeBuff('flow', 0, 4, 'flow'));
+}
 function use(w: World, p: Player, slot: ExtSlot, dir = zero) {
   (w as unknown as { tryUseAbility(p: Player, s: ExtSlot, d: Vec2): void }).tryUseAbility(
     p,
@@ -112,21 +116,26 @@ describe('body-carried Palm', () => {
     expect(b.hp).toBe(before - p.abilities!.a3.damage);
     expect(w.events.filter((e) => e.t === 'cast' && e.slot === 'a3')).toHaveLength(1);
   });
-  it('keeps the unprepared windup and captures direction at original press', () => {
+  it('keeps the unprepared windup and stays put without Flow', () => {
     const { w, p, b } = setup();
     use(w, p, 'a3', left);
     expect(p.castTimer).toBe(0.4);
-    expect(p.glide).toBeFalsy();
-    expect(palmSweepView(w, p)).toMatchObject({ casting: true, dir: left, radius: 130 });
-    p.aim = right;
+    expect(palmSweepView(w, p)).toBeUndefined();
     step(w, 9);
-    expect(p.glide?.palmSweep).toBeDefined();
-    expect(p.glide?.dir).toEqual(left);
-    const hp = b.hp;
-    step(w, 10);
-    expect(p.pos.x).toBeLessThan(500);
-    expect(b.hp).toBe(hp);
+    expect(p.glide).toBeFalsy();
+    expect(p.pos.x).toBe(500);
+    expect(b.hp).toBeLessThan(10000);
     expect(p.cooldowns.a3).toBeGreaterThan(14);
+  });
+  it('shows the actual committed footprint during a prepared special with a setup', () => {
+    const { w, p } = setup();
+    p.abilities!.a3.castTime = 0.4;
+    const raw = p.abilities!.a3;
+    const ab = { ...raw, flowUsed: true };
+    p.castAbility = { ...ab, palmSweepCast: reservePalmSweep(w, p, ab, 'a3', left) };
+    p.castSlot = 'a3';
+    p.castTimer = 0.2;
+    expect(palmSweepView(w, p)).toMatchObject({ casting: true, dir: left, radius: 130 });
   });
   it('hits departure and newly crossed foes once, including lethal and immune contacts', () => {
     const { w, p, b } = setup();
@@ -139,10 +148,12 @@ describe('body-carried Palm', () => {
     p.cooldowns.a3 = 0;
     b.pos = { x: 850, y: 400 };
     b.hp = 1;
+    prepare(p);
     resolvePlayerAbility(w, p, 'a3', right);
     stepPlayerGlide(w, p, 1);
     expect(b.hp).toBeLessThanOrEqual(0);
     const immune = setup();
+    prepare(immune.p);
     applyBuff(immune.b, makeBuff('invuln', 0, 1, 'immune'));
     resolvePlayerAbility(immune.w, immune.p, 'a3', right);
     immune.b.buffs = [];
@@ -151,6 +162,7 @@ describe('body-carried Palm', () => {
   });
   it('clips movement at solid cover with no extra landing attack', () => {
     const { w, p, b } = setup();
+    prepare(p);
     w.obstacles = [{ id: 900, pos: { x: 610, y: 400 }, radius: 30, kind: 'rock' }];
     resolvePlayerAbility(w, p, 'a3', right);
     const hp = b.hp;
@@ -163,7 +175,8 @@ describe('body-carried Palm', () => {
   it('rooted launch remains an ordinary local Palm and explains the restriction', () => {
     const { w, p, b } = setup();
     applyBuff(p, makeBuff('root', 0, 4, 'root'));
-    expect(palmSweepView(w, p)?.blocked).toContain('Rooted');
+    prepare(p);
+    expect(flowingReadySlots(w, p)).toBeUndefined();
     resolvePlayerAbility(w, p, 'a3', right);
     expect(b.hp).toBeLessThan(10000);
     expect(p.glide).toBeFalsy();
@@ -173,6 +186,7 @@ describe('body-carried Palm', () => {
     'interrupts the active footprint for %s',
     (reason) => {
       const { w, p } = setup();
+      prepare(p);
       resolvePlayerAbility(w, p, 'a3', right);
       const from = { ...p.pos };
       if (reason === 'root' || reason === 'stun') applyBuff(p, makeBuff(reason, 0, 3, reason));
@@ -188,7 +202,8 @@ describe('body-carried Palm', () => {
   );
   it('applies Death Touch force from the actual first-contact origin', () => {
     const { w, p, b } = setup(skills[0], ['mo_openhand_g_b', 'mo_gk_a3_a']);
-    b.pos = { x: 850, y: 400 };
+    b.pos = { x: 800, y: 400 };
+    prepare(p);
     resolvePlayerAbility(w, p, 'a3', right);
     stepPlayerGlide(w, p, 1);
     expect(b.shove?.vx).toBeLessThan(0);
@@ -196,7 +211,7 @@ describe('body-carried Palm', () => {
   });
 });
 describe('copy and ownership contracts', () => {
-  it('a copied composed burst travels without Flow or the donor passive', () => {
+  it('a copied composed burst spends Flow independently of the donor passive', () => {
     const { w, p, b } = setup(skills[0], []);
     p.subclassPassiveId = undefined;
     p.abilities!.a3 = recompose(decompose({ ...p.abilities!.a3, palmSweep: { distance: 180 } }), {
@@ -205,6 +220,7 @@ describe('copy and ownership contracts', () => {
       cooldown: 9,
     });
     b.pos = { x: 800, y: 400 };
+    prepare(p);
     resolvePlayerAbility(w, p, 'a3', right);
     expect(p.glide?.palmSweep).toBeDefined();
     stepPlayerGlide(w, p, 1);
@@ -213,7 +229,8 @@ describe('copy and ownership contracts', () => {
   it('requires live matching source and epoch, rejects incompatible contracts', () => {
     const { w, p } = setup();
     const ab = p.abilities!.a3;
-    const cast = reservePalmSweep(w, p, ab, 'a3', zero)!;
+    const prepared = { ...ab, flowUsed: true };
+    const cast = reservePalmSweep(w, p, prepared, 'a3', zero)!;
     expect(validPalmSweep(w, p, cast)).toBe(true);
     p.palmEpoch = 1;
     expect(validPalmSweep(w, p, cast)).toBe(false);
@@ -295,6 +312,7 @@ describe('content and Forge', () => {
       const { w, p } = setup(skill);
       const ab = Object.values(p.abilities!).find((a) => resolvedPalmSweep(a));
       expect(ab).toBeDefined();
+      prepare(p);
       resolvePlayerAbility(w, p, ab!.slot, zero);
       expect(p.glide?.palmSweep).toBeDefined();
       setForgeSeed(null);
@@ -318,11 +336,12 @@ describe('content and Forge', () => {
     const { w, p } = setup(),
       g = new Graphics(),
       screen = (v: Vec2) => v;
-    const ready = palmSweepView(w, p)!;
-    drawPalmSweep(g, ready, p.pos, screen, 1, true);
-    drawPalmSweep(g, ready, p.pos, screen, 1, false);
+    prepare(p);
+    expect(palmSweepView(w, p)).toBeUndefined();
     resolvePlayerAbility(w, p, 'a3', right);
     const active = palmSweepView(w, p)!;
+    applyBuff(p, makeBuff('root', 0, 1, 'root'));
+    expect(palmSweepView(w, p)?.blocked).toContain('Rooted');
     drawPalmSweep(g, active, p.pos, screen, 0.6, false);
     drawPalmSweep(g, { ...active, blocked: 'Rooted' }, p.pos, screen, 1, true);
     expect(g.context.instructions.length).toBeGreaterThan(0);
@@ -332,7 +351,7 @@ describe('content and Forge', () => {
 
 it('sweeps bosses and summons once across the full path, including a small copied footprint', () => {
   const { w, p, b } = setup();
-  b.pos = { x: 800, y: 400 };
+  b.pos = { x: 950, y: 400 };
   const ab = { ...p.abilities!.a3, radius: 30 };
   p.abilities!.a3 = ab;
   const adds = [
@@ -360,36 +379,40 @@ it('sweeps bosses and summons once across the full path, including a small copie
     },
   ];
   w.adds.push(...adds);
+  prepare(p);
   resolvePlayerAbility(w, p, 'a3', right);
   stepPlayerGlide(w, p, 1);
   for (const add of adds) expect(add.hp).toBe(1000 - ab.damage);
   expect(b.hp).toBe(10000);
 });
 
-it('previews the actual prepared/default/capped footprint and rejects an unbound source', () => {
+it('marks every available Flowing Water spender without guessing a footprint', () => {
   const { w, p } = setup();
   const ab = p.abilities!.a3;
-  expect(reservePalmSweep(w, p, ab, 'sub2', zero)).toBeUndefined();
-  p.subAbilities!.sub2 = { ...ab, slot: 'sub2' };
-  p.abilities!.a3 = { ...ab, palmSweep: undefined };
-  expect(palmSweepView(w, p)?.slot).toBe('sub2');
-  expect(palmSweepView(w, p)?.ready).toBe(true);
-  p.abilities!.a3 = ab;
-  delete p.subAbilities!.sub2;
-  p.cooldowns.a3 = 0;
-  expect(palmSweepView(w, p)?.ready).toBe(true);
-  applyBuff(p, makeBuff('flow', 0, 0, 'flow'));
-  expect(palmSweepView(w, p)?.radius).toBe(130);
-  applyBuff(p, makeBuff('flow', 0, 4, 'flow'));
-  expect(palmSweepView(w, p)?.radius).toBe(165);
-  p.abilities!.a3 = { ...ab };
-  delete p.abilities!.a3.radius;
-  expect(palmSweepView(w, p)?.radius).toBe(165);
-  p.buffs = [];
-  expect(palmSweepView(w, p)?.radius).toBe(150);
-  p.abilities!.a3.radius = 240;
-  applyBuff(p, makeBuff('flow', 0, 4, 'flow'));
-  expect(palmSweepView(w, p)?.radius).toBe(240);
+  expect(reservePalmSweep(w, p, { ...ab, flowUsed: true }, 'sub2', zero)).toBeUndefined();
+  expect(flowingReadySlots(w, p)).toBeUndefined();
+  prepare(p);
+  expect(flowingReadySlots(w, p)).toEqual(['a1', 'a3', 'sub1']);
+  expect(palmSweepView(w, p)).toBeUndefined();
+  p.castTimer = 0.2;
+  expect(flowingReadySlots(w, p)).toBeUndefined();
+  p.castTimer = 0;
+  p.shove = { vx: 100, vy: 0, remaining: 1 };
+  expect(flowingReadySlots(w, p)).toBeUndefined();
+  delete p.shove;
+  p.cooldowns.a3 = 2;
+  expect(flowingReadySlots(w, p)).toEqual(['a1', 'sub1']);
+  for (const kind of ['silence', 'stun', 'root'] as const) {
+    const buff = makeBuff(kind, 0, 2, kind);
+    p.buffs.push(buff);
+    expect(flowingReadySlots(w, p)).toBeUndefined();
+    p.buffs.pop();
+  }
+  p.buffs[0].remaining = 0;
+  expect(flowingReadySlots(w, p)).toBeUndefined();
+  const ordinary = setup(skills[0], []);
+  prepare(ordinary.p);
+  expect(flowingReadySlots(ordinary.w, ordinary.p)).toEqual([]);
 });
 
 it('can synthesize the priced sweep from the general donor pool', () => {
@@ -434,7 +457,7 @@ it('never combines a travelling burst with a targeted claim and preserves compon
   expect(resolvedPalmSweep(stripped)).toBeUndefined();
 });
 
-it('previews combined Flow and Momentum with the actual resolver without spending either', () => {
+it('commits the combined Flow and Momentum footprint only on cast', () => {
   const { w, p } = setup();
   p.abilities!.a3.spendsMomentum = true;
   p.buffs = [
@@ -443,7 +466,8 @@ it('previews combined Flow and Momentum with the actual resolver without spendin
     makeBuff('flow', 0, 4, 'flow'),
   ];
   const before = structuredClone(p.buffs);
-  expect(palmSweepView(w, p)?.radius).toBe(195);
+  expect(palmSweepView(w, p)).toBeUndefined();
+  expect(flowingReadySlots(w, p)).toContain('a3');
   expect(p.buffs).toEqual(before);
   resolvePlayerAbility(w, p, 'a3', right);
   expect(p.glide?.ab.radius).toBe(195);
@@ -481,9 +505,9 @@ describe('Flowing Water whole-kit chain', () => {
     (grand) => {
       const ids = ['mo_openhand_g_b', ...(grand ? ['mo_openhand_flurry_g'] : [])];
       const { w, p } = setup(skills[0], ids);
-      p.lastFlowSlot = 'sub1';
+      prepare(p);
       const monkDelivery = grand ? 'partingBarrage' : 'barrage';
-      expect(palmSweepView(w, p)).toMatchObject({ slot: 'sub1', active: false, monkDelivery });
+      expect(flowingReadySlots(w, p)).toContain('sub1');
       resolvePlayerAbility(w, p, 'sub1', right);
       stepPlayerGlide(w, p, 0.04);
       expect(palmSweepView(w, p)).toMatchObject({ active: true, monkDelivery, hand: 0 });
@@ -496,6 +520,7 @@ describe('Flowing Water whole-kit chain', () => {
     const { w, p, b } = setup(skills[0], ['mo_openhand_g_b', 'mo_openhand_flurry_g']);
     expect(p.subAbilities!.sub1!.knockback).toBe(120);
     b.pos = { x: 630, y: 400 };
+    prepare(p);
     resolvePlayerAbility(w, p, 'sub1', right);
     const initial = b.hp;
     stepPlayerGlide(w, p, 0.29);
@@ -522,20 +547,18 @@ describe('Flowing Water whole-kit chain', () => {
     expect(b.hp).toBeCloseTo(10000 - 3 * (10000 - first));
     expect(w.meleeSequences).toHaveLength(0);
   });
-  it.each(['a1', 'a3'] as const)(
-    'carries %s without requiring preparation and hits each foe once',
-    (slot) => {
-      const { w, p, b } = setup();
-      expect(resolvedPalmSweep(p.abilities![slot])).toBeDefined();
-      resolvePlayerAbility(w, p, slot, right);
-      expect(p.glide?.palmSweep).toBeDefined();
-      const hp = b.hp;
-      stepPlayerGlide(w, p, 1);
-      expect(b.hp).toBe(hp);
-      expect(p.pos.x).toBe(680);
-      expect(p.buffs.some((b) => b.kind === 'invuln')).toBe(false);
-    },
-  );
+  it.each(['a1', 'a3'] as const)('spends Flow to carry %s and hits each foe once', (slot) => {
+    const { w, p, b } = setup();
+    expect(resolvedPalmSweep(p.abilities![slot])).toBeDefined();
+    prepare(p);
+    resolvePlayerAbility(w, p, slot, right);
+    expect(p.glide?.palmSweep).toBeDefined();
+    const hp = b.hp;
+    stepPlayerGlide(w, p, 1);
+    expect(b.hp).toBe(hp);
+    expect(p.pos.x).toBe(680);
+    expect(p.buffs.some((b) => b.kind === 'invuln')).toBe(false);
+  });
   it('includes Wave, preserves its capped cone and uses prepared control', () => {
     const { w, p, b } = setup(skills[1]);
     applyBuff(p, makeBuff('flow', 0, 4, 'flow'));
@@ -555,6 +578,7 @@ describe('Flowing Water whole-kit chain', () => {
   it('retreats while keeping captured attack facing, without hitting behind the cone', () => {
     const { w, p, b } = setup();
     b.pos = { x: 570, y: 400 };
+    prepare(p);
     resolvePlayerAbility(w, p, 'a1', left);
     const hp = b.hp;
     p.aim = left;
@@ -563,6 +587,7 @@ describe('Flowing Water whole-kit chain', () => {
     expect(p.pos.x).toBe(320);
     const rear = setup();
     rear.b.pos = { x: 420, y: 400 };
+    prepare(rear.p);
     resolvePlayerAbility(rear.w, rear.p, 'a1', right);
     stepPlayerGlide(rear.w, rear.p, 1);
     expect(rear.b.hp).toBe(10000);
@@ -590,6 +615,7 @@ describe('Flowing Water whole-kit chain', () => {
     'keeps one latest fresh press, never held repeats, autofire=%s',
     (autofire) => {
       const { w, p } = setup(skills[2]);
+      prepare(p);
       resolvePlayerAbility(w, p, 'a1', right);
       input(w, { a2: true }, left, right, autofire);
       expect(p.flowQueue?.slot).toBe('a2');
@@ -614,6 +640,7 @@ describe('Flowing Water whole-kit chain', () => {
     'drops an unavailable %s follow-up once, without spending Flow',
     (reason) => {
       const { w, p } = setup();
+      prepare(p);
       resolvePlayerAbility(w, p, 'a1', right);
       input(w, { a3: true });
       if (reason === 'cooldown') p.cooldowns.a3 = 100;
@@ -629,6 +656,7 @@ describe('Flowing Water whole-kit chain', () => {
     'clears buffered input on %s',
     (reason) => {
       const { w, p } = setup();
+      prepare(p);
       resolvePlayerAbility(w, p, 'a1', right);
       expect(bufferFlowAction(w, p, 'a3', right, left)).toBe(true);
       if (reason === 'root' || reason === 'stun') applyBuff(p, makeBuff(reason, 0, 4, reason));
@@ -646,6 +674,7 @@ describe('Flowing Water whole-kit chain', () => {
     const { w, p } = setup();
     expect(flowChainAction(undefined)).toBe(false);
     expect(bufferFlowAction(w, p, 'a3', zero, right)).toBe(false);
+    prepare(p);
     resolvePlayerAbility(w, p, 'a1', right);
     expect(bufferFlowAction(w, p, 'basic', zero, right)).toBe(false);
     expect(bufferFlowAction(w, p, 'sub2', zero, right)).toBe(false);
@@ -670,6 +699,7 @@ describe('Flowing Water whole-kit chain', () => {
         }),
         { slot: 'a1', name: 'Portable flow', cooldown: 9 },
       );
+      prepare(p);
       const payload = () => (kind === 'projectile' ? w.projectiles : w.groundZones);
       resolvePlayerAbility(w, p, 'a1', left);
       const first = payload().map((x) => ({ id: x.id, pos: { ...x.pos } }));
@@ -738,12 +768,21 @@ describe('continuous aimed cone geometry', () => {
 it('renders each travelling shape with matching geometry, including optional snapshot defaults', () => {
   const { w, p } = setup();
   const g = new Graphics();
+  prepare(p);
+  resolvePlayerAbility(w, p, 'a3', right);
   // A copied or composed skill without Monk delivery art keeps its original cue.
-  const view = { ...palmSweepView(w, p)!, monkDelivery: undefined };
+  const committed = palmSweepView(w, p)!;
+  const view = { ...committed, monkDelivery: undefined };
+  const localCast = { ...view, active: false, casting: true };
+  drawPalmSweep(g, { ...view, active: false, casting: false }, p.pos, (v) => v, 1, true);
+  drawPalmSweep(g, localCast, p.pos, (v) => v, 1, false);
+  expect(g.context.instructions).toHaveLength(0);
+  drawPalmSweep(g, { ...committed, active: false, casting: true }, p.pos, (v) => v, 1, true);
+  expect(g.context.instructions.length).toBeGreaterThan(0);
   for (const shape of ['meleeCone', 'pbaoe', 'projectile', 'groundZone', undefined] as const) {
     drawPalmSweep(
       g,
-      { ...view, shape, range: undefined, halfAngle: undefined, angle: undefined },
+      { ...localCast, shape, range: undefined, halfAngle: undefined, angle: undefined },
       p.pos,
       (v) => v,
       1,
@@ -781,6 +820,7 @@ it('keeps moving cones single-contact for summons, including misses and immune c
   const a = enemy(610, 400),
     miss = enemy(610, 500);
   w.adds.push(a, miss);
+  prepare(p);
   resolvePlayerAbility(w, p, 'a1', right);
   stepPlayerGlide(w, p, 0.25);
   expect(a.hp).toBeLessThan(1000);
@@ -791,6 +831,7 @@ it('keeps moving cones single-contact for summons, including misses and immune c
 });
 it('buffers only while live and drops a queued skill whose contract is removed in place', () => {
   const { w, p } = setup();
+  prepare(p);
   resolvePlayerAbility(w, p, 'a1', right);
   applyBuff(p, makeBuff('root', 0, 4, 'root'));
   expect(bufferFlowAction(w, p, 'a3', zero, right)).toBe(false);

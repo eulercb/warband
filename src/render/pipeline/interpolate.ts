@@ -153,6 +153,8 @@ export class SnapshotInterpolator {
       p.form = current?.form;
       if (current) {
         p.palmSweep = current.palmSweep;
+        p.flowingReadySlots = current.flowingReadySlots;
+        p.flowingQueuedSlot = current.flowingQueuedSlot;
         p.shadowCommits = current.shadowCommits;
         p.guidanceOrigin = current.guidanceOrigin;
         if (

@@ -1,6 +1,7 @@
 /** Directional charges and control resistance are separate from percentage mitigation. */
 import type { Buff, GameEvent, Player, Vec2 } from '../core/types';
 import { sub } from '../core/torus';
+import { rogueContactCue } from './roguePresentation';
 
 const MAX_FRONT_GUARD_CHARGES = 6;
 
@@ -25,6 +26,14 @@ export function blockFromFront(
   if (distance < 1e-6 || aim < 1e-6 || delta.x * p.aim.x + delta.y * p.aim.y < distance * aim * 0.5)
     return false;
   const art = guard.frontGuardArt;
+  if (events && (art === 'rogueSpellShield' || art === 'rogueSleight'))
+    rogueContactCue(
+      { events },
+      p,
+      'rogueShieldContact',
+      Math.atan2(delta.y, delta.x),
+      art === 'rogueSleight',
+    );
   const totem = art === 'totemGuard';
   if (totem || art === 'flowguard' || art === 'shadowGuard' || art === 'crossingWard')
     events?.push({

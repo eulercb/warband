@@ -1,5 +1,9 @@
 # Open Hand — a continuous Flowing Water loop
 
+The current implementation moves only when the special spends Flow. The
+historical behavior below allowed unprepared travel.
+[Updated Flowing Water rules](VISUAL_REVAMP.md#flowguard-redirection-and-flowing-water-readiness)
+
 The owner merged and tested #164: the moving Palm felt interesting, but its
 movement should apply to the other relevant Flow spenders. The owner also
 identified redundant Flow preparation text and Flurry advertising removal of a

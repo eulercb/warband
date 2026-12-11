@@ -882,6 +882,7 @@ export function recompose(
         break;
       case 'palmSweep':
         def.palmSweep = { distance: e.distance };
+        def.consumesFlow = true;
         break;
       case 'ancestralRelay':
         def.ancestralRelay = { range: e.range };
@@ -1374,7 +1375,9 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
       if (c.preparedInvulnOnHit)
         bits.push(`prepared hit phases you for ${s(c.preparedInvulnOnHit)}`);
       if (c.echoFraction)
-        bits.push(`first prepared hit echoes ${pct(c.echoFraction * 100)} effective damage`);
+        bits.push(
+          `first ${delivery === 'meleeCone' && d.visualStyle === 'rogueMirrorCut' ? 'positive' : 'prepared'} hit echoes ${pct(c.echoFraction * 100)} effective damage`,
+        );
       if (c.markOnPreparedHit)
         bits.push(
           `prepared hit marks foe for +${pct(c.markOnPreparedHit * 100)} on next direct hit`,
@@ -1473,7 +1476,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'shadowCommit':
       return shadowCommitDescription(delivery);
     case 'palmSweep':
-      return `flow with this special up to ${n(e.distance)}u over ${s(e.distance / 450)} along movement input or aim; cover stops travel; roots prevent travel; no immunity`;
+      return `when this special spends Flow, travel up to ${n(e.distance)}u over ${s(e.distance / 450)} along movement input or aim; cover stops travel; roots prevent travel; no immunity`;
     case 'ancestralRelay':
       return `burst at your ancestor within ${n(e.range)}u, then leave it at your cast position; first burst establishes it, no expiry`;
     case 'shadowReprise':

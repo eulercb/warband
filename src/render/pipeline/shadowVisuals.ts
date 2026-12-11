@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { PlayerView, Vec2 } from '../../engine/core/types';
 
-/** A fixed diamond footprint; an inward chevron appears when return is earned. */
+/** A departure folds inward once a positive hit earns the return. */
 export function drawShadowAnchor(
   g: Graphics,
   r: NonNullable<PlayerView['shadowReprise']>,
@@ -9,6 +9,7 @@ export function drawShadowAnchor(
   scale: number,
   local: boolean,
   ownerScreen?: Vec2,
+  time = 0,
 ): void {
   const size = 15 * Math.max(0.8, scale);
   const color = r.armed ? (r.blocked ? 0xe3a56c : 0xbff6ff) : 0xa48bd6;
@@ -30,15 +31,26 @@ export function drawShadowAnchor(
     }
   }
   const { x, y } = screen;
-  g.moveTo(x, y - size)
-    .lineTo(x + size, y)
-    .lineTo(x, y + size)
-    .lineTo(x - size, y)
-    .closePath()
-    .stroke({ color, width: r.armed ? 3 : 1.5, alpha });
-  if (r.armed)
-    g.moveTo(x + size / 3, y - size / 3)
-      .lineTo(x - size / 3, y)
-      .lineTo(x + size / 3, y + size / 3)
-      .stroke({ color, width: 3, alpha });
+  for (let i = 0; i < 8; i++) {
+    const phase = (time * (r.armed ? 1.6 : 0.72) + i / 8) % 1;
+    const angle = i * 2.39996 + time * (r.armed ? -1.8 : 1.15);
+    const radius = size * (r.armed ? 1.34 - 0.96 * phase : 0.56 + 0.63 * phase);
+    const px = x + Math.cos(angle) * radius;
+    const py = y + Math.sin(angle) * radius;
+    g.ellipse(px, py, Math.max(1.2, size * (0.07 + phase * 0.1)), Math.max(1, size * 0.073)).fill({
+      color,
+      alpha: Math.sin(phase * Math.PI) * alpha,
+    });
+  }
+  g.poly([x - size * 0.61, y, x, y - size * 0.69, x + size * 0.61, y, x, y + size * 0.69]).fill({
+    color: 0x211834,
+    alpha: alpha * 0.77,
+  });
+  for (const side of [-1, 1]) {
+    const reach = size * (r.armed ? 0.48 + Math.sin(time * 8) * 0.11 : 0.72);
+    g.moveTo(x + side * reach, y - size * 0.43)
+      .lineTo(x + side * reach * 0.47, y)
+      .lineTo(x + side * reach, y + size * 0.43)
+      .stroke({ color, width: r.armed ? 2.6 : 1.3, alpha });
+  }
 }

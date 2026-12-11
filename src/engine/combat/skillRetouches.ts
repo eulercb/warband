@@ -7,6 +7,7 @@ import { resolvedCoating, type PlayerAbilityDef } from '../content/classes';
 import { dist } from '../core/torus';
 import { applyBuff, damageBoss, damageAdd, isFlying, makeBuff, zoneReachesAir } from './combat';
 import { spawnZone } from './abilities';
+import { rogueContactCue } from './roguePresentation';
 
 export function armRetouchEffects(world: World, p: Player, ab: PlayerAbilityDef): void {
   if (p.state !== 'alive' || p.hp <= 0 || world.scene !== null) return;
@@ -100,6 +101,7 @@ export function applyCoating(
   const poison = makeBuff('venom', amount, coat.coating.duration, source);
   poison.venom = { ownerId: p.id, accum: 0, ticks: 0 };
   applyBuff(target, poison);
+  rogueContactCue(world, target, 'rogueCoatContact', Math.atan2(p.aim.y, p.aim.x), !!prepared);
 }
 
 /** Tick before ordinary buff decay so the final second is delivered, including large time steps. */

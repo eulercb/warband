@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
-import { reflectionView } from '../src/engine/combat/reflection';
+import { reflectionView, redirectParriedProjectile } from '../src/engine/combat/reflection';
+import { prepareMonkParry } from '../src/engine/combat/martial';
 import { reflectiveWard } from '../src/engine/content/reflectionRules';
 import { absorptionAmount, grantAbsorption } from '../src/engine/combat/absorption';
 import { makeBuff, damagePlayer } from '../src/engine/combat/combat';
@@ -401,4 +402,77 @@ it('a second caster replaces one capped recipient halo with the newest source, w
   step(w);
   expect(q.reflected).toBe(true);
   expect(reflectionView(w, ally)).toBeUndefined();
+});
+
+function openHandParry() {
+  const w = new World({
+    seed: 31,
+    monsterId: 'lich',
+    players: [{ peerId: 'a', name: 'Monk', classId: 'monk', subSkills: ['mo_openhand_flurry'] }],
+  });
+  w.scene = null;
+  w.obstacles = [];
+  w.terrain = [];
+  const [p] = w.players;
+  p.pos = { x: 500, y: 400 };
+  p.aim = right;
+  const boss = w.boss!;
+  boss.pos = { x: 800, y: 560 };
+  boss.hp = boss.maxHp = 10000;
+  boss.moveSpeed = 0;
+  boss.decisionTimer = 1000;
+  p.buffs.push(makeBuff('flow', 0, 4, 'test'));
+  step(w, 'a1');
+  expect(p.buffs.some((buff) => buff.kind === 'parryReady')).toBe(true);
+  return { w, p, boss };
+}
+
+it('retains the 40% parry reduction and redirects a nearly expired projectile toward its sender', () => {
+  const { w, p, boss } = openHandParry();
+  const bolt = shot(w, { pos: { ...p.pos }, rangeLeft: 1, lifetime: 0.01 });
+  const hp = p.hp;
+  expect(w.resolveHostileContact(bolt, p)).toBe(true);
+  expect(p.hp).toBeCloseTo(hp - 12);
+  expect(p.buffs.some((buff) => buff.kind === 'parryReady')).toBe(false);
+  expect(bolt).toMatchObject({ ownerId: p.id, side: 'player', rangeLeft: 900, reflected: true });
+  expect(bolt.vel.x / bolt.vel.y).toBeCloseTo(300 / 160);
+  expect(w.events.some((e) => e.t === 'reflection' && e.parryAngle !== undefined)).toBe(true);
+  for (let i = 0; i < 80 && boss.hp === 10000; i++) step(w);
+  expect(boss.hp).toBe(9980);
+  expect(w.projectiles).not.toContain(bolt);
+});
+
+it.each(['missing', 'overlapping'] as const)('reverses the shot when its sender is %s', (mode) => {
+  const { w, p, boss } = openHandParry();
+  if (mode === 'overlapping') boss.pos = { ...p.pos };
+  const bolt = shot(w, { ...(mode === 'missing' && { ownerId: -1 }), pos: { ...p.pos } });
+  expect(w.resolveHostileContact(bolt, p)).toBe(true);
+  expect(bolt.vel).toEqual({ x: 500, y: -0 });
+});
+
+it.each(['invulnerable', 'blocked', 'spent', 'inactive', 'zero', 'stationary'] as const)(
+  'does not redirect an incoming projectile when the parry cannot return it (%s)',
+  (state) => {
+    const { w, p } = openHandParry();
+    if (state === 'invulnerable') p.buffs.push(makeBuff('invuln', 0, 1, 'test'));
+    if (state === 'blocked') p.buffs.push(makeBuff('frontGuard', 1, 3, 'test'));
+    if (state === 'spent') damagePlayer(w, p, 20);
+    if (state === 'inactive') delete p.subclassPassiveId;
+    const bolt = shot(w, { pos: { ...p.pos } });
+    if (state === 'zero') bolt.damage = 0;
+    if (state === 'stationary') bolt.vel = { ...zero };
+    expect(w.resolveHostileContact(bolt, p)).toBe(false);
+    expect(bolt.side).toBe('boss');
+    expect(w.events.some((e) => e.t === 'reflection')).toBe(false);
+  },
+);
+
+it('also redirects an allied parry and never returns an already friendly shot', () => {
+  const { w, p } = openHandParry();
+  p.buffs = [];
+  prepareMonkParry(p, 3, 'crossingWard', 'allyWind');
+  const bolt = shot(w, { pos: { ...p.pos } });
+  expect(w.resolveHostileContact(bolt, p)).toBe(true);
+  expect(p.buffs.some((buff) => buff.kind === 'parryReady')).toBe(false);
+  expect(redirectParriedProjectile(w, p, bolt)).toBe(false);
 });

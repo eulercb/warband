@@ -72,6 +72,8 @@ export interface HudState {
   maneuver?: PlayerView['maneuver'];
   ancestralRelay?: PlayerView['ancestralRelay'];
   palmSweep?: PlayerView['palmSweep'];
+  flowingReadySlots?: PlayerView['flowingReadySlots'];
+  flowingQueuedSlot?: PlayerView['flowingQueuedSlot'];
   wardingSlots?: PlayerView['wardingSlots'];
   guidedBursts?: PlayerView['guidedBursts'];
   guidanceOrigin?: PlayerView['guidanceOrigin'];
@@ -127,6 +129,8 @@ const INITIAL: Omit<HudState, 'set' | 'resetHud'> = {
   maneuver: undefined,
   ancestralRelay: undefined,
   palmSweep: undefined,
+  flowingReadySlots: undefined,
+  flowingQueuedSlot: undefined,
   wardingSlots: undefined,
   guidedBursts: undefined,
   guidanceOrigin: undefined,

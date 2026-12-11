@@ -5,8 +5,7 @@ import type { World } from '../world/world';
 import { resolvedPalmSweep } from '../content/classes';
 import { boundedAbility } from '../content/abilityLimits';
 import { abilityForSlot } from './abilities';
-import { isRooted } from './combat';
-import { consumeMartialFinishers } from './martial';
+import { hasBuff, isRooted } from './combat';
 import { normalize } from '../core/math';
 import { sub, wrapPos, pointInCone } from '../core/torus';
 export const PALM_SPEED = 450;
@@ -24,10 +23,9 @@ export function reservePalmSweep(
   move: Vec2,
   aim: Vec2 = p.aim,
 ): PalmSweepCast | undefined {
-  if (!live(w, p) || !resolvedPalmSweep(ab)) return undefined;
+  if (!live(w, p) || !ab.flowUsed || !resolvedPalmSweep(ab)) return undefined;
   const source = abilityForSlot(p, slot);
   if (!source) return undefined;
-  p.lastFlowSlot = slot;
   return {
     source,
     slot,
@@ -74,31 +72,35 @@ export function palmContact(from: Vec2, to: Vec2, target: Vec2, radius: number):
   const t = (b - Math.sqrt(disc)) / a;
   return t >= 0 && t <= 1 ? wrapPos({ x: from.x + d.x * t, y: from.y + d.y * t }) : null;
 }
+/** Show every eligible ready choice without drawing a guessed attack on the map. */
+export function flowingReadySlots(w: World, p: Player): ExtSlot[] | undefined {
+  if (
+    !live(w, p) ||
+    p.castTimer > 0 ||
+    !!p.shove ||
+    !p.buffs.some((buff) => buff.kind === 'flow' && buff.remaining > 0) ||
+    isRooted(p) ||
+    hasBuff(p, 'stun') ||
+    hasBuff(p, 'silence')
+  )
+    return undefined;
+  const slots: ExtSlot[] = ['a1', 'a2', 'a3', 'sub1', 'sub2'];
+  return slots.filter((slot) => {
+    const ab = abilityForSlot(p, slot);
+    return !!ab?.consumesFlow && !!resolvedPalmSweep(ab) && (p.cooldowns[slot] ?? 0) <= 0;
+  });
+}
+
 export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
   if (!live(w, p)) return undefined;
   const g = p.glide,
     active = !!g?.palmSweep && validPalmSweep(w, p, g.palmSweep.cast);
-  const receivers = [
-    ...Object.values(p.abilities ?? {}),
-    ...Object.values(p.subAbilities ?? {}),
-  ].filter((a): a is PlayerAbilityDef => !!a && !!resolvedPalmSweep(a));
-  const raw = active
-    ? g.ab
-    : p.castAbility && resolvedPalmSweep(p.castAbility)
-      ? p.castAbility
-      : (receivers.find((a) => a.slot === p.lastFlowSlot) ??
-        receivers.find((a) => a.kind === 'pbaoe') ??
-        receivers[0]);
-  if (!raw) return undefined;
-  const casting = !active && p.castTimer > 0 && p.castAbility === raw;
-  // Preview the real resource resolver on isolated buff state, never spend live preparation.
-  const prepared =
-    active || casting
-      ? raw
-      : consumeMartialFinishers({ ...p, buffs: p.buffs.map((b) => ({ ...b })) }, raw);
-  const ab = boundedAbility(prepared, w.arena),
-    effect = resolvedPalmSweep(ab)!;
-  const slot = active ? g.palmSweep!.cast.slot : casting ? p.castSlot! : ab.slot;
+  const raw = active ? g.ab : p.castTimer > 0 ? p.castAbility : undefined;
+  const cast = active ? g.palmSweep!.cast : raw?.palmSweepCast;
+  if (!raw || !cast) return undefined;
+  const ab = boundedAbility(raw, w.arena);
+  const effect = resolvedPalmSweep(ab)!;
+  const { slot, aim } = cast;
   const barrage = active ? g.palmSweep!.barrage : undefined;
   const progress = active ? 1 - g.remaining / effect.distance : undefined;
   return {
@@ -117,23 +119,15 @@ export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
     ...(ab.visualStyle === 'monkBurst' && {
       monkDelivery: ab.pull ? ('deathTouch' as const) : ('monkBurst' as const),
     }),
-    queuedSlot: p.flowQueue?.slot,
     shape: ab.kind,
-    angle: Math.atan2(
-      (active ? g.palmSweep!.cast.aim : (ab.flowAim ?? ab.palmSweepCast?.aim ?? p.aim)).y,
-      (active ? g.palmSweep!.cast.aim : (ab.flowAim ?? ab.palmSweepCast?.aim ?? p.aim)).x,
-    ),
+    angle: Math.atan2(aim.y, aim.x),
     halfAngle: ((ab.halfAngleDeg ?? 45) * Math.PI) / 180,
     range: ab.range ?? 70,
-    dir: active
-      ? { ...g.dir }
-      : casting
-        ? { ...ab.palmSweepCast!.dir }
-        : palmDirection(p.maneuverMove ?? { x: 0, y: 0 }, p.aim),
+    dir: { ...(active ? g.dir : cast.dir) },
     radius: ab.radius ?? 150,
     distance: active ? g.remaining : Math.min(180, effect.distance),
     active,
-    casting,
+    casting: !active,
     ready: (p.cooldowns[slot] ?? 0) <= 0,
     blocked: isRooted(p) ? 'Rooted · no travel' : null,
     slot,

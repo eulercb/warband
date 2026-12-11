@@ -2,6 +2,7 @@ import { MOMENTUM_HOLD } from '../../engine/content/martialRules';
 import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martialResourceVisual';
 import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
 import { drawCrossingWind, drawMonkSubclassArea } from './monkSubclassVisuals';
+import { drawRogueArea } from './rogueVisuals';
 import { drawTentacleArms } from './tentacleVisual';
 import { bladeSweepSeconds, drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
@@ -525,6 +526,14 @@ export class Fx {
             e.visualStyle === 'rogueBackstab' ||
             e.visualStyle === 'rogueShadowstep' ||
             e.visualStyle === 'rogueVial' ||
+            e.visualStyle === 'rogueDeathStrike' ||
+            e.visualStyle === 'rogueDeadlyThrow' ||
+            e.visualStyle === 'rogueCoating' ||
+            e.visualStyle === 'rogueSmoke' ||
+            e.visualStyle === 'rogueMageHand' ||
+            e.visualStyle === 'rogueSnare' ||
+            e.visualStyle === 'rogueMirrorCut' ||
+            e.visualStyle === 'rogueSpellShield' ||
             e.visualStyle === 'totemBear' ||
             e.visualStyle === 'totemWolf' ||
             e.visualStyle === 'totemMend' ||
@@ -630,6 +639,21 @@ export class Fx {
           break;
         }
         case 'reflection': {
+          if (e.parryAngle !== undefined) {
+            this.spawnAreaFlash(
+              {
+                kind: 'circle',
+                style: 'flowDeflect',
+                origin: e.pos,
+                angle: e.parryAngle,
+                range: 49,
+                radius: 20,
+                halfAngle: 0,
+              },
+              0xbfffe1,
+            );
+            break;
+          }
           this.spawnFloater(e.pos, 'REFLECT', 0xffe690);
           this.spawnBurst(e.pos, {
             startR: 12,
@@ -1316,6 +1340,38 @@ export class Fx {
 
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      if (zone.rogueField === 'smoke' || zone.rogueField === 'cover') {
+        const center = camera.worldToScreen(zone.pos);
+        const size = zone.radius * camera.scale;
+        const age = zone.duration - zone.remaining;
+        const cover = zone.rogueField === 'cover';
+        const fade = Math.min(1, age * 4 + 0.28, zone.remaining * 3);
+        this.drawMaterial(
+          'ground-vapor',
+          center,
+          size,
+          time * (cover ? 0.75 : 0.42),
+          (time * 0.63) % 1,
+          undefined,
+          cover ? 0xb1a2d7 : 0x8093ad,
+          size,
+          fade * 0.94,
+          true,
+        );
+        this.drawMaterial(
+          'ground-vapor',
+          center,
+          size * 0.85,
+          -time * 0.56,
+          (time * 0.47 + 0.43) % 1,
+          undefined,
+          cover ? 0x897fb4 : 0x586b84,
+          size * 0.85,
+          fade * 0.75,
+          true,
+        );
+        continue;
+      }
       if (zone.shadowCloud || zone.rogueVial) {
         const center = camera.worldToScreen(zone.pos);
         const size = zone.radius * camera.scale;
@@ -1770,6 +1826,32 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'flowDeflect') {
+      const ux = Math.cos(area.angle),
+        uy = Math.sin(area.angle);
+      const reach = area.range * s;
+      const crest = { x: from.x + ux * reach * t, y: from.y + uy * reach * t };
+      this.drawMaterial(
+        'martial-pressure',
+        crest,
+        reach * 0.55,
+        area.angle,
+        t,
+        undefined,
+        0xbfffe1,
+        area.radius * s,
+        fade,
+      );
+      for (let i = 0; i < 9; i++) {
+        const offset = (i - 4) * 3 * s * t;
+        const x = crest.x - uy * offset,
+          y = crest.y + ux * offset;
+        g.moveTo(x, y)
+          .lineTo(x - ux * 9 * s, y - uy * 9 * s)
+          .stroke({ color: 0xd1fff0, alpha: fade * 0.75, width: 1.2, cap: 'round' });
+      }
+      return;
+    }
     if (area.style === 'palmPush' || area.style === 'palmPull' || area.style === 'partingBarrage') {
       const delta = torusSub(enemyPosition?.(a.sourceId ?? -1) ?? area.origin, area.origin);
       const contact = { x: from.x + delta.x * s, y: from.y + delta.y * s };
@@ -1777,6 +1859,21 @@ export class Fx {
       return;
     }
     const reach = area.range * s;
+    if (area.style === 'rogueDeathStrike' || area.style === 'rogueMirrorCut') {
+      const mirror = area.style === 'rogueMirrorCut';
+      this.drawMaterial(
+        'martial-pressure',
+        from,
+        reach,
+        area.angle,
+        mirror ? 1 - t : t,
+        area.halfAngle,
+        mirror ? 0xbdeeff : 0xffcd9c,
+        reach,
+        fade * (mirror ? 0.72 : 0.9),
+      );
+    }
+    if (drawRogueArea(g, from, area, s, t)) return;
     if (area.style === 'wavePalm' || area.style === 'returningTide' || area.barrage) {
       const pulling = area.style === 'returningTide';
       this.drawMaterial(

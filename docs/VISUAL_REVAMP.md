@@ -2120,3 +2120,32 @@ back into stance. This fits the reactive deflection style of the
 
 [Assassinate, Death from Shadow and Grand Venom](images/rogue-specials-grands-phone.png) ·
 [Base and grand vial in flight](images/rogue-vial-travel-phone.png)
+
+[Rogue Assassin and Arcane Trickster visual review](ROGUE_SUBCLASS_VISUALS.md)
+
+### Flowguard redirection and Flowing Water readiness
+
+An Open Hand Monk still takes 60% of an exposed projectile hit when a parry
+triggers. If the hit uses a parry, Flowguard redirects the projectile along
+the bearing to its living sender. When that sender is gone, the shot reverses
+its incoming course. This applies to a parry granted by an ally as well as
+the Open Hand passive's own parry. A dodge, full block, or another reflection
+can prevent a parry from spending. Ground and melee hits retain the ordinary
+parry reduction. The return has a fresh bounded travel leg, respects cover,
+and deals borrowed damage without triggering a new cast's on-hit effects. Jade
+streaks point along the actual return direction. This builds on the Monk's
+reactive deflection fantasy.
+[D&D Deflect Attacks](https://www.dndbeyond.com/sources/dnd/free-rules/character-classes#Monk)
+
+Flowing Water activates only when a special actually spends Flow. Before a
+cast, the HUD and touch controls mark all eligible off-cooldown specials while
+Flow is ready and travel is possible. The arena draws no predicted attack area
+at idle. The committed cast shows its own footprint and travel direction. A
+buffered press keeps its own slot cue during a preparer's movement, and the
+host rechecks Flow when that press is dispatched. With no charge the special
+uses its normal stationary delivery. A rooted Monk can still use a stationary
+special, including its other applicable Flow effects.
+
+[Flowguard brace and redirection](images/monk-flowguard-deflect-phone.png) ·
+[Flowing Water ready slots](images/monk-flowing-water-ready.png) ·
+[Committed Flowing Water footprint](images/monk-flowing-water-commit.png)

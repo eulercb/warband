@@ -11,7 +11,7 @@ export function drawPalmSweep(
   scale: number,
   local: boolean,
 ): void {
-  if (!r.active && (!local || (!r.ready && !r.casting))) return;
+  if (!r.active && (!local || !r.casting)) return;
   const p = screen(pos),
     radius = r.radius * scale,
     color = r.blocked ? 0xacaab5 : 0xf4d19e;
