@@ -603,8 +603,11 @@ export interface PalmSweepView {
     | 'barrage'
     | 'partingBarrage'
     | 'wavePalm'
-    | 'returningTide';
+    | 'returningTide'
+    | 'shadowStrike'
+    | 'unerringAmbush';
   progress?: number;
+  beatProgress?: number;
   hand?: 0 | 1;
   shape?: import('../content/classes').AbilityKind;
   angle?: number;
@@ -1825,6 +1828,7 @@ export interface SkillArea {
     | 'rogueContact'
     | 'rogueDeathStrike'
     | 'rogueMirrorCut'
+    | 'rogueEchoingCut'
     | 'rogueBladeContact'
     | 'rogueBoltContact'
     | 'rogueEchoContact'
@@ -1916,6 +1920,8 @@ export interface SkillArea {
   crystalline?: boolean;
   daggerHand?: 0 | 1;
   daggerDuration?: number;
+  /** The live PalmSweepView draws the footprint for a travelling barrage beat. */
+  travellingBarrage?: boolean;
   sweepDuration?: number;
   origin: Vec2; // cone/line emanation point, or circle center
   angle: number; // radians — cone/line facing (unused for circle)
@@ -1953,6 +1959,7 @@ export type GameEvent =
       /** item 5: a backstab (rear-arc melee bonus) — also styled distinctly. */
       backstab?: boolean;
       shadowContact?: boolean;
+      echoingCut?: boolean;
     }
   | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId }
   | {

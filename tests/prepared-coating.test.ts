@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
 import { damageBoss, tickBuffs } from '../src/engine/combat/combat';
+import { applyFieldPoison, tickVenoms } from '../src/engine/combat/skillRetouches';
 import { resolvedCoating } from '../src/engine/content/classes';
 import { synthesizeAbility } from '../src/engine/content/forge';
 import type { Player } from '../src/engine/core/types';
@@ -55,21 +56,36 @@ describe('combined Assassin coating preparation', () => {
       boss.pos = { x: p.pos.x + 30, y: p.pos.y };
       resolvePlayerAbility(w, p, 'a1', zero);
       expect(boss.buffs.find((b) => b.kind === 'venom')?.mult).toBe(before.coating!.damage * 1.5);
+      expect(boss.buffs.filter((b) => b.kind === 'venom').map((b) => b.mult)).toContain(18);
       expect(ready(p)).toBeUndefined();
     },
   );
-  it('reversing the cast order upgrades the coating instead of pinning the first preparation', () => {
-    const { w, p } = setup(2, true);
+  it('reversing the cast order arms both coatings alongside field residue', () => {
+    const { w, p, boss } = setup(2, true);
     resolvePlayerAbility(w, p, 'a2', zero);
     expect(ready(p)?.coating?.damage).toBe(12);
     resolvePlayerAbility(w, p, 'sub1', zero);
     const strong = resolvedCoating(p.subAbilities!.sub1!)!;
-    expect(ready(p)?.coating).toEqual({ damage: strong.damage, duration: strong.duration });
+    expect(p.buffs.find((b) => b.source === 'venomReady:rogue:sub1')?.coating).toEqual({
+      damage: strong.damage,
+      duration: strong.duration,
+    });
+    boss.moveSpeed = 0;
+    boss.decisionTimer = 100;
+    w.step(1 / 60, new Map());
+    expect(p.buffs.filter((b) => b.kind === 'venomReady')).toHaveLength(2);
+    applyFieldPoison(w, p, boss, 10);
+    applyFieldPoison(w, p, boss, 5);
+    damageBoss(w, p, boss, 1, { direct: true, prepared: true });
+    const hp = boss.hp;
+    tickVenoms(w, 1);
+    expect(hp - boss.hp).toBeCloseTo(18 + strong.damage * 1.5 + 10);
   });
   it('an expired stronger coating cannot prevent a fresh Shadowstep preparation', () => {
     const { w, p } = setup();
     resolvePlayerAbility(w, p, 'sub1', zero);
     ready(p)!.remaining = 0;
+    tickBuffs(p, 0.01);
     resolvePlayerAbility(w, p, 'a2', zero);
     expect(ready(p)?.coating).toEqual({ damage: 12, duration: 4 });
     expect(ready(p)?.remaining).toBe(6);
@@ -79,8 +95,8 @@ describe('combined Assassin coating preparation', () => {
     resolvePlayerAbility(w, p, 'sub1', zero);
     tickBuffs(p, 1);
     const before = structuredClone(ready(p)!);
-    p.abilities!.a2.venomCoating = { damage: 24, duration: 4, window: 8 };
-    resolvePlayerAbility(w, p, 'a2', zero);
+    p.subAbilities!.sub1!.venomCoating = { damage: 24, duration: 4, window: 8 };
+    resolvePlayerAbility(w, p, 'sub1', zero);
     expect(ready(p)).toEqual(before);
   });
   it('another class’s stored coating cannot protect or replace the active class preparation', () => {
@@ -93,7 +109,7 @@ describe('combined Assassin coating preparation', () => {
       coating: { damage: 100, duration: 8 },
     });
     resolvePlayerAbility(w, p, 'a2', zero);
-    expect(p.buffs.find((b) => b.source === 'venomReady:rogue')?.coating?.damage).toBe(12);
+    expect(p.buffs.find((b) => b.source === 'venomReady:rogue:a2')?.coating?.damage).toBe(12);
   });
   it.each([
     ['same strength', 24, 6],
@@ -105,8 +121,8 @@ describe('combined Assassin coating preparation', () => {
       const { w, p } = setup();
       resolvePlayerAbility(w, p, 'sub1', zero);
       tickBuffs(p, 0.5);
-      p.abilities!.a2.venomCoating = { damage, duration, window: 8 };
-      resolvePlayerAbility(w, p, 'a2', zero);
+      p.subAbilities!.sub1!.venomCoating = { damage, duration, window: 8 };
+      resolvePlayerAbility(w, p, 'sub1', zero);
       expect(ready(p)?.coating).toEqual({ damage, duration });
       expect(ready(p)?.remaining).toBe(8);
     },
@@ -122,7 +138,7 @@ describe('combined Assassin coating preparation', () => {
     expect(ready(p)?.coating?.damage).toBe(24);
     ready(p)!.coating = undefined;
     resolvePlayerAbility(w, p, 'a2', zero);
-    expect(ready(p)?.coating?.damage).toBe(12);
+    expect(p.buffs.find((b) => b.source === 'venomReady:rogue:a2')?.coating?.damage).toBe(12);
   });
   it('an immune target leaves the protected preparation available for a later hit', () => {
     const { w, p, boss } = setup();

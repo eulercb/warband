@@ -121,7 +121,7 @@ const cases = [
     label: 'echoing-cut',
     picks: ['ro_trickster_step', 'ro_trickster_shield'],
     prep: 'sub2',
-    area: 'rogueMirrorCut',
+    area: 'rogueEchoingCut',
     contact: 'rogueEchoContact',
     state: 'rogueMirrorPhase',
     close: true,
@@ -311,6 +311,10 @@ try {
           zones: state.groundZones,
           projectiles: state.projectiles,
           areas: world.events.flatMap((e) => (e.t === 'skillArea' ? [e.area] : [])),
+          echoingCut: world.events.some((e) => e.t === 'hit' && e.echoingCut),
+          damageNumbers: renderer.fxTextLayer.children
+            .filter((text) => text.visible && /^\d+!?$/.test(text.text))
+            .map((text) => ({ x: text.x, text: text.text })),
           blinks: world.events.filter((e) => e.t === 'blink'),
         };
       }
@@ -472,6 +476,11 @@ try {
           name,
         );
         first = contact;
+      }
+      if (spec.label === 'echoing-cut') {
+        assert.ok(first.echoingCut, name);
+        assert.equal(first.damageNumbers.length, 2, name);
+        assert.ok(Math.abs(first.damageNumbers[0].x - first.damageNumbers[1].x) > 25, name);
       }
       if (spec.state)
         assert.ok(

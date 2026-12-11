@@ -12,8 +12,8 @@ import { drawDragonWings, drawScaleArmor } from '../src/render/rig/draconicArmor
  * bursts appear and then disappear after a while.
  */
 import { describe, it, expect } from 'vitest';
-import { Container, Graphics } from 'pixi.js';
-import { Fx } from '../src/render/overlays/fx';
+import { Container, Graphics, Text } from 'pixi.js';
+import { drawFrozenBody, Fx } from '../src/render/overlays/fx';
 import { drawBlinkEndpoint } from '../src/render/overlays/blinkVisual';
 import {
   advanceAnimalMotion,
@@ -47,6 +47,54 @@ const castEvent: GameEvent = {
   pos: { x: 800, y: 500 },
   side: 'player',
 };
+
+it('separates Echoing Cut damage from the direct strike as both numbers rise', () => {
+  const layer = new Container<Text>();
+  const fx = new Fx(layer);
+  const camera = new Camera(1600, 1000);
+  const g = new Graphics();
+  const hit = { t: 'hit', targetId: 4, pos: castEvent.pos, side: 'boss' } as const;
+  fx.processEvents(
+    [
+      { ...hit, amount: 120, crit: true },
+      { ...hit, amount: 42, echoingCut: true },
+    ],
+    camera,
+  );
+  const numbers = layer.children.filter((text) => text.visible);
+  expect(numbers.map((text) => text.text)).toEqual(['120!', '42']);
+  fx.draw(g, camera);
+  const separation = numbers[1].x - numbers[0].x;
+  expect(separation).toBeGreaterThan(40);
+  fx.update(200);
+  fx.draw(g, camera);
+  expect(numbers[1].x - numbers[0].x).toBe(separation);
+  expect(numbers[1].style.fill).toBe(0xe4bdff);
+
+  fx.update(800);
+  fx.processEvents([{ ...hit, amount: 42, echoingCut: true }], camera);
+  fx.draw(g, camera);
+  expect(layer.children.filter((text) => text.visible).map((text) => text.text)).toEqual(['42']);
+});
+
+it('fits the ice to a wide creature and draws the moving surface highlight', () => {
+  const g = new Graphics();
+  const center = { x: 150, y: 100 };
+  const frame = (time: number, remaining: number) => {
+    g.clear();
+    drawFrozenBody(g, center, 44, 18, time, remaining);
+    return JSON.stringify(
+      g.context.instructions.flatMap(({ action, data }) =>
+        'path' in data ? [[action, data.path.instructions, data.style.alpha]] : [],
+      ),
+    );
+  };
+  const first = frame(0.23, 1);
+  expect(g.getLocalBounds().width).toBeGreaterThan(88);
+  expect(g.getLocalBounds().minY).toBeLessThan(75);
+  expect(frame(0.47, 1)).not.toBe(first);
+  expect(frame(0.23, 0.1)).not.toBe(first);
+});
 
 describe('Fx: attack bursts do not accumulate on the ground', () => {
   it('redraws the fx layer each frame instead of piling up geometry', () => {

@@ -9,7 +9,11 @@ import {
   GUIDE_RELAY_TEXT,
   GUIDED_BURST_PREMIUM,
 } from './guidanceRules';
-import { poisonAllocation, poisonAllocationDescription } from './delayedRules';
+import {
+  SHADOW_REPRISE_RETURN_BUFFER,
+  poisonAllocation,
+  poisonAllocationDescription,
+} from './delayedRules';
 import { returningShotFits, returningShotDescription } from './returningRules';
 import { shadowCommitKind, shadowCommitDescription } from './shadowRules';
 import { curseDescription, type CurseStyle } from '../core/curses';
@@ -1480,7 +1484,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'ancestralRelay':
       return `burst at your ancestor within ${n(e.range)}u, then leave it at your cast position; first burst establishes it, no expiry`;
     case 'shadowReprise':
-      return `departure anchor ${s(e.reprise.lifetime)}, later ${e.reprise.prepared ? 'prepared ' : ''}direct hit unlocks ${s(e.reprise.returnWindow)} return; press this skill again within ${delivery === 'blink' ? 'blink range' : `${n(e.reprise.range)}u`}`;
+      return `departure anchor ${s(e.reprise.lifetime)}, later ${e.reprise.prepared ? 'prepared ' : ''}direct hit unlocks ${s(e.reprise.returnWindow)} return; press this skill again within ${delivery === 'blink' ? `blink range + ${SHADOW_REPRISE_RETURN_BUFFER}u` : `${n(e.reprise.range)}u`}`;
     case 'guidedBurst':
       return GUIDED_BURST_TEXT;
     case 'refuge':

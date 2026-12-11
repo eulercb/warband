@@ -34,6 +34,7 @@ import { pointInCone, wrapPos } from '../src/engine/core/torus';
 import type { InputCommand } from '../src/engine/core/types';
 import { applyBuff, makeBuff } from '../src/engine/combat/combat';
 import { drawPalmSweep } from '../src/render/pipeline/palmVisuals';
+import { monkSweepPose } from '../src/render/rig/math/monkMotion';
 import type { Player, ExtSlot, Vec2 } from '../src/engine/core/types';
 const zero = { x: 0, y: 0 },
   right = { x: 1, y: 0 },
@@ -516,6 +517,58 @@ describe('Flowing Water whole-kit chain', () => {
     },
   );
 
+  it.each([
+    ['a1', skills[0], 'monkStrike', null],
+    ['a1', skills[0], 'paralyzingBlow', 'mo_gk_a1_a'],
+    ['a3', skills[0], 'monkBurst', null],
+    ['a3', skills[0], 'deathTouch', 'mo_gk_a3_a'],
+    ['sub1', skills[0], 'barrage', null],
+    ['sub1', skills[0], 'partingBarrage', 'mo_openhand_flurry_g'],
+    ['sub1', skills[1], 'wavePalm', null],
+    ['sub1', skills[1], 'returningTide', 'mo_openhand_wave_g'],
+    ['sub1', 'mo_shadow_strike', 'shadowStrike', null],
+    ['sub1', 'mo_shadow_strike', 'unerringAmbush', 'mo_shadow_strike_g'],
+  ] as const)(
+    'keeps %s %s %s aimed independently of Flow travel',
+    (slot, skill, delivery, grand) => {
+      const { w, p } = setup(skill, grand ? ['mo_openhand_g_b', grand] : ['mo_openhand_g_b']);
+      if (skill === 'mo_shadow_strike') p.subAbilities!.sub1!.palmSweep = { distance: 180 };
+      prepare(p);
+      resolvePlayerAbility(w, p, slot, left);
+      stepPlayerGlide(w, p, 0.08);
+      const early = palmSweepView(w, p);
+      expect(early).toMatchObject({ active: true, monkDelivery: delivery, dir: left, angle: 0 });
+      expect(early?.progress).toBeCloseTo(0.2);
+      stepPlayerGlide(w, p, 0.12);
+      const later = palmSweepView(w, p)!;
+      expect(later.progress).toBeCloseTo(0.5);
+      expect(p.pos.x).toBeLessThan(500);
+      const pose = monkSweepPose(later, 0);
+      expect(pose.heading).toBe(0);
+      expect(pose.travelHeading).toBe(Math.PI);
+      expect(pose.stride).toBeGreaterThan(0);
+      const g = new Graphics();
+      drawPalmSweep(g, later, p.pos, (position) => position, 1, false);
+      drawPalmSweep(
+        g,
+        {
+          ...later,
+          active: false,
+          casting: true,
+          progress: undefined,
+          beatProgress: undefined,
+          hand: undefined,
+        },
+        p.pos,
+        (position) => position,
+        1,
+        true,
+      );
+      expect(g.context.instructions.length).toBeGreaterThan(0);
+      g.destroy();
+    },
+  );
+
   it('alternates all three Barrage contacts, then pushes once at the end of the glide', () => {
     const { w, p, b } = setup(skills[0], ['mo_openhand_g_b', 'mo_openhand_flurry_g']);
     expect(p.subAbilities!.sub1!.knockback).toBe(120);
@@ -799,6 +852,9 @@ it('renders each travelling shape with matching geometry, including optional sna
   }
   drawPalmSweep(g, { ...view, casting: true, ready: false }, p.pos, (v) => v, 1, true);
   drawPalmSweep(g, { ...view, distance: 0 }, p.pos, (v) => v, 1, true);
+  const genericPose = monkSweepPose({ ...view, angle: undefined, progress: undefined }, 0.5);
+  expect(genericPose.heading).toBe(0.5);
+  expect(genericPose.travelHeading).toBe(0);
   expect(g.context.instructions.length).toBeGreaterThan(0);
   g.destroy();
 });

@@ -9,6 +9,7 @@ import { hasBuff, isRooted } from './combat';
 import { normalize } from '../core/math';
 import { sub, wrapPos, pointInCone } from '../core/torus';
 export const PALM_SPEED = 450;
+const palmSweepDistance = (distance: number) => Math.max(30, Math.min(180, distance));
 const live = (w: World, p: Player) =>
   !w.finished && w.scene === null && p.state === 'alive' && p.hp > 0;
 export function palmDirection(move: Vec2, aim: Vec2): Vec2 {
@@ -50,7 +51,7 @@ export function startPalmSweep(w: World, p: Player, ab: PlayerAbilityDef): boole
   if (!cast || !effect || !validPalmSweep(w, p, cast) || isRooted(p)) return false;
   p.glide = {
     dir: { ...cast.dir },
-    remaining: Math.max(30, Math.min(180, effect.distance)),
+    remaining: palmSweepDistance(effect.distance),
     leap: false,
     ab,
     speed: PALM_SPEED,
@@ -102,16 +103,16 @@ export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
   const effect = resolvedPalmSweep(ab)!;
   const { slot, aim } = cast;
   const barrage = active ? g.palmSweep!.barrage : undefined;
-  const progress = active ? 1 - g.remaining / effect.distance : undefined;
+  const distance = palmSweepDistance(effect.distance);
+  const progress = active ? 1 - g.remaining / distance : undefined;
   return {
     ...(ab.flurryBarrage && {
       monkDelivery: ab.knockback ? ('partingBarrage' as const) : ('barrage' as const),
       hand: p.monkLeadHand === 0 ? 1 : 0,
-      progress: barrage ? barrage.travelled / (barrage.length / 3) - barrage.beat : progress,
+      beatProgress: barrage ? barrage.travelled / (barrage.length / 3) - barrage.beat : undefined,
     }),
     ...(ab.visualStyle === 'wavePalm' && {
       monkDelivery: ab.pull ? ('returningTide' as const) : ('wavePalm' as const),
-      progress,
     }),
     ...(ab.visualStyle === 'monkStrike' && {
       monkDelivery: ab.controlDamageBonus ? ('paralyzingBlow' as const) : ('monkStrike' as const),
@@ -119,13 +120,17 @@ export function palmSweepView(w: World, p: Player): PalmSweepView | undefined {
     ...(ab.visualStyle === 'monkBurst' && {
       monkDelivery: ab.pull ? ('deathTouch' as const) : ('monkBurst' as const),
     }),
+    ...(ab.visualStyle === 'shadowStrike' && {
+      monkDelivery: ab.critChanceBonus ? ('unerringAmbush' as const) : ('shadowStrike' as const),
+    }),
+    progress,
     shape: ab.kind,
     angle: Math.atan2(aim.y, aim.x),
     halfAngle: ((ab.halfAngleDeg ?? 45) * Math.PI) / 180,
     range: ab.range ?? 70,
     dir: { ...(active ? g.dir : cast.dir) },
     radius: ab.radius ?? 150,
-    distance: active ? g.remaining : Math.min(180, effect.distance),
+    distance: active ? g.remaining : distance,
     active,
     casting: !active,
     ready: (p.cooldowns[slot] ?? 0) <= 0,

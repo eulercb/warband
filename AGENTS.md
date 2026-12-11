@@ -43,6 +43,13 @@ If pruning exposes a spender with no actual attack payoff, fix its resource
 interaction rather than restoring an inactive claim. Check resolved prepared
 versus unprepared payloads through Honed, grands and retained Forge components.
 
+When auditing vague readouts, name the affected skill or status and give its
+actual change and duration where they affect a pick. Trace overlapping sources
+in one build and check what is lost, including on refresh and on a multi-hit
+cast. Inspect class identities, grands, upgrades and Forge variants even when
+feedback names only one ability. Put shared rules in the receiving skill tooltip
+and keep the choice summary short.
+
 For Momentum, review generation and spendable stack lifetimes separately.
 One qualifying gain refreshes the whole bank, even at the cap. A source that
 starts while another is active must preserve banked stacks and the other

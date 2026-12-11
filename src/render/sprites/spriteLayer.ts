@@ -86,6 +86,11 @@ interface Node {
 export class SpriteLayer {
   readonly container = new Container();
   private readonly nodes = new Map<EntityId, Node>();
+
+  bodyBounds(id: EntityId) {
+    const node = this.nodes.get(id);
+    return (node?.sprite ?? node?.lit)?.getBounds();
+  }
   private readonly seen = new Set<EntityId>();
   private readonly placeholders = new Map<ActorKey, Texture[]>();
 

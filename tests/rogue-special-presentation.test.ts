@@ -37,12 +37,13 @@ function setup(slot: ExtSlot, grand: string | undefined, composed: boolean) {
 it.each([false, true])(
   'uses actual Backstab contacts and Assassinate recovery through Forge=%s',
   (composed) => {
-    for (const grand of [undefined, 'ro_gk_a1_a']) {
+    for (const grand of [undefined, 'ro_envenom', 'ro_gk_a1_a']) {
+      const assassinate = grand === 'ro_gk_a1_a';
       const { player, target, cast, areas } = setup('a1', grand, composed);
       const before = player.hp;
       cast();
       expect(target.hp).toBeLessThan(10000);
-      expect(areas(grand ? 'rogueAssassinate' : 'rogueBackstab')[0]).toMatchObject({
+      expect(areas(assassinate ? 'rogueAssassinate' : 'rogueBackstab')[0]).toMatchObject({
         origin: player.pos,
         angle: 0,
         range: 58,
@@ -75,14 +76,15 @@ it.each([false, true])(
 it.each([false, true])(
   'shows the actual Poison Vial field and grand venom payload through Forge=%s',
   (composed) => {
-    for (const grand of [undefined, 'ro_grand_venom']) {
+    for (const grand of [undefined, 'ro_poison', 'ro_grand_venom']) {
+      const grandVenom = grand === 'ro_grand_venom';
       const { world, player, cast } = setup('a3', grand, composed);
       cast();
       const zone = world.serialize().groundZones[0];
-      expect(zone.rogueVial).toBe(grand ? 'grand' : 'base');
+      expect(zone.rogueVial).toBe(grandVenom ? 'grand' : 'base');
       expect(zone.armFrom).toEqual(player.pos);
       expect(zone.armRemaining).toBeGreaterThan(0);
-      expect(world.groundZones[0].zonePoison?.share).toBe(grand ? 0.4 : undefined);
+      expect(world.groundZones[0].zonePoison?.share).toBe(grandVenom ? 0.4 : grand ? 0 : undefined);
     }
   },
 );

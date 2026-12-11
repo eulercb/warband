@@ -254,22 +254,73 @@ export function drawRogueArea(
       }
       return true;
     }
+    case 'rogueEchoingCut':
+    case 'rogueEchoContact': {
+      const contact = area.style === 'rogueEchoContact';
+      const reach = contact ? Math.max(10, r * 0.93) : area.range * scale;
+      for (let i = 0; i < 2; i++) {
+        const phase = Math.max(0, Math.min(1, (age - i * 0.18) / (1 - i * 0.18)));
+        if (i && age < 0.18) continue;
+        const direction = area.angle + (i ? 1 : -1) * (contact ? 0.65 : area.halfAngle * 0.68);
+        const cut = axes(p, direction);
+        const start = contact ? -reach * 0.73 : reach * 0.21;
+        const tip = reach * (0.88 + phase * (contact ? 0.51 : 0.12));
+        const bend = reach * (i ? -0.48 : 0.41);
+        const alpha = (1 - phase) * (i ? 0.82 : 0.94);
+        g.moveTo(...cut(start))
+          .quadraticCurveTo(...cut(reach * 0.46, bend), ...cut(tip))
+          .quadraticCurveTo(...cut(reach * 0.56, bend * 0.38), ...cut(start))
+          .fill({ color: i ? 0x755bac : 0x997dcd, alpha: alpha * 0.63 });
+        g.moveTo(...cut(start))
+          .quadraticCurveTo(...cut(reach * 0.46, bend), ...cut(tip))
+          .stroke({
+            color: i ? 0xd9aaff : 0xf9edff,
+            width: Math.max(1.25, reach * 0.057 * (1 - phase * 0.34)),
+            alpha,
+            cap: 'round',
+          });
+        for (let shard = 0; shard < 4; shard++) {
+          const [x, y] = cut(tip * (0.66 + shard * 0.11), bend * (0.35 + phase * 0.71));
+          facets(
+            g,
+            { x, y },
+            direction + phase * 1.4,
+            Math.max(2, reach * 0.12),
+            reach * 0.028,
+            0xc99af7,
+            alpha,
+          );
+        }
+      }
+      return true;
+    }
+    case 'rogueShieldContact': {
+      const tint = area.amplified ? GOLD : CYAN;
+      const impactR = Math.max(8, r);
+      const rebound = impactR * (1.18 + age * 0.93);
+      g.moveTo(...at(rebound, -impactR * 1.08))
+        .quadraticCurveTo(...at(rebound + impactR * 0.83, 0), ...at(rebound, impactR * 1.08))
+        .stroke({ color: tint, width: Math.max(1.4, impactR * 0.2) * fade, alpha: fade });
+      for (let i = 0; i < 8; i++) {
+        const side = (i - 3.5) * impactR * 0.32;
+        const [x, y] = at(rebound + Math.sin(i * 6) * impactR * age, side * (1 + age * 0.8));
+        const size = Math.max(2.4, impactR * (0.22 + (i % 3) * 0.08)) * fade;
+        facets(g, { x, y }, area.angle + i * 0.83 + age * 4, size, size * 0.5, tint, fade);
+      }
+      return true;
+    }
     case 'rogueBladeContact':
     case 'rogueBoltContact':
     case 'rogueCoatContact':
-    case 'rogueEchoContact':
     case 'rogueSpellbladeContact':
-    case 'rogueExecution':
-    case 'rogueShieldContact': {
+    case 'rogueExecution': {
       const execution = area.style === 'rogueExecution';
-      const echo = area.style === 'rogueEchoContact';
       const poison = area.style === 'rogueCoatContact';
-      const shield = area.style === 'rogueShieldContact';
       const steel = area.style === 'rogueBladeContact';
-      const color = poison ? VENOM : steel || execution || (shield && area.amplified) ? GOLD : CYAN;
+      const color = poison ? VENOM : steel || execution ? GOLD : CYAN;
       const impactR = Math.max(8, r * (steel ? 0.57 : 0.82));
       for (let i = 0; i < (area.amplified ? 12 : 7); i++) {
-        const direction = area.angle + (i - 3) * (execution || echo ? TAU / 7 : 0.42);
+        const direction = area.angle + (i - 3) * (execution ? TAU / 7 : 0.42);
         const move = axes(p, direction);
         const extension = impactR * (0.31 + age * (0.95 + (i % 3) * 0.27));
         const [x, y] = move(extension, Math.sin(i * 7.1) * age * impactR * 0.3);
@@ -285,17 +336,13 @@ export function drawRogueArea(
           facets(
             g,
             { x, y },
-            direction + (echo ? 1.1 : age * i * 0.16),
+            direction + age * i * 0.16,
             size,
             Math.max(0.75, size * 0.28),
             color,
             fade,
           );
       }
-      if (shield)
-        g.moveTo(...at(impactR, -impactR))
-          .quadraticCurveTo(...at(impactR * (1.38 + age), 0), ...at(impactR, impactR))
-          .stroke({ color, width: Math.max(1.5, impactR * 0.17), alpha: fade * 0.94 });
       return true;
     }
     default:
@@ -311,36 +358,104 @@ export function drawRogueGuard(
   time: number,
   guards: readonly BuffView[],
 ): void {
-  const at = axes(p, angle);
   const plates = guards.flatMap((guard) => Array.from({ length: guard.mult }, () => guard));
   for (const [i, plate] of plates.entries()) {
-    const color = plate.visual === 'rogueSleight' ? GOLD : CYAN;
-    const shift = (i - (plates.length - 1) * 0.5) * r * 0.59;
-    const depth = r * (1.11 + (i % 2) * 0.17);
-    const width = r * (0.55 + 0.06 * Math.sin(time * 5 + i));
-    const bright = Math.min(1, plate.remaining * 3);
-    const point = (u: number, v: number) => at(depth + r * u, shift + width * v);
-    g.poly([
-      ...point(0, -1),
-      ...point(0.39, -0.57),
-      ...point(0.54, 0),
-      ...point(0.38, 0.58),
-      ...point(0, 1),
-      ...point(-0.15, 0),
-    ])
-      .fill({ color: INK, alpha: bright * 0.77 })
-      .stroke({ color, alpha: bright * 0.94, width: Math.max(1.1, r * 0.086) });
-    for (let strand = 0; strand < 3; strand++) {
-      const phase = (time * 0.86 + i * 0.41 + strand / 3) % 1;
-      const v = phase * 1.57 - 0.79;
-      g.moveTo(...point(0.02, v))
-        .lineTo(...point(0.41 - Math.abs(v) * 0.33, v + 0.17))
+    const sleight = plate.visual === 'rogueSleight';
+    const color = sleight ? GOLD : CYAN;
+    const bearing = angle + (i - (plates.length - 1) / 2) * 0.49;
+    const ripple = Math.sin(time * 4.7 + i * 1.8);
+    const at = axes(p, bearing);
+    const depth = (1.57 + (plates.length > 1 ? (i % 2) * 0.37 : 0) + ripple * 0.06) * r;
+    const [x, y] = at(depth);
+    const width = r * (0.61 + Math.abs(Math.sin(bearing)) * 0.39);
+    const point = (u: number, v: number) =>
+      [x + width * u, y + r * (v - 0.46 + u * Math.cos(bearing) * 0.35)] as const;
+    const bright = Math.min(1, plate.remaining * 4);
+    const top = point(sleight ? 0.14 : 0, -1.22);
+    const left = point(-0.91, -0.62);
+    const right = point(0.91, -0.62);
+    const tip = point(sleight ? -0.12 : 0, 1.02);
+    const center = point(ripple * 0.13, -0.23);
+    g.moveTo(...top)
+      .quadraticCurveTo(...point(-0.49, -0.84), ...left)
+      .quadraticCurveTo(...point(-0.96, 0.34), ...tip)
+      .quadraticCurveTo(...point(0.96, 0.34), ...right)
+      .quadraticCurveTo(...point(0.49, -0.84), ...top)
+      .fill({ color: sleight ? 0x685086 : 0x4965a0, alpha: bright * 0.6 })
+      .stroke({ color: INK, alpha: bright * 0.93, width: Math.max(1.8, r * 0.19) });
+    g.poly([...top, ...left, ...center]).fill({ color: 0xe3d7ff, alpha: bright * 0.5 });
+    g.poly([...right, ...center, ...tip]).fill({ color, alpha: bright * 0.32 });
+    g.moveTo(...top)
+      .quadraticCurveTo(...point(-0.49, -0.84), ...left)
+      .quadraticCurveTo(...point(-0.96, 0.34), ...tip)
+      .quadraticCurveTo(...point(0.96, 0.34), ...right)
+      .quadraticCurveTo(...point(0.49, -0.84), ...top)
+      .stroke({ color, alpha: bright, width: Math.max(1.35, r * 0.12), cap: 'round' });
+    g.moveTo(...top)
+      .lineTo(...center)
+      .lineTo(...tip)
+      .stroke({
+        color: SILVER,
+        width: Math.max(0.85, r * 0.065),
+        alpha: bright * 0.69,
+      });
+    for (let strand = 0; strand < 2; strand++) {
+      const phase = (time * 1.24 + i * 0.41 + strand * 0.5) % 1;
+      const u = phase * 1.36 - 0.68;
+      g.moveTo(...point(u, -0.75 + Math.abs(u) * 0.45))
+        .lineTo(...point(u - 0.12, 0.62 - Math.abs(u) * 0.72))
         .stroke({
-          color: SILVER,
-          width: Math.max(0.95, r * 0.09),
-          alpha: bright * Math.sin(phase * Math.PI),
+          color: strand ? SILVER : 0xffffff,
+          width: Math.max(1.2, r * 0.14),
+          alpha: bright * Math.sin(phase * Math.PI) * 0.81,
+          cap: 'round',
         });
     }
+    const [cx, cy] = center;
+    facets(g, { x: cx, y: cy }, -Math.PI / 2 + ripple * 0.13, r * 0.26, r * 0.13, color, bright);
+  }
+}
+
+/** Front threads wrap the rooted body. The moving light shows tension in the mesh. */
+export function drawRogueBindingWeb(
+  g: Graphics,
+  p: Vec2,
+  r: number,
+  time: number,
+  remaining: number,
+): void {
+  const fade = Math.min(1, remaining * 4);
+  const sway = Math.sin(time * 4.8) * r * 0.07;
+  const anchor = (side: number, height: number): [number, number] => [
+    p.x + side * r * (0.94 + Math.cos(height * Math.PI) * 0.22) + sway * height,
+    p.y + r * (0.78 - height * 2.03),
+  ];
+  for (let i = 0; i < 5; i++) {
+    const level = i * 0.2;
+    const left = anchor(-1, level + (i % 2) * 0.09);
+    const right = anchor(1, level + ((i + 1) % 2) * 0.08);
+    const sag = r * (0.2 + Math.sin(time * 5.4 + i * 0.9) * 0.072);
+    const centerY = (left[1] + right[1]) / 2 + sag;
+    g.moveTo(...left)
+      .quadraticCurveTo(p.x, centerY, ...right)
+      .stroke({ color: INK, width: Math.max(1.85, r * 0.11), alpha: fade * 0.84 });
+    g.moveTo(...left)
+      .quadraticCurveTo(p.x, centerY, ...right)
+      .stroke({ color: i % 2 ? SILVER : GLASS, width: Math.max(1, r * 0.05), alpha: fade * 0.89 });
+    const t = (i * 0.618 + time * 0.86) % 1;
+    const glintX = left[0] * (1 - t) ** 2 + p.x * 2 * t * (1 - t) + right[0] * t ** 2;
+    const glintY = left[1] * (1 - t) ** 2 + centerY * 2 * t * (1 - t) + right[1] * t ** 2;
+    g.circle(glintX, glintY, Math.max(1, r * 0.071)).fill({ color: CYAN, alpha: fade * 0.96 });
+  }
+  for (const side of [-1, 1]) {
+    const foot = anchor(side, 0);
+    g.moveTo(...foot)
+      .quadraticCurveTo(p.x + side * r * 0.35, p.y + r * 0.45, ...anchor(-side, 0.98))
+      .stroke({ color: SILVER, width: Math.max(1.2, r * 0.075), alpha: fade * 0.91 });
+    g.moveTo(p.x + side * r * 0.32, p.y + r * 0.83)
+      .quadraticCurveTo(p.x + side * r * 0.57, p.y - r * 0.29, ...anchor(side, 0.98))
+      .stroke({ color: GLASS, width: Math.max(0.9, r * 0.046), alpha: fade * 0.8 });
+    g.circle(...foot, Math.max(1.4, r * 0.09)).fill({ color: SILVER, alpha: fade });
   }
 }
 
@@ -354,13 +469,12 @@ export function drawRogueBuff(
   const fade = Math.min(1, buff.remaining * 4);
   switch (buff.visual) {
     case 'rogueMirrorPhase':
-    case 'rogueWeb':
     case 'rogueCunning':
     case 'rogueSleightSpeed':
     case 'rogueSmokeSpeed':
     case 'rogueWebSpeed': {
       const mirror = buff.visual === 'rogueMirrorPhase';
-      const snared = buff.visual === 'rogueWeb' || buff.visual === 'rogueCunning';
+      const snared = buff.visual === 'rogueCunning';
       const warm = buff.visual === 'rogueSleightSpeed';
       const smoke = buff.visual === 'rogueSmokeSpeed';
       const color = mirror ? SILVER : warm ? GOLD : smoke ? 0xc4c1d7 : CYAN;

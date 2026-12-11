@@ -682,6 +682,7 @@ export function damageEcho(
   source: Player,
   target: Boss | Add,
   amount: number,
+  echoingCut = false,
 ): number {
   if ('charm' in target && target.charm) return 0;
   if (amount <= 0 || target.hp <= 0 || hasBuff(target, 'invuln')) return 0;
@@ -698,6 +699,7 @@ export function damageEcho(
     amount: effective,
     targetId: target.id,
     side: 'boss',
+    ...(echoingCut && { echoingCut: true }),
   });
   return effective;
 }

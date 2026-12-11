@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { PalmSweepView, Vec2 } from '../../engine/core/types';
 import { drawMonkBurst, drawMonkStrike } from '../overlays/monkVisual';
-import { drawBarragePalm, drawCrossingWind, drawPalmWave } from '../overlays/monkSubclassVisuals';
+import { drawBarragePalm, drawPalmWave, drawShadowSwipe } from '../overlays/monkSubclassVisuals';
 /** Body-bound paired arcs and travel cue, distinct from a stationary ancestor. */
 export function drawPalmSweep(
   g: Graphics,
@@ -16,58 +16,76 @@ export function drawPalmSweep(
     radius = r.radius * scale,
     color = r.blocked ? 0xacaab5 : 0xf4d19e;
   const alpha = r.active ? 0.85 : 0.3;
+  const progress = Math.max(0, Math.min(1, r.progress ?? 0));
+  const angle = r.angle ?? 0;
+  const reach = (r.range ?? 70) * scale;
+  const half = r.halfAngle ?? Math.PI / 4;
   if (r.monkDelivery === 'wavePalm' || r.monkDelivery === 'returningTide')
     drawPalmWave(
       g,
       p,
-      (r.range ?? 70) * scale,
-      r.angle ?? 0,
-      r.halfAngle ?? Math.PI / 4,
-      0.07,
+      reach,
+      angle,
+      half,
+      progress,
       r.monkDelivery === 'returningTide',
       r.active,
       alpha,
+      r.active,
     );
   else if (r.monkDelivery === 'barrage' || r.monkDelivery === 'partingBarrage')
     drawBarragePalm(
       g,
       p,
-      (r.range ?? 70) * scale,
-      r.angle ?? 0,
-      r.halfAngle ?? Math.PI / 4,
+      reach,
+      angle,
+      half,
       r.hand ?? 0,
-      Math.max(0, Math.min(0.8, r.progress ?? 0)),
+      Math.max(0, Math.min(1, r.beatProgress ?? 0)),
       r.active,
       alpha,
+      r.active,
+    );
+  else if (r.monkDelivery === 'shadowStrike' || r.monkDelivery === 'unerringAmbush')
+    drawShadowSwipe(
+      g,
+      p,
+      reach,
+      angle,
+      half,
+      progress,
+      r.monkDelivery === 'unerringAmbush',
+      true,
+      alpha,
+      r.active,
     );
   else if (r.monkDelivery) {
     if (r.shape === 'meleeCone')
       drawMonkStrike(
         g,
         p,
-        (r.range ?? 70) * scale,
-        r.angle ?? 0,
-        r.halfAngle ?? Math.PI / 4,
-        0,
+        reach,
+        angle,
+        half,
+        progress,
         r.monkDelivery === 'paralyzingBlow',
-        false,
+        r.active,
         alpha,
+        r.active,
       );
     else if (!r.casting)
       drawMonkBurst(
         g,
         p,
         radius,
-        r.angle ?? 0,
-        0.12,
+        angle,
+        progress,
         r.monkDelivery === 'deathTouch',
-        false,
+        true,
         alpha,
+        true,
       );
   } else if (r.shape === 'meleeCone') {
-    const angle = r.angle ?? 0,
-      half = r.halfAngle ?? Math.PI / 4,
-      reach = (r.range ?? 70) * scale;
     g.moveTo(p.x, p.y)
       .lineTo(p.x + Math.cos(angle - half) * reach, p.y + Math.sin(angle - half) * reach)
       .arc(p.x, p.y, reach, angle - half, angle + half)
@@ -81,8 +99,34 @@ export function drawPalmSweep(
       alpha,
     });
   }
-  if (r.active && !r.monkDelivery)
-    drawCrossingWind(g, p, 14 * scale, Math.atan2(r.dir.y, r.dir.x), 0.68);
+  if (r.active) {
+    const start = screen(r.origin);
+    const length = Math.min(62 * scale, Math.hypot(p.x - start.x, p.y - start.y));
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        const phase = (i / 6 + progress * 2.5) % 1;
+        const back = phase * length;
+        const spread = side * (8 + Math.sin(phase * Math.PI) * 8) * scale;
+        const x = p.x - r.dir.x * back - r.dir.y * spread;
+        const y = p.y - r.dir.y * back + r.dir.x * spread + 7 * scale;
+        const trail = Math.min(length - back, (10 - phase * 4) * scale);
+        if (trail > 0)
+          g.moveTo(x, y)
+            .quadraticCurveTo(
+              x - r.dir.x * trail * 0.4 + r.dir.y * spread * 0.17,
+              y - r.dir.y * trail * 0.4 - r.dir.x * spread * 0.17,
+              x - r.dir.x * trail,
+              y - r.dir.y * trail,
+            )
+            .stroke({
+              color: i % 3 ? 0x84e8c7 : 0xfff1be,
+              width: Math.max(1, (3 - phase * 1.8) * scale),
+              alpha: (1 - phase) * 0.87,
+              cap: 'round',
+            });
+      }
+    }
+  }
   if (local && !r.blocked) {
     const to = screen({ x: pos.x + r.dir.x * r.distance, y: pos.y + r.dir.y * r.distance });
     const dx = to.x - p.x,

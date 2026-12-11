@@ -18,10 +18,17 @@ const cases = [
   { slot: 'a2', style: 'monkWindDepart', grand: 'mo_gk_a2_a' },
   { slot: 'a3', style: 'monkBurst' },
   { slot: 'a3', style: 'deathTouch', grand: 'mo_gk_a3_a', ordinary: 'mo_palm' },
+  { slot: 'a1', style: 'monkStrike', flowing: true },
+  { slot: 'a3', style: 'deathTouch', grand: 'mo_gk_a3_a', ordinary: 'mo_palm', flowing: true },
 ];
 
 try {
   for (const mobile of [true, false]) {
+    if (
+      process.env.MONK_VISUAL_VIEW &&
+      process.env.MONK_VISUAL_VIEW !== (mobile ? 'phone' : 'desktop')
+    )
+      continue;
     const context = await browser.newContext({
       viewport: mobile ? { width: 320, height: 568 } : { width: 1280, height: 800 },
       isMobile: mobile,
@@ -73,18 +80,27 @@ try {
         renderer.render(local);
       }
       async function load(spec, mobile) {
-        const upgrades = [spec.grand, spec.ordinary].filter(Boolean);
+        const upgrades = [spec.grand, spec.ordinary, spec.flowing && 'mo_openhand_g_b'].filter(
+          Boolean,
+        );
+        const picks = spec.flowing ? ['mo_openhand_ki'] : [];
         useStore.setState({
           localClass: 'monk',
           myCharUpgrades: upgrades,
-          mySubSkills: [],
+          mySubSkills: picks,
           autofire: false,
         });
         world = new World({
           seed: 31,
           monsterId: 'lich',
           players: [
-            { peerId: 'monk', name: 'Monk', classId: 'monk', charUpgrades: upgrades },
+            {
+              peerId: 'monk',
+              name: 'Monk',
+              classId: 'monk',
+              charUpgrades: upgrades,
+              subSkills: picks,
+            },
             { peerId: 'ally', name: 'Ranger', classId: 'ranger' },
           ],
         });
@@ -95,12 +111,15 @@ try {
         monk.pos = { x: 600, y: 440 };
         monk.aim = { x: 1, y: 0 };
         monk.critChance = 0;
-        const vertical = mobile && spec.slot === 'a1';
+        const vertical = mobile && (spec.slot === 'a1' || spec.flowing);
         if (spec.slot === 'a2') monk.hp -= 45;
         world.players[1].pos = { x: 708, y: 485 };
         foe = world.boss;
         if (spec.slot === 'a2') foe.pos = { x: 500, y: 440 };
-        else foe.pos = vertical ? { x: 600, y: 365 } : { x: 674, y: 440 };
+        else if (spec.flowing) {
+          const distance = spec.slot === 'a3' ? 287 : 244;
+          foe.pos = vertical ? { x: 600, y: 440 - distance } : { x: 600 + distance, y: 440 };
+        } else foe.pos = vertical ? { x: 600, y: 365 } : { x: 674, y: 440 };
         foe.facing = vertical ? Math.PI / 2 : Math.PI;
         foe.hp = foe.maxHp = 10000;
         foe.moveSpeed = 0;
@@ -124,6 +143,9 @@ try {
       }
       function read() {
         const p = world.serialize().players[0];
+        const frozen = foe.buffs.some((b) => b.source === 'freeze');
+        const bounds = frozen ? renderer.enemyConditionLayer.getLocalBounds() : null;
+        const center = frozen ? renderer.camera.worldToScreen(foe.pos) : null;
         return {
           hp: foe.hp,
           moved: !!foe.shove,
@@ -132,6 +154,18 @@ try {
           wind: p.monkWind,
           windup: p.monkBurstWindup,
           strikePrep: p.mobileRelease === 'monkStrike',
+          sweep: p.palmSweep,
+          frozen,
+          iceExtent:
+            bounds && center
+              ? Math.max(
+                  center.x - bounds.minX,
+                  bounds.maxX - center.x,
+                  center.y - bounds.minY,
+                  bounds.maxY - center.y,
+                ) /
+                (foe.radius * renderer.camera.scale)
+              : null,
           areas: world.events.flatMap((e) => (e.t === 'skillArea' ? [e.area] : [])),
         };
       }
@@ -145,13 +179,13 @@ try {
     const touch = mobile ? await context.newCDPSession(page) : null;
     const press = async (slot) => {
       if (!mobile) {
-        const key = { a1: 'q', a2: 'e', a3: 'r' }[slot];
+        const key = { a1: 'q', a2: 'e', a3: 'r', sub1: 'z' }[slot];
         await page.keyboard.down(key);
         const result = await page.evaluate(() => window.monkFixture.step());
         await page.keyboard.up(key);
         return result;
       }
-      const box = await page.locator(`.wb-touch-btn-${slot}`).boundingBox();
+      const box = await page.locator(`.wb-touch-btn[data-slot="${slot}"]`).boundingBox();
       assert.ok(box);
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
@@ -172,7 +206,10 @@ try {
       const box = await stick.boundingBox();
       assert.ok(box);
       const start = { id: 1, x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const to = spec.slot === 'a1' ? { ...start, y: start.y - 45 } : { ...start, x: start.x + 45 };
+      const to =
+        spec.slot === 'a1' || spec.flowing
+          ? { ...start, y: start.y - 45 }
+          : { ...start, x: start.x + 45 };
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
       await page.evaluate(() => window.monkFixture.step());
@@ -181,14 +218,46 @@ try {
 
     for (const spec of cases) {
       if (process.env.MONK_VISUAL_SLOT && process.env.MONK_VISUAL_SLOT !== spec.slot) continue;
+      if (process.env.MONK_VISUAL_FLOW && !spec.flowing) continue;
       await page.evaluate(([test, phone]) => window.monkFixture.load(test, phone), [spec, mobile]);
       await page.waitForSelector(mobile ? '.wb-touch-btn-a1' : '.hud-ability');
       await aim(spec);
-      const name = `${spec.grand === 'mo_gk_a2_a' ? 'galeWalker' : spec.style}-${mobile ? 'phone' : 'desktop'}`;
+      const name = `${spec.flowing ? 'flowing-' : ''}${spec.grand === 'mo_gk_a2_a' ? 'galeWalker' : spec.style}-${mobile ? 'phone' : 'desktop'}`;
       const shot = (phase) => page.screenshot({ path: join(shotDir, `${name}-${phase}.png`) });
+      if (spec.flowing) {
+        const prepared = await press('sub1');
+        assert.ok(prepared.buffs.some((b) => b.kind === 'flow'));
+        await page.evaluate(() => window.monkFixture.step(14));
+      }
       await shot('rest');
       const first = await press(spec.slot);
-      if (spec.slot === 'a1') {
+      if (spec.flowing) {
+        assert.equal(first.hp, 10000);
+        assert.ok(first.sweep?.active);
+        await shot('release');
+        const early = await page.evaluate(() => window.monkFixture.step(4));
+        assert.ok(early.sweep.progress > first.sweep.progress);
+        assert.notDeepEqual(early.pos, first.pos);
+        await shot('travel');
+        const contact = await page.evaluate(() => {
+          let frame = window.monkFixture.read();
+          for (let i = 0; i < 20 && frame.hp >= 10000; i++) frame = window.monkFixture.step();
+          return frame;
+        });
+        assert.ok(contact.hp < 10000);
+        assert.ok(contact.sweep?.active);
+        assert.ok(contact.sweep.progress >= early.sweep.progress);
+        assert.ok(!contact.areas.some((a) => a.style === spec.style));
+        if (spec.grand) {
+          assert.ok(contact.frozen);
+          assert.ok(contact.iceExtent > 1 && contact.iceExtent < 4);
+        }
+        await shot('contact');
+        await page.evaluate(() => {
+          let frame = window.monkFixture.read();
+          for (let i = 0; i < 20 && frame.sweep?.active; i++) frame = window.monkFixture.step();
+        });
+      } else if (spec.slot === 'a1') {
         assert.equal(first.hp, 10000);
         assert.ok(first.strikePrep);
         await shot('windup');

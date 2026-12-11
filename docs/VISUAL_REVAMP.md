@@ -31,7 +31,11 @@ including simple deliveries that already fit.
 For each delivery record the original action, the player expectation, the
 actual hit and timing rules, and what the player sees before, during and after
 the effect. Check equivalent upgrades and composed variants, and use gameplay
-footage or live playtesting to catch effects that read poorly in motion.
+footage or live playtesting to catch effects that read poorly in motion. When an identity replaces delivery, compare it with the ordinary release at the same camera scale.
+Exercise movement across the aim direction and verify that both the pose and
+effect follow the resolved hit. For statuses shared by different abilities,
+check the smallest summon, a large boss and multiple overlapping sources.
+Compare the actual paired hit numbers and recovery as well as the cast frame.
 
 ## Lightning Bolt pilot
 

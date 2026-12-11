@@ -793,7 +793,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'ro_assassin_poison',
           'Coated Blade',
           '☠️',
-          'Coat your next connecting direct hit: target poison 24/s for 4s; prepared precision adds 50%; strongest owner poison wins',
+          'Coat your next connecting direct hit: target poison 24/s for 4s; prepared precision adds 50%; different coatings and field poison stack',
           buff('Coated Blade', 9, {
             visualStyle: 'rogueCoating',
             venomCoating: { damage: 24, duration: 4, window: 6 },
