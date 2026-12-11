@@ -29,7 +29,7 @@ export const SUBCLASS_PASSIVES: Record<string, SubclassPassiveDef> = {
     classId: 'monk',
     name: 'Flowguard',
     icon: '✋',
-    desc: 'Spending Flow prepares a parry for 3s. The next incoming hit deals 40% less damage.',
+    desc: 'Spending Flow prepares a parry for 3s. The next incoming hit deals 40% less damage. Parried projectiles redirect toward their sender.',
   },
   mo_shadow: {
     id: 'shadow_rhythm',

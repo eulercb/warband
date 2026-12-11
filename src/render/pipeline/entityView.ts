@@ -1,6 +1,7 @@
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
 import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
 import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
+import { drawRogueBuff, drawRogueField, drawRogueProjectile } from '../overlays/rogueVisuals';
 import { sub as torusSub } from '../../engine/core/torus';
 import { ZONE_TICK_INTERVAL } from '../../engine/core/constants';
 import { playerVisualHeadroom } from '../rig/mageGarment';
@@ -163,7 +164,9 @@ export function drawBuffGlows(
         0.85,
       ),
     );
+    const authored = new Set<BuffView>();
     for (const b of buffs) {
+      if (b.remaining > 0 && drawRogueBuff(g, { x, y }, bodyR, b, timeSec)) authored.add(b);
       if (b.kind === 'venom' && b.remaining > 0) {
         for (let i = 0; i < 6; i++) {
           const phase = (i / 6 + timeSec * 0.83) % 1;
@@ -175,7 +178,9 @@ export function drawBuffGlows(
           ).fill({ color: 0xbada54, alpha: Math.sin(Math.PI * phase) * 0.86 });
         }
       }
-
+    }
+    for (const b of buffs) {
+      if (authored.has(b) || b.kind === 'spellblade') continue;
       if (b.visual === 'barbarianRage' || b.visual === 'undyingRage') continue;
       const glow = buffGlow(b.kind, b.mult);
       if (!glow) continue;
@@ -585,7 +590,14 @@ export function drawAddOverlay(
 // Projectiles
 // ---------------------------------------------------------------------------
 
-export function drawProjectile(g: Graphics, pr: ProjectileView, screen: Vec2, scale: number): void {
+export function drawProjectile(
+  g: Graphics,
+  pr: ProjectileView,
+  screen: Vec2,
+  scale: number,
+  time = 0,
+): void {
+  if (drawRogueProjectile(g, pr, screen, scale, time)) return;
   if (pr.presentation === 'shadowDart' || pr.presentation === 'splinteringDart') {
     drawShadowDart(g, pr, screen, scale);
     return;
@@ -1281,6 +1293,10 @@ export function drawZone(
     drawShadowCloud(g, z, screen, scale, time);
     if (!(z.armRemaining && z.armRemaining > 0))
       drawZoneMarks(g, z, x, y, r, zoneFadeAlpha(z.remaining, z.duration));
+    return;
+  }
+  if (z.rogueField) {
+    drawRogueField(g, z, screen, scale, time);
     return;
   }
 

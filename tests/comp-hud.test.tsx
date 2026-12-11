@@ -1102,16 +1102,22 @@ it('shows moving Palm readiness, active travel and the rooted local fallback', (
     blocked: null,
     slot: 'a3' as const,
   };
-  useHudStore.getState().set({ active: true, classId: 'monk', state: 'alive', palmSweep: sweep });
+  useHudStore
+    .getState()
+    .set({ active: true, classId: 'monk', state: 'alive', flowingReadySlots: ['a1', 'a3'] });
   const { container } = render(<HUD />);
-  expect(container.textContent).toContain('Flowing movement');
-  act(() => useHudStore.getState().set({ palmSweep: { ...sweep, active: true } }));
+  expect(container.textContent?.match(/Flowing movement/g)).toHaveLength(2);
+  act(() =>
+    useHudStore
+      .getState()
+      .set({ palmSweep: { ...sweep, active: true }, flowingReadySlots: undefined }),
+  );
   expect(container.textContent).toContain('Flowing');
-  act(() => useHudStore.getState().set({ palmSweep: { ...sweep, queuedSlot: 'a2' } }));
+  act(() => useHudStore.getState().set({ flowingQueuedSlot: 'a2', palmSweep: undefined }));
   expect(container.textContent).toContain('Queued');
   act(() => useHudStore.getState().set({ palmSweep: { ...sweep, blocked: 'Rooted · no travel' } }));
   expect(container.textContent).toContain('Rooted · no travel');
-  act(() => useHudStore.getState().set({ palmSweep: { ...sweep, ready: false } }));
+  act(() => useHudStore.getState().set({ palmSweep: undefined, flowingQueuedSlot: undefined }));
   expect(container.textContent).not.toContain('Flowing movement');
   act(() => useHudStore.getState().set({ palmSweep: { ...sweep, ready: false, casting: true } }));
   expect(container.textContent).toContain('Flowing movement');

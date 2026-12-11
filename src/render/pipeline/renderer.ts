@@ -357,7 +357,7 @@ export class Renderer {
     this.rigs.update(state, this.camera, now, dtMs, this.wolfForms, this.druidGestures); // articulated rigs for rig-opted actors
     this.updateLights(dtMs); // cull + project the shared light set (after rig glows settle)
     this.drawOverlays(state, now); // vector bars/rings for sprite- and rig-driven actors
-    this.drawProjectiles(state); // geometry for flag-off projectiles
+    this.drawProjectiles(state, now / 1000); // geometry for flag-off projectiles
     this.enemyStatusLayer.clear();
     for (const target of [...state.bosses, ...state.adds]) {
       if (target.hp <= 0) continue;
@@ -1215,6 +1215,7 @@ export class Renderer {
           this.camera.scale,
           p.id === state.localPlayerId,
           this.camera.worldToScreen(p.pos),
+          time,
         );
     }
     for (const add of state.adds)
@@ -1605,7 +1606,7 @@ export class Renderer {
     }
   }
 
-  private drawProjectiles(state: RenderState): void {
+  private drawProjectiles(state: RenderState, time: number): void {
     const g = this.projectilesLayer;
     g.clear();
     for (const pr of state.projectiles) {
@@ -1625,7 +1626,7 @@ export class Renderer {
         continue;
       }
       if (SPRITE_FLAGS.projectile && !pr.presentation) continue;
-      drawProjectile(g, pr, this.camera.worldToScreen(pr.pos), this.camera.scale);
+      drawProjectile(g, pr, at, this.camera.scale, time);
     }
   }
 

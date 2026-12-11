@@ -1,5 +1,9 @@
 # Open Hand — travelling Palm and delivery-aware descriptions
 
+The current implementation moves only when the special spends Flow. The
+historical behavior below allowed unprepared travel.
+[Updated Flowing Water rules](VISUAL_REVAMP.md#flowguard-redirection-and-flowing-water-readiness)
+
 Historical delivery #164, merged and tested. The owner liked travelling Palm;
 [the whole-kit Flow-chain follow-up](OPEN_HAND_FLOW_CHAIN.md) supersedes its scope
 and descriptions below.

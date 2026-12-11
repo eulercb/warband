@@ -3096,7 +3096,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'mo_openhand_g_b',
     'Flowing Water',
     '🌊',
-    'Flow-consuming specials carry you up to 180u over 0.4s along movement input or aim; aimed strikes keep their facing. Buffer one preparer or spender during travel',
+    'Spending Flow on a special carries you up to 180u over 0.4s along movement input or aim; aimed strikes keep their facing. Buffer one preparer or spender during travel',
     (a) => {
       for (const ab of Object.values(a)) {
         if (
@@ -6614,7 +6614,7 @@ function forgeCharUpgrade(seed: number, base: CharUpgradeDef): CharUpgradeDef {
                 : base.id === 'mo_openhand_g_a'
                   ? 'Reforged Perfect Harmony: existing Flow preparation lasts 2s longer; direct specials gain 25% damage'
                   : base.id === 'mo_openhand_g_b'
-                    ? 'Reforged Flowing Water: burst specials can spend Flow; Flow-consuming specials carry you up to 180u over 0.4s; cones/bursts travel with you, shots and fields launch once. Buffer one preparer or spender during movement'
+                    ? 'Reforged Flowing Water: burst specials can spend Flow; spending Flow on a special carries you up to 180u over 0.4s; cones/bursts travel with you, shots and fields launch once. Buffer one preparer or spender during movement'
                     : base.id === 'dr_land_g_b'
                       ? 'Reforged Eternal Season: retained field components can be transplanted once during their original recharge; no lifetime or tick reset; nonfields gain no transplant'
                       : base.id === 'rg_beastmaster_g_b'

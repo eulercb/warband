@@ -11387,7 +11387,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Flow-consuming specials carry you up to 180u over 0.4s along movement input or aim; aimed strikes keep their facing. Buffer one preparer or spender during travel",
+      "description": "Spending Flow on a special carries you up to 180u over 0.4s along movement input or aim; aimed strikes keep their facing. Buffer one preparer or spender during travel",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,

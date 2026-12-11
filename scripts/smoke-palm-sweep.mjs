@@ -123,6 +123,10 @@ try {
           renderer,
           publish,
           step,
+          prepare: () => {
+            applyBuff(p, makeBuff('flow', 0, 4, 'testFlow'));
+            publish();
+          },
           root: () => applyBuff(p, makeBuff('root', 0, 3, 'testRoot')),
           slot: Object.values(p.abilities).find((a) => a.kind === 'pbaoe' && resolvedPalmSweep(a))
             .slot,
@@ -146,7 +150,13 @@ try {
         await page.evaluate(() => window.fixture.step());
       };
       const slot = await page.evaluate(() => window.fixture.slot);
-      if (!portable) await press('sub1');
+      const controls = page.locator(width === 320 ? '.wb-touch-controls' : '.hud-bottom');
+      assert.equal(await controls.getByText('Flowing movement', { exact: true }).count(), 0);
+      assert.equal(await page.evaluate(() => window.remotePalm), undefined);
+      if (portable) await page.evaluate(() => window.fixture.prepare());
+      else await press('sub1');
+      await controls.getByText('Flowing movement', { exact: true }).first().waitFor();
+      assert.equal(await page.evaluate(() => window.remotePalm), undefined);
       await press(slot);
       await page.evaluate(() => {
         const f = window.fixture;
@@ -154,7 +164,6 @@ try {
       });
       assert.equal(await page.evaluate(() => window.remotePalm.active), true);
       assert.equal(await page.evaluate(() => window.remotePalm.dir.x), -1);
-      const controls = page.locator(width === 320 ? '.wb-touch-controls' : '.hud-bottom');
       await controls.getByText('Flowing', { exact: true }).waitFor();
       await page.mouse.move(0, 0);
       await page.screenshot({
@@ -167,7 +176,7 @@ try {
         x: window.fixture.p.pos.x,
         hp: window.fixture.b.hp,
         max: window.fixture.b.maxHp,
-        active: window.remotePalm.active,
+        active: !!window.remotePalm?.active,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       }));
       assert.equal(result.x, 320);
@@ -178,9 +187,9 @@ try {
         const f = window.fixture;
         for (let i = 0; i < 600; i++) f.step({}, 0.05);
         f.root();
-        f.publish();
+        f.prepare();
       });
-      await controls.getByText('Rooted · no travel', { exact: true }).waitFor();
+      assert.equal(await controls.getByText('Flowing movement', { exact: true }).count(), 0);
       await press(slot);
       await page.evaluate(() => {
         for (let i = 0; i < 80; i++) window.fixture.step({}, 0.02);

@@ -26,6 +26,8 @@ export function pushHud(state: RenderState, source: InputSource): void {
     maneuver: lp?.maneuver,
     ancestralRelay: lp?.ancestralRelay,
     palmSweep: lp?.palmSweep,
+    flowingReadySlots: lp?.flowingReadySlots,
+    flowingQueuedSlot: lp?.flowingQueuedSlot,
     wardingSlots: lp?.wardingSlots,
     guidedBursts: lp?.guidedBursts,
     guidanceOrigin: lp?.guidanceOrigin,

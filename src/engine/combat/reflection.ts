@@ -6,7 +6,7 @@ import type { PlayerAbilityDef } from '../content/classes';
 import { abilityForSlot } from './abilities';
 import { damageAdd, damageBoss, hasBuff } from './combat';
 import { hostileAdd } from './whispers';
-import { dist } from '../core/torus';
+import { dist, sub } from '../core/torus';
 import { supportCue } from './visualCues';
 export function reflectionView(w: World, target: Player) {
   const r = target.reflectionWard;
@@ -65,13 +65,38 @@ export function reflectContact(w: World, p: Player, shot: Projectile): boolean {
   if (!canReflect(w, p, shot)) return false;
   const ownerId = p.reflectionWard!.ownerId;
   delete p.reflectionWard;
+  return returnProjectile(w, shot, ownerId);
+}
+
+/** Redirect a parried shot toward its living sender at the moment of contact. */
+export function redirectParriedProjectile(w: World, p: Player, shot: Projectile): boolean {
+  if (shot.side !== 'boss' || shot.damage <= 0 || Math.hypot(shot.vel.x, shot.vel.y) <= 0)
+    return false;
+  const origin = [...w.aliveBosses(), ...w.adds.filter(hostileAdd)].find(
+    (target) => target.id === shot.ownerId,
+  );
+  return returnProjectile(w, shot, p.id, origin && sub(origin.pos, shot.pos), true);
+}
+
+function returnProjectile(
+  w: World,
+  shot: Projectile,
+  ownerId: number,
+  toward?: Projectile['vel'],
+  parried?: boolean,
+): boolean {
   // A new bounded return leg must work even when the incoming leg is nearly spent.
   const speed = Math.hypot(shot.vel.x, shot.vel.y);
+  const length = toward && Math.hypot(toward.x, toward.y);
+  const vel =
+    toward && length
+      ? { x: (toward.x * speed) / length, y: (toward.y * speed) / length }
+      : { x: -shot.vel.x, y: -shot.vel.y };
   const returned: Projectile = {
     id: shot.id,
     kind: shot.kind,
     pos: { ...shot.pos },
-    vel: { x: -shot.vel.x, y: -shot.vel.y },
+    vel,
     side: 'player',
     ownerId,
     damage: shot.damage,
@@ -83,7 +108,11 @@ export function reflectContact(w: World, p: Player, shot: Projectile): boolean {
   };
   for (const key of Object.keys(shot)) delete (shot as unknown as Record<string, unknown>)[key];
   Object.assign(shot, returned);
-  w.events.push({ t: 'reflection', pos: { ...shot.pos } });
+  w.events.push({
+    t: 'reflection',
+    pos: { ...shot.pos },
+    ...(parried && { parryAngle: Math.atan2(vel.y, vel.x) }),
+  });
   return true;
 }
 export function resolveReflected(w: World, shot: Projectile): boolean {

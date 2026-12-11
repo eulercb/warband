@@ -764,6 +764,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           // (the modern crit-keyed identity) rather than a flat nuke.
           'A precise stab for 60; consumes preparation for a guaranteed crit',
           melee('Death Strike', 7, 60, {
+            visualStyle: 'rogueDeathStrike',
             consumesPrecision: true,
             range: 58,
             halfAngleDeg: 30,
@@ -782,6 +783,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🔪',
           'Hurl a blade for 38 that finds a vital point — crits ~40% for a huge blow',
           proj('Deadly Throw', 6, 38, {
+            visualStyle: 'rogueDeadlyThrow',
             projSpeed: 720,
             critChanceBonus: 0.35,
             critMultBonus: 0.6,
@@ -792,7 +794,10 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Coated Blade',
           '☠️',
           'Coat your next connecting direct hit: target poison 24/s for 4s; prepared precision adds 50%; strongest owner poison wins',
-          buff('Coated Blade', 9, { venomCoating: { damage: 24, duration: 4, window: 6 } }),
+          buff('Coated Blade', 9, {
+            visualStyle: 'rogueCoating',
+            venomCoating: { damage: 24, duration: 4, window: 6 },
+          }),
         ),
         sk(
           'ro_assassin_smoke',
@@ -800,6 +805,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '💨',
           'Drop concealing smoke at your feet: slow enemies and their wind-ups, hasten allies, and prepare a precision crit',
           zone('Smoke Bomb', 12, {
+            visualStyle: 'rogueSmoke',
             range: 0,
             radius: 120,
             zoneKind: 'smoke',
@@ -825,7 +831,10 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Mage Hand Bolt',
           '✨',
           'An arcane dart for 34; a positive hit prepares a precision crit for 4s',
-          proj('Mage Hand Bolt', 5, 34, { precisionOnHit: 4 }),
+          proj('Mage Hand Bolt', 5, 34, {
+            visualStyle: 'rogueMageHand',
+            precisionOnHit: 4,
+          }),
         ),
         sk(
           'ro_trickster_snare',
@@ -833,6 +842,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🕸️',
           'A web that roots foes in place',
           zone('Ensnaring Strike', 10, {
+            visualStyle: 'rogueSnare',
             slowMult: 0.3,
             slowDuration: 1.5,
             zoneTickDamage: 8,
@@ -846,6 +856,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '🌫️',
           'A precise 85u cut for 48; spend preparation on a positive hit to phase for 0.35s',
           melee('Mirror Cut', 7, 48, {
+            visualStyle: 'rogueMirrorCut',
             range: 85,
             halfAngleDeg: 35,
             consumesPrecision: true,
@@ -857,7 +868,11 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Shield Spell',
           '🛡️', // item 4: was a 🔵 placeholder
           'Block one frontal damage hit within 4s and prepare your next precision crit',
-          buff('Shield Spell', 12, { frontGuard: { charges: 1, duration: 4 }, prepareCrit: 4 }),
+          buff('Shield Spell', 12, {
+            visualStyle: 'rogueSpellShield',
+            frontGuard: { charges: 1, duration: 4 },
+            prepareCrit: 4,
+          }),
         ),
       ],
     },

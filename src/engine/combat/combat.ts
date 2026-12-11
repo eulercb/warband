@@ -9,6 +9,7 @@ import { commandCompanion } from './companions';
 import { blockFromFront, isSteadfast, mirrorDamage } from './defense';
 import { curseOwner, personallyCursed } from '../core/curses';
 import { absorbDamage } from './absorption';
+import { rogueContactCue } from './roguePresentation';
 /**
  * Warband — damage / heal application, buff helpers and threat contribution.
  * Pure functions operating on entities + an event sink. No world import (to
@@ -122,6 +123,7 @@ export interface HitMods {
     precision?: number;
     phase?: number;
     echo?: number;
+    mirrorEcho?: boolean;
     mark?: number;
     cast: import('../core/types').DirectCastToken;
   };
@@ -304,6 +306,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.rageVisual = buff.rageVisual;
     existing.galeVisual = buff.galeVisual;
     existing.monkVisual = buff.monkVisual;
+    existing.rogueVisual = buff.rogueVisual;
     existing.totemSpirit = buff.totemSpirit;
     existing.venom = buff.venom;
     existing.fortune = buff.fortune;
@@ -442,6 +445,16 @@ function emitPreparedContact(
     (source.subclassPassiveId === 'light_refulgence' ||
       source.subclassPassiveId === 'trickster_spellblade');
   if (hitMultiplier <= 1 && !mods?.prepared && !preparedSubclass) return;
+  if (preparedSubclass && source.subclassPassiveId === 'trickster_spellblade')
+    rogueContactCue(sink, target, 'rogueSpellbladeContact', Math.atan2(source.aim.y, source.aim.x));
+  if (source.subclassPassiveId === 'assassin_opening' && mods?.prepared && subclassMultiplier > 1)
+    rogueContactCue(
+      sink,
+      target,
+      'rogueExecution',
+      Math.atan2(source.aim.y, source.aim.x),
+      !!source.charUpgradeIds?.includes('ro_assassin_g_a'),
+    );
   sink.events.push({
     t: 'support',
     sourceId: source.id,

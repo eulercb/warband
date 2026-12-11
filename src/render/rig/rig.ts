@@ -32,6 +32,7 @@ import { drawBardLute, drawGreatAxe, drawStaffCrown } from './heroGear';
 import { drawMeleeGarment, drawSunShield } from './meleeGarments';
 import { drawKnightArmor, drawKnightShield } from './knightArmor';
 import { heroStance } from './math/heroStance';
+import { rogueStrikePose, type RogueStrike } from './math/rogueMotion';
 import { monkPose, type MonkPose, type MonkRelease, type MonkReleaseKind } from './math/monkMotion';
 import {
   barbarianPose,
@@ -137,6 +138,8 @@ export class CreatureRig {
   private preparingWeapon = false;
   private monk?: MonkPose;
   private monkRelease?: MonkRelease;
+  private rogueStrike?: { kind: RogueStrike; angle: number; age: number };
+  private roguePose?: ReturnType<typeof rogueStrikePose>;
   private barbarian?: BarbarianPose;
   private barbarianRelease?: {
     kind: BarbarianReleaseKind;
@@ -338,6 +341,18 @@ export class CreatureRig {
     this.monkRelease = { kind, angle, age: 0 };
   }
 
+  triggerRogueStrike(kind: RogueStrike, angle: number): void {
+    if (this.spec.garment !== 'rogue') {
+      this.triggerAttack();
+      return;
+    }
+    this.blade = undefined;
+    this.rangedSlot = undefined;
+    this.mageGesture = undefined;
+    this.attackAge = -1;
+    this.rogueStrike = { kind, angle, age: 0 };
+  }
+
   triggerDruidGesture(gesture: DruidGesture): void {
     this.triggerAttack();
     this.druidGesture = gesture;
@@ -347,6 +362,7 @@ export class CreatureRig {
     if (this.preparingWeapon) return;
     if (this.blade?.duration && this.attackAge >= 0 && this.attackAge < this.blade.duration) return;
     this.barbarianRelease = undefined;
+    this.rogueStrike = undefined;
     this.blade = undefined;
     this.rangedSlot = slot;
     this.arcaneFan = arcaneFan;
@@ -575,6 +591,8 @@ export class CreatureRig {
     }
 
     const downed = ctx.state === 'downed';
+    const rogue = !downed && ctx.state === 'alive' && !ctx.cheer ? this.rogueStrike : undefined;
+    this.roguePose = rogue ? rogueStrikePose(rogue.kind, rogue.age) : undefined;
     if (this.spec.legs) {
       // Downed: don't gait, but still anchor feet under the body each frame so a
       // collapsed hero's legs track the body when the camera pans (no detach).
@@ -584,7 +602,14 @@ export class CreatureRig {
     if (this.spec.spine) this.updateSpine(R);
 
     const stance = this.facing;
-    if (this.barbarian) {
+    if (rogue && this.roguePose) {
+      const delta = rogue.angle - stance;
+      this.facing = stance + Math.atan2(Math.sin(delta), Math.cos(delta)) * this.roguePose.drive;
+      this.cos = Math.cos(this.facing);
+      this.sin = Math.sin(this.facing);
+      rogue.age += dt;
+      if (this.roguePose.drive <= 0) this.rogueStrike = undefined;
+    } else if (this.barbarian) {
       this.facing = this.barbarian.heading;
       this.cos = Math.cos(this.facing);
       this.sin = Math.sin(this.facing);
@@ -821,7 +846,9 @@ export class CreatureRig {
           y: this.origin.y + (point.y - this.origin.y) * 0.53 - h * R * heightScale,
         };
       };
-      const sway = clamp((-this.vel.x * this.sin + this.vel.y * this.cos) / 220, -0.28, 0.28);
+      const sway =
+        clamp((-this.vel.x * this.sin + this.vel.y * this.cos) / 220, -0.28, 0.28) -
+        (this.roguePose?.drive ?? 0) * 0.46;
       if (
         garment === 'paladin' ||
         garment === 'rogue' ||
@@ -957,18 +984,24 @@ export class CreatureRig {
       const tuck = this.barbarian?.tuck ?? 0;
       const poseFeet = this.barbarian && (tuck > 0 || this.barbarian.brace > 0.05);
       const stride = this.monk?.stride ?? 0;
+      const lunge = this.roguePose?.stride ?? 0;
       const pivot =
-        stride > 0
-          ? this.bodyPoint({ x: (i === 0 ? 0.97 : -1.44) * stride, y: i === 0 ? -0.62 : 0.68 }, R)
-          : spin || poseFeet
-            ? this.bodyPoint(
-                {
-                  x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
-                  y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
-                },
-                R,
-              )
-            : leg.foot;
+        lunge > 0
+          ? {
+              x: leg.foot.x + this.cos * R * (i === 0 ? lunge : -lunge * 0.57),
+              y: leg.foot.y + this.sin * R * (i === 0 ? lunge : -lunge * 0.57),
+            }
+          : stride > 0
+            ? this.bodyPoint({ x: (i === 0 ? 0.97 : -1.44) * stride, y: i === 0 ? -0.62 : 0.68 }, R)
+            : spin || poseFeet
+              ? this.bodyPoint(
+                  {
+                    x: i === 0 ? 0.16 + 0.34 * tuck : 0.05 - 0.85 * tuck,
+                    y: (i === 0 ? -1 : 1) * (0.88 - tuck * 0.34),
+                  },
+                  R,
+                )
+              : leg.foot;
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
       const forwardness = Math.cos(baseAng);
@@ -1380,9 +1413,7 @@ export class CreatureRig {
         (this.spec.garment === 'paladin' || this.spec.garment === 'cleric')
       )
         hand = this.paladinShieldAnchor(R);
-      const extension =
-        this.rangedSlot === 'basic' || this.bowDraw > 0 || this.druidGesture ? 0.3 : 0;
-      const reachScale = this.spec.garment && !downed ? 1.14 + extension : 1;
+      const reachScale = this.spec.garment && !downed ? this.armReachScale(true) : 1;
       if (this.spec.garment && !downed) {
         hand = clampToReach(hand, shoulder, (arm.l1 + arm.l2) * R * reachScale * 0.98);
       }
@@ -1511,26 +1542,32 @@ export class CreatureRig {
       ctx.castT ?? 0,
       this.attackAge >= 0 ? Math.max(0, 1 - this.attackAge / 0.23) : 0,
     );
-    const staffAngle = this.shieldBash
-      ? this.facing + 1.49
-      : this.spec.garment === 'mage'
-        ? -Math.PI * 0.57 +
-          Math.atan2(
-            Math.sin(this.aimFacing + Math.PI * 0.57),
-            Math.cos(this.aimFacing + Math.PI * 0.57),
-          ) *
-            activeStaff
-        : this.blade
-          ? this.blade.daggerHand === 1 && !this.fullTurn
-            ? this.facing + 0.64
-            : this.bladeAngle()
-          : this.spec.garment === 'knight'
-            ? this.attackAge >= 0
-              ? this.aimFacing
-              : this.facing + 1.05
-            : this.spec.garment === 'rogue' && this.attackAge < 0
-              ? this.facing + 0.64
-              : this.facing;
+    const staffAngle = this.roguePose
+      ? this.facing +
+        0.64 * (1 - this.roguePose.drive) +
+        this.roguePose.bladeAngle * this.roguePose.drive
+      : this.mageGesture === 'rogueDeadlyThrow'
+        ? this.aimFacing + (1 - this.rangedRelease) * 0.64
+        : this.shieldBash
+          ? this.facing + 1.49
+          : this.spec.garment === 'mage'
+            ? -Math.PI * 0.57 +
+              Math.atan2(
+                Math.sin(this.aimFacing + Math.PI * 0.57),
+                Math.cos(this.aimFacing + Math.PI * 0.57),
+              ) *
+                activeStaff
+            : this.blade
+              ? this.blade.daggerHand === 1 && !this.fullTurn
+                ? this.facing + 0.64
+                : this.bladeAngle()
+              : this.spec.garment === 'knight'
+                ? this.attackAge >= 0
+                  ? this.aimFacing
+                  : this.facing + 1.05
+                : this.spec.garment === 'rogue' && this.attackAge < 0
+                  ? this.facing + 0.64
+                  : this.facing;
     const turningWeapon =
       garment === 'barbarian' ||
       garment === 'paladin' ||
@@ -1699,10 +1736,15 @@ export class CreatureRig {
       }
       case 'dagger': {
         const tip = at(w.length);
-        g.moveTo(grip.x, grip.y)
-          .lineTo(tip.x, tip.y)
-          .stroke({ width: 0.13 * R, color: metal, cap: 'round' });
-        g.circle(grip.x, grip.y, 0.1 * R).fill({ color: w.color });
+        if (garment === 'rogue') {
+          const thrown = this.mageGesture === 'rogueDeadlyThrow' && this.rangedRelease > 0.42;
+          if (!thrown) this.drawRogueDagger(g, grip, angle, w.length * R, R, ctx, timeSec);
+        } else {
+          g.moveTo(grip.x, grip.y)
+            .lineTo(tip.x, tip.y)
+            .stroke({ width: 0.13 * R, color: metal, cap: 'round' });
+          g.circle(grip.x, grip.y, 0.1 * R).fill({ color: w.color });
+        }
         if (w.offhand === 'dagger') {
           const ob =
             this.spec.garment === 'rogue' || this.blade?.style === 'daggerSlash'
@@ -1716,9 +1758,12 @@ export class CreatureRig {
                   y: ob.y + Math.sin(offAngle) * w.length * R,
                 }
               : at(w.length * 0.85, -0.5);
-          g.moveTo(ob.x, ob.y)
-            .lineTo(o.x, o.y)
-            .stroke({ width: 0.11 * R, color: metal, cap: 'round' });
+          if (garment === 'rogue')
+            this.drawRogueDagger(g, ob, offAngle, w.length * R * 0.84, R, ctx, timeSec, true);
+          else
+            g.moveTo(ob.x, ob.y)
+              .lineTo(o.x, o.y)
+              .stroke({ width: 0.11 * R, color: metal, cap: 'round' });
         }
         break;
       }
@@ -2006,10 +2051,62 @@ export class CreatureRig {
   }
 
   private daggerOffhandAngle(): number {
+    if (this.roguePose) return this.facing - 0.82 - this.roguePose.drive * 1.14;
+    if (this.spec.garment === 'rogue' && this.shieldBrace > 0)
+      return this.facing - 0.82 - this.shieldBrace * 1.28;
     if (!this.blade) return this.facing - 0.82;
     if (this.fullTurn) return this.bladeAngle() - Math.PI;
     if (this.blade.daggerHand === 1) return this.bladeAngle();
     return this.facing - 0.82;
+  }
+
+  private drawRogueDagger(
+    g: Graphics,
+    grip: Vec2,
+    angle: number,
+    length: number,
+    r: number,
+    ctx: RigDriveCtx,
+    time: number,
+    offhand = false,
+  ): void {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const at = (along: number, across = 0) =>
+      [
+        grip.x + dx * along * length - dy * across * r,
+        grip.y + dy * along * length + dx * across * r,
+      ] as const;
+    const edge = this.rogueStrike?.kind === 'rogueAssassinate' && !offhand ? 0xffc99d : 0xe2e9ee;
+    g.poly([...at(0.13, -0.18), ...at(0.64, -0.13), ...at(1.18), ...at(0.24, 0.19)])
+      .fill(0x43525e)
+      .stroke({ color: 0x202234, width: Math.max(0.75, r * 0.075) });
+    g.poly([...at(0.2), ...at(0.64, -0.13), ...at(1.18), ...at(0.62, 0.05)]).fill(edge);
+    g.moveTo(...at(-0.21))
+      .lineTo(...at(0.2))
+      .stroke({
+        color: 0x926a57,
+        width: Math.max(1.8, r * 0.22),
+        cap: 'round',
+      });
+    g.moveTo(...at(0.14, -0.24))
+      .lineTo(...at(0.14, 0.23))
+      .stroke({
+        color: 0xbba39b,
+        width: Math.max(0.9, r * 0.1),
+        cap: 'round',
+      });
+    if (offhand || (!ctx.rogueVenom && !ctx.rogueSpellblade)) return;
+    for (let i = 0; i < 6; i++) {
+      const phase = (time * (ctx.rogueVenom ? 1.3 : 2.0) + i / 6) % 1;
+      const venom = ctx.rogueVenom && (!ctx.rogueSpellblade || i % 2 === 0);
+      const wave = Math.sin(phase * Math.PI * 2 + i) * (venom ? 0.13 : 0.31);
+      const [x, y] = at(phase * 1.09 + 0.12, wave);
+      g.ellipse(x, y, Math.max(0.9, r * 0.15), Math.max(0.7, r * 0.1)).fill({
+        color: venom ? 0xcce86a : 0xb8dbff,
+        alpha: Math.sin(phase * Math.PI) * 0.9,
+      });
+    }
   }
 
   private unshieldedBrace(hand: Vec2, R: number): Vec2 {
@@ -2038,12 +2135,31 @@ export class CreatureRig {
     };
     if (this.spec.garment !== 'rogue') return point;
     point.y -= R * 0.5;
-    if (this.mageGesture === 'rogueVial') {
-      const release = this.rangedRelease;
-      const u = Math.cos(this.aimFacing),
-        v = Math.sin(this.aimFacing);
-      point.x += R * (u * 1.64 + v * 0.42) * release;
-      point.y += R * (v * 1.64 - 1.28) * release;
+    const pose = this.roguePose;
+    if (pose) {
+      const brace = this.bodyPoint({ x: pose.braceX, y: pose.braceY }, R);
+      point.x += (brace.x - point.x) * pose.drive;
+      point.y += (brace.y - R * pose.braceHeight - point.y) * pose.drive;
+      return this.fitRaisedHand(this.unshieldedBrace(point, R), -1, R);
+    }
+    const gesture = this.mageGesture;
+    const release = this.rangedRelease;
+    if (gesture === 'rogueCoating') {
+      const coat = this.bodyPoint({ x: 0.74, y: 0.33 }, R);
+      point.x += (coat.x - point.x) * release;
+      point.y += (coat.y - R * 1.02 - point.y) * release;
+    } else if (
+      gesture === 'rogueVial' ||
+      gesture === 'rogueMageHand' ||
+      gesture === 'rogueSmoke' ||
+      gesture === 'rogueSnare'
+    ) {
+      const underarm = gesture === 'rogueSmoke' || gesture === 'rogueSnare';
+      const reach = gesture === 'rogueSmoke' ? 0.45 : 1.64;
+      const u = Math.cos(this.aimFacing);
+      const v = Math.sin(this.aimFacing);
+      point.x += R * (u * reach + v * 0.42) * release;
+      point.y += R * (v * reach - (underarm ? 0.28 : 1.28)) * release;
     }
     return this.fitRaisedHand(this.unshieldedBrace(point, R), -1, R);
   }
@@ -2057,6 +2173,12 @@ export class CreatureRig {
       garment === 'sorcerer' ||
       garment === 'warlock'
     );
+  }
+
+  private armReachScale(forSolve = false): number {
+    const extended =
+      this.rangedSlot === 'basic' || this.bowDraw > 0 || (forSolve && this.druidGesture);
+    return 1.14 + (extended ? 0.3 : (this.roguePose?.drive ?? 0) * 0.22);
   }
 
   private freeHand?: Vec2;
@@ -2191,6 +2313,20 @@ export class CreatureRig {
   }
 
   private gripPoint(R: number, ctx: RigDriveCtx, downed: boolean): Vec2 {
+    if (!downed && this.roguePose) {
+      const pose = this.roguePose;
+      const hand = this.bodyPoint({ x: 0.6 + pose.reach, y: 0.61 + pose.wristSide }, R);
+      hand.y -= R * (0.53 + pose.drive * 0.19 + pose.withdraw * 0.35);
+      const carryAngle = this.facing + 0.64;
+      const carryX = this.origin.x + Math.cos(carryAngle) * 1.5 * R;
+      const carryY = this.origin.y + (Math.sin(carryAngle) * 1.5 - 0.48) * R;
+      const weight = clamp(pose.drive + pose.withdraw * 0.35, 0, 1);
+      return this.fitRaisedHand(
+        { x: carryX + (hand.x - carryX) * weight, y: carryY + (hand.y - carryY) * weight },
+        1,
+        R,
+      );
+    }
     if (this.barbarian) {
       const pose = this.barbarian;
       const arm =
@@ -2250,9 +2386,10 @@ export class CreatureRig {
       point.y -= R * (this.blade ? 0.64 + 0.8 * (1 - this.bladePhase()) : 0.94);
     if (!downed && this.spec.garment === 'rogue') {
       point.y -= R * 0.48;
-      const thrust = this.mageGesture === 'rogueBackstab' ? this.rangedRelease : 0;
-      point.x += Math.cos(this.aimFacing) * R * 1.4 * thrust;
-      point.y += Math.sin(this.aimFacing) * R * 1.4 * thrust - R * 0.35 * thrust;
+      const toss = this.mageGesture === 'rogueDeadlyThrow' ? this.rangedRelease : 0;
+      const coat = this.mageGesture === 'rogueCoating' ? this.rangedRelease : 0;
+      point.x += Math.cos(this.aimFacing) * R * (toss * 0.82 - coat * 0.42);
+      point.y += Math.sin(this.aimFacing) * R * toss * 0.82 - R * (toss * 1.08 + coat * 0.36);
     }
     if (!downed && this.spec.garment === 'barbarian') {
       const guard = this.axeGuard;
@@ -2409,10 +2546,7 @@ export class CreatureRig {
     return clampToReach(
       { x: point.x, y: point.y - radius * lift },
       shoulder,
-      (arm.l1 + arm.l2) *
-        radius *
-        (this.rangedSlot === 'basic' || this.bowDraw > 0 ? 1.44 : 1.14) *
-        0.98,
+      (arm.l1 + arm.l2) * radius * this.armReachScale() * 0.98,
     );
   }
 
@@ -2512,11 +2646,11 @@ export class CreatureRig {
 
   /** Body-local → screen: rotate `local * R` by facing and offset from origin. */
   private bodyPoint(local: Vec2, R: number): Vec2 {
-    const lx = local.x * R;
+    const lx = (local.x + (this.roguePose?.lean ?? 0)) * R;
     const ly = local.y * R;
     return {
       x: this.origin.x + lx * this.cos - ly * this.sin,
-      y: this.origin.y + lx * this.sin + ly * this.cos,
+      y: this.origin.y + lx * this.sin + ly * this.cos + (this.roguePose?.crouch ?? 0) * R,
     };
   }
 }

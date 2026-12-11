@@ -193,12 +193,19 @@ function TouchButton({
         ? 'Place ancestor ahead'
         : null;
   const sweep = useHudStore((s) => (s.palmSweep?.slot === cdSlot ? s.palmSweep : undefined));
-  const queued = useHudStore((s) => !!s.palmSweep?.queuedSlot && s.palmSweep.queuedSlot === cdSlot);
+  const queued = useHudStore(
+    (s) => s.flowingQueuedSlot !== undefined && s.flowingQueuedSlot === cdSlot,
+  );
+  const flowReady = useHudStore(
+    (s) => s.flowingReadySlots?.some((readySlot) => readySlot === cdSlot) ?? false,
+  );
   const sweepStatus = queued
     ? 'Queued'
-    : sweep && (sweep.active || sweep.casting || sweep.ready)
+    : sweep
       ? (sweep.blocked ?? (sweep.active ? 'Flowing' : 'Flowing movement'))
-      : null;
+      : flowReady
+        ? 'Flowing movement'
+        : null;
   const breakPrepared = useHudStore(
     (s) =>
       s.state === 'alive' &&

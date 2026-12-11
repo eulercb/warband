@@ -2,6 +2,7 @@ import type { Graphics } from 'pixi.js';
 import type { PlayerView, Vec2 } from '../../engine/core/types';
 import { drawTotemGuard, drawTotemSpiritState } from '../overlays/totemVisual';
 import { drawMonkRecipient } from '../overlays/monkSubclassVisuals';
+import { drawRogueGuard } from '../overlays/rogueVisuals';
 /** Authoritative timed states, shared by geometry, sprite and rig overlays. */
 export function drawDefenseState(
   g: Graphics,
@@ -89,8 +90,13 @@ export function drawDefenseState(
     0,
   );
   if (totemCharges) drawTotemGuard(g, { x, y }, r, p.aim, totemCharges);
-  const guard = guards.find((b) => b.visual !== 'totemGuard');
+  const isRogueGuard = (b: (typeof guards)[number]) =>
+    b.visual === 'rogueSpellShield' || b.visual === 'rogueSleight';
+  const spellGuards = guards.filter(isRogueGuard);
+  const otherGuards = guards.filter((b) => b.visual !== 'totemGuard' && !isRogueGuard(b));
+  const guard = otherGuards[0];
   const angle = Math.atan2(p.aim.y, p.aim.x);
+  if (p.state === 'alive') drawRogueGuard(g, { x, y }, r, angle, time, spellGuards);
   if (p.state === 'alive') drawMonkRecipient(g, { x, y }, r, angle, time, p.buffs);
   if (guard) {
     const palette =
@@ -101,7 +107,7 @@ export function drawDefenseState(
     g.moveTo(x + Math.cos(angle - Math.PI / 3) * radius, y + Math.sin(angle - Math.PI / 3) * radius)
       .arc(x, y, radius, angle - Math.PI / 3, angle + Math.PI / 3)
       .stroke({ color: palette.rim, width: 3, alpha: 0.65 });
-    const count = guards.reduce((total, b) => total + b.mult, 0) - totemCharges;
+    const count = otherGuards.reduce((total, b) => total + b.mult, 0);
     for (let i = 0; i < count; i++) {
       const a = angle + (i - (count - 1) / 2) * Math.min(0.55, 1.8 / Math.max(1, count - 1));
       const nx = Math.cos(a),

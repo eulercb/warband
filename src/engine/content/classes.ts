@@ -117,6 +117,14 @@ export interface PlayerAbilityDef {
     | 'rogueBackstab'
     | 'rogueShadowstep'
     | 'rogueVial'
+    | 'rogueDeathStrike'
+    | 'rogueDeadlyThrow'
+    | 'rogueCoating'
+    | 'rogueSmoke'
+    | 'rogueMageHand'
+    | 'rogueSnare'
+    | 'rogueMirrorCut'
+    | 'rogueSpellShield'
     | 'shadowStrike'
     | 'championEarth'
     | 'championRush'
@@ -1685,7 +1693,7 @@ export function describeAbility(
   if (resolvedShadowCommit(def)) parts.push(shadowCommitDescription(def.kind));
   if (def.palmSweep)
     parts.push(
-      `flow with this special up to ${n(def.palmSweep.distance)}u over ${s(def.palmSweep.distance / 450)} along movement input or aim; cover stops travel; roots prevent travel; no immunity`,
+      `when this special spends Flow, travel up to ${n(def.palmSweep.distance)}u over ${s(def.palmSweep.distance / 450)} along movement input or aim; cover stops travel; roots prevent travel; no immunity`,
     );
   if (def.ancestralRelay)
     parts.push(
@@ -1776,7 +1784,9 @@ export function describeAbility(
   if (def.preparedInvulnOnHit)
     parts.push(`prepared positive hit phases you for ${s(def.preparedInvulnOnHit)}`);
   if (def.echoFraction)
-    parts.push(`first prepared positive hit echoes ${n(def.echoFraction * 100)}% effective damage`);
+    parts.push(
+      `first ${def.kind === 'meleeCone' && def.visualStyle === 'rogueMirrorCut' ? '' : 'prepared '}positive hit echoes ${n(def.echoFraction * 100)}% effective damage`,
+    );
   if (def.markOnPreparedHit)
     parts.push(
       `prepared positive hit marks foe for next direct hit +${n(def.markOnPreparedHit * 100)}% within 4s`,

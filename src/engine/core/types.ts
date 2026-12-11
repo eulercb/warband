@@ -256,8 +256,11 @@ export type AbsorptionVisual =
   | 'wholeInSpirit';
 
 export type TotemSpirit = 'totemBear' | 'totemWolf' | 'totemMend';
+export type RogueBuffArt =
+  'rogueCunning' | 'rogueSleightSpeed' | 'rogueWeb' | 'rogueSmokeSpeed' | 'rogueWebSpeed';
 
 export interface Buff {
+  rogueVisual?: RogueBuffArt;
   /** Keeps independent damage contributions separate while refreshing the same origin. */
   damageOrigin?: string;
   draconicFlight?: boolean;
@@ -283,6 +286,8 @@ export interface Buff {
     | 'flowguard'
     | 'shadowGuard'
     | 'knightWall'
+    | 'rogueSpellShield'
+    | 'rogueSleight'
     | 'totemGuard';
   kind: BuffKind;
   mult: number;
@@ -402,7 +407,11 @@ export interface BuffView {
     | 'fieldProtection'
     | 'natureWard'
     | 'natureRoot'
-    | 'natureBramble';
+    | 'natureBramble'
+    | 'rogueMirrorPhase'
+    | 'rogueSpellShield'
+    | 'rogueSleight'
+    | RogueBuffArt;
   /** Optional public curse owner; old snapshots omit it. */
   ownerId?: EntityId;
   kind: BuffKind;
@@ -597,7 +606,6 @@ export interface PalmSweepView {
     | 'returningTide';
   progress?: number;
   hand?: 0 | 1;
-  queuedSlot?: ExtSlot;
   shape?: import('../content/classes').AbilityKind;
   angle?: number;
   halfAngle?: number;
@@ -652,7 +660,6 @@ export interface Player {
     source: import('../content/classes').PlayerAbilityDef;
   };
   palmEpoch?: number;
-  lastFlowSlot?: ExtSlot;
   flowQueue?: {
     slot: ExtSlot;
     source: import('../content/classes').PlayerAbilityDef;
@@ -1185,6 +1192,10 @@ export interface Projectile {
     | 'concentratedVolley'
     | 'shadowDart'
     | 'splinteringDart'
+    | 'rogueDeadlyThrow'
+    | 'rogueSeekingBlade'
+    | 'rogueMageHand'
+    | 'rogueThreadingBolt'
     | 'hellfireMeteor';
   reflected?: boolean;
   guidance?: GuidanceCast;
@@ -1565,6 +1576,7 @@ export interface PendingStrike {
 export interface GroundZone {
   shadowCloud?: { creeping: boolean; flow: boolean };
   rogueVial?: 'base' | 'grand';
+  rogueField?: 'smoke' | 'cover' | 'snare' | 'livingSnare';
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;
@@ -1811,6 +1823,15 @@ export interface SkillArea {
     | 'rogueAssassinate'
     | 'rogueLeech'
     | 'rogueContact'
+    | 'rogueDeathStrike'
+    | 'rogueMirrorCut'
+    | 'rogueBladeContact'
+    | 'rogueBoltContact'
+    | 'rogueEchoContact'
+    | 'rogueCoatContact'
+    | 'rogueShieldContact'
+    | 'rogueExecution'
+    | 'rogueSpellbladeContact'
     | 'unerringAmbush'
     | 'shadowDartContact'
     | 'shadowSplinters'
@@ -1820,6 +1841,7 @@ export interface SkillArea {
     | 'shadowPrecision'
     | 'shadowLeech'
     | 'monkGuardContact'
+    | 'flowDeflect'
     | 'championRush'
     | 'championWind'
     | 'battleRally'
@@ -1966,7 +1988,7 @@ export type GameEvent =
   | { t: 'downed'; id: EntityId; pos: Vec2 }
   | { t: 'dodge'; id: EntityId; pos: Vec2; leap?: boolean; monkWind?: boolean }
   | { t: 'fontRescue'; pos: Vec2 }
-  | { t: 'reflection'; pos: Vec2 }
+  | { t: 'reflection'; pos: Vec2; parryAngle?: number }
   | { t: 'mirrorShatter'; pos: Vec2; angle: number; targetId?: EntityId }
   | { t: 'phaseOrigin'; from: Vec2; to: Vec2 }
   | { t: 'spellGuidance'; pos: Vec2 }
@@ -2111,6 +2133,8 @@ export interface PlayerView {
   dispelFields?: { id: EntityId; pos: Vec2; radius: number }[];
   fieldTransplants?: FieldTransplantView[];
   palmSweep?: PalmSweepView;
+  flowingReadySlots?: ExtSlot[];
+  flowingQueuedSlot?: ExtSlot;
   shadowReprise?: {
     anchor: Vec2;
     slot: ExtSlot;
@@ -2258,6 +2282,7 @@ export interface ProjectileView {
 export interface ZoneView {
   shadowCloud?: GroundZone['shadowCloud'];
   rogueVial?: GroundZone['rogueVial'];
+  rogueField?: GroundZone['rogueField'];
   wildWard?: boolean;
   prison?: boolean;
   mageBind?: boolean;

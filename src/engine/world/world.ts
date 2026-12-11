@@ -23,6 +23,7 @@ import {
 import {
   advanceReflection,
   reflectContact,
+  redirectParriedProjectile,
   reflectionView,
   resolveReflected,
 } from '../combat/reflection';
@@ -59,11 +60,13 @@ import {
 } from '../combat/returningShot';
 import { tickShadowCommits, shadowCommitViews } from '../combat/shadowCommit';
 import { monkSubclassCue } from '../combat/monkSubclass';
+import { rogueContactCue } from '../combat/roguePresentation';
 import { resolvedShadowCommit } from '../content/classes';
 import { resolvedPalmSweep } from '../content/classes';
 import {
   reservePalmSweep,
   palmSweepView,
+  flowingReadySlots,
   bufferFlowAction,
   maintainFlowQueue,
 } from '../combat/palmSweep';
@@ -1625,7 +1628,7 @@ export class World {
     ab.fieldTransplantCast = reserveFieldTransplant(this, p, original, slot);
     ab.companionCommand = reserveCompanionCommand(p, original, slot, fresh);
     if (resolvedShadowCommit(ab)) ab.castTime = 0;
-    if (capturedAim || resolvedPalmSweep(ab) || resolvedShadowCommit(ab))
+    if (capturedAim || (ab.flowUsed && resolvedPalmSweep(ab)) || resolvedShadowCommit(ab))
       ab.flowAim = { ...(capturedAim ?? p.aim) };
     ab.maneuverCast = maneuverCast(p, ab, moveDir, fresh);
     ab.palmSweepCast = reservePalmSweep(this, p, ab, slot, moveDir, ab.flowAim ?? p.aim);
@@ -1734,7 +1737,6 @@ export class World {
     delete p.companionPresses;
     delete p.shadowCommits;
     delete p.flowQueue;
-    delete p.lastFlowSlot;
     if (p.glide?.palmSweep || p.glide?.vengeancePursuit) p.glide = null;
     delete p.infernalAperture;
     this.projectiles = this.projectiles.filter(
@@ -2101,6 +2103,20 @@ export class World {
     }
     if (proj.presentation === 'shadowDart')
       monkSubclassCue(this, body, 'shadowDartContact', Math.atan2(proj.vel.y, proj.vel.x));
+    if (dealt > 0) {
+      const angle = Math.atan2(proj.vel.y, proj.vel.x);
+      if (proj.presentation === 'rogueDeadlyThrow' || proj.presentation === 'rogueSeekingBlade')
+        rogueContactCue(this, body, 'rogueBladeContact', angle, !!proj.consumesPrecision, proj.pos);
+      if (proj.presentation === 'rogueMageHand' || proj.presentation === 'rogueThreadingBolt')
+        rogueContactCue(
+          this,
+          body,
+          'rogueBoltContact',
+          angle,
+          proj.presentation === 'rogueThreadingBolt',
+          proj.pos,
+        );
+    }
     if (apex && dealt > 0)
       this.events.push({
         t: 'skillArea',
@@ -2214,6 +2230,7 @@ export class World {
       critMultBonus?: number;
       consumesPrecision?: boolean;
       kind?: string;
+      visualStyle?: import('../content/classes').PlayerAbilityDef['visualStyle'];
       controlDamageBonus?: number;
       cursePayoff?: number;
       slowMult?: number;
@@ -2259,6 +2276,7 @@ export class World {
               precision: bonus.precisionOnHit,
               phase: bonus.preparedInvulnOnHit,
               echo: bonus.echoFraction,
+              mirrorEcho: bonus.kind === 'meleeCone' && bonus.visualStyle === 'rogueMirrorCut',
               mark: bonus.markOnPreparedHit,
               cast: bonus.pilotCast,
             },
@@ -2300,6 +2318,7 @@ export class World {
       critMultBonus?: number;
       consumesPrecision?: boolean;
       kind?: string;
+      visualStyle?: import('../content/classes').PlayerAbilityDef['visualStyle'];
       controlDamageBonus?: number;
       cursePayoff?: number;
       slowMult?: number;
@@ -2484,9 +2503,10 @@ export class World {
         applyBuff(source, makeBuff('invuln', 0, pilot.phase, 'mirrorCut'));
       pilot.cast.utilitySpent = true;
     }
-    if (prepared && pilot?.echo && !pilot.cast.echoSpent && effective > 0) {
+    if (pilot?.echo && (prepared || pilot.mirrorEcho) && !pilot.cast.echoSpent && effective > 0) {
       pilot.cast.echoSpent = true;
-      damageEcho(this, source, target, effective * pilot.echo);
+      if (damageEcho(this, source, target, effective * pilot.echo) > 0 && pilot.mirrorEcho)
+        rogueContactCue(this, target, 'rogueEchoContact', angleOf(source.aim));
     }
     if (effective > 0) applyCoating(this, source, target, prepared);
     this.releaseCloseBurst(source, target, effective);
@@ -2621,6 +2641,10 @@ export class World {
   /** A selected hostile body contact retains the existing damage and rider behavior. */
   resolveHostileContact(proj: Projectile, p: Player): boolean {
     if (reflectContact(this, p, proj)) return true;
+    const parry =
+      p.subclassPassiveId === 'openhand_flowguard' && p.classId === 'monk'
+        ? p.buffs.find((buff) => buff.kind === 'parryReady' && buff.remaining > 0)
+        : undefined;
     const incomingSpeed = Math.hypot(proj.vel.x, proj.vel.y) || 1;
     damagePlayer(this, p, proj.damage, {
       x: p.pos.x - (proj.vel.x / incomingSpeed) * 20,
@@ -2630,7 +2654,7 @@ export class World {
     if (proj.slowMult != null && proj.slowMult < 1) {
       applyBuff(p, makeBuff('moveSpeed', proj.slowMult, proj.slowDuration ?? 2, 'bossSlow'));
     }
-    return false;
+    return !!parry && !p.buffs.includes(parry) && redirectParriedProjectile(this, p, proj);
   }
 
   private resolveBossProjectile(proj: Projectile): boolean {
@@ -2704,6 +2728,12 @@ export class World {
     // Re-applied each tick and floored above the tick interval so it clears shortly
     // after the boss leaves (or the zone expires).
     const rootDur = z.roots ? Math.max(z.slowDuration, ZONE_TICK_INTERVAL * 1.5) : 0;
+    const web = z.rogueField === 'snare' || z.rogueField === 'livingSnare';
+    const smoke = z.rogueField === 'smoke' || z.rogueField === 'cover';
+    const rootBuff = () => ({
+      ...makeBuff('root', 0, rootDur, 'zoneRoot'),
+      ...(web && { rogueVisual: 'rogueWeb' as const }),
+    });
     // item 9 — a SLUGGISH zone (Hex / Poison Vial) stretches a boss's wind-up while
     // it stands inside; re-applied per tick and floored above the tick interval so
     // it clears shortly after the boss leaves (mirrors the root cadence).
@@ -2736,7 +2766,7 @@ export class World {
           );
         }
         if (slows) applyBuff(b, makeBuff('moveSpeed', z.slowMult, z.slowDuration, 'zoneSlow'));
-        if (z.roots) applyBuff(b, makeBuff('root', 0, rootDur, 'zoneRoot'));
+        if (z.roots) applyBuff(b, rootBuff());
         if (castSlows) applyBuff(b, makeBuff('castSlow', z.castSlow!, castSlowDur, 'zoneCastSlow'));
       }
       for (const a of this.adds) {
@@ -2762,7 +2792,7 @@ export class World {
           }
           if (a.charm) continue;
           if (slows) applyBuff(a, makeBuff('moveSpeed', z.slowMult, z.slowDuration, 'zoneSlow'));
-          if (z.roots) applyBuff(a, makeBuff('root', 0, rootDur, 'zoneRoot'));
+          if (z.roots) applyBuff(a, rootBuff());
           if (castSlows)
             applyBuff(a, makeBuff('castSlow', z.castSlow!, castSlowDur, 'zoneCastSlow'));
         }
@@ -2797,7 +2827,10 @@ export class World {
             damageOrigin: b.damageOrigin ?? `${z.ownerId}:${z.kind}`,
           });
         if (b.moveMult != null)
-          applyBuff(p, makeBuff('moveSpeed', b.moveMult, b.duration, 'zoneAllyMove'));
+          applyBuff(p, {
+            ...makeBuff('moveSpeed', b.moveMult, b.duration, 'zoneAllyMove'),
+            rogueVisual: web ? 'rogueWebSpeed' : smoke ? 'rogueSmokeSpeed' : undefined,
+          });
       }
     }
   }
@@ -4470,6 +4503,8 @@ export class World {
       shadowReprise: shadowRepriseView(this, p),
       ancestralRelay: ancestralRelayView(this, p),
       palmSweep: palmSweepView(this, p),
+      flowingReadySlots: flowingReadySlots(this, p),
+      flowingQueuedSlot: p.flowQueue?.slot,
       shadowCommits: shadowCommitViews(this, p),
       infernalAperture: apertureView(this, p),
       buffs: p.buffs.map((b) => {
@@ -4685,6 +4720,7 @@ export class World {
       groundZones: this.groundZones.map((z) => ({
         shadowCloud: z.shadowCloud,
         rogueVial: z.rogueVial,
+        rogueField: z.rogueField,
         wildWard: z.wildWard,
         mageBind: z.mageBind,
         prison: z.prison,

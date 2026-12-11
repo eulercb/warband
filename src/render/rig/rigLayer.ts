@@ -84,7 +84,10 @@ function driveCast(rig: CreatureRig | undefined, e: Extract<GameEvent, { t: 'cas
     e.visualStyle === 'wavePalm' ||
     e.visualStyle === 'wholeness' ||
     e.visualStyle === 'shadowStep' ||
-    e.visualStyle === 'shadowStrike'
+    e.visualStyle === 'shadowStrike' ||
+    e.visualStyle === 'rogueBackstab' ||
+    e.visualStyle === 'rogueDeathStrike' ||
+    e.visualStyle === 'rogueMirrorCut'
   )
     return;
   if (e.visualStyle === 'barbarianRage' || e.visualStyle === 'berserkerFrenzy')
@@ -199,6 +202,13 @@ export class RigLayer {
           if (e.area.style === 'shadowStrike' || e.area.style === 'unerringAmbush')
             rig?.triggerMonkRelease('shadow', e.area.angle);
           if (e.area.style === 'wholeness') rig?.triggerMonkRelease('center', e.area.angle);
+          if (
+            e.area.style === 'rogueBackstab' ||
+            e.area.style === 'rogueAssassinate' ||
+            e.area.style === 'rogueDeathStrike' ||
+            e.area.style === 'rogueMirrorCut'
+          )
+            rig?.triggerRogueStrike(e.area.style, e.area.angle);
         }
         if (e.area.style === 'berserkerChain' || e.area.style === 'bindingChain')
           this.nodes.get(e.sourceId)?.rig.triggerBarbarianRelease('chain', e.area.angle);
@@ -349,10 +359,11 @@ export class RigLayer {
               b.kind === 'rescueStrike' ||
               b.kind === 'precision' ||
               b.kind === 'radiantCharge' ||
-              b.kind === 'spellblade' ||
               b.kind === 'evocation' ||
               b.kind === 'rampage'),
         ),
+        rogueSpellblade: p.buffs.some((b) => b.kind === 'spellblade' && b.remaining > 0),
+        rogueVenom: p.buffs.some((b) => b.kind === 'venomReady' && b.remaining > 0),
         // A charged cast drives the cast pose. Sub slots have no dedicated pose, so they
         // fall back to the a1 cast pose; the cast bar over the head carries the progress.
         castSlot: p.echoWindup ? undefined : castPoseSlot(p.castSlot),

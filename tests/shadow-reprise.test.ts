@@ -22,7 +22,7 @@ import { describeAbility, getClass } from '../src/engine/content/classes';
 import type { ExtSlot, InputCommand, Player } from '../src/engine/core/types';
 import { describeCharOffer, previewAbilityTable } from '../src/engine/content/charUpgrades';
 import { drawShadowAnchor } from '../src/render/pipeline/shadowVisuals';
-import type { Graphics } from 'pixi.js';
+import { Graphics } from 'pixi.js';
 
 afterEach(() => setForgeSeed(null));
 const zero = { x: 0, y: 0 };
@@ -488,17 +488,14 @@ describe('Reprise component and portability', () => {
     expect(p.shadowReprise).toBeUndefined();
   });
   it('draws waiting, available and blocked public markers with no host token', () => {
-    const g = {
-      moveTo: () => g,
-      lineTo: () => g,
-      closePath: () => g,
-      stroke: () => g,
-    } as unknown as Graphics;
+    const g = new Graphics();
     const { w, p } = armed();
     const view = shadowRepriseView(w, p)!;
     drawShadowAnchor(g, view, zero, 1, true, { x: 100, y: 0 });
     drawShadowAnchor(g, view, zero, 1, true, zero);
     drawShadowAnchor(g, { ...view, armed: false, remaining: 0.5 }, zero, 0.5, false);
     drawShadowAnchor(g, { ...view, blocked: 'Rooted' }, zero, 1, true);
+    expect(g.context.instructions.length).toBeGreaterThan(0);
+    g.destroy();
   });
 });

@@ -171,6 +171,8 @@ export interface RigDriveCtx {
   magicGuard?: boolean;
   parrying?: boolean;
   armedStrike?: boolean;
+  rogueSpellblade?: boolean;
+  rogueVenom?: boolean;
   mobileRelease?: import('../../engine/core/types').PlayerView['mobileRelease'];
   castSlot?: AbilitySlot | null;
   drawingProjectile?: boolean;

@@ -112,7 +112,7 @@ it('keeps the Wave and Barrage previews and active forms visually distinct', () 
         origin,
         active,
         ready: !active,
-        casting: false,
+        casting: !active,
         blocked: null,
         radius: 20,
         dir: { x: 1, y: 0 },

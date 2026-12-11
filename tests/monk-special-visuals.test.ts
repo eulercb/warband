@@ -213,7 +213,7 @@ describe('Monk starting special contact', () => {
     }
     expect(open.foe.hp).toBeLessThan(bossHp);
     expect(pulled).toBe(true);
-    expect(open.view().palmSweep?.active).toBe(false);
+    expect(open.view().palmSweep).toBeUndefined();
 
     const shadow = setup(['mo_shadow_g_b'], ['mo_shadow_strike']);
     applyBuff(shadow.p, makeBuff('flow', 1, 4, 'flow'));

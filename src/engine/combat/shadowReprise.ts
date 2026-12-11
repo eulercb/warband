@@ -139,6 +139,6 @@ export function tryShadowReturn(w: World, p: Player, slot: ExtSlot, fresh: boole
   delete p.shadowReprise; // consume before moving; never invoke cast hooks
   const from = { ...p.pos };
   p.pos = { x: wrapCoord(r.anchor.x, w.arena.w), y: wrapCoord(r.anchor.y, w.arena.h) };
-  w.events.push({ t: 'blink', id: p.id, from, to: { ...p.pos } });
+  w.events.push({ t: 'blink', id: p.id, from, to: { ...p.pos }, presentation: 'rogueShadow' });
   return true;
 }
