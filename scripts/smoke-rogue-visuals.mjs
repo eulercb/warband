@@ -110,6 +110,14 @@ const cases = [
     upgrades: ['ro_trickster_snare_g'],
   },
   {
+    label: 'stacked-poisons',
+    picks: ['ro_assassin_poison'],
+    prep: 'a2',
+    close: true,
+    upgrades: ['ro_assassin_g_b'],
+    poisonStack: true,
+  },
+  {
     label: 'mirror-cut',
     picks: ['ro_trickster_step', 'ro_trickster_shield'],
     prep: 'sub2',
@@ -206,6 +214,7 @@ try {
       const { Host } = await import('/src/net/session/host.ts');
       const { Renderer } = await import('/src/render/pipeline/renderer.ts');
       const { damagePlayer } = await import('/src/engine/combat/combat.ts');
+      const { applyFieldPoison, tickVenoms } = await import('/src/engine/combat/skillRetouches.ts');
       const { InputManager } = await import('/src/input/input.ts');
       const { pushHud } = await import('/src/ui/state/hudBridge.ts');
       const { useStore } = await import('/src/ui/state/store.ts');
@@ -314,7 +323,7 @@ try {
           echoingCut: world.events.some((e) => e.t === 'hit' && e.echoingCut),
           damageNumbers: renderer.fxTextLayer.children
             .filter((text) => text.visible && /^\d+!?$/.test(text.text))
-            .map((text) => ({ x: text.x, text: text.text })),
+            .map((text) => ({ x: text.x, text: text.text, fill: text.style.fill })),
           blinks: world.events.filter((e) => e.t === 'blink'),
         };
       }
@@ -331,6 +340,13 @@ try {
         read,
         placeTarget,
         incoming,
+        layeredPoisonTick() {
+          world.events = [];
+          applyFieldPoison(world, hero, foe, 11);
+          tickVenoms(world, 1);
+          publish();
+          return read();
+        },
         center: () => renderer.camera.worldToScreen(hero.pos),
       };
     });
@@ -400,6 +416,20 @@ try {
       }
       if (spec.area || spec.reprise) await shot('ready');
       let first = await press(slot);
+      if (spec.poisonStack) {
+        assert.ok(first.buffs.filter((buff) => buff.kind === 'venomReady').length === 2);
+        await press('a1');
+        const layered = await page.evaluate(() => window.rogueFixture.layeredPoisonTick());
+        assert.equal(
+          layered.states.filter((buff) => buff.kind === 'venom' && buff.remaining > 0).length,
+          3,
+        );
+        const numbers = layered.damageNumbers.filter((number) => number.fill === 0xcbe87b);
+        assert.equal(numbers.length, 3);
+        const positions = numbers.map((number) => number.x).sort((a, b) => a - b);
+        assert.ok(positions.slice(1).every((x, i) => x - positions[i] >= 32));
+        await shot('three-ticks');
+      }
       if (spec.projectile) {
         assert.ok(
           first.projectiles.some((p) => p.presentation === spec.projectile),

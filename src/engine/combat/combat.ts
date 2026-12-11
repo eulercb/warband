@@ -107,6 +107,7 @@ export interface EventSink {
  * styling. All optional; absent = an ordinary hit.
  */
 export interface HitMods {
+  poisonTick?: boolean;
   shadowPrecision?: boolean;
   companionCommand?: import('../core/types').CompanionCommandCast;
   maneuverCast?: import('../core/types').ManeuverCast;
@@ -553,6 +554,7 @@ export function damageBoss(
     side: 'boss',
     crit: mods?.crit,
     backstab: mods?.backstab,
+    ...(mods?.poisonTick && { poisonTick: true }),
     ...(effective > 0 &&
       (mods?.shadowPrecision || counterBuff?.monkVisual === 'shadowCounter') && {
         shadowContact: true,
@@ -643,6 +645,7 @@ export function damageAdd(
     side: 'boss',
     crit: mods?.crit,
     backstab: mods?.backstab,
+    ...(mods?.poisonTick && { poisonTick: true }),
     ...(effective > 0 &&
       (mods?.shadowPrecision || counterBuff?.monkVisual === 'shadowCounter') && {
         shadowContact: true,
@@ -807,6 +810,7 @@ export function healPlayer(
   source: Player | null,
   target: Player,
   amount: number,
+  bardReceipt?: boolean,
 ): number {
   if (target.state !== 'alive') return 0;
   const effective = Math.min(payFaithWound(target, amount), target.maxHp - target.hp);
@@ -828,6 +832,7 @@ export function healPlayer(
     pos: { x: target.pos.x, y: target.pos.y },
     amount: effective,
     targetId: target.id,
+    ...(bardReceipt && { bardReceipt }),
   });
   return effective;
 }

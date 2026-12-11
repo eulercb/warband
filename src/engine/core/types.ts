@@ -253,7 +253,11 @@ export type AbsorptionVisual =
   | 'spiritReserve'
   | 'spiritShelter'
   | 'shelteredCrossing'
-  | 'wholeInSpirit';
+  | 'wholeInSpirit'
+  | 'bardShelter';
+
+export type BardSupportArt =
+  'inspiration' | 'chorus' | 'shelter' | 'healingWord' | 'rebirth' | 'rally';
 
 export type TotemSpirit = 'totemBear' | 'totemWolf' | 'totemMend';
 export type RogueBuffArt =
@@ -381,6 +385,7 @@ export interface BuffView {
     | 'phaseShift'
     | 'dragonWings'
     | 'celestialWings'
+    | 'rallyFlight'
     | 'moltenRetort'
     | 'hellishRetort'
     | 'infernalRetort'
@@ -1586,6 +1591,7 @@ export interface GroundZone {
   natureArt?: NatureFieldArt;
   naturePaths?: boolean;
   rally?: { visitors: number[]; epoch: number };
+  bardField?: 'rebirth';
   refuge?: RefugeSource;
   revivalFont?: FontSource;
   whisperCast?: WhisperCast;
@@ -1777,6 +1783,12 @@ export interface SkillArea {
     | 'beastBond'
     | 'clericHeal'
     | 'clericMiracle'
+    | 'bardWhispers'
+    | 'bardCrescendo'
+    | 'bardDiscordContact'
+    | 'bardPullContact'
+    | 'bardLeech'
+    | 'bardHarmony'
     | 'lightRadiance'
     | 'lightReversal'
     | 'paladinHands'
@@ -1944,6 +1956,7 @@ export type GameEvent =
       radiant?: boolean;
       rage?: boolean;
       mageTransfer?: boolean;
+      bardArt?: BardSupportArt;
       spellWeave?: boolean;
       defenseContact?: 'block' | 'parry';
       preparedContact?: boolean;
@@ -1960,8 +1973,9 @@ export type GameEvent =
       backstab?: boolean;
       shadowContact?: boolean;
       echoingCut?: boolean;
+      poisonTick?: boolean;
     }
-  | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId }
+  | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId; bardReceipt?: boolean }
   | {
       t: 'cast';
       ability: string;
@@ -2299,6 +2313,7 @@ export interface ZoneView {
   natureFollowing?: boolean;
   followsTarget?: boolean;
   rally?: boolean;
+  bardField?: GroundZone['bardField'];
   revivalFont?: FontFamily;
   side?: Side;
   curseStyle?: CurseStyle;

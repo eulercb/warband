@@ -1,3 +1,4 @@
+import { buffLabel } from '../src/render/overlays/buffGlyphs';
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
@@ -173,4 +174,15 @@ describe('combined Assassin coating preparation', () => {
     }
     expect(retained).toBeGreaterThan(0);
   });
+});
+
+it('reports the active count separately from the longest poison timer', () => {
+  expect(buffLabel([{ kind: 'venom', mult: 24, remaining: 4 }])).toBe('🧪4');
+  expect(
+    buffLabel([
+      { kind: 'venom', mult: 24, remaining: 4 },
+      { kind: 'venom', mult: 12, remaining: 3 },
+      { kind: 'venom', mult: 18, remaining: 0 },
+    ]),
+  ).toBe('🧪×2 4s');
 });

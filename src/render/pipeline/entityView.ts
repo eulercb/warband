@@ -2,6 +2,7 @@ import { drawBerserkerFault } from '../overlays/berserkerVisual';
 import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
 import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
 import { drawRogueBuff, drawRogueField, drawRogueProjectile } from '../overlays/rogueVisuals';
+import { drawBardField, drawBardShelter } from '../overlays/bardVisuals';
 import { sub as torusSub } from '../../engine/core/torus';
 import { ZONE_TICK_INTERVAL } from '../../engine/core/constants';
 import { playerVisualHeadroom } from '../rig/mageGarment';
@@ -150,6 +151,14 @@ export function drawBuffGlows(
       const style = absorption.visual;
       if (style === 'bearReserve' || style === 'spiritReserve' || style === 'spiritShelter')
         drawTotemAbsorption(g, { x, y }, bodyR, timeSec, style);
+      else if (style === 'bardShelter')
+        drawBardShelter(
+          g,
+          { x, y },
+          bodyR * 1.22,
+          timeSec,
+          Math.min(0.95, absorption.remaining * 3),
+        );
       else if (style !== 'shelteredCrossing' && style !== 'wholeInSpirit')
         drawBubble(g, x, y, bodyR, timeSec);
     }
@@ -167,21 +176,27 @@ export function drawBuffGlows(
     const authored = new Set<BuffView>();
     for (const b of buffs) {
       if (b.remaining > 0 && drawRogueBuff(g, { x, y }, bodyR, b, timeSec)) authored.add(b);
-      if (b.kind === 'venom' && b.remaining > 0) {
-        for (let i = 0; i < 6; i++) {
-          const phase = (i / 6 + timeSec * 0.83) % 1;
-          const side = Math.sin(i * 11.67 + phase * 2) * bodyR * 0.75;
-          g.circle(
-            x + side,
-            y + bodyR * (0.52 - phase * 1.7),
-            Math.max(0.8, bodyR * (0.16 - phase * 0.07)),
-          ).fill({ color: 0xbada54, alpha: Math.sin(Math.PI * phase) * 0.86 });
-        }
-      }
+    }
+    const poisons = buffs.filter((buff) => buff.kind === 'venom' && buff.remaining > 0);
+    for (const [index, poison] of poisons.entries()) {
+      const phase = (index * 0.47 + timeSec * 0.83) % 1;
+      const row = Math.floor(index / 5);
+      const col = index % 5;
+      const count = Math.min(5, poisons.length - row * 5);
+      const px = x + (col - (count - 1) / 2) * 10;
+      const py = y + bodyR + (states.length ? 25 : 11) + row * 11;
+      const alpha = Math.min(1, poison.remaining * 3);
+      g.circle(px, py, 4.3).fill({ color: 0x162817, alpha: alpha * 0.94 });
+      g.ellipse(px, py, 2.4, 3.1).fill({ color: 0xc4ed65, alpha });
+      g.circle(px, py - phase * bodyR * 0.7, 1.7).fill({
+        color: 0xd9fa91,
+        alpha: Math.sin(Math.PI * phase) * alpha,
+      });
     }
     for (const b of buffs) {
       if (authored.has(b) || b.kind === 'spellblade') continue;
       if (b.visual === 'barbarianRage' || b.visual === 'undyingRage') continue;
+      if (b.visual === 'rallyFlight') continue;
       const glow = buffGlow(b.kind, b.mult);
       if (!glow) continue;
       drawRing(glow);
@@ -1285,6 +1300,10 @@ export function drawZone(
   const r = z.radius * scale;
   const { x, y } = screen;
 
+  if (z.rally || z.bardField) {
+    drawBardField(g, z, screen, scale, time);
+    return;
+  }
   if (z.natureArt === 'earthTotem') {
     drawEarthTotem(g, z, screen, scale, time);
     return;

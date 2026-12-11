@@ -3033,7 +3033,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 420, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "bardHealingWord", "after": "fireball" }
           ],
           "atCap": [
             { "path": "abilities.a2.bardSong", "before": "harmony", "after": null },
@@ -3047,7 +3047,7 @@
             { "path": "abilities.a2.projCount", "before": null, "after": 1 },
             { "path": "abilities.a2.projSpeed", "before": null, "after": 480 },
             { "path": "abilities.a2.range", "before": 420, "after": null },
-            { "path": "abilities.a2.visualStyle", "before": null, "after": "fireball" }
+            { "path": "abilities.a2.visualStyle", "before": "bardHealingWord", "after": "fireball" }
           ]
         },
         {
@@ -3364,7 +3364,11 @@
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "bardWhispers",
+              "after": "rogueShadowstep"
+            }
           ],
           "atCap": [
             { "path": "abilities.a3.bardSong", "before": "discord", "after": null },
@@ -3378,7 +3382,11 @@
             { "path": "abilities.a3.range", "before": null, "after": 240 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": null, "after": "rogueShadowstep" }
+            {
+              "path": "abilities.a3.visualStyle",
+              "before": "bardWhispers",
+              "after": "rogueShadowstep"
+            }
           ]
         },
         {
@@ -3774,7 +3782,11 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Inspiration", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 420, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "bardInspiration",
+              "after": "barbarianRage"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": "chorus", "after": null },
@@ -3786,7 +3798,11 @@
             { "path": "abilities.a1.momentumWindow", "before": null, "after": 6 },
             { "path": "abilities.a1.name", "before": "Inspiration", "after": "Rage" },
             { "path": "abilities.a1.range", "before": 420, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": null, "after": "barbarianRage" }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "bardInspiration",
+              "after": "barbarianRage"
+            }
           ]
         },
         {
@@ -4507,6 +4523,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 400 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "bardWhispers", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4524,6 +4541,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 400 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": 1 },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": 0.7 },
+            { "path": "abilities.a3.visualStyle", "before": "bardWhispers", "after": null },
             { "path": "abilities.a3.zoneDuration", "before": null, "after": 5 },
             { "path": "abilities.a3.zoneKind", "before": null, "after": "poison" },
             { "path": "abilities.a3.zoneTickDamage", "before": null, "after": 12 }
@@ -4784,7 +4802,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
+            { "path": "abilities.a3.visualStyle", "before": "bardWhispers", "after": "monkWind" }
           ],
           "atCap": [
             { "path": "abilities.a3.bardSong", "before": "discord", "after": null },
@@ -4803,7 +4821,7 @@
             { "path": "abilities.a3.range", "before": null, "after": 250 },
             { "path": "abilities.a3.slowDuration", "before": 2, "after": null },
             { "path": "abilities.a3.slowMult", "before": 0.5, "after": null },
-            { "path": "abilities.a3.visualStyle", "before": null, "after": "monkWind" }
+            { "path": "abilities.a3.visualStyle", "before": "bardWhispers", "after": "monkWind" }
           ]
         },
         {
@@ -4880,7 +4898,11 @@
             { "path": "abilities.a1.kind", "before": "taunt", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "knightTaunt",
+              "after": "bardInspiration"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4895,7 +4917,11 @@
             { "path": "abilities.a1.kind", "before": "taunt", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Taunt", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "knightTaunt", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "knightTaunt",
+              "after": "bardInspiration"
+            }
           ]
         },
         {
@@ -4915,7 +4941,8 @@
             { "path": "abilities.a1.projCount", "before": 3, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 700, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null }
+            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4930,7 +4957,8 @@
             { "path": "abilities.a1.projCount", "before": 3, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 700, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null }
+            { "path": "abilities.a1.spreadDeg", "before": 30, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" }
           ]
         },
         {
@@ -4952,7 +4980,7 @@
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 480, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": "bardInspiration" }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4969,7 +4997,7 @@
             { "path": "abilities.a1.projCount", "before": 1, "after": null },
             { "path": "abilities.a1.projSpeed", "before": 480, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": null }
+            { "path": "abilities.a1.visualStyle", "before": "fireball", "after": "bardInspiration" }
           ]
         },
         {
@@ -4986,7 +5014,11 @@
             { "path": "abilities.a1.momentumWindow", "before": 6, "after": null },
             { "path": "abilities.a1.name", "before": "Rage", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "barbarianRage", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "barbarianRage",
+              "after": "bardInspiration"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -4998,7 +5030,11 @@
             { "path": "abilities.a1.momentumWindow", "before": 6, "after": null },
             { "path": "abilities.a1.name", "before": "Rage", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "barbarianRage", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "barbarianRage",
+              "after": "bardInspiration"
+            }
           ]
         },
         {
@@ -5019,7 +5055,11 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 58, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "rogueBackstab", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "bardInspiration"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -5035,7 +5075,11 @@
             { "path": "abilities.a1.kind", "before": "meleeCone", "after": "buffAlly" },
             { "path": "abilities.a1.name", "before": "Backstab", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 58, "after": 420 },
-            { "path": "abilities.a1.visualStyle", "before": "rogueBackstab", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "rogueBackstab",
+              "after": "bardInspiration"
+            }
           ]
         },
         {
@@ -5056,6 +5100,7 @@
             { "path": "abilities.a1.roots", "before": true, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1.2, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" },
             { "path": "abilities.a1.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "entangle", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 6, "after": null },
@@ -5075,6 +5120,7 @@
             { "path": "abilities.a1.roots", "before": true, "after": null },
             { "path": "abilities.a1.slowDuration", "before": 1.2, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.3, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" },
             { "path": "abilities.a1.zoneDuration", "before": 4, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "entangle", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 6, "after": null },
@@ -5098,7 +5144,11 @@
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 62, "after": 420 },
             { "path": "abilities.a1.stun", "before": 0.9, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "monkStrike",
+              "after": "bardInspiration"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -5113,7 +5163,11 @@
             { "path": "abilities.a1.name", "before": "Stunning Strike", "after": "Inspiration" },
             { "path": "abilities.a1.range", "before": 62, "after": 420 },
             { "path": "abilities.a1.stun", "before": 0.9, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "monkStrike", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "monkStrike",
+              "after": "bardInspiration"
+            }
           ]
         },
         {
@@ -5136,7 +5190,11 @@
             { "path": "abilities.a1.projSpeed", "before": 460, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
             { "path": "abilities.a1.surgeTwin", "before": true, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "sorcererMeteor", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "sorcererMeteor",
+              "after": "bardInspiration"
+            }
           ],
           "atCap": [
             { "path": "abilities.a1.bardSong", "before": null, "after": "chorus" },
@@ -5154,7 +5212,11 @@
             { "path": "abilities.a1.projSpeed", "before": 460, "after": null },
             { "path": "abilities.a1.range", "before": null, "after": 420 },
             { "path": "abilities.a1.surgeTwin", "before": true, "after": null },
-            { "path": "abilities.a1.visualStyle", "before": "sorcererMeteor", "after": null }
+            {
+              "path": "abilities.a1.visualStyle",
+              "before": "sorcererMeteor",
+              "after": "bardInspiration"
+            }
           ]
         },
         {
@@ -5176,6 +5238,7 @@
             { "path": "abilities.a1.range", "before": 400, "after": 420 },
             { "path": "abilities.a1.slowDuration", "before": 1, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.7, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "poison", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 12, "after": null }
@@ -5195,6 +5258,7 @@
             { "path": "abilities.a1.range", "before": 400, "after": 420 },
             { "path": "abilities.a1.slowDuration", "before": 1, "after": null },
             { "path": "abilities.a1.slowMult", "before": 0.7, "after": null },
+            { "path": "abilities.a1.visualStyle", "before": null, "after": "bardInspiration" },
             { "path": "abilities.a1.zoneDuration", "before": 5, "after": null },
             { "path": "abilities.a1.zoneKind", "before": "poison", "after": null },
             { "path": "abilities.a1.zoneTickDamage", "before": 12, "after": null }
@@ -9951,7 +10015,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Shadowstep leaves a 6s anchor. Land a prepared direct hit to unlock a 2s return with +120u reach. Slash +8% crit, Backstab +0.25× crit damage, Shadowstep precision +2s",
+      "description": "Shadowstep leaves a 6s anchor. Land a prepared direct hit to unlock a 2s return with +300u reach. Slash +8% crit, Backstab +0.25× crit damage, Shadowstep precision +2s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": true,

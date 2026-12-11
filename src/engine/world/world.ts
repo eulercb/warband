@@ -4737,6 +4737,7 @@ export class World {
           (!!z.natureArt && z.followAcquired && (z.zoneFollow ?? 0) > 0) || undefined,
         natureCanopy: (!!z.natureArt && (z.allyBuff?.defMult ?? 1) < 1) || undefined,
         rally: !!z.rally,
+        bardField: z.bardField,
         revivalFont: fontAvailable(this, z) ? z.revivalFont!.family : undefined,
         supportKinds: zoneSupportKinds(z),
         side: z.side,

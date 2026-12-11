@@ -143,6 +143,9 @@ export interface PlayerAbilityDef {
     | 'lightRadiance'
     | 'lightGuiding'
     | 'lightFlash'
+    | 'bardInspiration'
+    | 'bardHealingWord'
+    | 'bardWhispers'
     | 'lightWarding'
     | 'lightDawnSmite'
     | 'beastPounce'
@@ -1127,6 +1130,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a1: {
         slot: 'a1',
         name: 'Inspiration',
+        visualStyle: 'bardInspiration',
         bardSong: 'chorus',
         kind: 'buffAlly',
         cooldown: 12,
@@ -1139,6 +1143,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a2: {
         slot: 'a2',
         name: 'Healing Word',
+        visualStyle: 'bardHealingWord',
         bardSong: 'harmony',
         kind: 'heal',
         cooldown: 4,
@@ -1148,6 +1153,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a3: {
         slot: 'a3',
         name: 'Dissonant Whispers',
+        visualStyle: 'bardWhispers',
         bardSong: 'discord',
         kind: 'pbaoe',
         cooldown: 10,

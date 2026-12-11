@@ -32,6 +32,7 @@ export function buffView(b: Buff): BuffView {
   )
     view.visual = 'dragonWings';
   if (b.kind === 'flight' && b.source === 'celestialWings') view.visual = 'celestialWings';
+  if (b.kind === 'flight' && b.source === 'rallyFlight') view.visual = 'rallyFlight';
   if (b.kind === 'absorption' && b.absorptionVisual) view.visual = b.absorptionVisual;
   if (b.kind === 'damageTaken' && b.natureWard) view.visual = 'natureWard';
   if (b.kind === 'root' && b.source === 'zoneRoot') view.visual = 'natureRoot';

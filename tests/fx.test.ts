@@ -77,7 +77,27 @@ it('separates Echoing Cut damage from the direct strike as both numbers rise', (
   expect(layer.children.filter((text) => text.visible).map((text) => text.text)).toEqual(['42']);
 });
 
-it('fits the ice to a wide creature and draws the moving surface highlight', () => {
+it('keeps three poison ticks and a direct hit in separate lanes across event batches', () => {
+  const layer = new Container<Text>();
+  const fx = new Fx(layer);
+  const camera = new Camera(1600, 1000);
+  const g = new Graphics();
+  const hit = { t: 'hit', targetId: 4, pos: castEvent.pos, side: 'boss' } as const;
+  fx.processEvents([{ ...hit, amount: 120, crit: true }], camera);
+  fx.update(30);
+  fx.processEvents(
+    [24, 12, 8].map((amount) => ({ ...hit, amount, poisonTick: true })),
+    camera,
+  );
+  fx.draw(g, camera);
+  const text = layer.children.filter((number) => number.visible);
+  expect(text.map((number) => number.text)).toEqual(['120!', '24', '12', '8']);
+  expect(text[1].style.fill).toBe(0xcbe87b);
+  const positions = text.map((number) => number.x).sort((a, b) => a - b);
+  expect(positions.slice(1).every((x, index) => x - positions[index] >= 32)).toBe(true);
+});
+
+it('animates fading frost vapor across a wide creature', () => {
   const g = new Graphics();
   const center = { x: 150, y: 100 };
   const frame = (time: number, remaining: number) => {
@@ -90,8 +110,8 @@ it('fits the ice to a wide creature and draws the moving surface highlight', () 
     );
   };
   const first = frame(0.23, 1);
-  expect(g.getLocalBounds().width).toBeGreaterThan(88);
-  expect(g.getLocalBounds().minY).toBeLessThan(75);
+  expect(g.getLocalBounds().width).toBeGreaterThan(60);
+  expect(g.getLocalBounds().minY).toBeLessThan(92);
   expect(frame(0.47, 1)).not.toBe(first);
   expect(frame(0.23, 0.1)).not.toBe(first);
 });

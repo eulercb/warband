@@ -205,11 +205,11 @@ describe('Shadow Reprise combat contract', () => {
     use(w, p, 'a2');
     expect(p.shadowReprise).toBeDefined();
     p.shove = null;
-    p.pos.x = 900;
+    p.pos.x = 1100;
     expect(shadowRepriseView(w, p)?.blocked).toBe('Out of range');
     use(w, p, 'a2');
     expect(p.shadowReprise).toBeDefined();
-    p.pos.x = 830;
+    p.pos.x = 1000;
     use(w, p, 'a2');
     expect(p.pos.x).toBe(500);
   });
@@ -287,7 +287,7 @@ describe('Shadow Reprise combat contract', () => {
     const { w, p } = setup();
     delete p.abilities!.a2.range;
     use(w, p, 'a2');
-    expect(p.shadowReprise?.range).toBe(p.abilities!.a2.shadowReprise!.range + 120);
+    expect(p.shadowReprise?.range).toBe(p.abilities!.a2.shadowReprise!.range + 300);
     delete (p.cooldowns as Partial<typeof p.cooldowns>).a2;
     hit(w, p);
     expect(p.shadowReprise?.armedTick).toBeUndefined();
@@ -461,7 +461,7 @@ describe('Reprise component and portability', () => {
       getClass('rogue').abilities.a2,
     );
     use(w, p, 'a2');
-    expect(p.shadowReprise?.range).toBe(p.abilities!.a2.range! + 120);
+    expect(p.shadowReprise?.range).toBe(p.abilities!.a2.range! + 300);
     hit(w, p, true, 10, p.shadowReprise!.cast);
     expect(p.shadowReprise?.armedTick).toBeUndefined();
     hit(w, p);

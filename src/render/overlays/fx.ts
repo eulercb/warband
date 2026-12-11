@@ -3,6 +3,7 @@ import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martial
 import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
 import { drawCrossingWind, drawMonkSubclassArea } from './monkSubclassVisuals';
 import { drawRogueArea } from './rogueVisuals';
+import { drawBardArea, drawBardSupport } from './bardVisuals';
 import { drawTentacleArms } from './tentacleVisual';
 import { bladeSweepSeconds, drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
 import {
@@ -52,6 +53,7 @@ import type {
   SkillArea,
   Vec2,
   SupportCueKind,
+  BardSupportArt,
   ZoneView,
   GuidedBurstView,
   PlayerView,
@@ -75,6 +77,9 @@ const AREA_FLASH_TTL = 0.45; // s — how long an ability's area cue lingers
 
 function areaFlashTtl(style: SkillArea['style']): number {
   switch (style) {
+    case 'bardWhispers':
+    case 'bardCrescendo':
+      return 0.55;
     case 'barbarianRage':
     case 'undyingRage':
     case 'berserkerFrenzy':
@@ -236,6 +241,7 @@ interface Floater {
   world: Vec2;
   age: number;
   offsetX: number;
+  targetId?: number;
   text: Text;
 }
 
@@ -269,6 +275,7 @@ interface SupportFlash {
   from: Vec2;
   pos: Vec2;
   kinds: SupportCueKind[];
+  bardArts?: BardSupportArt[];
   natureRelay?: boolean;
   radiant?: boolean;
   mageTransfer?: boolean;
@@ -281,6 +288,7 @@ export const MATERIAL_TEXTURE_NAMES = [
   'fireball-burst',
   'meteor-impact',
   'frost-nova',
+  'body-frost',
   'wind-gust',
   'wind-vortex',
   'volcanic-eruption',
@@ -416,7 +424,6 @@ export class Fx {
   // --- Events -> FX ---------------------------------------------------------
 
   processEvents(events: GameEvent[], camera: Camera): void {
-    const primaryHits = new Map<number, Floater>();
     for (const e of events) {
       switch (e.t) {
         case 'hit': {
@@ -440,6 +447,7 @@ export class Fx {
           let str = String(dmg);
           let scale = 1;
           if (e.echoingCut) color = 0xe4bdff;
+          else if (e.poisonTick) color = 0xcbe87b;
           else if (e.crit) {
             color = 0xffd23f;
             str = `${dmg}!`;
@@ -448,14 +456,7 @@ export class Fx {
             color = 0xff8a3d;
             scale = 1.25;
           }
-          const number = this.spawnFloater(e.pos, str, color, scale);
-          if (e.echoingCut) {
-            const strike = primaryHits.get(e.targetId);
-            const strikeSize = strike ? strike.text.text.length * strike.text.scale.x : 3;
-            const separation = 7 + (strikeSize + str.length) * 6;
-            if (strike) strike.offsetX = -separation / 2;
-            number.offsetX = separation / 2;
-          } else primaryHits.set(e.targetId, number);
+          this.spawnFloater(e.pos, str, color, scale, e.targetId);
           this.flashes.set(e.targetId, HIT_FLASH_TIME);
           if (e.amount >= 40 || e.crit) {
             camera.addShake(clamp(e.amount * (e.crit ? 0.12 : 0.08), 2, 10));
@@ -481,6 +482,8 @@ export class Fx {
           );
           if (existing) {
             if (!existing.kinds.includes(e.kind)) existing.kinds.push(e.kind);
+            if (e.bardArt && !existing.bardArts?.includes(e.bardArt))
+              (existing.bardArts ??= []).push(e.bardArt);
             existing.natureRelay ||= e.natureRelay;
             existing.radiant ||= e.radiant;
             existing.mageTransfer ||= e.mageTransfer;
@@ -493,6 +496,7 @@ export class Fx {
               from: { ...e.from },
               pos: { ...e.pos },
               kinds: [e.kind],
+              bardArts: e.bardArt ? [e.bardArt] : undefined,
               natureRelay: e.natureRelay,
               radiant: e.radiant,
               mageTransfer: e.mageTransfer,
@@ -504,6 +508,7 @@ export class Fx {
         }
         case 'heal': {
           this.spawnFloater(e.pos, '+' + Math.round(e.amount), 0x66ff88);
+          if (e.bardReceipt) break;
           this.spawnBurst(e.pos, {
             startR: 4,
             endR: 26,
@@ -518,6 +523,9 @@ export class Fx {
         }
         case 'cast': {
           if (
+            e.visualStyle === 'bardInspiration' ||
+            e.visualStyle === 'bardHealingWord' ||
+            e.visualStyle === 'bardWhispers' ||
             e.visualStyle === 'barbarianRage' ||
             e.visualStyle === 'berserkerFrenzy' ||
             e.visualStyle === 'berserkerSlam' ||
@@ -1206,6 +1214,25 @@ export class Fx {
       const { whirlwindWindup, barbarianLeap, buffs, aim } = player;
       const at = camera.worldToScreen(player.pos);
       const radius = PLAYER_RADIUS * camera.scale;
+      const sweep = player.palmSweep;
+      if (sweep?.active && sweep.monkDelivery) {
+        const wave = sweep.monkDelivery === 'wavePalm' || sweep.monkDelivery === 'returningTide';
+        const burst = sweep.shape === 'pbaoe';
+        const range = (burst ? sweep.radius : (sweep.range ?? 70)) * camera.scale;
+        const progress = sweep.progress ?? 0;
+        const beat = sweep.beatProgress ?? progress;
+        this.drawMaterial(
+          wave ? 'palm-water' : 'martial-pressure',
+          at,
+          range,
+          sweep.angle ?? 0,
+          Math.min(0.98, 0.2 + beat * 0.55),
+          burst ? undefined : sweep.halfAngle,
+          wave ? 0x94edff : 0xd0f7de,
+          range,
+          (wave ? 0.68 : 0.55) * Math.min(1, (1 - progress) * 6),
+        );
+      }
       const wind = player.monkWind;
       const charge = player.monkBurstWindup;
       if (wind) {
@@ -1485,12 +1512,15 @@ export class Fx {
 
     for (const f of this.supportFlashes) {
       const fade = 1 - f.age / 0.7;
-      const to = camera.worldToScreen(f.pos);
-      const offset = torusSub(f.from, f.pos);
+      const recipient = f.bardArts && players?.find((p) => p.id === f.targetId)?.pos;
+      const to = camera.worldToScreen(recipient || f.pos);
+      const offset = torusSub(f.from, recipient || f.pos);
       const from = { x: to.x + offset.x * camera.scale, y: to.y + offset.y * camera.scale };
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
-      if (f.radiant && !f.natureRelay && !f.mageTransfer && !f.spellWeave) {
+      if (f.bardArts) {
+        drawBardSupport(g, from, to, f.bardArts, camera.scale, f.age / 0.7);
+      } else if (f.radiant && !f.natureRelay && !f.mageTransfer && !f.spellWeave) {
         const progress = Math.min(1, f.age / 0.7);
         const ward = !f.kinds.some(
           (kind) => kind === 'heal' || kind === 'empower' || kind === 'haste',
@@ -1610,7 +1640,7 @@ export class Fx {
           g.ellipse(x, y, 2.4 + i * 0.2, 1.65).fill({ color, alpha: 0.73 * fade });
         }
       }
-      if (!f.mageTransfer && !f.spellWeave && !f.natureRelay && !f.radiant)
+      if (!f.bardArts && !f.mageTransfer && !f.spellWeave && !f.natureRelay && !f.radiant)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
@@ -1668,11 +1698,45 @@ export class Fx {
 
   // --- Pool helpers ---------------------------------------------------------
 
-  private spawnFloater(pos: Vec2, str: string, color: number, scale = 1): Floater {
+  private spawnFloater(
+    pos: Vec2,
+    str: string,
+    color: number,
+    scale = 1,
+    targetId?: number,
+  ): Floater {
     const f = this.acquireFloater();
     f.active = true;
     f.age = 0;
+    f.targetId = targetId;
     f.offsetX = 0;
+    if (targetId !== undefined) {
+      const halfWidth = Math.max(16, str.length * scale * 5 + 8);
+      const neighbors = this.floaters.filter(
+        (other) =>
+          other !== f &&
+          other.active &&
+          other.targetId === targetId &&
+          other.age < FLOATER_TTL * 0.75,
+      );
+      const room = (offset: number) =>
+        neighbors.every(
+          (other) =>
+            Math.abs(other.offsetX - offset) >=
+            halfWidth + Math.max(16, other.text.text.length * other.text.scale.x * 5 + 8),
+        );
+      for (let radius = 0; radius <= 14; radius++) {
+        const right = radius * 23;
+        if (room(right)) {
+          f.offsetX = right;
+          break;
+        }
+        if (room(-right)) {
+          f.offsetX = -right;
+          break;
+        }
+      }
+    }
     f.world.x = pos.x;
     f.world.y = pos.y;
     f.text.text = str;
@@ -1740,6 +1804,10 @@ export class Fx {
       area.style === 'palmPush' ||
       area.style === 'palmPull' ||
       area.style === 'partingBarrage' ||
+      area.style === 'bardPullContact' ||
+      area.style === 'bardDiscordContact' ||
+      area.style === 'bardLeech' ||
+      area.style === 'bardHarmony' ||
       ((area.style === 'daggerSlash' || area.style === 'monkPalm') && area.halfAngle >= Math.PI)
         ? sourceId
         : undefined;
@@ -1758,6 +1826,37 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawBodyFrost(center: Vec2, rx: number, ry: number, seconds: number, remaining: number): void {
+    const frameCount = MATERIAL_COLS * MATERIAL_ROWS;
+    const age = (seconds * 8) % frameCount;
+    const mix = age % 1;
+    const frame = Math.floor(age);
+    const alpha = Math.min(1, remaining * 8);
+    this.drawMaterial(
+      'body-frost',
+      center,
+      rx,
+      0,
+      (frame + 0.1) / frameCount,
+      undefined,
+      0xffffff,
+      ry,
+      alpha * (1 - mix),
+    );
+    if (mix > 0.01)
+      this.drawMaterial(
+        'body-frost',
+        center,
+        rx,
+        0,
+        (((frame + 1) % frameCount) + 0.1) / frameCount,
+        undefined,
+        0xffffff,
+        ry,
+        alpha * mix,
+      );
   }
 
   /** Draw one ability area cue (cone / circle / line) fading over its life. */
@@ -1839,6 +1938,28 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'bardWhispers' || area.style === 'bardCrescendo') {
+      const grand = area.style === 'bardCrescendo';
+      const radius = area.radius * s;
+      this.drawMaterial(
+        grand ? 'gravitic-tide' : 'chaos-tide',
+        from,
+        radius,
+        area.angle + t * (grand ? -1.2 : 0.72),
+        t * 0.83,
+        undefined,
+        grand ? 0xfbd9ff : 0xe6c9ff,
+        radius,
+        1 - t * 0.55,
+      );
+    }
+    const bardOrigin =
+      area.style === 'bardLeech' || area.style === 'bardHarmony'
+        ? movingOrigin
+        : area.style === 'bardPullContact' || area.style === 'bardDiscordContact'
+          ? enemyPosition?.(a.sourceId ?? -1)
+          : undefined;
+    if (drawBardArea(g, bardOrigin ? camera.worldToScreen(bardOrigin) : from, area, s, t)) return;
     if (area.style === 'flowDeflect') {
       const ux = Math.cos(area.angle),
         uy = Math.sin(area.angle);
@@ -3826,79 +3947,15 @@ export function drawFrozenBody(
   time: number,
   remaining: number,
 ): void {
-  const fade = Math.min(1, remaining * 5);
-  const r = Math.min(rx, ry);
-  const at = (x: number, y: number): [number, number] => [c.x + rx * x, c.y + ry * y];
-  const base = at(0.22, 0.83);
-  const left = at(-0.97, 0.59);
-  const topLeft = at(-0.87, -0.49);
-  const crest = at(-0.42, -1.32);
-  const peak = at(0.42, -1.56);
-  const topRight = at(0.93, -0.58);
-  const right = at(1.02, 0.56);
-  const center = at(0.17, -0.21);
-  g.poly([...base, ...left, ...topLeft, ...crest, ...peak, ...topRight, ...right])
-    .fill({ color: 0x72cdec, alpha: fade * 0.28 })
-    .stroke({ color: 0x85d6ef, width: Math.max(1.2, r * 0.077), alpha: fade * 0.72 });
-  g.poly([...base, ...left, ...topLeft, ...crest, ...center]).fill({
-    color: 0xacdefc,
-    alpha: fade * 0.28,
-  });
-  g.poly([...peak, ...topRight, ...right, ...center]).fill({ color: 0x5a9cf0, alpha: fade * 0.23 });
-  g.poly([...crest, ...peak, ...topRight, ...center]).fill({ color: 0xb6ecff, alpha: fade * 0.34 });
-  g.moveTo(...left)
-    .lineTo(...center)
-    .lineTo(...peak)
-    .stroke({ color: 0xe2f6ff, width: Math.max(1.05, r * 0.061), alpha: fade * 0.74 });
-  g.moveTo(...crest)
-    .lineTo(...center)
-    .lineTo(...right)
-    .stroke({ color: 0xb3eaff, width: Math.max(0.9, r * 0.043), alpha: fade * 0.66 });
-
-  // A grazing highlight crosses the translucent faces while the ice holds.
-  for (let i = 0; i < 2; i++) {
-    const phase = (time * 0.83 + i / 2) % 1;
-    const side = -0.73 + phase * 1.46;
-    const glow = Math.sin(phase * Math.PI) * fade;
-    g.moveTo(...at(side - 0.1, -1.09 + Math.abs(side) * 0.44))
-      .lineTo(...at(side + 0.17, -0.06))
-      .lineTo(...at(side + 0.03, 0.51 - Math.abs(side) * 0.25))
-      .stroke({ color: 0x9edeff, width: Math.max(2, r * 0.19), alpha: glow * 0.31, cap: 'round' });
-    g.moveTo(...at(side - 0.07, -0.97 + Math.abs(side) * 0.44))
-      .lineTo(...at(side + 0.16, -0.06))
-      .stroke({
-        color: 0xf3fdff,
-        width: Math.max(1.15, r * 0.071),
-        alpha: glow * 0.77,
-        cap: 'round',
-      });
-  }
-
-  for (const [x, y, height, lean] of [
-    [-0.97, 0.49, 1.27, -0.33],
-    [-0.71, 0.81, 0.72, -0.24],
-    [0.68, 0.83, 0.88, 0.44],
-    [0.92, 0.6, 1.46, 0.22],
-  ]) {
-    const tip = at(x + lean, y - height);
-    const mid = at(x - 0.07, y - height * 0.32);
-    const outer = at(x + 0.19, y - height * 0.36);
-    const foot = at(x, y);
-    g.poly([...foot, ...at(x - 0.24, y - height * 0.31), ...tip, ...outer])
-      .fill({ color: 0x73bfed, alpha: fade * 0.69 })
-      .stroke({ color: 0xb6eeff, width: Math.max(0.9, r * 0.045), alpha: fade * 0.77 });
-    g.poly([...tip, ...mid, ...foot, ...outer]).fill({
-      color: 0xdff8ff,
-      alpha: fade * (0.76 + 0.13 * Math.sin(time * 5.7 + x * 9)),
-    });
-  }
-  for (let i = 0; i < 4; i++) {
-    const phase = (i * 0.618 + time * 0.57) % 1;
-    const [x, y] = at(i * 0.4 - 0.63, -0.77 + phase * 1.4);
-    const size = Math.max(1, r * 0.066);
-    g.poly([x - size, y, x, y - size * 1.7, x + size, y, x, y + size * 1.7]).fill({
-      color: 0xe7faff,
-      alpha: Math.sin(phase * Math.PI) * fade * 0.82,
+  const alpha = Math.min(1, remaining * 8);
+  for (let i = 0; i < 7; i++) {
+    const phase = (time * 0.53 + i / 7) % 1;
+    const drift = Math.sin(i * 2.4 + phase * 2);
+    const x = c.x + drift * rx * 0.65;
+    const y = c.y + (1 - phase * 1.9) * ry;
+    g.ellipse(x, y, rx * (0.28 + phase * 0.26), ry * 0.17).fill({
+      color: i % 2 ? 0x8ec8ee : 0xd6f5ff,
+      alpha: Math.sin(phase * Math.PI) * alpha * 0.12,
     });
   }
 }

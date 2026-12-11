@@ -1726,56 +1726,61 @@ export function resolveBurstAt(
   const radius = ab.radius ?? 150;
   const whirlwind = ab.visualStyle === 'barbarianWhirlwind';
   const monkBurst = ab.visualStyle === 'monkBurst';
+  const bardWhispers = ab.visualStyle === 'bardWhispers';
   const contacts: SkillArea['contacts'] = whirlwind && ab.pull ? [] : undefined;
   if (!hitIds)
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (monkBurst
+        (bardWhispers
           ? ab.pull
-            ? 'deathTouch'
-            : 'monkBurst'
-          : ab.visualStyle === 'berserkerSlam'
-            ? ab.slowMult
-              ? 'lingeringFault'
-              : 'berserkerSlam'
-            : whirlwind
-              ? ab.pull
-                ? 'cyclonicFury'
-                : 'barbarianWhirlwind'
-              : ab.visualStyle === 'paladinVow'
+            ? 'bardCrescendo'
+            : 'bardWhispers'
+          : monkBurst
+            ? ab.pull
+              ? 'deathTouch'
+              : 'monkBurst'
+            : ab.visualStyle === 'berserkerSlam'
+              ? ab.slowMult
+                ? 'lingeringFault'
+                : 'berserkerSlam'
+              : whirlwind
                 ? ab.pull
-                  ? 'paladinGather'
-                  : 'paladinChain'
-                : ab.visualStyle === 'lightRadiance'
-                  ? ab.knockback
-                    ? 'lightReversal'
-                    : 'lightRadiance'
-                  : ab.visualStyle === 'thornHail'
-                    ? (ab.knockback ?? 0) > 90
-                      ? 'drivingHail'
-                      : 'thornHail'
-                    : ab.visualStyle === 'deepTentacle'
-                      ? ab.castSlow && ab.castSlow > 1
-                        ? 'dreadReach'
-                        : 'deepTentacle'
-                      : ab.visualStyle === 'chaosTides'
-                        ? ab.pull
-                          ? 'graviticTides'
-                          : 'chaosTides'
-                        : ab.visualStyle === 'mageWard' && ab.knockback
-                          ? 'mageReversal'
-                          : ab.visualStyle === 'frostNova' && ab.pull
-                            ? 'magePolarVortex'
-                            : ab.visualStyle === 'mageSculpt' ||
-                                ab.visualStyle === 'mageWard' ||
-                                ab.visualStyle === 'frostNova' ||
-                                ab.visualStyle === 'fireball' ||
-                                ab.visualStyle === 'draconicScales' ||
-                                ab.visualStyle === 'hellishRebuke' ||
-                                ab.visualStyle === 'infernalCataclysm'
-                              ? ab.visualStyle
-                              : undefined) ??
+                  ? 'cyclonicFury'
+                  : 'barbarianWhirlwind'
+                : ab.visualStyle === 'paladinVow'
+                  ? ab.pull
+                    ? 'paladinGather'
+                    : 'paladinChain'
+                  : ab.visualStyle === 'lightRadiance'
+                    ? ab.knockback
+                      ? 'lightReversal'
+                      : 'lightRadiance'
+                    : ab.visualStyle === 'thornHail'
+                      ? (ab.knockback ?? 0) > 90
+                        ? 'drivingHail'
+                        : 'thornHail'
+                      : ab.visualStyle === 'deepTentacle'
+                        ? ab.castSlow && ab.castSlow > 1
+                          ? 'dreadReach'
+                          : 'deepTentacle'
+                        : ab.visualStyle === 'chaosTides'
+                          ? ab.pull
+                            ? 'graviticTides'
+                            : 'chaosTides'
+                          : ab.visualStyle === 'mageWard' && ab.knockback
+                            ? 'mageReversal'
+                            : ab.visualStyle === 'frostNova' && ab.pull
+                              ? 'magePolarVortex'
+                              : ab.visualStyle === 'mageSculpt' ||
+                                  ab.visualStyle === 'mageWard' ||
+                                  ab.visualStyle === 'frostNova' ||
+                                  ab.visualStyle === 'fireball' ||
+                                  ab.visualStyle === 'draconicScales' ||
+                                  ab.visualStyle === 'hellishRebuke' ||
+                                  ab.visualStyle === 'infernalCataclysm'
+                                ? ab.visualStyle
+                                : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
@@ -1783,7 +1788,7 @@ export function resolveBurstAt(
           : undefined),
       origin: { ...origin },
       angle:
-        monkBurst || whirlwind || ab.visualStyle === 'berserkerSlam'
+        monkBurst || bardWhispers || whirlwind || ab.visualStyle === 'berserkerSlam'
           ? angleOf(ab.flowAim ?? p.aim)
           : 0,
       ...(monkBurst && {
@@ -1803,6 +1808,9 @@ export function resolveBurstAt(
     const contact = palmContact(from, origin, b.pos, radius + b.radius);
     if (contact) {
       hitIds?.push(b.id);
+      const before = b.hp;
+      const priorShove = b.shove;
+      const priorPos = b.pos;
       // item 5: a point-blank burst can crit (omnidirectional → no backstab).
       dealt += Math.min(
         b.hp,
@@ -1815,6 +1823,7 @@ export function resolveBurstAt(
         ),
       );
       applyStrikeRiders(world, contact, b, ab, contacts);
+      if (bardWhispers) bardDiscordContact(world, b, contact, before, priorShove, priorPos, ab);
     }
   }
   for (const a of world.adds) {
@@ -1822,6 +1831,9 @@ export function resolveBurstAt(
     const contact = palmContact(from, origin, a.pos, radius + a.radius);
     if (contact) {
       hitIds?.push(a.id);
+      const before = a.hp;
+      const priorShove = a.shove;
+      const priorPos = a.pos;
       dealt += Math.min(
         a.hp,
         damageAdd(
@@ -1833,6 +1845,7 @@ export function resolveBurstAt(
         ),
       );
       applyStrikeRiders(world, contact, a, ab, contacts);
+      if (bardWhispers) bardDiscordContact(world, a, contact, before, priorShove, priorPos, ab);
     }
   }
   onParryHit(p, ab, dealt);
@@ -2357,10 +2370,44 @@ function rogueContact(world: World, target: Boss | Add, angle: number, amplified
   });
 }
 
+function bardDiscordContact(
+  world: World,
+  target: Boss | Add,
+  center: Vec2,
+  before: number,
+  priorShove: (Boss | Add)['shove'],
+  priorPos: Vec2,
+  ab: PlayerAbilityDef,
+): void {
+  const pulled = !!ab.pull && (target.shove !== priorShove || target.pos !== priorPos);
+  if (!pulled && target.hp >= before) return;
+  const direction = pulled ? sub(center, priorPos) : sub(priorPos, center);
+  emitSkillArea(world, target.id, 0xe8b0ff, {
+    kind: 'circle',
+    style: pulled ? 'bardPullContact' : 'bardDiscordContact',
+    origin: { ...priorPos },
+    angle: angleOf(direction),
+    radius: target.radius,
+    range: 0,
+    halfAngle: 0,
+  });
+}
+
 /** Heal the caster for a fraction of the damage a lifesteal ability dealt. */
 function lifesteal(world: World, p: Player, ab: PlayerAbilityDef, dealt: number): void {
   if (ab.lifestealFrac && dealt > 0) {
-    const healed = healPlayer(world, p, p, dealt * ab.lifestealFrac);
+    const bard = ab.visualStyle === 'bardWhispers';
+    const healed = healPlayer(world, p, p, dealt * ab.lifestealFrac, bard);
+    if (healed > 0 && bard)
+      emitSkillArea(world, p.id, 0xffc1dd, {
+        kind: 'circle',
+        style: 'bardLeech',
+        origin: { ...p.pos },
+        radius: p.radius,
+        angle: angleOf(p.aim),
+        range: 0,
+        halfAngle: 0,
+      });
     if (healed > 0 && ab.visualStyle === 'shadowStrike') monkSubclassCue(world, p, 'shadowLeech');
     if (healed > 0 && (ab.visualStyle === 'rogueBackstab' || ab.visualStyle === 'rogueAssassinate'))
       monkSubclassCue(world, p, 'rogueLeech');
@@ -2699,6 +2746,7 @@ export interface SpawnZoneOpts {
   prison?: boolean;
   mageBind?: boolean;
   rally?: GroundZone['rally'];
+  bardField?: GroundZone['bardField'];
   refuge?: import('../core/types').RefugeSource;
   revivalFont?: import('../core/types').FontSource;
   fieldTransplantCast?: import('../core/types').FieldTransplantCast;
@@ -2756,6 +2804,7 @@ export function spawnZone(world: World, o: SpawnZoneOpts): void {
     revivalFont: o.revivalFont,
     refuge: o.refuge,
     rally: o.rally,
+    bardField: o.bardField,
     id: world.allocId(),
     whisperCast: o.whisperCast,
     recovery: o.recovery,

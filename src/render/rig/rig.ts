@@ -880,13 +880,34 @@ export class CreatureRig {
       else drawRosterGarment(this.gBehind, this.gDecor, project, R, garment, sway);
       if (garment === 'bard' && !downed) {
         const strum = this.bardHand(1, R, true);
+        const recital = this.bardSpecial;
         drawBardLute(
           this.gDecor,
           this.bardHand(-1, R),
           strum,
           R,
-          this.rangedSlot !== 'basic' || this.attackAge < 0,
+          !recital && (this.rangedSlot !== 'basic' || this.attackAge < 0),
         );
+        if (recital) {
+          const beat = this.rangedRelease;
+          const hand = this.bardHand(1, R);
+          const chord = this.mageGesture === 'bardWhispers';
+          const heal = this.mageGesture === 'bardHealingWord';
+          const tint = chord ? 0xf6b5ff : heal ? 0xb5f5d4 : 0xffdfa2;
+          const apex = chord ? strum : hand;
+          for (const side of [-1, 1]) {
+            const end = (chord ? 1.36 : 0.87) * R * (0.55 + (1 - beat) * 0.45);
+            this.gDecor
+              .moveTo(apex.x + side * end * 0.23, apex.y + end * 0.31)
+              .quadraticCurveTo(
+                apex.x + side * end,
+                apex.y - end * 0.06,
+                apex.x + side * end * 0.74,
+                apex.y - end * (heal ? 0.55 : 0.91),
+              )
+              .stroke({ color: tint, width: Math.max(1.5, R * 0.12), alpha: beat, cap: 'round' });
+          }
+        }
         if (ctx.armedStrike) {
           const glow = 0.75 + 0.22 * Math.sin(timeSec * 9);
           const lute = this.bardHand(-1, R);
@@ -1309,7 +1330,7 @@ export class CreatureRig {
         hand.x += (this.cos * 0.63 - this.sin * arm.side * 0.35) * compress;
         hand.y += (this.sin * 0.63 + this.cos * arm.side * 0.35 - 1.24) * compress;
       }
-      if (this.mageGesture && !downed) {
+      if (this.mageGesture && !downed && !(this.spec.garment === 'bard' && this.bardSpecial)) {
         const beat = this.rangedRelease;
         if (this.mageGesture === 'hellishRebuke' || this.mageGesture === 'infernalCataclysm') {
           const spread = arm.side * R * beat * 1.56;
@@ -2315,6 +2336,15 @@ export class CreatureRig {
     return 1 - t * t * (3 - 2 * t);
   }
 
+  private get bardSpecial(): boolean {
+    return (
+      this.attackAge >= 0 &&
+      (this.mageGesture === 'bardInspiration' ||
+        this.mageGesture === 'bardHealingWord' ||
+        this.mageGesture === 'bardWhispers')
+    );
+  }
+
   private bardHand(side: -1 | 1, r: number, lute = false): Vec2 {
     const point = this.bodyPoint({ x: side === -1 ? 0.76 : 0.5, y: side * 0.52 }, r);
     point.y -= r * (side === -1 ? 1.18 : 0.58);
@@ -2339,6 +2369,17 @@ export class CreatureRig {
       const sweep = Math.sin((0.22 + travel * 0.78) * Math.PI);
       point.x += r * (this.cos * 0.77 + this.sin * 0.83) * sweep;
       point.y += r * (this.sin * 0.77 - this.cos * 0.83 + 0.85) * sweep;
+    }
+    if (side === 1 && !lute && this.bardSpecial) {
+      const beat = this.rangedRelease;
+      const inspiration = this.mageGesture === 'bardInspiration';
+      const healing = this.mageGesture === 'bardHealingWord';
+      const history = clamp(this.attackAge / 0.19, 0, 1);
+      const forward = inspiration ? 0.38 : healing ? 1.52 : 0.42 + history * 0.81;
+      const lateral = inspiration ? 0.68 : healing ? 0.08 : 0.42 + history * 0.39;
+      const height = inspiration ? 1.94 : healing ? 0.54 : -0.32 + history * 0.78;
+      point.x += (this.cos * forward - this.sin * lateral) * r * beat;
+      point.y += (this.sin * forward + this.cos * lateral - height) * r * beat;
     }
     if (side === 1 && !lute && this.cheerPose) {
       point.x += this.cos * r * this.cheerPose.right * 3;

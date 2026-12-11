@@ -19,6 +19,7 @@ const cases = [
   { slot: 'a3', style: 'monkBurst' },
   { slot: 'a3', style: 'deathTouch', grand: 'mo_gk_a3_a', ordinary: 'mo_palm' },
   { slot: 'a1', style: 'monkStrike', flowing: true },
+  { slot: 'sub2', style: 'wavePalm', flowing: true },
   { slot: 'a3', style: 'deathTouch', grand: 'mo_gk_a3_a', ordinary: 'mo_palm', flowing: true },
 ];
 
@@ -44,6 +45,7 @@ try {
       }),
     );
     await page.goto(`${url}/__monk-visuals`);
+    await page.waitForLoadState('networkidle');
     await page.evaluate(async () => {
       const refresh = (await import('/@react-refresh')).default;
       refresh.injectIntoGlobalHook(window);
@@ -83,7 +85,9 @@ try {
         const upgrades = [spec.grand, spec.ordinary, spec.flowing && 'mo_openhand_g_b'].filter(
           Boolean,
         );
-        const picks = spec.flowing ? ['mo_openhand_ki'] : [];
+        const picks = spec.flowing
+          ? ['mo_openhand_ki', ...(spec.slot === 'sub2' ? ['mo_openhand_wave'] : [])]
+          : [];
         useStore.setState({
           localClass: 'monk',
           myCharUpgrades: upgrades,
@@ -117,7 +121,7 @@ try {
         foe = world.boss;
         if (spec.slot === 'a2') foe.pos = { x: 500, y: 440 };
         else if (spec.flowing) {
-          const distance = spec.slot === 'a3' ? 287 : 244;
+          const distance = spec.slot === 'a3' ? 287 : spec.slot === 'sub2' ? 355 : 244;
           foe.pos = vertical ? { x: 600, y: 440 - distance } : { x: 600 + distance, y: 440 };
         } else foe.pos = vertical ? { x: 600, y: 365 } : { x: 674, y: 440 };
         foe.facing = vertical ? Math.PI / 2 : Math.PI;
@@ -146,6 +150,15 @@ try {
         const frozen = foe.buffs.some((b) => b.source === 'freeze');
         const bounds = frozen ? renderer.enemyConditionLayer.getLocalBounds() : null;
         const center = frozen ? renderer.camera.worldToScreen(foe.pos) : null;
+        const iceTextured =
+          frozen &&
+          renderer.materialLayer.children.some(
+            (mesh) =>
+              mesh.visible &&
+              String(mesh.texture.source.resource?.src ?? mesh.texture.label).includes(
+                'body-frost',
+              ),
+          );
         return {
           hp: foe.hp,
           moved: !!foe.shove,
@@ -156,6 +169,7 @@ try {
           strikePrep: p.mobileRelease === 'monkStrike',
           sweep: p.palmSweep,
           frozen,
+          iceTextured,
           iceExtent:
             bounds && center
               ? Math.max(
@@ -179,7 +193,7 @@ try {
     const touch = mobile ? await context.newCDPSession(page) : null;
     const press = async (slot) => {
       if (!mobile) {
-        const key = { a1: 'q', a2: 'e', a3: 'r', sub1: 'z' }[slot];
+        const key = { a1: 'q', a2: 'e', a3: 'r', sub1: 'z', sub2: 'x' }[slot];
         await page.keyboard.down(key);
         const result = await page.evaluate(() => window.monkFixture.step());
         await page.keyboard.up(key);
@@ -235,24 +249,53 @@ try {
         assert.equal(first.hp, 10000);
         assert.ok(first.sweep?.active);
         await shot('release');
-        const early = await page.evaluate(() => window.monkFixture.step(4));
+        let early;
+        let capturedContact;
+        if (process.env.MONK_VISUAL_MOTION && spec.slot === 'sub2') {
+          const motion = await page.locator('canvas').boundingBox();
+          assert.ok(motion);
+          const clip = {
+            x: motion.x + motion.width * 0.2,
+            y: motion.y + motion.height * 0.23,
+            width: motion.width * 0.6,
+            height: motion.height * 0.54,
+          };
+          let previous = first;
+          for (let i = 0; i < 25; i++) {
+            await page.screenshot({
+              path: join(shotDir, `wave-motion-${String(i).padStart(2, '0')}.png`),
+              clip,
+            });
+            const frame = await page.evaluate(() => window.monkFixture.step());
+            if (frame.sweep?.active && previous.sweep?.active) {
+              assert.ok(frame.sweep.progress > previous.sweep.progress);
+              assert.notDeepEqual(frame.pos, previous.pos);
+            }
+            if (i === 3) early = frame;
+            if (frame.hp < 10000 && !capturedContact) capturedContact = frame;
+            previous = frame;
+          }
+        } else early = await page.evaluate(() => window.monkFixture.step(4));
         assert.ok(early.sweep.progress > first.sweep.progress);
         assert.notDeepEqual(early.pos, first.pos);
         await shot('travel');
-        const contact = await page.evaluate(() => {
-          let frame = window.monkFixture.read();
-          for (let i = 0; i < 20 && frame.hp >= 10000; i++) frame = window.monkFixture.step();
-          return frame;
-        });
+        const contact =
+          capturedContact ??
+          (await page.evaluate(() => {
+            let frame = window.monkFixture.read();
+            for (let i = 0; i < 20 && frame.hp >= 10000; i++) frame = window.monkFixture.step();
+            return frame;
+          }));
         assert.ok(contact.hp < 10000);
         assert.ok(contact.sweep?.active);
         assert.ok(contact.sweep.progress >= early.sweep.progress);
         assert.ok(!contact.areas.some((a) => a.style === spec.style));
         if (spec.grand) {
           assert.ok(contact.frozen);
-          assert.ok(contact.iceExtent > 1 && contact.iceExtent < 4);
+          assert.ok(contact.iceExtent > 0.6 && contact.iceExtent < 4);
+          assert.ok(contact.iceTextured, 'The body-frost atlas must be visible during freeze');
         }
-        await shot('contact');
+        if (!capturedContact) await shot('contact');
         await page.evaluate(() => {
           let frame = window.monkFixture.read();
           for (let i = 0; i < 20 && frame.sweep?.active; i++) frame = window.monkFixture.step();
