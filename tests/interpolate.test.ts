@@ -48,6 +48,7 @@ function mkPlayer(over: Partial<PlayerView> & Pick<PlayerView, 'id'>): PlayerVie
     buffs: over.buffs ?? [],
     downedTimer: over.downedTimer ?? 0,
     reviveProgress: over.reviveProgress ?? 0,
+    palmSweep: over.palmSweep,
     castSlot: over.castSlot ?? null,
     castTimer: over.castTimer ?? 0,
     castTimerMax: over.castTimerMax ?? 0,
@@ -197,6 +198,87 @@ function render(
 }
 
 // ===========================================================================
+
+it('keeps Flowing Water art on the buffered glide despite newer packets and walking prediction', () => {
+  const interp = new SnapshotInterpolator();
+  for (const [index, x] of [500, 545, 590, 635].entries()) {
+    const sweep: PlayerView['palmSweep'] =
+      index === 3
+        ? undefined
+        : {
+            active: true,
+            casting: false,
+            ready: false,
+            blocked: null,
+            slot: 'sub1',
+            origin: { x: 500, y: 400 },
+            dir: { x: 1, y: 0 },
+            radius: 150,
+            distance: 180 - index * 45,
+            progress: index * 0.25,
+            beatProgress: index * 0.3,
+            hand: index === 2 ? 1 : 0,
+            monkDelivery: 'barrage',
+          };
+    pushAt(
+      interp,
+      mkSnapshot({
+        tick: index + 1,
+        players: [mkPlayer({ id: 1, pos: { x, y: 400 }, palmSweep: sweep })],
+      }),
+      100 + index * 50,
+    );
+  }
+  const first = render(
+    interp,
+    125,
+    opts({ localPlayerId: 1, predictedLocalPos: { x: 530, y: 510 } }),
+  ).players[0];
+  expect(first.pos).toEqual({ x: 522.5, y: 400 });
+  expect(first.palmSweep).toMatchObject({
+    progress: 0.125,
+    beatProgress: 0.15,
+    distance: 157.5,
+    hand: 0,
+  });
+  expect(render(interp, 175).players[0].palmSweep?.hand).toBe(0);
+  expect(render(interp, 225).players[0].palmSweep?.active).toBe(true);
+  expect(render(interp, 250).players[0].palmSweep).toBeUndefined();
+});
+
+it('does not blend Flowing Water across casts or restart its hand pose early', () => {
+  const interp = new SnapshotInterpolator();
+  const state: NonNullable<PlayerView['palmSweep']> = {
+    active: true,
+    casting: false,
+    ready: false,
+    blocked: null,
+    slot: 'sub1',
+    origin: { x: 500, y: 400 },
+    dir: { x: 1, y: 0 },
+    radius: 150,
+    distance: 35,
+    progress: 0.8,
+    monkDelivery: 'barrage',
+  };
+  for (const [index, sweep] of [
+    { ...state, active: false, casting: true },
+    state,
+    { ...state, slot: 'a1' as const },
+    { ...state, slot: 'a1' as const, progress: undefined },
+    { ...state, slot: 'a1' as const, progress: undefined, distance: 22 },
+  ].entries()) {
+    pushAt(
+      interp,
+      mkSnapshot({ tick: index + 1, players: [mkPlayer({ id: 1, palmSweep: sweep })] }),
+      100 + index * 50,
+    );
+  }
+  expect(render(interp, 125).players[0].palmSweep?.casting).toBe(true);
+  expect(render(interp, 175).players[0].palmSweep?.slot).toBe('sub1');
+  expect(render(interp, 225).players[0].palmSweep?.progress).toBe(0.8);
+  expect(render(interp, 275).players[0].palmSweep?.distance).toBe(28.5);
+});
 
 describe('SnapshotInterpolator — insufficient buffer', () => {
   it('sample returns null when nothing has been pushed', () => {

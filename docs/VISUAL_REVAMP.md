@@ -2153,3 +2153,42 @@ special, including its other applicable Flow effects.
 [Flowguard brace and redirection](images/monk-flowguard-deflect-phone.png) ·
 [Flowing Water ready slots](images/monk-flowing-water-ready.png) ·
 [Committed Flowing Water footprint](images/monk-flowing-water-commit.png)
+
+### Moving Monk effects and Rogue follow-through
+
+Flowing Water now samples the glide and the character position together. The
+cast uses its own material during travel, and a continuous wake shows where
+the Monk actually moved. Frost uses a translucent animated surface and vapor
+sized to the target. Concurrent hits use the same spacing rule across event
+batches, and each active poison has its own marker.
+
+See [Monk and Rogue follow-through](MONK_ROGUE_FOLLOWTHROUGH.md) for the return
+range, rules for independent poisons, visual checks, and captures.
+
+### Bard starting specials
+
+**Inspiration (Q)** uses a deliberate lute chord and sends notes to the
+allies who actually received the buff. **Sheltering Cadence** adds a visible
+guard to the granted absorption. Hero’s Ballad and Battle Rhapsody keep
+their existing delivery and get separate chorus and rally visuals.
+
+**Healing Word (E)** uses a plucked motif and a mint-colored arrival on the
+healed ally. **Song of Rebirth** has a separate rising contact for a revived
+ally. Both effects begin when the game applies the result.
+
+**Dissonant Whispers (R)** sends a visible sound front out to its radius.
+**Thunderous Crescendo** folds the front inward and points the contact cues
+along the movement actually applied to each foe.
+
+[Sheltering Cadence on phone](images/bard-sheltering-cadence-phone.png) ·
+[Song of Rebirth on desktop](images/bard-song-of-rebirth-desktop.png) ·
+[Thunderous Crescendo in motion](images/bard-crescendo-motion-phone.gif)
+
+Sol 6.2 High handled the Bard delivery pass and its gameplay-to-animation
+regression checks. The pressure effect was refined after reviewing the first
+phone sequence.
+
+Next are the Bard’s Valor and Whispers subclass kits, including their
+identities, grands and upgrades. Check Soul-Rending Insult against the
+existing Vicious Mockery animation during that review. The arena and
+encounter pass follows the remaining class visuals.

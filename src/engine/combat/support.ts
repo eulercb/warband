@@ -35,6 +35,7 @@ const ABSORPTION_ART: Partial<
   natureMend: 'natureBarrier',
   lightWarding: 'lightBarrier',
   lifePreserve: 'lifeBarrier',
+  bardInspiration: 'bardShelter',
   knightTaunt: 'bulwarkCall',
   championWind: 'bulwarkCall',
   totemBear: 'bearReserve',
@@ -181,6 +182,8 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
     ab.visualStyle !== 'paladinHands' &&
     ab.visualStyle !== 'paladinBless' &&
     ab.visualStyle !== 'battleRally' &&
+    ab.visualStyle !== 'bardInspiration' &&
+    ab.visualStyle !== 'bardHealingWord' &&
     (ab.kind === 'heal' ||
       ab.kind === 'buffAlly' ||
       (ab.absorption && ab.absorption.target !== 'self'))
@@ -270,6 +273,9 @@ export function beginSupportCast(world: World, p: Player, ab: PlayerAbilityDef):
         ab.visualStyle === 'mageTransfer',
         undefined,
         ab.visualStyle === 'paladinProtection',
+        p.pos,
+        undefined,
+        style === 'bardInspiration' ? 'shelter' : undefined,
       );
       if (ab.visualStyle === 'paladinProtection')
         world.events.push({
@@ -376,6 +382,19 @@ export function spendSupportChorus(world: World, p: Player, ab: PlayerAbilityDef
   for (const ally of nearbySupportAllies(world, p, ab.range ?? 420)) {
     if (ab.cleanseOnHeal) cleanseMovement(ally);
     applyBuff(ally, makeBuff('moveSpeed', 1.15, ab.buffDuration ?? 6, 'chorusMove'));
+    if (ab.visualStyle === 'bardInspiration')
+      supportCue(
+        world,
+        p,
+        ally,
+        'haste',
+        undefined,
+        undefined,
+        undefined,
+        p.pos,
+        undefined,
+        'chorus',
+      );
   }
   return true;
 }
@@ -438,7 +457,8 @@ export function healSupportAlly(
   const rescue = target.hp <= target.maxHp * 0.35;
   const requested = amount * (rescue ? 1 + (ab.rescueHealBonus ?? 0) : 1);
   const due = target.faithWound?.amount ?? 0;
-  const effective = healPlayer(world, p, target, requested);
+  const bard = ab.visualStyle === 'bardHealingWord';
+  const effective = healPlayer(world, p, target, requested, bard);
   const paid = due - (target.faithWound?.amount ?? 0);
   if (ab.visualStyle === 'paladinBless' && (effective > 0 || paid > 0))
     emitPaladinBless(world, p, target);
@@ -451,8 +471,25 @@ export function healSupportAlly(
       target.state === 'alive' &&
       target.hp === target.maxHp &&
       p.buffs.some((b) => b.kind === 'discord' && b.remaining > 0)
-    )
+    ) {
       applyBuff(p, makeBuff('harmony', 0, 8, 'bardHarmony'));
+      if (bard)
+        world.events.push({
+          t: 'skillArea',
+          sourceId: p.id,
+          side: 'player',
+          color: 0xc1f5dc,
+          area: {
+            kind: 'circle',
+            style: 'bardHarmony',
+            origin: { ...p.pos },
+            radius: p.radius,
+            angle: 0,
+            range: 0,
+            halfAngle: 0,
+          },
+        });
+    }
     return 0;
   }
   supportCue(
@@ -465,6 +502,9 @@ export function healSupportAlly(
     ab.visualStyle === 'clericHeal' ||
       ab.visualStyle === 'lightFlash' ||
       ab.visualStyle === 'paladinHands',
+    p.pos,
+    undefined,
+    bard ? (ab.recoveryZone ? 'rebirth' : 'healingWord') : undefined,
   );
   if (ab.visualStyle === 'clericHeal' || ab.visualStyle === 'lightFlash')
     world.events.push({
@@ -633,6 +673,7 @@ export function healSupportAlly(
     spawnZone(world, {
       kind: 'sanctuary',
       recovery: true,
+      bardField: bard ? 'rebirth' : undefined,
       natureArt:
         ab.visualStyle === 'battleRally'
           ? 'fieldAid'
@@ -759,7 +800,18 @@ export function visitRhapsodyRallies(world: World): void {
         ally,
         makeBuff('flight', 0, Math.max(remainingFlight, RALLY_PASSAGE_SECONDS), 'rallyFlight'),
       );
-      supportCue(world, owner, ally, 'haste');
+      supportCue(
+        world,
+        owner,
+        ally,
+        'haste',
+        undefined,
+        undefined,
+        undefined,
+        z.pos,
+        undefined,
+        'rally',
+      );
     }
   }
 }

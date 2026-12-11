@@ -50,6 +50,13 @@ cast. Inspect class identities, grands, upgrades and Forge variants even when
 feedback names only one ability. Put shared rules in the receiving skill tooltip
 and keep the choice summary short.
 
+For motion feedback, capture consecutive rendered frames through release, travel,
+contact and recovery. Verify host and delayed client position and pose together,
+including prediction overrides. When multiple hits can affect one actor, use
+the shared floating-number layout and test across batches. Give stacked statuses
+an explicit per-instance cue. For long-lived material effects such as freeze,
+verify that the authored texture loads and is visible in the browser.
+
 For Momentum, review generation and spendable stack lifetimes separately.
 One qualifying gain refreshes the whole bank, even at the cap. A source that
 starts while another is active must preserve banked stacks and the other

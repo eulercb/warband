@@ -152,7 +152,6 @@ export class SnapshotInterpolator {
       p.monkWind = current?.monkWind;
       p.form = current?.form;
       if (current) {
-        p.palmSweep = current.palmSweep;
         p.flowingReadySlots = current.flowingReadySlots;
         p.flowingQueuedSlot = current.flowingQueuedSlot;
         p.shadowCommits = current.shadowCommits;
@@ -191,7 +190,9 @@ export class SnapshotInterpolator {
     if (opts.predictedLocalPos && opts.localPlayerId != null) {
       for (const p of players) {
         if (p.id === opts.localPlayerId) {
-          p.pos = { x: opts.predictedLocalPos.x, y: opts.predictedLocalPos.y };
+          // Walking prediction has no knowledge of a fixed-direction ability glide.
+          if (!p.palmSweep?.active)
+            p.pos = { x: opts.predictedLocalPos.x, y: opts.predictedLocalPos.y };
           break;
         }
       }
@@ -255,6 +256,7 @@ export class SnapshotInterpolator {
     return carry.players.map((p) => ({
       ...p,
       pos: this.lerpVec(prev?.get(p.id)?.pos, p.pos, t),
+      palmSweep: prev ? this.lerpPalmSweep(prev.get(p.id)?.palmSweep, p.palmSweep, t) : p.palmSweep,
       ...(p.spiritCompanion
         ? {
             spiritCompanion: {
@@ -276,6 +278,29 @@ export class SnapshotInterpolator {
           }
         : {}),
     }));
+  }
+
+  private lerpPalmSweep(
+    previous: PlayerView['palmSweep'],
+    current: PlayerView['palmSweep'],
+    t: number,
+  ): PlayerView['palmSweep'] {
+    if (!previous?.active || !current?.active) return previous;
+    const before = previous.progress ?? 0;
+    const after = current.progress ?? 0;
+    if (previous.slot !== current.slot || before > after) return previous;
+    const progress = before * (1 - t) + after * t;
+    const beat =
+      previous.hand === current.hand
+        ? (previous.beatProgress ?? 0) * (1 - t) + (current.beatProgress ?? 0) * t
+        : previous.beatProgress;
+    return {
+      ...current,
+      progress,
+      distance: previous.distance * (1 - t) + current.distance * t,
+      hand: previous.hand,
+      beatProgress: beat,
+    };
   }
 
   private lerpBosses(

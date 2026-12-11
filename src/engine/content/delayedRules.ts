@@ -1,4 +1,4 @@
-export const SHADOW_REPRISE_RETURN_BUFFER = 120;
+export const SHADOW_REPRISE_RETURN_BUFFER = 300;
 
 /** Converted field rates, shared by combat, previews and synthesis valuation. */
 export interface PoisonAllocation {

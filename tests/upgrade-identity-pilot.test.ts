@@ -437,6 +437,16 @@ describe('zone ownership and contact boundaries', () => {
     expect(ticks).toBe(19);
   });
 
+  it('flags only a summon’s active poison hits for poison combat text', () => {
+    const { w, p } = setup();
+    const summon = add(w);
+    applyFieldPoison(w, p, summon, 11);
+    tickVenoms(w, 1);
+    expect(w.events).toContainEqual(
+      expect.objectContaining({ t: 'hit', targetId: summon.id, amount: 11, poisonTick: true }),
+    );
+  });
+
   it('delivers both field poison ticks at the normal simulation step', () => {
     const { w, p, boss } = setup();
     boss.decisionTimer = 100;

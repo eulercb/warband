@@ -9,6 +9,7 @@ export interface BuffBadge {
   glyph: string;
   /** Whole seconds remaining (for the cooldown number shown beside the glyph). */
   secs: number;
+  stacks?: number;
   /** CSS/Pixi hex color for the badge accent. */
   color: number;
   good: boolean;
@@ -429,7 +430,9 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
       },
       [0, 0],
     );
+    const poisons = buffs.filter((b) => b.kind === 'venom' && b.remaining > 0).length;
     for (const b of buffs) {
+      if (b.kind === 'venom' && b.remaining <= 0) continue;
       if (b.kind === 'frontGuard' && (b.remaining <= 0 || b.mult <= 0)) continue;
       const d =
         b.kind === 'frontGuard' && b.projectedGuard
@@ -457,7 +460,11 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
           secs,
           color: d.color,
           good: d.good,
-          label: d.label,
+          label:
+            b.kind === 'venom' && poisons > 1
+              ? `${poisons} active poisons. Each ticks once per second.`
+              : d.label,
+          ...(b.kind === 'venom' && poisons > 1 && { stacks: poisons }),
         });
       }
     }
@@ -465,10 +472,14 @@ export function buffBadges(buffs: BuffView[] | undefined, cap = 4, flying = fals
   return [...byGlyph.values()].slice(0, cap);
 }
 
+export function buffBadgeCounter(badge: BuffBadge): string {
+  return badge.stacks ? `×${badge.stacks} ${badge.secs}s` : String(badge.secs);
+}
+
 /** One-line text summary ("🛡️2 ❄3") for a canvas label. A permanent badge (a
  * constant flyer's flight) shows the glyph alone, without a countdown. */
 export function buffLabel(buffs: BuffView[] | undefined, cap = 4, flying = false): string {
   return buffBadges(buffs, cap, flying)
-    .map((b) => (b.permanent ? b.glyph : `${b.glyph}${b.secs}`))
+    .map((b) => (b.permanent ? b.glyph : `${b.glyph}${buffBadgeCounter(b)}`))
     .join(' ');
 }

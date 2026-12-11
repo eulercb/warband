@@ -1,5 +1,5 @@
 /** Cosmetic recipient feedback. Target selection and effect resolution stay authoritative. */
-import type { Player, GroundZone, SupportCueKind, Vec2 } from '../core/types';
+import type { BardSupportArt, Player, GroundZone, SupportCueKind, Vec2 } from '../core/types';
 import type { World } from '../world/world';
 export function supportCue(
   world: World,
@@ -11,6 +11,7 @@ export function supportCue(
   radiant?: boolean,
   from: Vec2 = source.pos,
   rage?: boolean,
+  bardArt?: BardSupportArt,
 ): void {
   world.events.push({
     t: 'support',
@@ -23,6 +24,7 @@ export function supportCue(
     ...(natureRelay && { natureRelay }),
     ...((radiant || source.classId === 'cleric') && { radiant: true }),
     ...(rage && { rage }),
+    ...(bardArt && { bardArt }),
   });
 }
 export function buffCues(
@@ -39,12 +41,46 @@ export function buffCues(
 ): void {
   const radiant = effects.visualStyle === 'clericBlessing';
   const rage = effects.visualStyle === 'barbarianRage' || effects.visualStyle === 'berserkerFrenzy';
+  const bard = effects.visualStyle === 'bardInspiration' ? 'inspiration' : undefined;
   if (effects.buffDamageMult)
-    supportCue(world, source, target, 'empower', undefined, undefined, radiant, source.pos, rage);
+    supportCue(
+      world,
+      source,
+      target,
+      'empower',
+      undefined,
+      undefined,
+      radiant,
+      source.pos,
+      rage,
+      bard,
+    );
   if (effects.buffDefMult)
-    supportCue(world, source, target, 'protect', undefined, undefined, radiant);
+    supportCue(
+      world,
+      source,
+      target,
+      'protect',
+      undefined,
+      undefined,
+      radiant,
+      source.pos,
+      undefined,
+      bard,
+    );
   if (effects.buffMoveMult || effects.grantsFlight)
-    supportCue(world, source, target, 'haste', undefined, undefined, radiant, source.pos, rage);
+    supportCue(
+      world,
+      source,
+      target,
+      'haste',
+      undefined,
+      undefined,
+      radiant,
+      source.pos,
+      rage,
+      bard,
+    );
 }
 
 /** Use actual zone payloads, including Forge mixtures, rather than ability names/colors. */

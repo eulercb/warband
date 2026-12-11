@@ -33,7 +33,7 @@ import {
   padIndexToLabel,
   SLOT_ACTION,
 } from '../../input/bindings';
-import { buffBadges } from '../../render/overlays/buffGlyphs';
+import { buffBadgeCounter, buffBadges } from '../../render/overlays/buffGlyphs';
 import { CLASSES, describeAbility } from '../../engine/content/classes';
 import type { PlayerAbilityDef } from '../../engine/content/classes';
 import type { AbilitySlot, BuffView, AffixId } from '../../engine/core/types';
@@ -133,7 +133,7 @@ function BuffChips({ buffs, flying = false }: { buffs: BuffView[]; flying?: bool
           <span className="hud-buff-glyph" aria-hidden="true">
             {b.glyph}
           </span>
-          {!b.permanent && <span className="hud-buff-secs">{b.secs}</span>}
+          {!b.permanent && <span className="hud-buff-secs">{buffBadgeCounter(b)}</span>}
         </span>
       ))}
     </span>

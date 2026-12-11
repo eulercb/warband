@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { PalmSweepView, Vec2 } from '../../engine/core/types';
+import { sub } from '../../engine/core/torus';
 import { drawMonkBurst, drawMonkStrike } from '../overlays/monkVisual';
 import { drawBarragePalm, drawPalmWave, drawShadowSwipe } from '../overlays/monkSubclassVisuals';
 /** Body-bound paired arcs and travel cue, distinct from a stationary ancestor. */
@@ -15,8 +16,8 @@ export function drawPalmSweep(
   const p = screen(pos),
     radius = r.radius * scale,
     color = r.blocked ? 0xacaab5 : 0xf4d19e;
-  const alpha = r.active ? 0.85 : 0.3;
   const progress = Math.max(0, Math.min(1, r.progress ?? 0));
+  const alpha = r.active ? (r.monkDelivery ? 0.22 * Math.min(1, (1 - progress) * 6) : 0.85) : 0.3;
   const angle = r.angle ?? 0;
   const reach = (r.range ?? 70) * scale;
   const half = r.halfAngle ?? Math.PI / 4;
@@ -100,8 +101,8 @@ export function drawPalmSweep(
     });
   }
   if (r.active) {
-    const start = screen(r.origin);
-    const length = Math.min(62 * scale, Math.hypot(p.x - start.x, p.y - start.y));
+    const travelled = sub(pos, r.origin);
+    const length = Math.min(62, Math.hypot(travelled.x, travelled.y)) * scale;
     for (const side of [-1, 1]) {
       for (let i = 0; i < 6; i++) {
         const phase = (i / 6 + progress * 2.5) % 1;
@@ -127,7 +128,7 @@ export function drawPalmSweep(
       }
     }
   }
-  if (local && !r.blocked) {
+  if (local && !r.blocked && !(r.active && r.monkDelivery)) {
     const to = screen({ x: pos.x + r.dir.x * r.distance, y: pos.y + r.dir.y * r.distance });
     const dx = to.x - p.x,
       dy = to.y - p.y,

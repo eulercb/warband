@@ -1,0 +1,278 @@
+/** Matched Bard casts through the production input, World, HUD and Pixi renderer. */
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const directory = process.env.SHOT_DIR || '/tmp/bard-visuals';
+const url = process.env.SMOKE_DEV_URL || 'http://127.0.0.1:5173';
+const cases = [
+  { name: 'inspiration', slot: 'a1', receipt: 'inspiration', wound: true },
+  {
+    name: 'sheltering-cadence',
+    slot: 'a1',
+    receipt: 'shelter',
+    wound: true,
+    upgrade: 'ba_gk_a1_b',
+  },
+  { name: 'healing-word', slot: 'a2', receipt: 'healingWord', wound: true },
+  { name: 'song-of-rebirth', slot: 'a2', receipt: 'rebirth', wound: true, upgrade: 'ba_gk_a2_a' },
+  { name: 'dissonant-whispers', slot: 'a3', area: 'bardWhispers' },
+  { name: 'thunderous-crescendo', slot: 'a3', area: 'bardCrescendo', upgrade: 'ba_gk_a3_a' },
+  { name: 'heros-ballad', slot: 'a3', area: 'bardLeech', upgrade: 'ba_valor_g_a', wound: true },
+  { name: 'battle-rhapsody', slot: 'a1', receipt: 'chorus', upgrade: 'ba_valor_g_b' },
+];
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
+  headless: true,
+});
+await mkdir(directory, { recursive: true });
+try {
+  for (const phone of [true, false]) {
+    const view = phone ? 'phone' : 'desktop';
+    if (process.env.BARD_VIEW && process.env.BARD_VIEW !== view) continue;
+    const context = await browser.newContext({
+      viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+      hasTouch: phone,
+      isMobile: phone,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/__bard-visuals', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="world" style="position:absolute;inset:0"></div><div id="ui"></div>',
+      }),
+    );
+    await page.goto(`${url}/__bard-visuals`);
+    await page.evaluate(async () => {
+      const refresh = (await import('/@react-refresh')).default;
+      refresh.injectIntoGlobalHook(window);
+      window.$RefreshReg$ = () => {};
+      window.$RefreshSig$ = () => (value) => value;
+      window.__vite_plugin_react_preamble_installed__ = true;
+      await import('/src/ui/styles.css');
+      await import('/src/ui/hud.css');
+      const { World } = await import('/src/engine/world/world.ts');
+      const { Host } = await import('/src/net/session/host.ts');
+      const { Renderer } = await import('/src/render/pipeline/renderer.ts');
+      const { InputManager } = await import('/src/input/input.ts');
+      const { damagePlayer } = await import('/src/engine/combat/combat.ts');
+      const { pushHud } = await import('/src/ui/state/hudBridge.ts');
+      const { useStore } = await import('/src/ui/state/store.ts');
+      const { React, createRoot } = await import('/scripts/browser-smoke-react.mjs');
+      const { default: HUD } = await import('/src/ui/game/HUD.tsx');
+      const { default: TouchControls } = await import('/src/ui/game/TouchControls.tsx');
+      const container = document.querySelector('#world');
+      const input = new InputManager(container);
+      createRoot(document.querySelector('#ui')).render(
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(HUD),
+          React.createElement(TouchControls),
+        ),
+      );
+      let world, host, renderer, bard, ally, boss, clock;
+      function render() {
+        clock += 20;
+        const state = host.getRenderState(clock);
+        pushHud(state, input.activeSource);
+        const now = performance.now;
+        performance.now = () => clock;
+        try {
+          renderer.render(state);
+        } finally {
+          performance.now = now;
+        }
+      }
+      function step(frames = 1) {
+        for (let i = 0; i < frames; i++) {
+          const command = input.sample(renderer.worldToScreen(bard.pos));
+          world.step(0.02, new Map([[bard.peerId, { ...command, seq: world.tick }]]));
+          render();
+        }
+        return {
+          bossHp: boss.hp,
+          bossPos: boss.pos,
+          bardHp: bard.hp,
+          bardPos: bard.pos,
+          allyHp: ally.hp,
+          bardId: bard.id,
+          allyId: ally.id,
+          allyBuffs: ally.buffs,
+          bardBuffs: bard.buffs,
+          areas: world.events.filter((event) => event.t === 'skillArea').map((event) => event.area),
+          receipts: world.events.filter((event) => event.t === 'support' && event.bardArt),
+          zones: world.serialize().groundZones,
+        };
+      }
+      async function load(spec, phone) {
+        const subSkills = spec.upgrade?.startsWith('ba_valor') ? ['ba_valor_blade'] : [];
+        const charUpgrades = spec.upgrade ? [spec.upgrade] : [];
+        useStore.setState({
+          localClass: 'bard',
+          myCharUpgrades: charUpgrades,
+          mySubSkills: subSkills,
+          autofire: false,
+        });
+        world = new World({
+          seed: 31,
+          monsterId: 'lich',
+          players: [
+            { peerId: 'bard', classId: 'bard', name: 'Bard', subSkills, charUpgrades },
+            { peerId: 'ally', classId: 'knight', name: 'Knight' },
+            { peerId: 'side', classId: 'ranger', name: 'Ranger' },
+          ],
+        });
+        world.scene = null;
+        world.obstacles = [];
+        world.terrain = [];
+        [bard, ally] = world.players;
+        bard.pos = { x: 800, y: 720 };
+        bard.aim = phone ? { x: 0, y: -1 } : { x: 1, y: 0 };
+        ally.pos = phone ? { x: 895, y: 754 } : { x: 702, y: 780 };
+        world.players[2].pos = { x: 730, y: 790 };
+        bard.critChance = 0;
+        boss = world.boss;
+        boss.pos = phone ? { x: 808, y: 605 } : { x: 915, y: 712 };
+        if (spec.receipt === 'chorus') boss.pos = phone ? { x: 895, y: 605 } : { x: 915, y: 605 };
+        boss.moveSpeed = 0;
+        boss.decisionTimer = 1000;
+        boss.hp = boss.maxHp = 10000;
+        world.step(0.02, new Map());
+        if (spec.wound) damagePlayer(world, spec.area === 'bardLeech' ? bard : ally, 100, boss.pos);
+        world.events = [];
+        renderer?.dispose();
+        renderer = await Renderer.create(container, world.arena);
+        host = Object.create(Host.prototype);
+        Object.assign(host, { world, localPlayerId: bard.id, drainEvents: () => world.events });
+        clock = performance.now() + 20;
+        renderer.lastRenderMs = clock;
+        for (let i = 0; i < 16; i++) render();
+      }
+      window.bardFixture = { load, step, center: () => renderer.worldToScreen(bard.pos) };
+    });
+    const cdp = phone ? await context.newCDPSession(page) : null;
+    const touch = (type, touchPoints) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const step = (frames = 1) => page.evaluate((count) => window.bardFixture.step(count), frames);
+    const press = async (slot) => {
+      if (!phone) {
+        const key = { a1: 'q', a2: 'e', a3: 'r' }[slot];
+        await page.keyboard.down(key);
+        const result = await step();
+        await page.keyboard.up(key);
+        return result;
+      }
+      const box = await page.locator(`.wb-touch-btn[data-slot="${slot}"]`).boundingBox();
+      assert.ok(box);
+      await touch('touchStart', [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }]);
+      const result = await step();
+      await touch('touchEnd', []);
+      return result;
+    };
+
+    for (const spec of cases) {
+      if (process.env.BARD_CASE && !new RegExp(process.env.BARD_CASE).test(spec.name)) continue;
+      await page.evaluate(
+        ([item, isPhone]) => window.bardFixture.load(item, isPhone),
+        [spec, phone],
+      );
+      await page.waitForSelector(
+        phone ? `.wb-touch-btn[data-slot="${spec.slot}"]` : '.hud-ability',
+      );
+      if (phone) {
+        const box = await page.locator('.wb-touch-stick-right').boundingBox();
+        assert.ok(box);
+        const start = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+        await touch('touchStart', [start]);
+        await touch('touchMove', [{ ...start, y: start.y - 34 }]);
+        await step();
+        await touch('touchEnd', []);
+      } else {
+        const pos = await page.evaluate(() => window.bardFixture.center());
+        await page.mouse.move(pos.x + 104, pos.y);
+        await step();
+      }
+      const shot = (phase) =>
+        page.screenshot({ path: join(directory, `${spec.name}-${view}-${phase}.png`) });
+      if (spec.receipt === 'chorus') {
+        await press('a3');
+        await step(35);
+        const harmony = await press('a2');
+        assert.ok(harmony.areas.some((area) => area.style === 'bardHarmony'));
+        await step(25);
+      }
+      const before = await step();
+      await shot('ready');
+      const contact = await press(spec.slot);
+      if (spec.area) {
+        assert.ok(
+          contact.areas.some((area) => area.style === spec.area),
+          spec.name,
+        );
+        assert.ok(contact.bossHp < before.bossHp, spec.name);
+      }
+      if (spec.receipt)
+        assert.ok(
+          contact.receipts.some(
+            (receipt) => receipt.bardArt === spec.receipt && receipt.targetId === contact.allyId,
+          ),
+          spec.name,
+        );
+      if (spec.slot === 'a2') assert.ok(contact.allyHp > before.allyHp, spec.name);
+      if (spec.receipt === 'shelter')
+        assert.ok(contact.allyBuffs.some((buff) => buff.absorptionVisual === 'bardShelter'));
+      if (spec.receipt === 'rebirth') assert.equal(contact.zones[0]?.bardField, 'rebirth');
+      if (spec.receipt === 'chorus') assert.equal(contact.zones[0]?.rally, true);
+      if (spec.area === 'bardLeech') assert.ok(contact.bardHp > before.bardHp);
+      await shot('contact');
+      const motion = await step(8);
+      if (spec.area === 'bardCrescendo') {
+        const movement = phone
+          ? motion.bossPos.y - contact.bossPos.y
+          : contact.bossPos.x - motion.bossPos.x;
+        assert.ok(movement > 10, spec.name);
+      }
+      await shot('motion');
+      await step(31);
+      await shot('recovered');
+      if (spec.receipt === 'chorus') {
+        const rally = contact.zones[0];
+        const dx = rally.pos.x - contact.bardPos.x;
+        const dy = rally.pos.y - contact.bardPos.y;
+        const distance = Math.hypot(dx, dy);
+        if (phone) {
+          const box = await page.locator('.wb-touch-stick-left').boundingBox();
+          assert.ok(box);
+          const start = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+          await touch('touchStart', [start]);
+          await touch('touchMove', [
+            {
+              ...start,
+              x: start.x + (dx / distance) * 57,
+              y: start.y + (dy / distance) * 57,
+            },
+          ]);
+        } else await page.keyboard.down('d');
+        const entering = await step(48);
+        if (phone) await touch('touchEnd', []);
+        else await page.keyboard.up('d');
+        assert.ok(
+          entering.bardBuffs.some((buff) => buff.kind === 'rallyPassage'),
+          `Bard at ${JSON.stringify(entering.bardPos)} missed Rally at ${JSON.stringify(rally.pos)}`,
+        );
+        assert.ok(entering.bardBuffs.some((buff) => buff.kind === 'flight'));
+        await shot('pickup');
+      }
+      assert.deepEqual(errors, []);
+      console.log(`${spec.name} ${view}: passed`);
+    }
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

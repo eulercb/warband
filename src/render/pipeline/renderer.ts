@@ -363,6 +363,7 @@ export class Renderer {
     this.drawProjectiles(state, now / 1000); // geometry for flag-off projectiles
     this.enemyStatusLayer.clear();
     this.enemyConditionLayer.clear();
+    const frost: { center: Vec2; rx: number; ry: number; remaining: number }[] = [];
     for (const target of [...state.bosses, ...state.adds]) {
       if (target.hp <= 0) continue;
       const at = this.camera.worldToScreen(target.pos);
@@ -407,32 +408,22 @@ export class Renderer {
       const freeze = target.buffs.find((buff) => buff.visual === 'ice' && buff.remaining > 0);
       if (freeze) {
         const bounds = this.rigs.bodyBounds(target.id) ?? this.sprites.bodyBounds(target.id);
-        const maxExtent = bodyR * 3.8;
-        const centerX = bounds ? (bounds.minX + bounds.maxX) / 2 - this.root.x : at.x;
-        const centerY = bounds ? (bounds.minY + bounds.maxY) / 2 - this.root.y : at.y;
-        if (
+        const center = bounds
+          ? {
+              x: (bounds.minX + bounds.maxX) / 2 - this.root.x,
+              y: (bounds.minY + bounds.maxY) / 2 - this.root.y,
+            }
+          : at;
+        const fitted =
           bounds?.isPositive &&
-          Math.hypot(centerX - at.x, centerY - at.y) <= bodyR * 1.3 &&
-          bounds.minX >= at.x + this.root.x - maxExtent &&
-          bounds.maxX <= at.x + this.root.x + maxExtent &&
-          bounds.minY >= at.y + this.root.y - maxExtent &&
-          bounds.maxY <= at.y + this.root.y + maxExtent
-        ) {
-          const rx = Math.max(9, Math.min(bodyR * 2.25, bounds.width * 0.49));
-          const ry = Math.max(9, Math.min(bodyR * 1.75, bounds.height * 0.49));
-          drawFrozenBody(
-            this.enemyConditionLayer,
-            {
-              x: centerX,
-              y: centerY + ry * 0.35,
-            },
-            rx,
-            ry,
-            now / 1000,
-            freeze.remaining,
-          );
-        } else
-          drawFrozenBody(this.enemyConditionLayer, at, bodyR, bodyR, now / 1000, freeze.remaining);
+          Math.hypot(center.x - at.x, center.y - at.y) <= bodyR * 0.85 &&
+          bounds.width < bodyR * 4.5 &&
+          bounds.height < bodyR * 3.5;
+        const rx = fitted ? Math.max(bodyR * 0.89, bounds.width * 0.55) : bodyR;
+        const ry = fitted ? Math.max(bodyR, bounds.height * 0.58) : bodyR * 1.16;
+        const focus = fitted ? center : { x: at.x, y: at.y - bodyR * 0.19 };
+        frost.push({ center: focus, rx, ry, remaining: freeze.remaining });
+        drawFrozenBody(this.enemyConditionLayer, focus, rx, ry, now / 1000, freeze.remaining);
       }
       const web = target.buffs.find((buff) => buff.visual === 'rogueWeb' && buff.remaining > 0);
       if (web) drawRogueBindingWeb(this.enemyConditionLayer, at, bodyR, now / 1000, web.remaining);
@@ -930,6 +921,8 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
+    for (const ice of frost)
+      this.fx.drawBodyFrost(ice.center, ice.rx, ice.ry, now / 1000, ice.remaining);
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.
@@ -1295,19 +1288,7 @@ export class Renderer {
     for (const rescue of state.fontRescues ?? [])
       drawFontFootprint(g, this.camera.worldToScreen(rescue.pos), rescue.radius, this.camera.scale);
     for (const z of state.groundZones) {
-      if (z.rally) {
-        const at = this.camera.worldToScreen(z.pos);
-        const r = z.radius * this.camera.scale;
-        g.circle(at.x, at.y, r)
-          .fill({ color: 0x7553ca, alpha: 0.2 })
-          .stroke({ color: 0xe0caff, width: 3 });
-        g.moveTo(at.x - r * 0.25, at.y)
-          .lineTo(at.x + r * 0.25, at.y)
-          .stroke({ color: 0xe0caff, width: 2 });
-        g.moveTo(at.x, at.y - r * 0.25)
-          .lineTo(at.x, at.y + r * 0.25)
-          .stroke({ color: 0xe0caff, width: 2 });
-      } else drawZone(g, z, this.camera.worldToScreen(z.pos), this.camera.scale, time);
+      drawZone(g, z, this.camera.worldToScreen(z.pos), this.camera.scale, time);
       if (z.revivalFont) drawFont(g, this.camera.worldToScreen(z.pos), this.camera.scale, false);
     }
     for (const r of state.refuges ?? [])

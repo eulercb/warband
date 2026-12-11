@@ -132,8 +132,8 @@ export function tickVenoms(world: World, dt: number): void {
         state.accum = Math.max(0, state.accum - 1);
         state.ticks++;
         if (world.bosses.includes(target as Boss))
-          damageBoss(world, owner, target as Boss, buff.mult);
-        else damageAdd(world, owner, target as Add, buff.mult);
+          damageBoss(world, owner, target as Boss, buff.mult, { poisonTick: true });
+        else damageAdd(world, owner, target as Add, buff.mult, { poisonTick: true });
       }
     }
   }

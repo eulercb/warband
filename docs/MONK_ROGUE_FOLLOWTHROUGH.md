@@ -33,3 +33,20 @@ upgrades.
 
 Next is the Bard specials pass, followed by Valor and Whispers coverage and
 the [encounter and arena revamp](BOSS_AND_ENCOUNTER_REVAMP.md).
+
+## Second playtest follow-up
+
+- Shadow Reprise now allows **300u beyond the outgoing Shadowstep range**. A
+  prepared hit still opens a two-second return window.
+- Each active poison adds one green pip to the victim. Poison ticks use green
+  text and the same spacing as simultaneous direct hits and echoes, including
+  hits received in separate network batches.
+- Flowing Water keeps the art and body on the same buffered path in co-op.
+  Walking prediction yields during the ability glide. The active attack uses
+  a material layer, with the solid local direction preview limited to setup.
+- Freeze uses a translucent frost texture sized to the target, animated frost
+  highlights and drifting vapor for the duration of the status.
+
+[Wave Palm in motion, slowed to half speed](images/monk-flowing-wave-motion.gif) ·
+[Textured freeze on the Lich](images/monk-textured-freeze.png) ·
+[Three poison ticks shown separately](images/rogue-stacked-poison-ticks.png)
