@@ -50,7 +50,7 @@ it.each(['blade', 'inspire', 'bolster', 'shatter'])(
     const rally = w.groundZones.find((z) => z.rally)!;
     expect(rally.pos).toEqual({ x: 700, y: 400 });
     expect(w.serialize().groundZones[0].rally).toBe(true);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
     expect(p.buffs.some((b) => b.kind === 'rallyPassage')).toBe(false);
     expect(p.buffs.some((b) => b.kind === 'discord' || b.kind === 'harmony')).toBe(false);
     p.pos = { ...rally.pos };
@@ -75,7 +75,7 @@ it.each(['blade', 'inspire', 'bolster'])(
     expect(ally.buffs.some((b) => b.kind === 'root')).toBe(pick !== 'bolster');
     expect(ally.buffs.some((b) => b.kind === 'damageDealt')).toBe(pick !== 'bolster');
     expect(ally.buffs.find((b) => b.kind === 'frontGuard')?.mult).toBe(2);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
     expect(ally.buffs.some((b) => b.kind === 'rallyPassage')).toBe(false);
     const z = w.groundZones.find((z) => z.rally)!;
     ally.pos = { ...z.pos };
@@ -104,13 +104,58 @@ it('Battle Hymn replaces the old rally even while the passive recovers', () => {
   expect(w.groundZones).not.toContain(zones[0]);
 });
 
-it('a normal chorus still delivers its guard immediately', () => {
+it('a normal chorus grants its Rallying Beat immediately', () => {
   const { w, p, cast } = setup('ba_valor_blade', false, []);
   applyBuff(p, makeBuff('harmony', 0, 8, 'test'));
   cast('a3');
   cast('a1');
   expect(w.groundZones.some((z) => z.rally)).toBe(false);
-  expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+  expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
+});
+
+it('Rallying Beat waits through a basic and shortens the next actual special recharge', () => {
+  const { w, p, cast } = setup('ba_valor_blade', false, []);
+  applyBuff(p, makeBuff('harmony', 0, 8, 'test'));
+  cast('a3');
+  cast('a1');
+  const input = (slot: ExtSlot) => {
+    const buttons: InputCommand['buttons'] = {
+      basic: false,
+      a1: false,
+      a2: false,
+      a3: false,
+      revive: false,
+    };
+    buttons[slot] = true;
+    w.step(
+      0.02,
+      new Map([
+        ['a', { seq: w.tick, buttons, move: { x: 0, y: 0 }, aim: { x: 1, y: 0 }, autofire: false }],
+      ]),
+    );
+  };
+  input('basic');
+  expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
+  const ordinary = setup('ba_valor_blade', false, []);
+  input('a3');
+  ordinary.w.step(
+    0.02,
+    new Map([
+      [
+        'a',
+        {
+          seq: 1,
+          buttons: { basic: false, a1: false, a2: false, a3: true, revive: false },
+          move: { x: 0, y: 0 },
+          aim: { x: 1, y: 0 },
+          autofire: false,
+        },
+      ],
+    ]),
+  );
+  expect(p.cooldowns.a3).toBeCloseTo(ordinary.p.cooldowns.a3 - 1.5);
+  expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
+  expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
 });
 
 it('the rally modifier is priced and survives a real Forge cast', () => {
@@ -178,7 +223,7 @@ it('a copy outside Valor gives flight and passage on entry without a passive blo
   const z = w.groundZones.find((z) => z.rally)!;
   p.pos = { ...z.pos };
   w.step(0.01, new Map());
-  expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+  expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
   expect(p.buffs.some((b) => b.kind === 'flight')).toBe(true);
   expect(p.buffs.some((b) => b.kind === 'rallyPassage')).toBe(true);
 });

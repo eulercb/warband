@@ -199,6 +199,35 @@ function render(
 
 // ===========================================================================
 
+it('shows current Bard grants and fixed Mantle position alongside predicted movement and spends', () => {
+  const interp = new SnapshotInterpolator();
+  const anchor = { x: 500, y: 400 };
+  const barrier: PlayerView['buffs'] = [{ kind: 'absorption', remaining: 6, mult: 5 }];
+  const bard: PlayerView['buffs'] = [
+    { kind: 'absorption', visual: 'bardShelter', remaining: 5, mult: 10 },
+    { kind: 'flight', visual: 'rallyFlight', remaining: 3, mult: 0 },
+    { kind: 'rallyPassage', remaining: 3, mult: 0 },
+    { kind: 'rallyingBeat', remaining: 3, mult: 1.5 },
+    {
+      kind: 'whisperRefrain',
+      remaining: 6,
+      mult: 2,
+      whisperRefrain: { anchor, radius: 260, charges: 2 },
+    },
+  ];
+  const push = (tick: number, buffs: PlayerView['buffs']) =>
+    pushAt(interp, mkSnapshot({ tick, players: [mkPlayer({ id: 1, buffs })] }), tick * 50);
+  push(1, barrier);
+  push(2, barrier);
+  push(3, bard);
+  const predictedLocalPos = { x: 700, y: 400 };
+  const shown = render(interp, 75, opts({ localPlayerId: 1, predictedLocalPos })).players[0];
+  expect(shown.pos).toEqual(predictedLocalPos);
+  expect(shown.buffs).toEqual(bard);
+  push(4, barrier);
+  expect(render(interp, 125).players[0].buffs).toEqual(barrier);
+});
+
 it('keeps Flowing Water art on the buffered glide despite newer packets and walking prediction', () => {
   const interp = new SnapshotInterpolator();
   for (const [index, x] of [500, 545, 590, 635].entries()) {

@@ -107,6 +107,14 @@ try {
           performance.now = now;
         }
       }
+      function material(name) {
+        const fx = renderer.fx;
+        const texture = fx.materialTextures[name];
+        const mesh = Object.values(fx.materialMeshes)
+          .flat()
+          .find((item) => item.visible && item.texture === texture);
+        return mesh && Array.from(mesh.geometry.getBuffer('aUV').data);
+      }
       function step(frames = 1) {
         for (let i = 0; i < frames; i++) {
           const command = input.sample(renderer.worldToScreen(bard.pos));
@@ -114,6 +122,12 @@ try {
           render();
         }
         return {
+          shelter: material('bard-shelter'),
+          rally: material('bard-rally'),
+          mist: material('whisper-mist'),
+          mantle: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.pos,
+          mantlePose: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.rig.rangedSlot,
+          playerPose: renderer.rigs.nodes.get(bard.id).rig.rangedSlot,
           bossHp: boss.hp,
           bossPos: boss.pos,
           bardHp: bard.hp,
@@ -300,6 +314,18 @@ try {
       if (spec.area === 'bardLeech') assert.ok(contact.bardHp > before.bardHp);
       await shot('contact');
       const motion = await step(8);
+      const material =
+        spec.skill === 'ba_whispers_mantle'
+          ? 'mist'
+          : spec.receipt === 'shelter'
+            ? 'shelter'
+            : spec.receipt === 'chorus'
+              ? 'rally'
+              : undefined;
+      if (material) {
+        assert.ok(contact[material] && motion[material], `${material} texture missing`);
+        assert.notDeepEqual(contact[material], motion[material], `${material} did not animate`);
+      }
       if (spec.rescue) {
         assert.equal(motion.rescues, 1);
         await shot('channel');
@@ -315,8 +341,42 @@ try {
         assert.ok(movement > 10, spec.name);
       }
       await shot('motion');
-      await step(31);
+      const settled = await step(31);
       await shot('recovered');
+      if (spec.skill === 'ba_whispers_mantle') {
+        assert.deepEqual(contact.mantle, before.bardPos);
+        // Camera motion and a diagonal blink can put the boss off the original axis.
+        const dx = settled.bossPos.x - settled.bardPos.x;
+        const dy = settled.bossPos.y - settled.bardPos.y;
+        const distance = Math.hypot(dx, dy);
+        if (phone) {
+          const box = await page.locator('.wb-touch-stick-right').boundingBox();
+          const start = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+          await touch('touchStart', [start]);
+          await touch('touchMove', [
+            { ...start, x: start.x + (dx / distance) * 48, y: start.y + (dy / distance) * 48 },
+          ]);
+          await step();
+          await touch('touchEnd', []);
+        } else {
+          const pos = await page.evaluate(() => window.bardFixture.center());
+          await page.mouse.move(pos.x + (dx / distance) * 132, pos.y + (dy / distance) * 132);
+          await step();
+        }
+        const release = await press('basic');
+        assert.equal(release.playerPose, 'basic');
+        assert.equal(release.mantlePose, release.playerPose);
+        assert.deepEqual(release.mantle, before.bardPos);
+        await shot('mirror');
+        let hit = release;
+        for (let i = 0; i < 24 && hit.bossHp === settled.bossHp; i++) hit = await step();
+        assert.ok(hit.receipts.some((event) => event.bardArt === 'whisperEcho'));
+        assert.equal(
+          hit.bardBuffs.find((buff) => buff.kind === 'whisperRefrain').mult,
+          spec.upgrade ? 3 : 2,
+        );
+        await shot('echo');
+      }
       if (spec.skill === 'ba_valor_bolster' && spec.upgrade) {
         let hit = await press('basic');
         for (let i = 0; i < 22 && hit.bossHp === contact.bossHp; i++) hit = await step();
@@ -351,6 +411,8 @@ try {
         );
         assert.ok(entering.bardBuffs.some((buff) => buff.kind === 'flight'));
         await shot('pickup');
+        await step(10);
+        await shot('wingbeat');
       }
       assert.deepEqual(errors, []);
       console.log(`${spec.name} ${view}: passed`);

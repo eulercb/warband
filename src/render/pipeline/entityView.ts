@@ -2,7 +2,7 @@ import { drawBerserkerFault } from '../overlays/berserkerVisual';
 import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
 import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
 import { drawRogueBuff, drawRogueField, drawRogueProjectile } from '../overlays/rogueVisuals';
-import { drawBardField, drawBardShelter } from '../overlays/bardVisuals';
+import { drawBardField } from '../overlays/bardVisuals';
 import { sub as torusSub } from '../../engine/core/torus';
 import { ZONE_TICK_INTERVAL } from '../../engine/core/constants';
 import { playerVisualHeadroom } from '../rig/mageGarment';
@@ -151,15 +151,11 @@ export function drawBuffGlows(
       const style = absorption.visual;
       if (style === 'bearReserve' || style === 'spiritReserve' || style === 'spiritShelter')
         drawTotemAbsorption(g, { x, y }, bodyR, timeSec, style);
-      else if (style === 'bardShelter')
-        drawBardShelter(
-          g,
-          { x, y },
-          bodyR * 1.22,
-          timeSec,
-          Math.min(0.95, absorption.remaining * 3),
-        );
-      else if (style !== 'shelteredCrossing' && style !== 'wholeInSpirit')
+      else if (
+        style !== 'bardShelter' &&
+        style !== 'shelteredCrossing' &&
+        style !== 'wholeInSpirit'
+      )
         drawBubble(g, x, y, bodyR, timeSec);
     }
     const states = [...new Set(buffs.map(supportStateKind).filter((k) => k !== null))].slice(0, 3);
@@ -1320,7 +1316,8 @@ export function drawZone(
   const r = z.radius * scale;
   const { x, y } = screen;
 
-  if (z.rally || z.bardField) {
+  if (z.rally) return; // Animated pickup material in Fx.
+  if (z.bardField) {
     drawBardField(g, z, screen, scale, time);
     return;
   }

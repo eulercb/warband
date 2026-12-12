@@ -80,7 +80,7 @@ describe('Whispers departure refrain', () => {
     expect(getSubSkill('ba_whispers_mantle')!.ability).toEqual(native);
     expect(setup().p.subAbilities!.sub1!.whisperRefrain).toEqual({
       duration: 6,
-      radius: 180,
+      radius: 260,
       fraction: 0.35,
       charges: 3,
     });
@@ -116,7 +116,7 @@ describe('Whispers departure refrain', () => {
       expect(image(p)).toMatchObject({
         mult: 3,
         remaining: 6,
-        whisperRefrainState: { anchor: origin, radius: 180, fraction: 0.35, usedCasts: [] },
+        whisperRefrainState: { anchor: origin, radius: 260, fraction: 0.35, usedCasts: [] },
       });
       expect(p.buffs.filter((b) => b.kind === 'harmony' || b.kind === 'discord')).toHaveLength(0);
       expect(p.buffs.filter((b) => b.kind === 'refrainEcho')).toHaveLength(0);
@@ -257,7 +257,7 @@ describe('Whispers departure refrain', () => {
     applyBuff(boss, makeBuff('invuln', 0, 1, 'test'));
     hit(w, p);
     boss.buffs = [];
-    boss.pos = { ...p.pos }; // near caster, outside departure radius
+    boss.pos = { x: image(p)!.whisperRefrainState!.anchor.x + 261, y: p.pos.y };
     hit(w, p);
     expect(image(p)?.mult).toBe(3);
     boss.pos = { x: 600, y: 400 };
@@ -317,7 +317,7 @@ describe('Whispers departure refrain', () => {
       kind: 'whisperRefrain',
       remaining: 6,
       mult: 2,
-      whisperRefrain: { anchor: { x: 500, y: 400 }, radius: 180, charges: 2 },
+      whisperRefrain: { anchor: { x: 500, y: 400 }, radius: 260, charges: 2 },
     });
     expect(JSON.stringify(view)).not.toMatch(/usedCasts|fraction|slot|source/);
     expect(whisperAfterimage(view)).toMatchObject({ charges: 2, remaining: 6 });
@@ -328,7 +328,7 @@ describe('Whispers departure refrain', () => {
     expect(whisperAfterimage({ kind: 'harmony', mult: 0, remaining: 2 })).toBeNull();
   });
 
-  it('keeps exact field size while the phone mask and charge notches remain readable', () => {
+  it('keeps the phone charge notes readable without overlaying the rig with a mask or ring', () => {
     const { w, p } = setup();
     verses(w, p);
     use(w, p, 'sub1');
@@ -350,19 +350,17 @@ describe('Whispers departure refrain', () => {
         return drawing;
       };
     const graphics = drawing as unknown as Graphics;
-    drawWhisperAfterimage(graphics, view, zero, 0.25, true, 0);
-    expect(calls.find((c) => c.method === 'circle')?.args).toEqual([0, 0, 45]);
-    expect(calls.find((c) => c.method === 'ellipse' && c.args[0] === 0)?.args).toEqual([
-      0, -4.25, 8.5, 12.75,
-    ]);
+    drawWhisperAfterimage(graphics, view, zero, 0.25, true);
+    expect(calls.some((c) => c.method === 'circle' || c.method === 'arc')).toBe(false);
+    expect(calls.filter((c) => c.method === 'ellipse')).toHaveLength(3);
     expect(
       calls.filter((c) => c.method === 'stroke' && (c.args[0] as { width: number }).width === 3),
     ).toHaveLength(3);
     calls.length = 0;
-    drawWhisperAfterimage(graphics, view, zero, 1, false, 1);
-    expect(calls.find((c) => c.method === 'circle')?.args).toEqual([0, 0, 180]);
+    drawWhisperAfterimage(graphics, view, zero, 1, false);
+    expect(calls.filter((c) => c.method === 'ellipse')).toHaveLength(3);
     calls.length = 0;
-    drawWhisperAfterimage(graphics, { ...view, remaining: 0 }, zero, 1, true, 0);
+    drawWhisperAfterimage(graphics, { ...view, remaining: 0 }, zero, 1, true);
     expect(calls).toHaveLength(0);
   });
 
@@ -392,11 +390,11 @@ describe('Whispers departure refrain', () => {
     });
     expect(refreshed.whisperRefrain).toEqual({
       duration: 8,
-      radius: 220,
+      radius: 280,
       fraction: 0.45,
       charges: 4,
     });
-    expect(boundedAbility(refreshed, { w: 600, h: 600 }).whisperRefrain!.radius).toBe(144);
+    expect(boundedAbility(refreshed, { w: 600, h: 600 }).whisperRefrain!.radius).toBeCloseTo(168);
     const altered = { ...forged, kind: 'selfBuff' as const };
     expect(refreshComponents(altered).effects.some((e) => e.kind === 'whisperRefrain')).toBe(false);
     const { w, p, boss } = setup();

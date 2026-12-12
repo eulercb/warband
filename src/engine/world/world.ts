@@ -1443,7 +1443,7 @@ export class World {
       }
 
       if (p.state === 'downed') {
-        p.downedTimer -= dt;
+        if (fontForTarget(this, p)?.source.family !== 'rebirth') p.downedTimer -= dt;
         if (p.downedTimer <= 0) {
           p.state = 'dead';
           this.events.push({ t: 'death', id: p.id, kind: 'player', pos: { ...p.pos } });
@@ -1634,10 +1634,19 @@ export class World {
     ab.maneuverCast = maneuverCast(p, ab, moveDir, fresh);
     ab.palmSweepCast = reservePalmSweep(this, p, ab, slot, moveDir, ab.flowAim ?? p.aim);
     ab.ancestralCast = reserveAncestralCast(this, p, ab, slot);
-    const nextCd = effectiveRecharge(ab, p.cooldownMult, p.castMult, slot);
+    let nextCd = effectiveRecharge(ab, p.cooldownMult, p.castMult, slot);
+    const beat =
+      slot === 'basic'
+        ? undefined
+        : p.buffs.find((b) => b.kind === 'rallyingBeat' && b.remaining > 0);
     p.rechargeLocks ??= {};
     p.rechargeLocks[p.classId] ??= {};
-    p.rechargeLocks[p.classId]![slot] = rechargeFloor(ab, slot, p.castMult);
+    const lockedRecharge = rechargeFloor(ab, slot, p.castMult);
+    p.rechargeLocks[p.classId]![slot] = lockedRecharge;
+    if (beat && nextCd > lockedRecharge) {
+      nextCd = Math.max(lockedRecharge, nextCd - beat.mult);
+      p.buffs.splice(p.buffs.indexOf(beat), 1);
+    }
     const mobileTime = mobileReleaseTime(ab);
     const prepareTime = mobileTime || (ab.castTime ?? 0) * p.castMult;
     if (prepareTime > 0) {

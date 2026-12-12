@@ -1,3 +1,4 @@
+import { drawRallyWings } from './rallyWings';
 import { drawDragonWings, drawScaleArmor, type WingProjection } from './draconicArmor';
 import type { CelebrationPose } from './celebration';
 import { weaponWindup } from '../../engine/content/weaponTiming';
@@ -751,6 +752,8 @@ export class CreatureRig {
       const point = this.bodyPoint({ x, y }, R);
       return { x: point.x, y: this.origin.y + (point.y - this.origin.y) * 0.63 - h * R };
     };
+    if (ctx.rallyWings && !ctx.dragonWings && !ctx.celestialWings && !downed)
+      drawRallyWings(this.gBehind, project, R, timeSec);
     if (ctx.dragonWings && !downed) drawDragonWings(this.gBehind, project, R, timeSec);
     if (ctx.celestialWings && !downed) {
       const wings = this.sin < -0.25 ? this.gDecor : this.gBehind;

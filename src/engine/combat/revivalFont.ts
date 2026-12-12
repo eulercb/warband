@@ -59,7 +59,7 @@ function rescueLive(w: World, r: FontRescue): boolean {
     !!p &&
     p.state === 'downed' &&
     p.downedTimer > 0 &&
-    dist(p.pos, r.pos) <= r.radius + p.radius
+    (r.source.family === 'rebirth' || dist(p.pos, r.pos) <= r.radius + p.radius)
   );
 }
 export function fontForTarget(w: World, p: Player): FontRescue | undefined {
@@ -106,7 +106,10 @@ export function fontCanSaveWipe(w: World): boolean {
     if (!rescueLive(w, r)) return false;
     const p = w.players.find((p) => p.id === r.targetId)!;
     const needed = Math.max(0, REVIVE_TIME - p.reviveProgress);
-    return needed <= r.remaining + 1e-8 && needed <= p.downedTimer + 1e-8;
+    return (
+      needed <= r.remaining + 1e-8 &&
+      (r.source.family === 'rebirth' || needed <= p.downedTimer + 1e-8)
+    );
   });
 }
 export function fontRecoveryView(w: World, p: Player) {

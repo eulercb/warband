@@ -149,7 +149,7 @@ export function boundedAbility<T extends Omit<PlayerAbilityDef, 'slot'>>(
   if (out.whisperRefrain)
     out.whisperRefrain = {
       ...out.whisperRefrain,
-      radius: Math.min(out.whisperRefrain.radius, short * 0.24),
+      radius: Math.min(out.whisperRefrain.radius, short * 0.28),
     };
   if (out.components)
     out.components = {

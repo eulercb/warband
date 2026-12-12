@@ -11027,7 +11027,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Vicious Mockery and direct Valor strikes gain +25% damage against controlled foes; Dissonant Whispers leeches 20%. Valor utilities ready a +30% melee counter after guarded damage within 4s",
+      "description": "Vicious Mockery and direct Valor strikes gain +25% damage against controlled foes; Dissonant Whispers leeches 20%. Take damage within 4s of a Valor utility to ready a +30% melee counter",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,

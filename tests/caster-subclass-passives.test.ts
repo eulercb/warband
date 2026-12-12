@@ -75,14 +75,14 @@ describe('caster passive ownership and authored identity', () => {
     chorus(w, p);
     const id = p.subclassPassiveId!;
     setSubclassPassive(p, undefined);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     expect(p.subclassPassiveCooldowns![id]).toBe(8);
     setSubclassPassive(p, id);
     chorus(w, p);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     tickSubclassPassives(p, 8);
     chorus(w, p);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
   });
 });
 
@@ -279,41 +279,44 @@ describe('Sorcerer identity', () => {
 });
 
 describe('Bard chorus payoffs', () => {
-  it('Valor requires two verses and gives living nearby allies one directional block', () => {
+  it('Valor requires two verses and gives living nearby allies one tempo charge', () => {
     const { w, p, ally } = setup('ba_valor');
     resolvePlayerAbility(w, p, 'a3', ZERO);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     chorus(w, p);
     for (const target of [p, ally])
-      expect(target.buffs.find((b) => b.kind === 'frontGuard')?.mult).toBe(1);
+      expect(target.buffs.find((b) => b.kind === 'rallyingBeat')).toMatchObject({
+        mult: 1.5,
+        remaining: 5,
+      });
     p.aim = { x: 1, y: 0 };
     const hp = p.hp;
     damagePlayer(w, p, 10, { x: p.pos.x + 50, y: p.pos.y });
-    expect(p.hp).toBe(hp);
-    damagePlayer(w, p, 10, { x: p.pos.x + 50, y: p.pos.y });
     expect(p.hp).toBeLessThan(hp);
+    tickBuffs(p, 5);
     chorus(w, p);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     tickSubclassPassives(p, 8);
     chorus(w, p);
-    expect(p.buffs.some((b) => b.kind === 'frontGuard')).toBe(true);
+    expect(p.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(true);
   });
+
   it('Valor preserves stronger guards and excludes distant/downed/dead allies', () => {
     const { w, p, ally } = setup('ba_valor');
     applyBuff(p, makeBuff('frontGuard', 2, 4, 'wall'));
     ally.pos.x += 1000;
     chorus(w, p);
     expect(p.buffs.find((b) => b.kind === 'frontGuard')!.mult).toBe(2);
-    expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     tickSubclassPassives(p, 8);
     ally.pos = { ...p.pos };
     ally.state = 'downed';
     chorus(w, p);
-    expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
     tickSubclassPassives(p, 8);
     ally.state = 'alive';
     ally.hp = 0;
     chorus(w, p);
-    expect(ally.buffs.some((b) => b.kind === 'frontGuard')).toBe(false);
+    expect(ally.buffs.some((b) => b.kind === 'rallyingBeat')).toBe(false);
   });
 });

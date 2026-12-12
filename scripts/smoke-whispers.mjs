@@ -102,14 +102,19 @@ try {
             apparitions: world.serialize().apparitions,
           };
         }
+        if (mode === 'fear') world.spawnAddWave({ x: 980, y: 785 }, 1, { minR: 0, maxR: 0 });
         damageBoss(world, p, boss, 1, { direct: true });
         resolvePlayerAbility(world, p, 'sub1', { x: 0, y: 0 });
         const before = boss.pos.x;
+        const add = world.adds[0];
+        const summonX = add?.pos.x ?? 0;
         if (mode !== 'quarry') stepFear(world, boss, 0.05);
+        if (add) stepFear(world, add, 0.05);
         tickWhispers(world, 0);
         return {
           mode: boss.perception?.mode,
           movement: boss.pos.x - before,
+          summonMovement: add ? add.pos.x - summonX : 0,
           origin: boss.perception?.pos,
           apparitions: world.serialize().apparitions,
         };
@@ -117,7 +122,12 @@ try {
     });
     for (const mode of ['fear', 'directed', 'quarry', 'charm']) {
       const state = await page.evaluate((mode) => window.whispersFixture(mode), mode);
-      if (mode === 'fear') assert.ok(state.movement > 0);
+      if (mode === 'fear') {
+        assert.ok(state.movement > 0);
+        assert.ok(state.summonMovement > 0);
+        assert.equal(state.apparitions.length, 2);
+        assert.ok(state.apparitions.every((a) => a.mode === 'fear' && a.remaining > 2.2));
+      }
       if (mode === 'directed') assert.ok(state.movement < 0);
       if (mode === 'quarry') {
         assert.equal(state.mode, 'lure');

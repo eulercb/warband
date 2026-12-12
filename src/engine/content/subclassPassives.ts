@@ -140,15 +140,15 @@ export const SUBCLASS_PASSIVES: Record<string, SubclassPassiveDef> = {
     id: 'valor_rallying_chorus',
     classId: 'bard',
     name: 'Rallying Chorus',
-    icon: '🛡️',
-    desc: 'Completing a Harmony + Discord chorus gives nearby living allies, including you, one frontal damage block for 3s. Once per 8s; ground and rear hits bypass it.',
+    icon: '🎼',
+    desc: 'A Harmony + Discord chorus gives nearby allies and you a Rallying Beat for 5s. The next special starts up to 1.5s closer to ready. Once per 8s.',
   },
   ba_whispers: {
     id: 'whispers_echoed_refrain',
     classId: 'bard',
     name: 'Private Nightmare',
     icon: '🎶',
-    desc: 'Direct hits learn one foe’s secret for 8s. A later Discord hit, Harmony heal, blink or Discord field places a nightmare that makes the foe retreat after its current attack. Place it at your cast, healed ally, departure or field. Basics preserve secrets; full-health heals work. Recovery: 8s.',
+    desc: 'Direct hits learn one foe’s secret for 8s. A later Discord hit, Harmony heal, blink or Discord field makes the marked foe and hostiles within 240u of it retreat for up to 2.4s (3.6s for fields), after committed attacks. Basics preserve secrets; full-health heals work. Recovery: 8s.',
   },
   ro_assassin: {
     id: 'assassin_opening',

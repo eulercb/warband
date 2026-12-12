@@ -2221,3 +2221,28 @@ Psychic Blade, and the remaining subclass identity and passive tells.
 [Sheltering Cadence's barrier](images/bard-sheltering-cadence-followup-phone.png) ·
 [Shared Refrain's healing relay](images/bard-shared-refrain-phone.png) ·
 [Resounding Courage burst](images/bard-resounding-courage-phone.png)
+
+### Bard playtest corrections
+
+| Kit                          | Playtest coverage                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bard starting specials       | **Sheltering Cadence** shows animated luminous threads for the live barrier. **Song of Rebirth** keeps an accepted rescue going after the grove expires, even if the ally had little time left while downed.                                                                                                                                                     |
+| Valor passive and identities | **Rallying Chorus** gives each recipient a five-second **Rallying Beat**. Their next special starts up to 1.5s closer to ready, respecting its minimum recharge. **Hero's Ballad** keeps its melee counter when the Bard takes damage during the utility window. **Battle Rhapsody** has an animated ground material and back-mounted wings that follow the rig. |
+| Whispers passive and Mantle  | **Private Nightmare** reaches hostile bosses and summons within 240u of the marked foe, with up to 2.4s of retreat or 3.6s for field casts. The timer shows when fear is queued behind a committed attack. **Mantle of Whispers** leaves an illusion of the Bard that turns and performs the echo, with 260u base reach and a soft footprint.                    |
+
+A shield would duplicate Sheltering Cadence, while another cleanse would repeat
+Bolster. Rallying Beat gives the Bard a way to set the party's tempo. Basic
+attacks preserve the beat, and an ally can hold it briefly for a special
+they need sooner. The ready cue and expiry use the actual recipient status.
+
+Astra 6.3 High handled the Shelter and Rally materials, the articulated
+flight, and the Mantle illusion. Review these together with the host-owned
+timing and charge changes. The next visual pass finishes Valor's offensive
+skills, **Sweeping Flourish** and **Shatter / Shattering Retort**. Whispers'
+**Words of Terror / Pursuing Dread**, **Psychic Blade / Shattering Secret**
+and outstanding identity cues follow as a separate, named group.
+
+[Cadence barrier](images/bard-shelter-material-phone.png) ·
+[Rhapsody wings](images/bard-rhapsody-wingbeat-phone.png) ·
+[Mantle echo](images/bard-mantle-illusion-phone.png) ·
+[Private Nightmare on a boss and summon](images/bard-private-nightmare-phone.png)

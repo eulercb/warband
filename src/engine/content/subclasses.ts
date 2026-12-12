@@ -1190,7 +1190,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           blink('Mantle of Whispers', 6, {
             iframes: 0.3,
             bardSong: 'chorus',
-            whisperRefrain: { duration: 6, radius: 180, fraction: 0.35, charges: 3 },
+            whisperRefrain: { duration: 6, radius: 260, fraction: 0.35, charges: 3 },
           }),
         ),
         sk(

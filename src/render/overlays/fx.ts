@@ -3,6 +3,7 @@ import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martial
 import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
 import { drawCrossingWind, drawMonkSubclassArea } from './monkSubclassVisuals';
 import { drawRogueArea } from './rogueVisuals';
+import { whisperAfterimage } from '../pipeline/whisperVisuals';
 import { drawBardArea, drawBardSupport } from './bardVisuals';
 import { drawTentacleArms } from './tentacleVisual';
 import { bladeSweepSeconds, drawMeleeReach, isBladeArea, isHeavyStrike } from './meleeVisual';
@@ -320,6 +321,9 @@ export const MATERIAL_TEXTURE_NAMES = [
   'martial-pressure',
   'palm-water',
   'ground-vapor',
+  'bard-shelter',
+  'bard-rally',
+  'whisper-mist',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -1217,6 +1221,40 @@ export class Fx {
       const { whirlwindWindup, barbarianLeap, buffs, aim } = player;
       const at = camera.worldToScreen(player.pos);
       const radius = PLAYER_RADIUS * camera.scale;
+      for (const buff of buffs) {
+        if (buff.remaining <= 0) continue;
+        if (buff.visual === 'bardShelter' && buff.kind === 'absorption' && buff.mult > 0) {
+          const span = player.form === 'moonBear' ? 25 * camera.scale : radius;
+          const lift = buffs.some((b) => b.kind === 'flight' && b.remaining > 0) ? 0.45 : 0;
+          this.drawMaterial(
+            'bard-shelter',
+            { x: at.x, y: at.y - span * (0.57 + lift) },
+            span * 2.68,
+            0,
+            (time * 0.68 + player.id * 0.23) % 1,
+            undefined,
+            0xffffff,
+            span * 2.24,
+            Math.min(1, buff.remaining * 4),
+          );
+        }
+        const image = whisperAfterimage(buff);
+        if (image) {
+          const reach = image.radius * camera.scale;
+          this.drawMaterial(
+            'whisper-mist',
+            camera.worldToScreen(image.anchor),
+            reach,
+            0,
+            (time * 0.37) % 1,
+            undefined,
+            0xffffff,
+            reach,
+            Math.min(1, image.remaining * 3),
+            true,
+          );
+        }
+      }
       const sweep = player.palmSweep;
       if (sweep?.active && sweep.monkDelivery) {
         const wave = sweep.monkDelivery === 'wavePalm' || sweep.monkDelivery === 'returningTide';
@@ -1236,6 +1274,18 @@ export class Fx {
           (wave ? 0.68 : 0.55) * Math.min(1, (1 - progress) * 6),
         );
       }
+      if (buffs.some((buff) => buff.kind === 'rallyingBeat' && buff.remaining > 0))
+        this.drawMaterial(
+          'ion-trail',
+          at,
+          radius * 1.9,
+          Math.atan2(aim.y, aim.x),
+          (time * 0.85) % 1,
+          undefined,
+          0xffbd72,
+          radius * 1.45,
+          0.58,
+        );
       const wind = player.monkWind;
       const charge = player.monkBurstWindup;
       if (wind) {
@@ -1381,6 +1431,22 @@ export class Fx {
 
     for (const zone of zones ?? []) {
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
+      if (zone.rally) {
+        const size = zone.radius * camera.scale;
+        this.drawMaterial(
+          'bard-rally',
+          camera.worldToScreen(zone.pos),
+          size,
+          0,
+          ((zone.duration - zone.remaining) * 0.69) % 1,
+          undefined,
+          0xffffff,
+          size,
+          Math.min(1, zone.remaining * 4),
+          true,
+        );
+        continue;
+      }
       if (zone.rogueField === 'smoke' || zone.rogueField === 'cover') {
         const center = camera.worldToScreen(zone.pos);
         const size = zone.radius * camera.scale;
@@ -1522,7 +1588,20 @@ export class Fx {
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
       if (f.bardArts) {
-        drawBardSupport(g, from, to, f.bardArts, camera.scale, f.age / 0.7);
+        if (f.bardArts.includes('rallyBeat'))
+          this.drawMaterial(
+            'ion-trail',
+            to,
+            42 * camera.scale,
+            0,
+            f.age / 0.7,
+            undefined,
+            0xffcc85,
+            37 * camera.scale,
+            fade,
+          );
+        const bardArts = f.bardArts.filter((art) => art !== 'rallyBeat');
+        if (bardArts.length) drawBardSupport(g, from, to, bardArts, camera.scale, f.age / 0.7);
       } else if (f.radiant && !f.natureRelay && !f.mageTransfer && !f.spellWeave) {
         const progress = Math.min(1, f.age / 0.7);
         const ward = !f.kinds.some(
@@ -1831,6 +1910,27 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawPrivateNightmare(
+    at: Vec2,
+    radius: number,
+    time: number,
+    remaining: number,
+    pending: boolean,
+  ): void {
+    const cycle = (time * 0.64) % 1;
+    this.drawMaterial(
+      'hex-field',
+      at,
+      radius * 1.4,
+      time * -0.7,
+      cycle,
+      undefined,
+      0xd8a3fd,
+      radius * 1.48,
+      Math.min(1, remaining * 3) * (pending ? 0.4 : 0.92),
+    );
   }
 
   drawBodyFrost(center: Vec2, rx: number, ry: number, seconds: number, remaining: number): void {

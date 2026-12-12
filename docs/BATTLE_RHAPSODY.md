@@ -9,7 +9,8 @@ The rally now gives flight alongside body passage.
 Prepare both verses and cast Inspiration, Battle Hymn or Bolster. The
 ordinary two-verse chorus immediately buffs allies within the ability's
 range, including the usual 15% movement bonus. Rallying Chorus still grants
-its frontal block when ready, and Bolster still cleanses the chorus
+a five-second Rallying Beat when ready. The next special can recover
+up to 1.5s sooner. Bolster still cleanses the chorus
 recipients. Normal range, buff durations and passive recovery apply.
 
 The same cast places a 95u rally 200u in the aim direction for four seconds.
@@ -19,8 +20,8 @@ cross living bosses and hostile summons and pass over ground pools, snares
 and damaging terrain. Friendly heals still reach you. Terrain obstacles,
 totems and other allies remain solid. Direct hits, aerial hazards and
 telegraphed impacts can still land, and existing control still applies.
-The arena label shows both effects, and the airborne and passage status
-icons show their timers.
+The arena label shows the rally lifetime. Articulated wings show flight,
+and the airborne and passage status icons show their timers.
 
 Each ally can collect the field once. A new rally replaces that Bard's old
 one, and downing or changing class ends the caster's uncollected field.
