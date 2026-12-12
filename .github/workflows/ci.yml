@@ -18,6 +18,8 @@ concurrency:
 permissions:
   contents: read
 
+# Playwright jobs pin Ubuntu 24.04 because --with-deps uses the image's APT
+# feeds. A rolling image upgrade broke browser setup before tests could run.
 jobs:
   # Static analysis, unit tests and the production build. These gates are fast
   # and gate every change.
@@ -71,7 +73,7 @@ jobs:
   # browser download and any runtime flakiness are isolated from the fast gates.
   smoke:
     name: Smoke (headless browser)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -166,7 +168,7 @@ jobs:
   # Keep all passive loadouts covered without a long serial browser job.
   passive-smoke:
     name: Subclass passives (${{ matrix.cohort }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -227,7 +229,7 @@ jobs:
               smoke:battle-maneuvers smoke:ancestral-relay smoke:palm-sweep smoke:vengeance-pursuit
               smoke:shadow-commit smoke:nature-grands smoke:land-transplant
               smoke:returning-shot smoke:companion-hunt smoke:guidance smoke:crossing-followup
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -290,7 +292,7 @@ jobs:
 
   caster-defense-smoke:
     name: Caster defense (desktop and touch)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -348,7 +350,7 @@ jobs:
       fail-fast: false
       matrix:
         cohort: [first, remaining]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout
