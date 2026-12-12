@@ -51,13 +51,12 @@ export function drawBardSupport(
   const chorus = arts.includes('chorus');
   const rally = arts.includes('rally');
   const refrain = arts.includes('refrain') || arts.includes('refrainRelay');
-  const echo = arts.includes('whisperEcho');
-  const tint = refrain ? MINT : echo ? VIOLET : healing ? MINT : chorus || rally ? VIOLET : GOLD;
+  const tint = refrain || healing ? MINT : chorus || rally ? VIOLET : GOLD;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
   if (length > 11 && !rally) {
-    const count = healing || refrain || echo ? 4 : 6;
+    const count = healing || refrain ? 4 : 6;
     for (let i = 0; i < count; i++) {
       const u = ((i + 0.65) / count + t * 0.52) % 1;
       const x = from.x + dx * u;
@@ -65,18 +64,18 @@ export function drawBardSupport(
       note(g, x, y, size * (0.76 + (i % 2) * 0.29), i % 3 === 0 ? CREAM : tint, fade * 0.95);
     }
   }
-  if (refrain || echo) {
-    // A second, offset voice only on the actual relay. Echo claws close on the hit instead.
+  if (refrain) {
+    // A second, offset voice only on the actual relay.
     const voices = arts.includes('refrainRelay') ? 2 : 1;
     for (let voice = 0; voice < voices; voice++) {
-      const r = size * (3.1 + voice * 1.12 + (echo ? -1.7 : 1.3) * t);
+      const r = size * (3.1 + voice * 1.12 + 1.3 * t);
       for (const side of [-1, 1]) {
         const x = to.x + side * r;
         const y = to.y - size * (0.6 + 1.4 * t);
         g.moveTo(to.x + side * r * 0.31, y + r * 0.85)
           .quadraticCurveTo(x + side * r * 0.48, y + r * 0.35, x, y - r * 0.46)
           .stroke({ color: voice ? VIOLET : tint, width, alpha: fade, cap: 'round' });
-        if (!echo) note(g, x, y - r * 0.46, size, voice ? CREAM : MINT, fade);
+        note(g, x, y - r * 0.46, size, voice ? CREAM : MINT, fade);
       }
     }
   } else if (arts.includes('bolster') || arts.includes('hymn')) {
