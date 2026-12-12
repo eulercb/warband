@@ -439,7 +439,11 @@ it.each(['ba_valor_bolster', 'ba_valor_inspire'])(
   'renders %s on the caster alone and on each actual chorus recipient',
   (skill) => {
     for (const chorus of [false, true]) {
-      const { world, bard, ally, far, foe, cast, support } = setup([skill + '_g'], false, skill);
+      const { world, bard, ally, far, foe, cast, support, areas } = setup(
+        [skill + '_g'],
+        false,
+        skill,
+      );
       const { g, checkMotion, instructions } = animatedScene(world);
       if (chorus) {
         ally.hp -= 40;
@@ -461,12 +465,10 @@ it.each(['ba_valor_bolster', 'ba_valor_inspire'])(
         expect(instructions().length).toBeGreaterThan(4);
         g.clear();
         world.releaseCloseBurst(bard, foe, 12);
-        expect(world.events).toContainEqual(
-          expect.objectContaining({
-            t: 'skillArea',
-            area: expect.objectContaining({ style: 'bardCourage', radius: 90, origin: bard.pos }),
-          }),
-        );
+        expect(areas().find((area) => area.style === 'bardCourage')).toMatchObject({
+          radius: 90,
+          origin: bard.pos,
+        });
       }
     }
   },
