@@ -1151,7 +1151,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Shatter',
           '💥',
           'A thunderous 150u burst for 36',
-          nova('Shatter', 8, 36, 150, { bardSong: 'discord' }),
+          nova('Shatter', 8, 36, 150, { bardSong: 'discord', visualStyle: 'bardShatter' }),
         ),
       ],
     },
@@ -1167,6 +1167,7 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           '😱',
           'A fear-zone to 25% speed',
           zone('Words of Terror', 10, {
+            visualStyle: 'bardTerror',
             bardSong: 'discord',
             airborne: true,
             slowMult: 0.25,
@@ -1180,13 +1181,17 @@ export const SUBCLASSES: Record<ClassId, SubclassDef[]> = {
           'Psychic Blade',
           '🔪',
           'A mind-stab for 50',
-          proj('Psychic Blade', 6, 50, { projSpeed: 700, bardSong: 'discord' }),
+          proj('Psychic Blade', 6, 50, {
+            projSpeed: 700,
+            bardSong: 'discord',
+            visualStyle: 'bardPsychicBlade',
+          }),
         ),
         sk(
           'ba_whispers_mantle',
           'Mantle of Whispers',
           '🌫️',
-          'Blink 260u; two verses leave an afterimage that echoes your next three direct casts near your departure',
+          'Blink 260u; two verses leave an afterimage that echoes your next three direct casts near your departure at its nearest foe',
           blink('Mantle of Whispers', 6, {
             iframes: 0.3,
             bardSong: 'chorus',

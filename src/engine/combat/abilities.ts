@@ -1738,55 +1738,57 @@ export function resolveBurstAt(
     emitSkillArea(world, p.id, CLASS_COLORS[p.classId] ?? 0xffffff, {
       kind: 'circle',
       style:
-        (bardWhispers
-          ? ab.pull
-            ? 'bardCrescendo'
-            : 'bardWhispers'
-          : monkBurst
+        (ab.visualStyle === 'bardShatter'
+          ? 'bardShatter'
+          : bardWhispers
             ? ab.pull
-              ? 'deathTouch'
-              : 'monkBurst'
-            : ab.visualStyle === 'berserkerSlam'
-              ? ab.slowMult
-                ? 'lingeringFault'
-                : 'berserkerSlam'
-              : whirlwind
-                ? ab.pull
-                  ? 'cyclonicFury'
-                  : 'barbarianWhirlwind'
-                : ab.visualStyle === 'paladinVow'
+              ? 'bardCrescendo'
+              : 'bardWhispers'
+            : monkBurst
+              ? ab.pull
+                ? 'deathTouch'
+                : 'monkBurst'
+              : ab.visualStyle === 'berserkerSlam'
+                ? ab.slowMult
+                  ? 'lingeringFault'
+                  : 'berserkerSlam'
+                : whirlwind
                   ? ab.pull
-                    ? 'paladinGather'
-                    : 'paladinChain'
-                  : ab.visualStyle === 'lightRadiance'
-                    ? ab.knockback
-                      ? 'lightReversal'
-                      : 'lightRadiance'
-                    : ab.visualStyle === 'thornHail'
-                      ? (ab.knockback ?? 0) > 90
-                        ? 'drivingHail'
-                        : 'thornHail'
-                      : ab.visualStyle === 'deepTentacle'
-                        ? ab.castSlow && ab.castSlow > 1
-                          ? 'dreadReach'
-                          : 'deepTentacle'
-                        : ab.visualStyle === 'chaosTides'
-                          ? ab.pull
-                            ? 'graviticTides'
-                            : 'chaosTides'
-                          : ab.visualStyle === 'mageWard' && ab.knockback
-                            ? 'mageReversal'
-                            : ab.visualStyle === 'frostNova' && ab.pull
-                              ? 'magePolarVortex'
-                              : ab.visualStyle === 'mageSculpt' ||
-                                  ab.visualStyle === 'mageWard' ||
-                                  ab.visualStyle === 'frostNova' ||
-                                  ab.visualStyle === 'fireball' ||
-                                  ab.visualStyle === 'draconicScales' ||
-                                  ab.visualStyle === 'hellishRebuke' ||
-                                  ab.visualStyle === 'infernalCataclysm'
-                                ? ab.visualStyle
-                                : undefined) ??
+                    ? 'cyclonicFury'
+                    : 'barbarianWhirlwind'
+                  : ab.visualStyle === 'paladinVow'
+                    ? ab.pull
+                      ? 'paladinGather'
+                      : 'paladinChain'
+                    : ab.visualStyle === 'lightRadiance'
+                      ? ab.knockback
+                        ? 'lightReversal'
+                        : 'lightRadiance'
+                      : ab.visualStyle === 'thornHail'
+                        ? (ab.knockback ?? 0) > 90
+                          ? 'drivingHail'
+                          : 'thornHail'
+                        : ab.visualStyle === 'deepTentacle'
+                          ? ab.castSlow && ab.castSlow > 1
+                            ? 'dreadReach'
+                            : 'deepTentacle'
+                          : ab.visualStyle === 'chaosTides'
+                            ? ab.pull
+                              ? 'graviticTides'
+                              : 'chaosTides'
+                            : ab.visualStyle === 'mageWard' && ab.knockback
+                              ? 'mageReversal'
+                              : ab.visualStyle === 'frostNova' && ab.pull
+                                ? 'magePolarVortex'
+                                : ab.visualStyle === 'mageSculpt' ||
+                                    ab.visualStyle === 'mageWard' ||
+                                    ab.visualStyle === 'frostNova' ||
+                                    ab.visualStyle === 'fireball' ||
+                                    ab.visualStyle === 'draconicScales' ||
+                                    ab.visualStyle === 'hellishRebuke' ||
+                                    ab.visualStyle === 'infernalCataclysm'
+                                  ? ab.visualStyle
+                                  : undefined) ??
         (p.classId === 'druid' && ab.slot === 'a3'
           ? ab.pull
             ? 'druidTempest'
@@ -2015,6 +2017,7 @@ function spawnComposedZone(
   shadowCloud?: GroundZone['shadowCloud'],
   rogueVial?: GroundZone['rogueVial'],
   rogueField?: GroundZone['rogueField'],
+  bardField?: GroundZone['bardField'],
 ): void {
   range = Math.min(range, Math.min(world.arena.w, world.arena.h) * 0.4);
   const centered = z.zoneKind === 'sanctuary' || z.zoneKind === 'consecration';
@@ -2025,6 +2028,7 @@ function spawnComposedZone(
   if (z.zoneKind === 'rainOfArrows' && range === 0) arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: z.natureArt,
+    bardField,
     shadowCloud,
     rogueVial,
     rogueField,
@@ -2239,6 +2243,7 @@ function resolveComposedAbility(
               : 'base'
             : undefined,
           rogueFieldArt(ab.visualStyle, ab.range ?? 500, zoneEff.zone.allyBuff?.moveMult),
+          terrorField(ab, zoneEff.zone.zoneFollow),
         );
       buffSelf();
       break;
@@ -2350,6 +2355,7 @@ function armRebuke(p: Player, ab: PlayerAbilityDef): void {
     lifesteal: ab.lifestealFrac ?? 0,
     curseBonus: ab.rebukeCurseBonus,
     direct: ab.rebukeDirect,
+    bard: ab.visualStyle === 'bardShatter' || undefined,
     sculpted: ab.visualStyle === 'mageSculpt' || undefined,
     molten: ab.visualStyle === 'draconicScales' || undefined,
     infernal:
@@ -2420,6 +2426,10 @@ function lifesteal(world: World, p: Player, ab: PlayerAbilityDef, dealt: number)
   }
 }
 
+function terrorField(ab: PlayerAbilityDef, follow: number | undefined): GroundZone['bardField'] {
+  return ab.visualStyle === 'bardTerror' ? (follow ? 'pursuingDread' : 'terror') : undefined;
+}
+
 /** Resolve a `groundZone` ability into a spawned zone (centered or ground-targeted). */
 function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void {
   const healPerTick = ab.zoneTickHeal ?? 0;
@@ -2442,6 +2452,7 @@ function resolveGroundZone(world: World, p: Player, ab: PlayerAbilityDef): void 
   if (ab.visualStyle === 'rangerStand') arm.armTime = 0.38;
   spawnZone(world, {
     natureArt: ab.natureArt,
+    bardField: terrorField(ab, ab.zoneFollow),
     ...(ab.visualStyle === 'shadowCloud' && {
       shadowCloud: { creeping: !!ab.zoneFollow, flow: !!ab.flowUsed },
     }),
@@ -2654,6 +2665,11 @@ function spawnPlayerProjectile(
           ? ('concentratedVolley' as const)
           : ('hunterVolley' as const),
     }),
+    ...(o.returningSource?.visualStyle === 'bardPsychicBlade' && {
+      presentation: o.impactRadius
+        ? ('bardShatteringSecret' as const)
+        : ('bardPsychicBlade' as const),
+    }),
     ...(o.returningSource?.visualStyle === 'mindBlast' && {
       presentation: (o.pierce ?? 0) > 0 ? ('rendingThought' as const) : ('mindBlast' as const),
     }),
@@ -2661,23 +2677,25 @@ function spawnPlayerProjectile(
       presentation: o.impactRadius > 0 ? ('hellfireMeteor' as const) : ('hurlFlame' as const),
     }),
     impactStyle:
-      o.returningSource?.visualStyle === 'shadowDart'
-        ? 'shadowSplinters'
-        : earth
-          ? 'druidEarth'
-          : o.returningSource?.visualStyle === 'fireball'
-            ? p.charUpgradeIds?.includes('mg_gk_a1_a') && o.castSlow
-              ? 'mageSupernova'
-              : 'fireball'
-            : o.returningSource?.visualStyle === 'sorcererMeteor'
-              ? o.freeze
-                ? 'sorcererExtinction'
-                : 'sorcererMeteor'
-              : o.returningSource?.visualStyle === 'hurlFlame'
-                ? 'hellfireMeteor'
-                : o.returningSource?.visualStyle === 'quarryArrow'
-                  ? 'quarryShatter'
-                  : undefined,
+      o.returningSource?.visualStyle === 'bardPsychicBlade'
+        ? 'bardSecretBreak'
+        : o.returningSource?.visualStyle === 'shadowDart'
+          ? 'shadowSplinters'
+          : earth
+            ? 'druidEarth'
+            : o.returningSource?.visualStyle === 'fireball'
+              ? p.charUpgradeIds?.includes('mg_gk_a1_a') && o.castSlow
+                ? 'mageSupernova'
+                : 'fireball'
+              : o.returningSource?.visualStyle === 'sorcererMeteor'
+                ? o.freeze
+                  ? 'sorcererExtinction'
+                  : 'sorcererMeteor'
+                : o.returningSource?.visualStyle === 'hurlFlame'
+                  ? 'hellfireMeteor'
+                  : o.returningSource?.visualStyle === 'quarryArrow'
+                    ? 'quarryShatter'
+                    : undefined,
     guidance: o.returningSource?.guidanceCast,
     id: world.allocId(),
     kind,

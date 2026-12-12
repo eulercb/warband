@@ -430,7 +430,32 @@ def whisper_mist(t):
                  [(44,24,89),(91,54,139),(149,100,218),(213,168,255)])
 
 
-for name, draw in [('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
+def valor_resonance(t):
+    angle = np.arctan2(y, x)
+    grain = field(13*x + t*2, 13*y - t)
+    ripple = np.clip(t*1.18, 0, 1)
+    face = r - (.13 + .79*ripple) + .064*(grain-.5)
+    crest = np.exp(-(face/.087)**2)
+    brass = np.exp(-((face+.15)/.29)**2) * (.44 + .56*np.sin(9*angle + grain*4)**2)
+    sparks = smooth((field(28*x, 31*y)-.61)*6) * np.exp(-((face+.06)/.19)**2)
+    return image(.19 + .38*crest + .35*grain + .38*sparks,
+                 (crest*.85 + brass*.55 + sparks*.5)*smooth((1-r)*23),
+                 [(86,43,67),(170,78,70),(235,153,82),(255,224,155),(255,249,219)])
+
+
+def terror_veil(t):
+    phase = 2*np.pi*t
+    twist = 3*np.arctan2(y, x) + 4*r - phase
+    grain = field(16*x+2*np.cos(twist), 16*y+2*np.sin(twist))
+    haze = field(6*x+np.cos(twist), 6*y+np.sin(twist))
+    eddy = .5+.5*np.sin(twist + 6*haze)
+    filament = np.exp(-((eddy-.76)/.19)**2) * grain
+    return image(.13 + .42*filament + .33*haze + .22*grain,
+                 (.26 + .43*haze + .50*filament)*smooth((1-r)*11),
+                 [(17,9,42),(54,31,103),(132,75,177),(196,145,234),(226,220,255)])
+
+
+for name, draw in [('valor-resonance', valor_resonance), ('terror-veil', terror_veil), ('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
                    ('whisper-mist', whisper_mist), ('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),

@@ -328,6 +328,7 @@ export interface Buff {
     direct?: boolean;
     sculpted?: boolean;
     molten?: boolean;
+    bard?: boolean;
     infernal?: 'hellishRetort' | 'infernalRetort';
     invuln?: number;
   };
@@ -394,6 +395,7 @@ export interface BuffView {
     | 'divineShield'
     | 'ice'
     | 'sculptedRetort'
+    | 'bardShatteringRetort'
     | 'phaseShift'
     | 'dragonWings'
     | 'celestialWings'
@@ -542,6 +544,7 @@ export interface EnemyPerception {
   ownerClass: ClassId;
   ownerId: EntityId;
   requiresPassive?: boolean;
+  directed?: boolean;
   mode: 'fear' | 'lure';
   pos: Vec2;
   remaining: number;
@@ -551,6 +554,7 @@ export interface EnemyPerception {
   radius: number;
 }
 export interface ApparitionView {
+  directed?: boolean;
   enemyId: EntityId;
   ownerId: EntityId;
   mode: 'fear' | 'lure';
@@ -919,6 +923,7 @@ export interface BossAction {
   /** Attack exposed by Forethought; remains visible through wind-up/channel. */
   forethought?: boolean;
   illusionPos?: Vec2;
+  illusionOwnerId?: EntityId;
   kind: BossActionKind;
   abilityId: string | null;
   remaining: number; // seconds left in current phase
@@ -1183,13 +1188,16 @@ export interface Projectile {
     | 'sorcererExtinction'
     | 'hellfireMeteor'
     | 'quarryShatter'
-    | 'shadowSplinters';
+    | 'shadowSplinters'
+    | 'bardSecretBreak';
   presentation?:
     | 'arcaneBolt'
     | 'arcaneBarrage'
     | 'frostArrow'
     | 'railshot'
     | 'soulRendingInsult'
+    | 'bardPsychicBlade'
+    | 'bardShatteringSecret'
     | 'battleBlade'
     | 'pinningBlade'
     | 'brambleSpear'
@@ -1606,7 +1614,7 @@ export interface GroundZone {
   natureArt?: NatureFieldArt;
   naturePaths?: boolean;
   rally?: { visitors: number[]; epoch: number };
-  bardField?: 'rebirth';
+  bardField?: 'rebirth' | 'terror' | 'pursuingDread';
   refuge?: RefugeSource;
   revivalFont?: FontSource;
   whisperCast?: WhisperCast;
@@ -1747,6 +1755,7 @@ export type BladeAreaStyle =
   | 'monkPalm'
   | 'axeSwing'
   | 'bardFlourish'
+  | 'bardSweepingFlourish'
   | 'savageBite'
   | 'lifeReproach'
   | 'lifeReproving'
@@ -1800,6 +1809,9 @@ export interface SkillArea {
     | 'clericMiracle'
     | 'bardWhispers'
     | 'bardCrescendo'
+    | 'bardShatter'
+    | 'bardShatteringRetort'
+    | 'bardSecretBreak'
     | 'bardDiscordContact'
     | 'soulInsultContact'
     | 'bardPullContact'

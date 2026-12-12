@@ -14,6 +14,7 @@ export function buffView(b: Buff): BuffView {
     };
   if (b.kind === 'invuln' && b.source === 'divineGuard') view.visual = 'divineShield';
   if (b.kind === 'rebuke' && b.retaliation?.sculpted) view.visual = 'sculptedRetort';
+  if (b.kind === 'rebuke' && b.retaliation?.bard) view.visual = 'bardShatteringRetort';
   if (b.kind === 'rebuke' && b.retaliation?.molten) view.visual = 'moltenRetort';
   if (b.kind === 'rebuke' && b.retaliation?.infernal) view.visual = b.retaliation.infernal;
   if (b.frontGuardArt) view.visual = b.frontGuardArt;

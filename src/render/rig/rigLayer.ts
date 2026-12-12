@@ -1,5 +1,6 @@
 import { whisperAfterimage } from '../pipeline/whisperVisuals';
 import { drawCompanion } from '../pipeline/companionVisuals';
+import { nearestWhisperTarget } from '../../engine/core/whisperTarget';
 import { sub, wrapPos } from '../../engine/core/torus';
 import { drawMoonBear } from '../pipeline/moonFormVisuals';
 import {
@@ -59,7 +60,8 @@ interface Illusion {
   owner: number;
   pos: Vec2;
   angle: number;
-  kind: 'mirror' | 'phase' | 'mantle';
+  kind: 'mirror' | 'phase' | 'mantle' | 'quarry';
+  echoUntil?: number;
   retiring?: number;
   broken?: boolean;
   breakAngle?: number;
@@ -422,7 +424,10 @@ export class RigLayer {
     const events = this.illusionEvents;
     this.illusionEvents = [];
     const shatters = new Map<number, Extract<GameEvent, { t: 'mirrorShatter' }>[]>();
+    const echoes = new Map<number, Extract<GameEvent, { t: 'support' }>>();
+
     for (const e of events) {
+      if (e.t === 'support' && e.bardArt === 'whisperEcho') echoes.set(e.sourceId, e);
       if (e.t !== 'mirrorShatter' || e.targetId === undefined) continue;
       const list = shatters.get(e.targetId) ?? [];
       list.push(e);
@@ -450,10 +455,42 @@ export class RigLayer {
       }
       const mantle = p.buffs.find((b) => b.kind === 'whisperRefrain');
       const image = mantle && whisperAfterimage(mantle);
-      if (image) {
+      const echo = echoes.get(p.id);
+      const anchor = echo?.from ?? image?.anchor;
+      if (anchor) {
         const key = `${p.id}:mantle`;
-        live.add(key);
-        this.illusion(key, p.id, spec, image.anchor, aim, 'mantle');
+        const previous = this.illusions.get(key);
+        const recipient =
+          image &&
+          nearestWhisperTarget(
+            anchor,
+            image.radius,
+            [...state.bosses, ...state.adds].filter(
+              (foe) =>
+                foe.hp > 0 &&
+                !foe.buffs.some(
+                  (b) => (b.kind === 'beguiling' || b.kind === 'invuln') && b.remaining > 0,
+                ),
+            ),
+          );
+        const direction = recipient && sub(recipient.pos, anchor);
+        const facing = direction ? Math.atan2(direction.y, direction.x) : (previous?.angle ?? 0);
+        if (echo) {
+          const dir = sub(echo.pos, echo.from);
+          const copy = this.illusion(
+            key,
+            p.id,
+            spec,
+            echo.from,
+            Math.atan2(dir.y, dir.x),
+            'mantle',
+          );
+          copy.echoUntil = now + 360;
+          copy.rig.triggerAttack('basic');
+        } else if (image && (!previous?.echoUntil || previous.echoUntil <= now)) {
+          this.illusion(key, p.id, spec, anchor, facing, 'mantle');
+        }
+        if (image) live.add(key);
       }
       const key = `${p.id}:phase`;
       const release = events.find((e) => e.t === 'cast' && e.sourceId === p.id && e.echoOrigin);
@@ -487,10 +524,36 @@ export class RigLayer {
         live.add(key);
       }
     }
+    const quarryPositions = new Set<string>();
+    for (const quarry of state.apparitions ?? []) {
+      if (quarry.mode !== 'lure') continue;
+      const key = `${quarry.ownerId}:quarry:${quarry.pos.x}:${quarry.pos.y}`;
+      if (quarryPositions.has(key)) continue;
+      const mantleKey = `${quarry.ownerId}:mantle`;
+      const mantle = this.illusions.get(mantleKey);
+      if (
+        mantle &&
+        (live.has(mantleKey) || (mantle.echoUntil ?? 0) > now) &&
+        mantle.pos.x === quarry.pos.x &&
+        mantle.pos.y === quarry.pos.y
+      )
+        continue;
+      const owner = state.players.find((p) => p.id === quarry.ownerId);
+      const spec = owner && classRigSpec(owner.classId);
+      const enemy = [...state.bosses, ...state.adds].find((e) => e.id === quarry.enemyId);
+      if (!spec || !enemy) continue;
+      quarryPositions.add(key);
+      live.add(key);
+      const dir = sub(enemy.pos, quarry.pos);
+      this.illusion(key, quarry.ownerId, spec, quarry.pos, Math.atan2(dir.y, dir.x), 'quarry');
+    }
     for (const [key, copy] of this.illusions) {
       const owner = state.players.find((p) => p.id === copy.owner);
       const phase = copy.kind === 'phase';
       const mantle = copy.kind === 'mantle';
+      const independent = mantle || copy.kind === 'quarry';
+      if (mantle && (copy.echoUntil ?? 0) > now) live.add(key);
+      if (live.has(key) && independent) copy.retiring = undefined;
       if (!live.has(key) && copy.retiring === undefined) {
         copy.retiring = now;
         const broken = copy.kind === 'mirror' && shatters.get(copy.owner)?.shift();
@@ -502,13 +565,13 @@ export class RigLayer {
       }
       const age = copy.retiring === undefined ? 0 : Math.max(0, now - copy.retiring);
       const lifetime = copy.broken ? 190 : 350;
-      if (!owner || age >= lifetime || (mantle && !live.has(key))) {
+      if (!owner || age >= lifetime) {
         copy.rig.destroy();
         copy.animal.destroy();
         this.illusions.delete(key);
         continue;
       }
-      if (!phase)
+      if (!phase && !independent)
         for (const e of events) {
           if (!('sourceId' in e) || e.sourceId !== copy.owner) continue;
           if (e.t === 'cast') driveCast(copy.rig, e);
@@ -541,9 +604,9 @@ export class RigLayer {
           camera.scale / copy.ground.scale,
         );
       copy.ground = { world: { ...copy.pos }, screen: anchor, scale: camera.scale };
-      const alpha = (mantle ? 0.73 : phase ? 0.68 : 0.54) * (1 - age / lifetime);
-      const bear = !phase && owner.form === 'moonBear';
-      const wolf = !phase && !!wolfForms?.has(owner.id);
+      const alpha = (independent ? 0.79 : phase ? 0.68 : 0.54) * (1 - age / lifetime);
+      const bear = !phase && !independent && owner.form === 'moonBear';
+      const wolf = !phase && !independent && !!wolfForms?.has(owner.id);
       copy.rig.view.visible = !bear && !wolf;
       copy.animal.visible = bear || wolf;
       copy.rig.view.alpha = copy.animal.alpha = alpha;
@@ -578,25 +641,34 @@ export class RigLayer {
           { hero: true, preparing: owner.weaponWindup?.progress },
         );
       } else {
-        copy.rig.presentWeaponWindup(phase ? undefined : owner.weaponWindup, dtMs / 1000);
+        copy.rig.presentWeaponWindup(
+          phase || independent ? undefined : owner.weaponWindup,
+          dtMs / 1000,
+        );
         copy.rig.update(
           screen,
           copy.angle,
-          camera.scale * (mantle ? 1 : phase ? 0.92 : 0.78),
+          camera.scale * (independent ? 1 : phase ? 0.92 : 0.78),
           dtMs,
           now / 1000,
           {
             dragonWings:
-              !phase && owner.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0),
+              !phase &&
+              !independent &&
+              owner.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0),
             color: 0xc4a4ff,
             flash: copy.broken ? 1 - age / lifetime : 0,
             enraged: false,
             aim: { x: Math.cos(copy.angle), y: Math.sin(copy.angle) },
             guarding:
               !phase &&
+              !independent &&
               owner.buffs.some((buff) => buff.kind === 'frontGuard' && buff.remaining > 0),
-            castSlot: phase === !!owner.echoWindup ? castPoseSlot(owner.castSlot) : undefined,
-            castT: phase === !!owner.echoWindup ? castProgress(owner) : undefined,
+            castSlot:
+              !independent && phase === !!owner.echoWindup
+                ? castPoseSlot(owner.castSlot)
+                : undefined,
+            castT: !independent && phase === !!owner.echoWindup ? castProgress(owner) : undefined,
           },
         );
       }
@@ -624,7 +696,7 @@ export class RigLayer {
     const rig = new CreatureRig(spec, this.nextIllusion--, this.sphereTex, PLAYER_RADIUS, null);
     const animal = new Graphics();
     animal.tint = 0xcbb3ff;
-    if (kind === 'mantle') rig.view.tint = 0xc3a2ff;
+    if (kind === 'mantle' || kind === 'quarry') rig.view.tint = 0xc3a2ff;
     this.container.addChild(rig.view, animal);
     const copy = { rig, animal, spec, owner, pos, angle, kind };
     this.illusions.set(key, copy);

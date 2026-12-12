@@ -7,6 +7,27 @@ import { chromium } from 'playwright-core';
 const directory = process.env.SHOT_DIR || '/tmp/bard-visuals';
 const url = process.env.SMOKE_DEV_URL || 'http://127.0.0.1:5173';
 const cases = [
+  ...[
+    {
+      skill: 'ba_valor_blade',
+      area: 'bardFlourish',
+      grandArea: 'bardSweepingFlourish',
+      melee: true,
+    },
+    { skill: 'ba_valor_shatter', area: 'bardShatter' },
+    { skill: 'ba_whispers_words', field: 'terror', grandField: 'pursuingDread' },
+    { skill: 'ba_whispers_wound', bolt: 'bardPsychicBlade', grandBolt: 'bardShatteringSecret' },
+  ].flatMap((spec) =>
+    [false, true].map((grand) => ({
+      ...spec,
+      name: spec.skill + (grand ? '_g' : ''),
+      slot: 'sub1',
+      upgrade: grand ? spec.skill + '_g' : undefined,
+      area: grand ? (spec.grandArea ?? spec.area) : spec.area,
+      field: grand ? spec.grandField : spec.field,
+      bolt: grand ? spec.grandBolt : spec.bolt,
+    })),
+  ),
   ...['ba_valor_bolster', 'ba_valor_inspire', 'ba_whispers_song', 'ba_whispers_mantle'].flatMap(
     (skill) =>
       [false, true].map((grand) => ({
@@ -125,6 +146,12 @@ try {
           shelter: material('bard-shelter'),
           rally: material('bard-rally'),
           mist: material('whisper-mist'),
+          resonance: material('valor-resonance'),
+          terror: material('terror-veil'),
+          mantleFacing: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.angle,
+          rallyLabels: renderer.labels.filter(
+            (label) => label.visible && label.text === 'Next special ↻',
+          ).length,
           mantle: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.pos,
           mantlePose: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.rig.rangedSlot,
           playerPose: renderer.rigs.nodes.get(bard.id).rig.rangedSlot,
@@ -180,6 +207,7 @@ try {
         boss = world.boss;
         boss.pos = phone ? { x: 808, y: 605 } : { x: 915, y: 712 };
         if (spec.receipt === 'chorus') boss.pos = phone ? { x: 895, y: 605 } : { x: 915, y: 605 };
+        if (spec.melee) boss.pos = phone ? { x: 800, y: 656 } : { x: 864, y: 720 };
         if (spec.insult) boss.pos = phone ? { x: 800, y: 440 } : { x: 1115, y: 720 };
         boss.moveSpeed = 0;
         boss.decisionTimer = 1000;
@@ -258,7 +286,15 @@ try {
       }
       const before = await step();
       await shot('ready');
-      const contact = await press(spec.slot);
+      let contact = await press(spec.slot);
+      if (spec.melee)
+        for (let i = 0; i < 12 && !contact.areas.some((area) => area.style === spec.area); i++)
+          contact = await step();
+      if (spec.field) assert.equal(contact.zones[0]?.bardField, spec.field);
+      if (spec.bolt) assert.ok(contact.projectiles.some((shot) => shot.presentation === spec.bolt));
+      if (spec.skill === 'ba_valor_shatter' && spec.upgrade)
+        assert.ok(contact.bardBuffs.some((buff) => buff.retaliation?.bard));
+
       if (spec.skill === 'ba_whispers_song') {
         assert.ok(contact.allyHp > before.allyHp);
         assert.equal(contact.bardHp > before.bardHp, !!spec.upgrade);
@@ -277,7 +313,7 @@ try {
         assert.deepEqual(image?.whisperRefrainState.anchor, before.bardPos);
         assert.equal(image.mult, spec.upgrade ? 4 : 3);
       }
-      if (spec.skill?.startsWith('ba_valor')) {
+      if (spec.skill === 'ba_valor_inspire' || spec.skill === 'ba_valor_bolster') {
         const hymn = spec.skill === 'ba_valor_inspire';
         const art = hymn ? 'hymn' : 'bolster';
         assert.ok(
@@ -310,18 +346,26 @@ try {
       if (spec.receipt === 'shelter')
         assert.ok(contact.allyBuffs.some((buff) => buff.absorptionVisual === 'bardShelter'));
       if (spec.receipt === 'rebirth') assert.equal(contact.zones[0]?.bardField, 'rebirth');
-      if (spec.receipt === 'chorus') assert.equal(contact.zones[0]?.rally, true);
+      if (spec.receipt === 'chorus') {
+        assert.equal(contact.zones[0]?.rally, true);
+        assert.equal(contact.rallyLabels, 3);
+      }
+
       if (spec.area === 'bardLeech') assert.ok(contact.bardHp > before.bardHp);
       await shot('contact');
       const motion = await step(8);
       const material =
         spec.skill === 'ba_whispers_mantle'
           ? 'mist'
-          : spec.receipt === 'shelter'
-            ? 'shelter'
-            : spec.receipt === 'chorus'
-              ? 'rally'
-              : undefined;
+          : spec.field
+            ? 'terror'
+            : spec.area === 'bardShatter' || spec.area === 'bardSweepingFlourish'
+              ? 'resonance'
+              : spec.receipt === 'shelter'
+                ? 'shelter'
+                : spec.receipt === 'chorus'
+                  ? 'rally'
+                  : undefined;
       if (material) {
         assert.ok(contact[material] && motion[material], `${material} texture missing`);
         assert.notDeepEqual(contact[material], motion[material], `${material} did not animate`);
@@ -365,12 +409,14 @@ try {
         }
         const release = await press('basic');
         assert.equal(release.playerPose, 'basic');
-        assert.equal(release.mantlePose, release.playerPose);
+        assert.equal(release.mantlePose, undefined);
+        assert.equal(release.mantleFacing, settled.mantleFacing);
         assert.deepEqual(release.mantle, before.bardPos);
         await shot('mirror');
         let hit = release;
         for (let i = 0; i < 24 && hit.bossHp === settled.bossHp; i++) hit = await step();
         assert.ok(hit.receipts.some((event) => event.bardArt === 'whisperEcho'));
+        assert.equal(hit.mantlePose, 'basic');
         assert.equal(
           hit.bardBuffs.find((buff) => buff.kind === 'whisperRefrain').mult,
           spec.upgrade ? 3 : 2,

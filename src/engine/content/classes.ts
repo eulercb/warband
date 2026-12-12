@@ -147,6 +147,9 @@ export interface PlayerAbilityDef {
     | 'bardHymn'
     | 'bardBolster'
     | 'bardRefrain'
+    | 'bardShatter'
+    | 'bardTerror'
+    | 'bardPsychicBlade'
     | 'soulRendingInsult'
     | 'bardHealingWord'
     | 'bardWhispers'
@@ -1794,7 +1797,7 @@ export function describeAbility(
   if (def.whisperRefrain) {
     const r = def.whisperRefrain;
     parts.push(
-      `spend Harmony + Discord to leave an afterimage for ${s(r.duration)}; next ${n(r.charges)} direct casts echo ${n(r.fraction * 100)}% damage against a foe within ${n(r.radius)}u of your departure`,
+      `spend Harmony + Discord to leave an afterimage for ${s(r.duration)}; your next ${n(r.charges)} direct casts that hit within ${n(r.radius)}u echo ${n(r.fraction * 100)}% at the closest foe`,
     );
   }
   if (def.forethought)

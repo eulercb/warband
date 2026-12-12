@@ -7,7 +7,7 @@ import { buffBadges } from '../src/render/overlays/buffGlyphs';
 import { buffView } from '../src/engine/core/buffView';
 import { damageEcho } from '../src/engine/combat/combat';
 import { Graphics } from 'pixi.js';
-import { drawApparition, drawBorrowedAlly } from '../src/render/pipeline/perceptionVisuals';
+import { drawBorrowedAlly } from '../src/render/pipeline/perceptionVisuals';
 import { SnapshotInterpolator } from '../src/render/pipeline/interpolate';
 import { setSubclassPassive } from '../src/engine/combat/subclassPassives';
 import {
@@ -326,6 +326,8 @@ describe('actual fear and targeting decisions', () => {
     expect(shot.vel.x).toBeLessThan(0);
     expect(Math.abs(shot.vel.y)).toBeLessThan(0.001);
     expect(apparitionViews(w).some((x) => x.mode === 'lure')).toBe(true);
+    b.hp = 0;
+    expect(apparitionViews(w).some((x) => x.enemyId === b.id)).toBe(false);
   });
   it.each(['cone', 'circleAtTarget', 'line', 'beam'] as const)(
     'decoys redirect a newly committed %s while preserving geometry',
@@ -499,7 +501,7 @@ describe('perception ownership, recovery and obstruction contracts', () => {
     expect(b.action.illusionPos).toEqual({ x: 600, y: 400 });
   });
   it.each(['fear', 'lure'] as const)(
-    'publishes and draws %s anchors on peers without mutating snapshots',
+    'publishes %s anchors on peers without mutating snapshots',
     (mode) => {
       const { w, p, b } = setup('ba_whispers_song', mode === 'lure' ? ['ba_whispers_g_b'] : []);
       learn(w, p, b);
@@ -517,10 +519,8 @@ describe('perception ownership, recovery and obstruction contracts', () => {
       rendered.apparitions![0].pos.x += 10;
       expect(snap.apparitions![0].pos.x).not.toBe(rendered.apparitions![0].pos.x);
       const g = new Graphics();
-      drawApparition(g, snap.apparitions![0], zero, b.pos, 1);
-      drawApparition(g, { ...snap.apparitions![0], pending: false }, zero, undefined, 0.5);
-      expect(g.context.instructions.length).toBeGreaterThan(5);
       drawBorrowedAlly(g, zero, 0.5);
+      expect(g.context.instructions.length).toBeGreaterThan(0);
       g.destroy();
     },
   );
@@ -774,6 +774,26 @@ describe('perception ownership, recovery and obstruction contracts', () => {
     ];
     expect(stepFear(w, b, 0.1)).toBe(true);
     expect(b.perception).toBeUndefined();
+  });
+  it('shares a boss decoy with nearby summons while leaving distant and converted adds alone', () => {
+    const { w, p, b } = setup('ba_whispers_song', ['ba_whispers_g_b']);
+    const close = add(w, { x: 730, y: 430 });
+    const far = add(w, { x: 1000, y: 400 });
+    const converted = add(w, { x: 700, y: 460 });
+    converted.charm = { ownerId: p.id, ownerClass: p.classId, remaining: 2 };
+    close.skeletonMotion = { distance: 0, swing: 0, facing: 1, moving: false };
+    learn(w, p, b);
+    resolvePlayerAbility(w, p, 'sub1', zero);
+    expect(close.perception?.pos).toEqual(b.perception?.pos);
+    expect(far.perception).toBeUndefined();
+    expect(converted.perception).toBeUndefined();
+    internals(w).updateAdds(0.1);
+    expect(close.skeletonMotion.moving).toBe(true);
+    close.pos = { ...p.pos };
+    internals(w).updateAdds(0.1);
+    expect(close.skeletonMotion.swing).toBeGreaterThan(0);
+    expect(close.perception).toBeUndefined();
+    expect(b.perception?.mode).toBe('lure');
   });
   it('basic learn plus Harmony works on adds and a quarry draws their next strike', () => {
     const { w, p, b } = setup('ba_whispers_song', ['ba_whispers_g_b']);

@@ -4,8 +4,10 @@ import type { PlayerAbilityDef } from '../content/classes';
 import type { World } from '../world/world';
 import type { HitMods } from './combat';
 import { abilityForSlot } from './abilities';
-import { applyBuff, damageEcho } from './combat';
+import { applyBuff, damageEcho, hasBuff } from './combat';
 import { dist } from '../core/torus';
+import { nearestWhisperTarget } from '../core/whisperTarget';
+import { hostileAdd } from './whispers';
 import { spendSupportChorus } from './support';
 
 export function ownsWhisperRefrain(p: Player, b: Buff): boolean {
@@ -78,7 +80,15 @@ export function onWhisperRefrainHit(
   const r = ready.whisperRefrainState!;
   if (r.usedCasts.includes(pilot.cast) || dist(r.anchor, target.pos) > r.radius) return;
   // Raw effective-hit attribution bypasses all direct/proc/leech paths and multipliers.
-  const echoed = damageEcho(world, p, target, effective * r.fraction);
+  const recipient =
+    nearestWhisperTarget(
+      r.anchor,
+      r.radius,
+      [...world.bosses, ...world.adds.filter(hostileAdd)].filter(
+        (foe) => foe.hp > 0 && !hasBuff(foe, 'invuln'),
+      ),
+    ) ?? target;
+  const echoed = damageEcho(world, p, recipient, effective * r.fraction);
   if (echoed <= 0) return;
   r.usedCasts.push(pilot.cast);
   ready.mult -= 1;
@@ -86,10 +96,10 @@ export function onWhisperRefrainHit(
   world.events.push({
     t: 'support',
     sourceId: p.id,
-    targetId: target.id,
+    targetId: recipient.id,
     bardArt: 'whisperEcho',
     from: { ...r.anchor },
-    pos: { ...target.pos },
+    pos: { ...recipient.pos },
     kind: 'empower',
   });
 }

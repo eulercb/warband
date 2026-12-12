@@ -11,6 +11,7 @@ export function weaponStyle(ab: PlayerAbilityDef): BladeAreaStyle | undefined {
   if (ab.visualStyle === 'championRiposte') return 'championRiposte';
   if (ab.visualStyle === 'battleTrip')
     return ab.controlDamageBonus ? 'exploitFooting' : 'battleTrip';
+  if (ab.basicPresentation === 'bardFlourish' && ab.knockback) return 'bardSweepingFlourish';
   return ab.basicPresentation === 'arcaneBolt' ? undefined : ab.basicPresentation;
 }
 
@@ -30,6 +31,7 @@ export function weaponWindup(style: BladeAreaStyle | undefined): number {
     case 'cleave':
     case 'holyStrike':
     case 'bardFlourish':
+    case 'bardSweepingFlourish':
     case 'savageBite':
       return 0.075;
     default:

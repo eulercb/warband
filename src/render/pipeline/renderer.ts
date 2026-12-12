@@ -25,7 +25,7 @@ import { drawForesight } from './foresightVisuals';
 import { forethoughtLabel } from '../../engine/content/forethought';
 import { drawInfernalAperture } from './apertureVisuals';
 import { drawShadowAnchor } from './shadowVisuals';
-import { drawApparition, drawBorrowedAlly } from './perceptionVisuals';
+import { drawBorrowedAlly } from './perceptionVisuals';
 import { drawMoonBear } from './moonFormVisuals';
 import { drawWhisperAfterimage } from './whisperVisuals';
 import { drawCompanion } from './companionVisuals';
@@ -924,10 +924,29 @@ export class Renderer {
     );
     for (const ice of frost)
       this.fx.drawBodyFrost(ice.center, ice.rx, ice.ry, now / 1000, ice.remaining);
+    const falseQuarries = new Map<string, NonNullable<RenderState['apparitions']>[number]>();
+    const directedOrigins = new Set<string>();
     for (const apparition of state.apparitions ?? []) {
-      if (apparition.mode !== 'fear') continue;
+      if (apparition.mode === 'lure') {
+        const key = `${apparition.ownerId}:${apparition.pos.x}:${apparition.pos.y}`;
+        const prior = falseQuarries.get(key);
+        if (!prior || prior.remaining < apparition.remaining) falseQuarries.set(key, apparition);
+        continue;
+      }
       const target = [...state.bosses, ...state.adds].find((e) => e.id === apparition.enemyId);
       if (!target || target.hp <= 0) continue;
+      if (apparition.directed) {
+        const key = `${apparition.ownerId}:${apparition.pos.x}:${apparition.pos.y}`;
+        if (!directedOrigins.has(key)) {
+          directedOrigins.add(key);
+          this.fx.drawDreadOrigin(
+            this.camera.worldToScreen(apparition.pos),
+            now / 1000,
+            apparition.remaining,
+            this.camera.scale,
+          );
+        }
+      }
       const radius = 'monsterId' in target ? getMonster(target.monsterId).radius : ADD_RADIUS;
       this.fx.drawPrivateNightmare(
         this.camera.worldToScreen(target.pos),
@@ -937,12 +956,27 @@ export class Renderer {
         apparition.pending,
       );
     }
+    for (const quarry of falseQuarries.values())
+      this.fx.drawQuarry(
+        this.camera.worldToScreen(quarry.pos),
+        now / 1000,
+        quarry.remaining,
+        this.camera.scale,
+      );
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.
     if (state.projectiles.length > 0) {
       for (const pr of state.projectiles)
-        if (!pr.returnPhase) this.particles.trail(pr.pos, pr.kind, pr.color);
+        if (pr.presentation === 'bardPsychicBlade' || pr.presentation === 'bardShatteringSecret') {
+          this.fx.drawPsychicTrail(
+            this.camera.worldToScreen(pr.pos),
+            Math.atan2(pr.vel.y, pr.vel.x),
+            this.camera.scale,
+            now / 1000,
+            pr.presentation === 'bardShatteringSecret',
+          );
+        } else if (!pr.returnPhase) this.particles.trail(pr.pos, pr.kind, pr.color);
     }
     this.particles.update(dtMs);
     this.particles.draw(this.camera);
@@ -1256,17 +1290,6 @@ export class Renderer {
     for (const add of state.adds)
       if (add.buffs.some((b) => b.kind === 'beguiling' && b.remaining > 0))
         drawBorrowedAlly(g, this.camera.worldToScreen(add.pos), this.camera.scale);
-    for (const a of state.apparitions ?? []) {
-      const enemy = [...state.bosses, ...state.adds].find((e) => e.id === a.enemyId);
-      if (a.mode === 'fear') continue;
-      drawApparition(
-        g,
-        a,
-        this.camera.worldToScreen(a.pos),
-        enemy ? this.camera.worldToScreen(enemy.pos) : undefined,
-        this.camera.scale,
-      );
-    }
   }
 
   private drawZones(state: RenderState, time: number): void {
@@ -1688,8 +1711,18 @@ export class Renderer {
     const stations = state.stations ?? [];
     const guided = state.players.find((p) => p.id === state.localPlayerId && p.guidance);
     const nightmares = (state.apparitions ?? []).filter((a) => a.mode === 'fear');
+    const quarryLabels = new Map<string, Vec2>();
+    for (const a of state.apparitions ?? []) {
+      if (a.mode === 'lure') quarryLabels.set(`${a.ownerId}:${a.pos.x}:${a.pos.y}`, a.pos);
+    }
+    const rallyingBeats = state.players.filter(
+      (p) =>
+        p.state === 'alive' && p.buffs.some((b) => b.kind === 'rallyingBeat' && b.remaining > 0),
+    );
     this.ensureLabels(
       nightmares.length +
+        quarryLabels.size +
+        rallyingBeats.length +
         (state.refuges?.length ?? 0) +
         state.players.filter((p) => p.fontRecovery).length +
         state.players.filter((p) => p.faithWound || p.faithProtected).length +
@@ -1860,6 +1893,30 @@ export class Renderer {
           y,
         );
       }
+    for (const p of rallyingBeats) {
+      const label = this.labels[i++];
+      const at = this.camera.worldToScreen(p.pos);
+      label.visible = true;
+      label.alpha = 1;
+      label.text = 'Next special ↻';
+      const half = label.width / 2 + 5;
+      label.position.set(
+        Math.max(half, Math.min(this.app.screen.width - half, at.x)),
+        at.y + PLAYER_RADIUS * scale + 25,
+      );
+    }
+    for (const pos of quarryLabels.values()) {
+      const label = this.labels[i++];
+      const at = this.camera.worldToScreen(pos);
+      label.visible = true;
+      label.alpha = 1;
+      label.text = 'False Quarry';
+      const half = label.width / 2 + 5;
+      label.position.set(
+        Math.max(half, Math.min(this.app.screen.width - half, at.x)),
+        at.y + PLAYER_RADIUS * scale + 33,
+      );
+    }
     for (const nightmare of nightmares) {
       const enemy = [...state.bosses, ...state.adds].find((e) => e.id === nightmare.enemyId);
       if (!enemy || enemy.hp <= 0) continue;

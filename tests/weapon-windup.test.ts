@@ -58,7 +58,7 @@ it.each([
   ['barbarian', 'axeSwing', 3, undefined, 'bb_gk_basic_b'],
   ['cleric', 'lifeReproach', 4, 'cl_life_smite', undefined],
   ['cleric', 'lifeReproving', 4, 'cl_life_smite', 'cl_life_smite_g'],
-  ['bard', 'bardFlourish', 2, 'ba_valor_blade', 'ba_valor_blade_g'],
+  ['bard', 'bardSweepingFlourish', 2, 'ba_valor_blade', 'ba_valor_blade_g'],
   ['ranger', 'savageBite', 2, 'rg_beast_bite', 'rg_beast_bite_g'],
 ] as const)(
   '%s starts %s damage and its reach cue on the same tick',

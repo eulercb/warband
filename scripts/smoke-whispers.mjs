@@ -45,10 +45,11 @@ try {
       };
       frame();
       window.whispersFixture = (mode) => {
+        const lures = mode === 'quarry' || mode === 'shared';
         const history =
           mode === 'directed'
             ? ['ba_whispers_g_a']
-            : mode === 'quarry'
+            : lures
               ? ['ba_whispers_g_b']
               : mode === 'charm'
                 ? ['ba_whispers_words_g']
@@ -64,7 +65,7 @@ try {
               subSkills: [
                 mode === 'charm'
                   ? 'ba_whispers_words'
-                  : mode === 'quarry'
+                  : lures
                     ? 'ba_whispers_mantle'
                     : 'ba_whispers_song',
               ],
@@ -102,14 +103,21 @@ try {
             apparitions: world.serialize().apparitions,
           };
         }
-        if (mode === 'fear') world.spawnAddWave({ x: 980, y: 785 }, 1, { minR: 0, maxR: 0 });
+        if (mode === 'shared') {
+          p.hp -= 45;
+          resolvePlayerAbility(world, p, 'a2', { x: 0, y: 0 });
+          resolvePlayerAbility(world, p, 'a3', { x: 0, y: 0 });
+        }
+        if (mode === 'fear' || lures)
+          world.spawnAddWave({ x: 980, y: 785 }, 1, { minR: 0, maxR: 0 });
         damageBoss(world, p, boss, 1, { direct: true });
         resolvePlayerAbility(world, p, 'sub1', { x: 0, y: 0 });
         const before = boss.pos.x;
         const add = world.adds[0];
         const summonX = add?.pos.x ?? 0;
-        if (mode !== 'quarry') stepFear(world, boss, 0.05);
-        if (add) stepFear(world, add, 0.05);
+        if (!lures) stepFear(world, boss, 0.05);
+        if (lures) world.updateAdds(0.05);
+        else if (add) stepFear(world, add, 0.05);
         tickWhispers(world, 0);
         return {
           mode: boss.perception?.mode,
@@ -119,8 +127,12 @@ try {
           apparitions: world.serialize().apparitions,
         };
       };
+      window.illusionRigs = (kind) =>
+        [...renderer.rigs.illusions.values()].filter(
+          (rig) => rig.kind === kind && rig.rig.view.visible,
+        ).length;
     });
-    for (const mode of ['fear', 'directed', 'quarry', 'charm']) {
+    for (const mode of ['fear', 'directed', 'quarry', 'shared', 'charm']) {
       const state = await page.evaluate((mode) => window.whispersFixture(mode), mode);
       if (mode === 'fear') {
         assert.ok(state.movement > 0);
@@ -128,16 +140,29 @@ try {
         assert.equal(state.apparitions.length, 2);
         assert.ok(state.apparitions.every((a) => a.mode === 'fear' && a.remaining > 2.2));
       }
-      if (mode === 'directed') assert.ok(state.movement < 0);
-      if (mode === 'quarry') {
+      if (mode === 'directed') {
+        assert.ok(state.movement < 0);
+        assert.equal(state.apparitions[0]?.directed, true);
+      }
+      if (mode === 'quarry' || mode === 'shared') {
         assert.equal(state.mode, 'lure');
         assert.deepEqual(state.origin, { x: 800, y: 700 });
+        assert.equal(state.apparitions.length, 2);
+        assert.ok(state.summonMovement < 0);
+        assert.deepEqual(state.apparitions[1].pos, state.origin);
       }
       if (mode === 'charm') {
         assert.ok(state.converted);
         assert.ok(state.attacked);
       }
       await page.waitForTimeout(900);
+      if (mode === 'quarry')
+        assert.equal(await page.evaluate(() => window.illusionRigs('quarry')), 1);
+      if (mode === 'shared')
+        assert.deepEqual(
+          await page.evaluate(() => [window.illusionRigs('quarry'), window.illusionRigs('mantle')]),
+          [0, 1],
+        );
       if (process.env.SHOT_DIR)
         await page.screenshot({ path: `${process.env.SHOT_DIR}/whispers-${width}-${mode}.png` });
       assert.deepEqual(errors, []);

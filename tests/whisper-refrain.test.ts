@@ -22,6 +22,7 @@ import { boundedAbility } from '../src/engine/content/abilityLimits';
 import { buffView } from '../src/engine/core/buffView';
 import { drawWhisperAfterimage, whisperAfterimage } from '../src/render/pipeline/whisperVisuals';
 import type { Graphics } from 'pixi.js';
+import { nearestWhisperTarget } from '../src/engine/core/whisperTarget';
 import { ARENA_W } from '../src/engine/core/constants';
 import { applySubclassGrands, applySubSkillUpgrades } from '../src/engine/content/charUpgrades';
 import type { ExtSlot, Player, Projectile } from '../src/engine/core/types';
@@ -180,6 +181,35 @@ describe('Whispers departure refrain', () => {
     const links = w.events.filter((e) => e.t === 'support' && e.targetId === boss.id);
     expect(links).toHaveLength(3);
     expect(links[0]).toMatchObject({ bardArt: 'whisperEcho', from: { x: 500, y: 400 } });
+  });
+
+  it('echoes an eligible hit toward the foe closest to the image', () => {
+    const { w, p, boss } = setup();
+    verses(w, p);
+    use(w, p, 'sub1');
+    const add: import('../src/engine/core/types').Add = {
+      id: w.allocId(),
+      pos: { x: 540, y: 415 },
+      hp: 100,
+      maxHp: 100,
+      buffs: [],
+      radius: 12,
+      moveSpeed: 100,
+      attackCd: 0,
+      targetId: null,
+    };
+    w.adds.push(add);
+    const before = boss.hp;
+    hit(w, p);
+    expect(boss.hp).toBe(before - 20);
+    expect(add.hp).toBe(93);
+    expect(w.events).toContainEqual(
+      expect.objectContaining({
+        t: 'support',
+        bardArt: 'whisperEcho',
+        targetId: add.id,
+      }),
+    );
   });
 
   it('late interleaved fan/pierce hits cannot spend the same cast again', () => {
@@ -409,4 +439,13 @@ describe('Whispers departure refrain', () => {
     expect(boss.hp).toBeCloseTo(before - 29);
     expect(image(p)?.mult).toBe(3);
   });
+});
+
+it('uses the same nearest-target decision on the seam, on a tie and outside the footprint', () => {
+  const anchor = { x: 10, y: 50 };
+  const nearer = { id: 2, pos: { x: ARENA_W - 10, y: 50 } };
+  const tied = { id: 3, pos: { x: 10, y: 70 } };
+  expect(nearestWhisperTarget(anchor, 20, [tied, nearer])).toBe(nearer);
+  expect(nearestWhisperTarget(anchor, 20, [nearer, tied])).toBe(nearer);
+  expect(nearestWhisperTarget(anchor, 19, [nearer, tied])).toBeUndefined();
 });

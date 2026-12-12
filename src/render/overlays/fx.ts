@@ -80,6 +80,9 @@ function areaFlashTtl(style: SkillArea['style']): number {
   switch (style) {
     case 'bardWhispers':
     case 'bardCrescendo':
+    case 'bardShatter':
+    case 'bardShatteringRetort':
+    case 'bardSecretBreak':
       return 0.55;
     case 'barbarianRage':
     case 'undyingRage':
@@ -324,6 +327,8 @@ export const MATERIAL_TEXTURE_NAMES = [
   'bard-shelter',
   'bard-rally',
   'whisper-mist',
+  'valor-resonance',
+  'terror-veil',
 ] as const;
 
 type MaterialTexture = (typeof MATERIAL_TEXTURE_NAMES)[number];
@@ -1274,17 +1279,29 @@ export class Fx {
           (wave ? 0.68 : 0.55) * Math.min(1, (1 - progress) * 6),
         );
       }
+      if (buffs.some((buff) => buff.visual === 'bardShatteringRetort' && buff.remaining > 0))
+        this.drawMaterial(
+          'valor-resonance',
+          { x: at.x, y: at.y - radius * 0.56 },
+          radius * 1.5,
+          time * 0.58,
+          0.46 + 0.13 * Math.sin(time * 7),
+          undefined,
+          0xffbb8a,
+          radius * 0.65,
+          0.82,
+        );
       if (buffs.some((buff) => buff.kind === 'rallyingBeat' && buff.remaining > 0))
         this.drawMaterial(
-          'ion-trail',
-          at,
-          radius * 1.9,
-          Math.atan2(aim.y, aim.x),
-          (time * 0.85) % 1,
+          'valor-resonance',
+          { x: at.x, y: at.y + radius * 0.63 },
+          Math.max(19, radius * 1.85),
+          0,
+          (time * 1.45) % 1,
           undefined,
-          0xffbd72,
-          radius * 1.45,
-          0.58,
+          0xffe2ab,
+          Math.max(9, radius * 0.62),
+          0.89,
         );
       const wind = player.monkWind;
       const charge = player.monkBurstWindup;
@@ -1430,6 +1447,59 @@ export class Fx {
     }
 
     for (const zone of zones ?? []) {
+      if (zone.bardField === 'terror' || zone.bardField === 'pursuingDread') {
+        const center = camera.worldToScreen(zone.pos);
+        const reach = zone.radius * camera.scale;
+        const grand = zone.bardField === 'pursuingDread';
+        const arm = zone.armRemaining ?? 0;
+        if (arm > 0 && zone.armFrom) {
+          const progress = 1 - arm / (zone.armTotal || 1);
+          const delta = torusSub(zone.armFrom, zone.pos);
+          const tip = {
+            x: center.x + delta.x * camera.scale * (1 - progress),
+            y:
+              center.y +
+              delta.y * camera.scale * (1 - progress) -
+              Math.sin(progress * Math.PI) * 21,
+          };
+          this.drawMaterial(
+            'terror-veil',
+            tip,
+            28,
+            Math.atan2(-delta.y, -delta.x),
+            progress,
+            undefined,
+            0xf0caff,
+            10,
+            1,
+          );
+          this.drawMaterial(
+            'terror-veil',
+            center,
+            reach * (0.64 + progress * 0.36),
+            progress,
+            progress,
+            undefined,
+            0xd5aaff,
+            undefined,
+            0.27,
+          );
+        } else {
+          this.drawMaterial(
+            'terror-veil',
+            center,
+            reach,
+            time * (grand ? 0.7 : -0.18),
+            (time * (grand ? 0.8 : 0.45)) % 1,
+            undefined,
+            grand ? 0xf6ccff : 0xd9bdff,
+            reach,
+            Math.min(1, zone.remaining * 2.7),
+            true,
+          );
+        }
+        continue;
+      }
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
       if (zone.rally) {
         const size = zone.radius * camera.scale;
@@ -1590,9 +1660,9 @@ export class Fx {
       if (f.bardArts) {
         if (f.bardArts.includes('rallyBeat'))
           this.drawMaterial(
-            'ion-trail',
-            to,
-            42 * camera.scale,
+            'valor-resonance',
+            { x: to.x, y: to.y - 10 * camera.scale },
+            Math.max(28, 42 * camera.scale),
             0,
             f.age / 0.7,
             undefined,
@@ -1600,7 +1670,34 @@ export class Fx {
             37 * camera.scale,
             fade,
           );
-        const bardArts = f.bardArts.filter((art) => art !== 'rallyBeat');
+        if (f.bardArts.includes('whisperEcho')) {
+          const dx = to.x - from.x,
+            dy = to.y - from.y;
+          const reach = Math.hypot(dx, dy);
+          this.drawMaterial(
+            'terror-veil',
+            { x: (from.x + to.x) * 0.5, y: (from.y + to.y) * 0.5 - 9 },
+            Math.max(20, reach * 0.52),
+            Math.atan2(dy, dx),
+            f.age / 0.7,
+            undefined,
+            0xffdbff,
+            Math.max(5, 12 * camera.scale),
+            fade ** 2,
+          );
+          this.drawMaterial(
+            'terror-veil',
+            to,
+            30 * camera.scale,
+            Math.atan2(dy, dx),
+            f.age / 0.7,
+            undefined,
+            0xffbcf9,
+            undefined,
+            fade ** 2,
+          );
+        }
+        const bardArts = f.bardArts.filter((art) => art !== 'rallyBeat' && art !== 'whisperEcho');
         if (bardArts.length) drawBardSupport(g, from, to, bardArts, camera.scale, f.age / 0.7);
       } else if (f.radiant && !f.natureRelay && !f.mageTransfer && !f.spellWeave) {
         const progress = Math.min(1, f.age / 0.7);
@@ -1912,6 +2009,52 @@ export class Fx {
     return oldest;
   }
 
+  drawDreadOrigin(at: Vec2, time: number, remaining: number, scale: number): void {
+    this.drawMaterial(
+      'terror-veil',
+      at,
+      40 * scale,
+      -time * 0.8,
+      (time * 0.72) % 1,
+      undefined,
+      0xe4a0ff,
+      22 * scale,
+      Math.min(0.9, remaining * 3),
+    );
+  }
+
+  drawPsychicTrail(at: Vec2, angle: number, scale: number, time: number, grand: boolean): void {
+    const center = {
+      x: at.x - Math.cos(angle) * 14 * scale,
+      y: at.y - Math.sin(angle) * 14 * scale,
+    };
+    this.drawMaterial(
+      'terror-veil',
+      center,
+      (grand ? 34 : 28) * scale,
+      angle,
+      (time * 2.2) % 1,
+      undefined,
+      grand ? 0xffbbe6 : 0xadbcff,
+      (grand ? 10 : 7) * scale,
+      0.9,
+    );
+  }
+
+  drawQuarry(at: Vec2, time: number, remaining: number, scale: number): void {
+    this.drawMaterial(
+      'terror-veil',
+      { x: at.x, y: at.y - 11 * scale },
+      35 * scale,
+      Math.sin(time * 2) * 0.28,
+      (time * 0.68) % 1,
+      undefined,
+      0x9ceaff,
+      39 * scale,
+      Math.min(0.88, remaining * 4),
+    );
+  }
+
   drawPrivateNightmare(
     at: Vec2,
     radius: number,
@@ -2078,6 +2221,53 @@ export class Fx {
         grand ? 0xfbd9ff : 0xe6c9ff,
         radius,
         1 - t * 0.55,
+      );
+    }
+    if (
+      area.style === 'bardShatter' ||
+      area.style === 'bardShatteringRetort' ||
+      area.style === 'bardSecretBreak'
+    ) {
+      const retort = area.style === 'bardShatteringRetort';
+      const psychic = area.style === 'bardSecretBreak';
+      const reach = area.radius * s;
+      this.drawMaterial(
+        psychic ? 'terror-veil' : 'valor-resonance',
+        from,
+        reach,
+        t * 0.44,
+        t * 0.92,
+        undefined,
+        psychic ? 0xffbfff : retort ? 0xff9f89 : 0xffe9be,
+        reach,
+        (1 - t) ** 0.63,
+      );
+      if (retort)
+        this.drawMaterial(
+          'valor-resonance',
+          from,
+          reach,
+          -0.5,
+          Math.max(0, t - 0.17),
+          undefined,
+          0xffe6a5,
+          reach,
+          (1 - t) * 0.7,
+        );
+      return;
+    }
+    if (area.style === 'bardSweepingFlourish') {
+      const reach = area.range * s;
+      this.drawMaterial(
+        'valor-resonance',
+        from,
+        reach,
+        area.angle,
+        Math.min(1, 0.17 + t),
+        area.halfAngle,
+        0xffd29c,
+        reach,
+        (1 - t) * 0.89,
       );
     }
     const bardOrigin =

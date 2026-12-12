@@ -3062,7 +3062,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ba_whispers_g_b',
     'Unheard Dirge',
     '🌫️',
-    'Spend secrets on a stationary false quarry instead of fear. The marked foe pursues it and aims its next targeted attack there; normal damage still hits anyone nearby. Decoy lasts 6s; committed attacks never retarget.',
+    'Spend secrets on a stationary false quarry instead of fear. The marked foe and hostile summons within 240u pursue it and aim their next targeted attack there. Boss attacks still deal their normal area damage. Decoy lasts 6s; committed attacks never retarget.',
     (a) => {
       for (const ab of Object.values(a)) ab.whisperIdentity = 'quarry';
     },
