@@ -1120,7 +1120,7 @@ function effectValue(e: EffectComponent, fan: number): number {
     case 'rescueHeal':
       return e.bonus * 45 + 5;
     case 'recovery':
-      return e.grove.tickHeal * e.grove.duration * 1.2;
+      return e.grove.tickHeal * e.grove.duration * 1.2 + (e.grove.rebirth ? 48 : 0);
     case 'allyWard':
       return (1 - e.ward.mult) * e.ward.duration * 24;
     case 'bardSong':
@@ -1468,7 +1468,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'rescueHeal':
       return `+${pct(e.bonus * 100)} heal at ≤35% HP; effective heals add a 6s bubble — 25% healed HP (cap 15% max HP), plus 75% on rescue (extra cap 30% max HP); shared cap 50% max HP`;
     case 'recovery':
-      return `effective heal plants ${n(e.grove.radius)}u recovery grove, ${n(e.grove.tickHeal)}/tick for ${s(e.grove.duration)}; one per caster`;
+      return `${e.grove.rebirth ? 'aim at a downed ally for one 3s rescue per encounter without shared stock. ' : ''}effective heal plants ${n(e.grove.radius)}u recovery grove, ${n(e.grove.tickHeal)}/tick for ${s(e.grove.duration)}; one per caster`;
     case 'allyWard':
       return `other allies within ${n(e.ward.range)}u take ${pct((1 - e.ward.mult) * 100)} less damage for ${s(e.ward.duration)}`;
     case 'bardSong':

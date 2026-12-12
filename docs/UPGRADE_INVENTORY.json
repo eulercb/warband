@@ -7548,12 +7548,14 @@
           "once": [
             { "path": "abilities.basic.damage", "before": 15, "after": 25 },
             { "path": "abilities.basic.pierce", "before": null, "after": 2 },
-            { "path": "abilities.basic.projSpeed", "before": 600, "after": 780 }
+            { "path": "abilities.basic.projSpeed", "before": 600, "after": 780 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "soulRendingInsult" }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 15, "after": 25 },
             { "path": "abilities.basic.pierce", "before": null, "after": 2 },
-            { "path": "abilities.basic.projSpeed", "before": 600, "after": 780 }
+            { "path": "abilities.basic.projSpeed", "before": 600, "after": 780 },
+            { "path": "abilities.basic.visualStyle", "before": null, "after": "soulRendingInsult" }
           ]
         }
       ]
@@ -7610,7 +7612,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Effective Healing Word leaves a 90u recovery grove for 3s, healing 5/tick; +20 healing",
+      "description": "Healing Word gains +20 healing and a 3s recovery grove. Aim at a downed ally for one rescue per encounter without shared stock",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -7624,7 +7626,7 @@
             {
               "path": "abilities.a2.recoveryZone",
               "before": null,
-              "after": { "radius": 90, "duration": 3, "tickHeal": 5 }
+              "after": { "radius": 90, "duration": 3, "tickHeal": 5, "rebirth": true }
             }
           ],
           "atCap": [
@@ -7632,7 +7634,7 @@
             {
               "path": "abilities.a2.recoveryZone",
               "before": null,
-              "after": { "radius": 90, "duration": 3, "tickHeal": 5 }
+              "after": { "radius": 90, "duration": 3, "tickHeal": 5, "rebirth": true }
             }
           ]
         }

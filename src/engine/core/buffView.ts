@@ -41,6 +41,7 @@ export function buffView(b: Buff): BuffView {
   if (b.kind === 'brambleReady' && b.closeBurst?.nature) view.visual = 'natureBramble';
   if (b.kind === 'damageTaken' && b.source === 'zoneAllyDef' && b.mult < 1)
     view.visual = 'fieldProtection';
+  if (b.kind === 'brambleReady' && b.closeBurst?.valor) view.visual = 'valorCourage';
   const owner = b.kind === 'curse' ? curseOwner(b.source) : undefined;
   if (b.kind === 'venom' && b.venom) view.ownerId = b.venom.ownerId;
   if (b.kind === 'luckExposure') {

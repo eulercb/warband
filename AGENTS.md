@@ -133,12 +133,13 @@ The owner authorizes one bounded GPT-6.2 Sol high review by default for substant
 design, planning or class-identity reviews; do not ask them to request it again.
 Skip delegation for routine fixes, formatting and straightforward implementation.
 Respect quota: use one reviewer at a time and no subdelegation. GPT-6.2 Sol
-high is the default for difficult planning. A bounded GPT-6.2 Astra high review
+high is the default for difficult planning. A bounded GPT-6.3 Astra review
 is authorized when a difficult visual or animation problem benefits from a
 second approach. Use both only when the comparison can inform a decision.
 The fixed visual-review rotation is complete. Use Sol 6.2 High for substantial
 implementation planning, mechanics-to-animation alignment, and regression review.
-Use Astra 6.2 High for difficult silhouette, composition, or motion direction.
+Use Astra 6.3 Medium for visual or sound work beyond Sol 6.2 High. Reserve
+Astra 6.3 High for difficult cases where the extra effort can change the result.
 Give visual reviewers matched native-size captures when available. Compare both
 on the same narrow case only when the choice remains consequential. Name the
 reviewer and decision in the delivery notes.

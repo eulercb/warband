@@ -87,6 +87,7 @@ export function onWhisperRefrainHit(
     t: 'support',
     sourceId: p.id,
     targetId: target.id,
+    bardArt: 'whisperEcho',
     from: { ...r.anchor },
     pos: { ...target.pos },
     kind: 'empower',

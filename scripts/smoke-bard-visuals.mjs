@@ -7,6 +7,25 @@ import { chromium } from 'playwright-core';
 const directory = process.env.SHOT_DIR || '/tmp/bard-visuals';
 const url = process.env.SMOKE_DEV_URL || 'http://127.0.0.1:5173';
 const cases = [
+  ...['ba_valor_bolster', 'ba_valor_inspire', 'ba_whispers_song', 'ba_whispers_mantle'].flatMap(
+    (skill) =>
+      [false, true].map((grand) => ({
+        name: skill + (grand ? '_g' : ''),
+        slot: 'sub1',
+        skill,
+        upgrade: grand ? skill + '_g' : undefined,
+        wound: true,
+        verses: skill !== 'ba_whispers_song',
+      })),
+  ),
+  { name: 'soul-rending-insult', slot: 'basic', upgrade: 'ba_gk_basic_b', insult: true },
+  {
+    name: 'song-of-rebirth-rescue',
+    slot: 'a2',
+    receipt: 'rebirth',
+    upgrade: 'ba_gk_a2_a',
+    rescue: true,
+  },
   { name: 'inspiration', slot: 'a1', receipt: 'inspiration', wound: true },
   {
     name: 'sheltering-cadence',
@@ -100,6 +119,10 @@ try {
           bardHp: bard.hp,
           bardPos: bard.pos,
           allyHp: ally.hp,
+          allyState: ally.state,
+          stock: world.reviveBudget,
+          rescues: world.fontRescues.length,
+          projectiles: world.serialize().projectiles,
           bardId: bard.id,
           allyId: ally.id,
           allyBuffs: ally.buffs,
@@ -110,7 +133,11 @@ try {
         };
       }
       async function load(spec, phone) {
-        const subSkills = spec.upgrade?.startsWith('ba_valor') ? ['ba_valor_blade'] : [];
+        const subSkills = spec.skill
+          ? [spec.skill]
+          : spec.upgrade?.startsWith('ba_valor')
+            ? ['ba_valor_blade']
+            : [];
         const charUpgrades = spec.upgrade ? [spec.upgrade] : [];
         useStore.setState({
           localClass: 'bard',
@@ -139,11 +166,20 @@ try {
         boss = world.boss;
         boss.pos = phone ? { x: 808, y: 605 } : { x: 915, y: 712 };
         if (spec.receipt === 'chorus') boss.pos = phone ? { x: 895, y: 605 } : { x: 915, y: 605 };
+        if (spec.insult) boss.pos = phone ? { x: 800, y: 440 } : { x: 1115, y: 720 };
         boss.moveSpeed = 0;
         boss.decisionTimer = 1000;
         boss.hp = boss.maxHp = 10000;
         world.step(0.02, new Map());
         if (spec.wound) damagePlayer(world, spec.area === 'bardLeech' ? bard : ally, 100, boss.pos);
+        if (spec.skill === 'ba_whispers_song') damagePlayer(world, bard, 25, boss.pos);
+        if (spec.rescue) {
+          ally.pos = phone ? { x: 800, y: 626 } : { x: 899, y: 720 };
+          ally.hp = 0;
+          ally.state = 'downed';
+          ally.downedTimer = 10;
+          world.reviveBudget = 0;
+        }
         world.events = [];
         renderer?.dispose();
         renderer = await Renderer.create(container, world.arena);
@@ -161,7 +197,7 @@ try {
     const step = (frames = 1) => page.evaluate((count) => window.bardFixture.step(count), frames);
     const press = async (slot) => {
       if (!phone) {
-        const key = { a1: 'q', a2: 'e', a3: 'r' }[slot];
+        const key = { a1: 'q', a2: 'e', a3: 'r', sub1: 'z', basic: 'Space' }[slot];
         await page.keyboard.down(key);
         const result = await step();
         await page.keyboard.up(key);
@@ -199,16 +235,47 @@ try {
       }
       const shot = (phase) =>
         page.screenshot({ path: join(directory, `${spec.name}-${view}-${phase}.png`) });
-      if (spec.receipt === 'chorus') {
+      if (spec.receipt === 'chorus' || spec.verses) {
         await press('a3');
         await step(35);
         const harmony = await press('a2');
-        assert.ok(harmony.areas.some((area) => area.style === 'bardHarmony'));
+        if (!spec.verses) assert.ok(harmony.areas.some((area) => area.style === 'bardHarmony'));
         await step(25);
       }
       const before = await step();
       await shot('ready');
       const contact = await press(spec.slot);
+      if (spec.skill === 'ba_whispers_song') {
+        assert.ok(contact.allyHp > before.allyHp);
+        assert.equal(contact.bardHp > before.bardHp, !!spec.upgrade);
+        assert.ok(
+          contact.receipts.some((e) => e.bardArt === 'refrain' && e.targetId === contact.allyId),
+        );
+        assert.equal(
+          contact.receipts.some(
+            (e) => e.bardArt === 'refrainRelay' && e.targetId === contact.bardId,
+          ),
+          !!spec.upgrade,
+        );
+      }
+      if (spec.skill === 'ba_whispers_mantle') {
+        const image = contact.bardBuffs.find((b) => b.kind === 'whisperRefrain');
+        assert.deepEqual(image?.whisperRefrainState.anchor, before.bardPos);
+        assert.equal(image.mult, spec.upgrade ? 4 : 3);
+      }
+      if (spec.skill?.startsWith('ba_valor')) {
+        const hymn = spec.skill === 'ba_valor_inspire';
+        const art = hymn ? 'hymn' : 'bolster';
+        assert.ok(
+          contact.receipts.some((e) => e.bardArt === art && e.targetId === contact.allyId),
+          spec.name,
+        );
+        assert.ok(contact.allyBuffs.some((b) => b.source === 'chorusMove'));
+        assert.equal(
+          contact.bardBuffs.some((b) => b.kind === (hymn ? 'steadfast' : 'brambleReady')),
+          !!spec.upgrade,
+        );
+      }
       if (spec.area) {
         assert.ok(
           contact.areas.some((area) => area.style === spec.area),
@@ -223,7 +290,9 @@ try {
           ),
           spec.name,
         );
-      if (spec.slot === 'a2') assert.ok(contact.allyHp > before.allyHp, spec.name);
+      if (spec.insult)
+        assert.ok(contact.projectiles.some((shot) => shot.presentation === 'soulRendingInsult'));
+      if (spec.slot === 'a2' && !spec.rescue) assert.ok(contact.allyHp > before.allyHp, spec.name);
       if (spec.receipt === 'shelter')
         assert.ok(contact.allyBuffs.some((buff) => buff.absorptionVisual === 'bardShelter'));
       if (spec.receipt === 'rebirth') assert.equal(contact.zones[0]?.bardField, 'rebirth');
@@ -231,6 +300,14 @@ try {
       if (spec.area === 'bardLeech') assert.ok(contact.bardHp > before.bardHp);
       await shot('contact');
       const motion = await step(8);
+      if (spec.rescue) {
+        assert.equal(motion.rescues, 1);
+        await shot('channel');
+        const recovered = await step(153);
+        assert.equal(recovered.allyState, 'alive');
+        assert.equal(recovered.stock, 0);
+        await shot('revived');
+      }
       if (spec.area === 'bardCrescendo') {
         const movement = phone
           ? motion.bossPos.y - contact.bossPos.y
@@ -240,6 +317,13 @@ try {
       await shot('motion');
       await step(31);
       await shot('recovered');
+      if (spec.skill === 'ba_valor_bolster' && spec.upgrade) {
+        let hit = await press('basic');
+        for (let i = 0; i < 22 && hit.bossHp === contact.bossHp; i++) hit = await step();
+        assert.ok(hit.areas.some((area) => area.style === 'bardCourage' && area.radius === 90));
+        assert.ok(!hit.bardBuffs.some((b) => b.kind === 'brambleReady'));
+        await shot('burst');
+      }
       if (spec.receipt === 'chorus') {
         const rally = contact.zones[0];
         const dx = rally.pos.x - contact.bardPos.x;

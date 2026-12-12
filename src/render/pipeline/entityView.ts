@@ -944,6 +944,26 @@ export function drawProjectile(
       g.poly([...at(-5, 1), ...at(-13, 6), ...at(-10)]).fill({ color: 0x8eb26d });
       return;
     }
+    if (pr.presentation === 'soulRendingInsult') {
+      const phase = time * 12;
+      const ribbonWidth = Math.max(1.7, scale * 2.8);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const shift = (phase + i * 0.78) % 3.2;
+          const rear = 8 - shift * 11;
+          g.moveTo(...at(rear - 9, side * (7 + shift * 2.5)))
+            .quadraticCurveTo(...at(rear + 14, side * (12 + shift)), ...at(rear + 5, side * 1.4))
+            .stroke({
+              color: i % 2 ? 0xffb9fc : 0xffe9b6,
+              width: ribbonWidth * (1 - shift * 0.15),
+              alpha: 0.95 - shift * 0.2,
+              cap: 'round',
+            });
+        }
+      }
+      path([at(-14), at(-6, -2), at(0, 2), at(12)], 0xfff0e5, 0.94);
+      return;
+    }
     if (pr.kind === 'sonic') {
       for (const [front, width] of [
         [9, 7],

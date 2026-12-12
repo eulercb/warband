@@ -10,7 +10,7 @@ import { decompose, recompose } from '../src/engine/content/forge';
 import type { ExtSlot, GameEvent } from '../src/engine/core/types';
 import { World } from '../src/engine/world/world';
 
-function setup(upgrades: string[], composed: boolean) {
+function setup(upgrades: string[], composed: boolean, skill = 'ba_valor_blade') {
   const world = new World({
     monsterId: 'lich',
     seed: 31,
@@ -19,7 +19,7 @@ function setup(upgrades: string[], composed: boolean) {
         peerId: 'bard',
         name: 'Bard',
         classId: 'bard',
-        subSkills: ['ba_valor_blade'],
+        subSkills: [skill],
         charUpgrades: upgrades,
       },
       { peerId: 'ally', name: 'Ally', classId: 'knight' },
@@ -232,6 +232,54 @@ it('displays a ready full-health Harmony and later grants Rally passage to an en
   );
 });
 
+it.each([false, true])(
+  'Song of Rebirth rescues the aimed ally once without stock, composed=%s',
+  (composed) => {
+    const { world, bard, ally, far, cast } = setup(['ba_gk_a2_a'], composed);
+    world.reviveBudget = 0;
+    bard.aim = { x: 1, y: 0 };
+    for (const player of [ally, far]) {
+      player.state = 'downed';
+      player.hp = 0;
+      player.downedTimer = 10;
+    }
+    far.pos = { x: ally.pos.x, y: ally.pos.y + 55 };
+    far.downedTimer = 6;
+    cast('a2');
+    expect(world.groundZones[0].revivalFont).toMatchObject({
+      family: 'rebirth',
+      targetId: ally.id,
+    });
+    for (let i = 0; i < 160; i++) world.step(0.02, new Map());
+    expect(ally.state).toBe('alive');
+    expect(far.state).toBe('downed');
+    expect(world.reviveBudget).toBe(0);
+    expect(world.fontSpent.size).toBe(1);
+    cast('a2');
+    expect(world.groundZones.every((zone) => !zone.revivalFont)).toBe(true);
+  },
+);
+
+it.each([false, true])(
+  'Soul-Rending Insult retains its distinct art after delivery resolution, composed=%s',
+  (composed) => {
+    const { world, bard, cast, areas, foe } = setup(['ba_gk_basic_b'], false);
+    bard.aim = { x: 1, y: 0 };
+    const basic = bard.abilities!.basic;
+    if (composed) bard.abilities!.basic = recompose(decompose(basic), basic);
+    cast('basic');
+    expect(world.serialize().projectiles[0].presentation).toBe('soulRendingInsult');
+    expect(world.projectiles[0].pierceLeft).toBeGreaterThanOrEqual(2);
+    let hit = false;
+    for (let i = 0; i < 20 && !hit; i++) {
+      world.step(0.02, new Map());
+      hit = areas().some((area) => area.style === 'soulInsultContact');
+    }
+    expect(foe.hp).toBeLessThan(foe.maxHp);
+    expect(hit).toBe(true);
+  },
+);
+
 function animatedScene(world: World) {
   const fx = new Fx(new Container());
   const camera = new Camera(1280, 800);
@@ -346,4 +394,71 @@ it('distinguishes a foe already at Crescendo center from a real inward shove', (
   });
   const { checkMotion } = animatedScene(world);
   checkMotion();
+});
+
+it.each(['ba_valor_bolster', 'ba_valor_inspire'])(
+  'renders %s on the caster alone and on each actual chorus recipient',
+  (skill) => {
+    for (const chorus of [false, true]) {
+      const { world, bard, ally, far, foe, cast, support } = setup([skill + '_g'], false, skill);
+      const { g, checkMotion, instructions } = animatedScene(world);
+      if (chorus) {
+        ally.hp -= 40;
+        cast('a2');
+        cast('a3');
+        world.events = [];
+      }
+      cast('sub1');
+      const art = skill === 'ba_valor_bolster' ? 'bolster' : 'hymn';
+      expect(
+        support()
+          .filter((e) => e.bardArt === art)
+          .map((e) => e.targetId),
+      ).toEqual(chorus ? [bard.id, ally.id] : [bard.id]);
+      expect(support().some((e) => e.targetId === far.id)).toBe(false);
+      checkMotion();
+      if (art === 'bolster') {
+        drawDefenseState(g, world.serialize().players[0], 400, 450, 12, 0.2);
+        expect(instructions().length).toBeGreaterThan(4);
+        g.clear();
+        world.releaseCloseBurst(bard, foe, 12);
+        checkMotion();
+      }
+    }
+  },
+);
+
+it('draws a second voice only for a real Shared Refrain relay from the first ally', () => {
+  const { world, bard, ally, cast, support } = setup(
+    ['ba_whispers_song_g'],
+    false,
+    'ba_whispers_song',
+  );
+  const { checkMotion } = animatedScene(world);
+  ally.hp -= 100;
+  bard.hp -= 15;
+  cast('sub1');
+  expect(support()).toMatchObject([
+    { bardArt: 'refrain', targetId: ally.id, from: bard.pos },
+    { bardArt: 'refrainRelay', targetId: bard.id, from: ally.pos },
+  ]);
+  checkMotion();
+  cast('sub1');
+  expect(support().map((event) => event.bardArt)).toEqual(['refrain']);
+});
+
+it('draws an echo at a damaged enemy from the stationary departure', () => {
+  const { world, bard, ally, cast, support, foe } = setup([], false, 'ba_whispers_mantle');
+  ally.hp -= 40;
+  bard.aim = { x: 1, y: 0 };
+  const departure = { ...bard.pos };
+  cast('a2');
+  cast('a3');
+  cast('sub1');
+  world.events = [];
+  bard.aim = { x: -1, y: 0 };
+  cast('basic');
+  for (let i = 0; i < 25 && !support().length; i++) world.step(0.02, new Map());
+  expect(support()).toMatchObject([{ bardArt: 'whisperEcho', from: departure, targetId: foe.id }]);
+  animatedScene(world).checkMotion();
 });

@@ -892,7 +892,7 @@ export class CreatureRig {
           const beat = this.rangedRelease;
           const hand = this.bardHand(1, R);
           const chord = this.mageGesture === 'bardWhispers';
-          const heal = this.mageGesture === 'bardHealingWord';
+          const heal = this.bardHealGesture;
           const tint = chord ? 0xf6b5ff : heal ? 0xb5f5d4 : 0xffdfa2;
           const apex = chord ? strum : hand;
           for (const side of [-1, 1]) {
@@ -2336,12 +2336,22 @@ export class CreatureRig {
     return 1 - t * t * (3 - 2 * t);
   }
 
+  private get bardHealGesture(): boolean {
+    return this.mageGesture === 'bardHealingWord' || this.mageGesture === 'bardRefrain';
+  }
+
+  private get bardRallyGesture(): boolean {
+    return (
+      this.mageGesture === 'bardInspiration' ||
+      this.mageGesture === 'bardHymn' ||
+      this.mageGesture === 'bardBolster'
+    );
+  }
+
   private get bardSpecial(): boolean {
     return (
       this.attackAge >= 0 &&
-      (this.mageGesture === 'bardInspiration' ||
-        this.mageGesture === 'bardHealingWord' ||
-        this.mageGesture === 'bardWhispers')
+      (this.bardRallyGesture || this.bardHealGesture || this.mageGesture === 'bardWhispers')
     );
   }
 
@@ -2372,8 +2382,8 @@ export class CreatureRig {
     }
     if (side === 1 && !lute && this.bardSpecial) {
       const beat = this.rangedRelease;
-      const inspiration = this.mageGesture === 'bardInspiration';
-      const healing = this.mageGesture === 'bardHealingWord';
+      const inspiration = this.bardRallyGesture;
+      const healing = this.bardHealGesture;
       const history = clamp(this.attackAge / 0.19, 0, 1);
       const forward = inspiration ? 0.38 : healing ? 1.52 : 0.42 + history * 0.81;
       const lateral = inspiration ? 0.68 : healing ? 0.08 : 0.42 + history * 0.39;

@@ -524,6 +524,9 @@ export class Fx {
         case 'cast': {
           if (
             e.visualStyle === 'bardInspiration' ||
+            e.visualStyle === 'bardHymn' ||
+            e.visualStyle === 'bardBolster' ||
+            e.visualStyle === 'bardRefrain' ||
             e.visualStyle === 'bardHealingWord' ||
             e.visualStyle === 'bardWhispers' ||
             e.visualStyle === 'barbarianRage' ||
@@ -1642,6 +1645,8 @@ export class Fx {
       }
       if (!f.bardArts && !f.mageTransfer && !f.spellWeave && !f.natureRelay && !f.radiant)
         g.circle(to.x, to.y, 18 + f.age * 12).stroke({ color, width: 2, alpha: fade * 0.7 });
+      // A damaging refrain isn't an empowerment for the struck enemy.
+      if (f.bardArts?.includes('whisperEcho')) continue;
       f.kinds.forEach((kind, index) =>
         drawSupportSymbol(
           g,
@@ -1938,6 +1943,28 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'soulInsultContact') {
+      const reach = area.radius * s * (0.55 + t * 0.65);
+      if (
+        !this.drawMaterial(
+          'arcane-refraction',
+          from,
+          reach,
+          area.angle,
+          t,
+          undefined,
+          0xffc5ed,
+          reach,
+          fade,
+        )
+      )
+        g.arc(from.x, from.y, reach, area.angle - 1.2, area.angle + 1.2).stroke({
+          color: 0xffd3ef,
+          width: 2,
+          alpha: fade,
+        });
+      return;
+    }
     if (area.style === 'bardWhispers' || area.style === 'bardCrescendo') {
       const grand = area.style === 'bardCrescendo';
       const radius = area.radius * s;

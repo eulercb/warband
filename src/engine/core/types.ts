@@ -257,7 +257,17 @@ export type AbsorptionVisual =
   | 'bardShelter';
 
 export type BardSupportArt =
-  'inspiration' | 'chorus' | 'shelter' | 'healingWord' | 'rebirth' | 'rally';
+  | 'inspiration'
+  | 'chorus'
+  | 'shelter'
+  | 'healingWord'
+  | 'rebirth'
+  | 'rally'
+  | 'hymn'
+  | 'bolster'
+  | 'refrain'
+  | 'refrainRelay'
+  | 'whisperEcho';
 
 export type TotemSpirit = 'totemBear' | 'totemWolf' | 'totemMend';
 export type RogueBuffArt =
@@ -319,7 +329,7 @@ export interface Buff {
     infernal?: 'hellishRetort' | 'infernalRetort';
     invuln?: number;
   };
-  closeBurst?: CloseBurst & { nature?: boolean };
+  closeBurst?: CloseBurst & { nature?: boolean; valor?: boolean };
   whisperRefrainState?: {
     anchor: Vec2;
     radius: number;
@@ -413,6 +423,7 @@ export interface BuffView {
     | 'natureWard'
     | 'natureRoot'
     | 'natureBramble'
+    | 'valorCourage'
     | 'rogueMirrorPhase'
     | 'rogueSpellShield'
     | 'rogueSleight'
@@ -628,7 +639,7 @@ export interface PalmSweepView {
   slot: ExtSlot;
   origin: Vec2;
 }
-export type FontFamily = 'sanctuary' | 'bloom';
+export type FontFamily = 'sanctuary' | 'bloom' | 'rebirth';
 export interface RefugeSource {
   source: import('../content/classes').PlayerAbilityDef;
   slot: ExtSlot;
@@ -643,6 +654,7 @@ export interface RefugeView {
   remaining: number;
 }
 export interface FontSource {
+  targetId?: EntityId;
   family: FontFamily;
   source: import('../content/classes').PlayerAbilityDef;
   slot: ExtSlot;
@@ -1175,6 +1187,7 @@ export interface Projectile {
     | 'arcaneBarrage'
     | 'frostArrow'
     | 'railshot'
+    | 'soulRendingInsult'
     | 'battleBlade'
     | 'pinningBlade'
     | 'brambleSpear'
@@ -1786,9 +1799,11 @@ export interface SkillArea {
     | 'bardWhispers'
     | 'bardCrescendo'
     | 'bardDiscordContact'
+    | 'soulInsultContact'
     | 'bardPullContact'
     | 'bardLeech'
     | 'bardHarmony'
+    | 'bardCourage'
     | 'lightRadiance'
     | 'lightReversal'
     | 'paladinHands'
@@ -2120,7 +2135,7 @@ export interface PlayerView {
   faithProtected?: boolean;
   faithWound?: { amount: number; remaining: number };
   vengeancePursuit?: { target: Vec2; end: Vec2; blocked: boolean };
-  fontRecovery?: { progress: number };
+  fontRecovery?: { progress: number; family?: FontFamily };
   reflectionWard?: { remaining: number };
   shadowCommits?: ShadowCommitView[];
   ancestralRelay?: AncestralView;

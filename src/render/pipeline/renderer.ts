@@ -1821,7 +1821,9 @@ export class Renderer {
         t.visible = true;
         t.text = z.rally
           ? `Rally · Flight + Passage · ${z.remaining.toFixed(1)}s`
-          : `Rescue font · ${z.revivalFont === 'sanctuary' ? 'all' : 'one'} · 1`;
+          : z.revivalFont === 'rebirth'
+            ? 'Song of Rebirth · 1 rescue'
+            : `Rescue font · ${z.revivalFont === 'sanctuary' ? 'all' : 'one'} · 1`;
         t.alpha = 1;
         t.position.set(
           Math.max(t.width / 2 + 8, Math.min(this.app.screen.width - t.width / 2 - 8, at.x)),
@@ -1833,7 +1835,7 @@ export class Renderer {
         const t = this.labels[i++],
           at = this.camera.worldToScreen(p.pos);
         t.visible = true;
-        t.text = `Font rescue · ${Math.round(p.fontRecovery.progress * 100)}%`;
+        t.text = `${p.fontRecovery.family === 'rebirth' ? 'Rebirth' : 'Font rescue'} · ${Math.round(p.fontRecovery.progress * 100)}%`;
         t.alpha = 1;
         t.position.set(
           Math.max(t.width / 2 + 8, Math.min(this.app.screen.width - t.width / 2 - 8, at.x)),
