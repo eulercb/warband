@@ -212,6 +212,22 @@ describe('Whispers departure refrain', () => {
     );
   });
 
+  it('drops an old afterimage when a hit lands after Mantle is replaced', () => {
+    const { w, p, boss } = setup();
+    verses(w, p);
+    use(w, p, 'sub1');
+    resolvePlayerAbility(w, p, 'basic', zero);
+    const shot = w.projectiles.at(-1)!;
+    const before = boss.hp;
+    p.subAbilities!.sub1 = { ...p.subAbilities!.sub1!, whisperRefrain: undefined };
+    connect(w, shot);
+    expect(boss.hp).toBeCloseTo(before - shot.damage);
+    expect(image(p)).toBeUndefined();
+    expect(w.events.some((event) => event.t === 'support' && event.bardArt === 'whisperEcho')).toBe(
+      false,
+    );
+  });
+
   it('late interleaved fan/pierce hits cannot spend the same cast again', () => {
     const { w, p, boss } = setup();
     verses(w, p);

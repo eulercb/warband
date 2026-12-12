@@ -306,6 +306,13 @@ describe('actual fear and targeting decisions', () => {
     learn(w, p, b);
     resolvePlayerAbility(w, p, 'sub1', zero);
     expect(b.perception?.pos.x).toBe(b.pos.x + 100);
+    expect(w.serialize().apparitions).toContainEqual(
+      expect.objectContaining({
+        directed: true,
+        enemyId: b.id,
+        pos: { x: b.pos.x + 100, y: b.pos.y },
+      }),
+    );
     expect(b.perception?.remaining).toBe(2.4);
     const x = b.pos.x;
     stepFear(w, b, 0.1);
@@ -325,7 +332,9 @@ describe('actual fear and targeting decisions', () => {
     const shot = w.projectiles.at(-1)!;
     expect(shot.vel.x).toBeLessThan(0);
     expect(Math.abs(shot.vel.y)).toBeLessThan(0.001);
-    expect(apparitionViews(w).some((x) => x.mode === 'lure')).toBe(true);
+    expect(apparitionViews(w)).toContainEqual(
+      expect.objectContaining({ mode: 'lure', ownerId: p.id }),
+    );
     b.hp = 0;
     expect(apparitionViews(w).some((x) => x.enemyId === b.id)).toBe(false);
   });
