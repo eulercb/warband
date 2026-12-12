@@ -37,6 +37,12 @@ interface Buffered {
 function liveBuffVisual(b: BuffView): boolean {
   return (
     b.kind === 'mirrorImages' ||
+    b.kind === 'whisperRefrain' ||
+    b.visual === 'rallyFlight' ||
+    b.kind === 'rallyPassage' ||
+    b.kind === 'rallyingBeat' ||
+    // A single absorption pool can change its art on refresh. Replace it atomically.
+    b.kind === 'absorption' ||
     b.kind === 'flow' ||
     b.visual === 'barbarianRage' ||
     b.visual === 'undyingRage' ||

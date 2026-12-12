@@ -37,7 +37,7 @@ export function armWhisperRefrain(
     source: `whisperRefrain:${p.classId}`,
     whisperRefrainState: {
       anchor: { ...anchor },
-      radius: Math.max(1, Math.min(220, r.radius)),
+      radius: Math.max(1, Math.min(280, r.radius)),
       fraction: Math.max(0, Math.min(0.45, r.fraction)),
       slot,
       usedCasts: [],

@@ -139,11 +139,13 @@ try {
       if (
         !w.groundZones.some((z) => z.rally) ||
         !window.rallyRemote.groundZones.some((z) => z.rally) ||
-        !renderer.labels.some((t) => t.visible && t.text.startsWith('Rally · Flight + Passage')) ||
-        !p.buffs.some((b) => b.kind === 'frontGuard') ||
+        !renderer.labels.some(
+          (t) => t.visible && /^Rally · (Flight \+ Passage · )?\d+\.\ds$/.test(t.text),
+        ) ||
+        !p.buffs.some((b) => b.kind === 'rallyingBeat') ||
         p.buffs.some((b) => b.kind === 'rallyPassage')
       )
-        throw Error('Missing immediate chorus guard, missing rally, or early passage');
+        throw Error('Missing immediate Rallying Beat, missing rally, or early passage');
       w.boss.pos = { x: p.pos.x + 180, y: p.pos.y };
       spawnZone(w, {
         kind: 'voidZone',

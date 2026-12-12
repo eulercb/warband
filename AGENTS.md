@@ -50,6 +50,12 @@ cast. Inspect class identities, grands, upgrades and Forge variants even when
 feedback names only one ability. Put shared rules in the receiving skill tooltip
 and keep the choice summary short.
 
+For class visual work, finish and report coherent subclass groups. Put a
+playtest checklist in Visual Revamp that labels each covered ability, grand and
+identity, with remaining items named explicitly. Review representative effects
+in motion at native phone zoom. Static contours can support readability, but
+texture and material motion must carry the main effect.
+
 For motion feedback, capture consecutive rendered frames through release, travel,
 contact and recovery. Verify host and delayed client position and pose together,
 including prediction overrides. When multiple hits can affect one actor, use

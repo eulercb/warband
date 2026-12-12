@@ -353,7 +353,7 @@ export function onSubclassChorus(world: World, p: Player, range: number): void {
   spendCooldown(p, id, 8);
   for (const ally of world.players) {
     if (ally.state !== 'alive' || ally.hp <= 0 || dist(p.pos, ally.pos) > range) continue;
-    grantFrontGuard(ally, 1, 3, undefined, undefined, undefined, PREFIX + id + ':' + p.id);
+    putBuff(ally, { kind: 'rallyingBeat', mult: 1.5, remaining: 5, source: PREFIX + id });
     world.events.push({
       t: 'support',
       sourceId: p.id,
@@ -361,6 +361,7 @@ export function onSubclassChorus(world: World, p: Player, range: number): void {
       from: { ...p.pos },
       pos: { ...ally.pos },
       kind: 'protect',
+      bardArt: 'rallyBeat',
     });
   }
 }

@@ -374,7 +374,64 @@ def axe_wind(t, pull=False):
                  palette)
 
 
-for name, draw in [('dragon-breath', breath), ('fireball-burst', fireball),
+def bard_shelter(t):
+    # The curtain curls up the flanks of a lyre. Leave the face and hands clear.
+    phase = np.pi * 2 * t
+    grain = field(x * 9 + .7 * np.cos(phase), y * 5 + .7 * np.sin(phase))
+    shimmer = field(x * 20 - grain * 2, y * 11 + np.cos(phase) * .87)
+    edge = .72 - .51 * (y + .09)**2 + .075 * np.sin(5 * y + phase)
+    d = np.abs(x) - edge + (grain - .5) * .13
+    flow = 10 * y + 3 * d + phase + grain * 2
+    folds = .5 + .5 * np.cos(flow)
+    outer = np.exp(-((d - .105 + .06 * folds) / .056)**2)
+    inner = np.exp(-((d + .135 + .055 * np.sin(flow)) / .082)**2)
+    satin = np.exp(-(d / .23)**2) * (.54 + .45 * folds)
+    flare = np.exp(-((np.abs(x) - .6) / .27)**2 - ((y + .39) / .25)**2)
+    fade = smooth((.94 - np.abs(y)) * 4.3) * smooth((1 - np.abs(x)) * 13)
+    heat = .15 + .48 * outer + .34 * inner + .31 * folds + .22 * shimmer
+    return image(heat, (outer + inner * .65 + satin + flare * .27) * fade,
+                 [(60,33,109),(132,79,182),(198,146,243),(255,202,139),(255,251,220)])
+
+
+def bard_rally(t):
+    # Rising thermals break through the violet floor, illuminating a fan of pinions.
+    phase = np.pi * 2 * t
+    angle = np.arctan2(y, x)
+    gust = field(4*x + np.sin(phase), 4*y - np.cos(phase))
+    grain = field(14*x + 2*gust, 13*y - 2*gust)
+    arc = .5 + .5*np.cos(5*angle - 12*r + phase + gust*2)
+    eddy = .5 + .5*np.sin(r*18 - phase + 4*gust + grain)
+    sweep = smooth((r - .35) * 3) * (.65*arc + .35*eddy)
+    wind = np.exp(-((r - .91 + (gust-.5)*.16)/.084)**2)
+    light = .06 + .44*sweep + .23*grain + wind*(.11+.23*arc)
+    alpha = (.26 + .41*sweep + .16*eddy + wind*(.18+.26*arc)) * smooth((1-r)*29)
+    quill = np.zeros_like(x)
+    for i in range(4):
+        u = (np.abs(x) - .05) / (.56 - .081*i)
+        length = np.clip(u, 0, 1)
+        path = .055 + .088*i - (.48 - .094*i)*length**1.7 - .06*length*np.sin(phase-i*.3)
+        width = (.023 + .036*np.sin(length*np.pi)) * (1 - .1*i)
+        plume = smooth((width - np.abs(y-path)) * 43 + .48) * smooth(u*13) * smooth((1-u)*12)
+        quill = np.maximum(quill, plume)
+    return image(light*(1-quill) + quill*(.94-.12*gust+.09*grain), alpha + .67*quill,
+                 [(44,24,95),(104,64,169),(174,107,215),(234,182,242),(255,220,140),(255,252,227)])
+
+
+def whisper_mist(t):
+    phase = 2*np.pi*t
+    swirl = np.arctan2(y, x) + r*1.7
+    wisp = field(x*5 + .49*np.cos(phase), y*5 + .49*np.sin(phase))
+    grain = field(14*x + 1.5*wisp, 14*y - wisp)
+    light = .5 + .5*np.sin(5*swirl - phase + 4*wisp)
+    veil = np.exp(-((r - .86 - .17*(wisp-.5))/.14)**2)
+    foot = np.exp(-(r/.25)**2)
+    return image(.21 + .36*light + .26*grain + .09*foot,
+                 (.025 + veil*(.08+.38*light)*grain + .51*foot) * smooth((1-r)*24),
+                 [(44,24,89),(91,54,139),(149,100,218),(213,168,255)])
+
+
+for name, draw in [('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
+                   ('whisper-mist', whisper_mist), ('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
                    ('cold-cone', cold_cone), ('ion-trail', ion_trail),

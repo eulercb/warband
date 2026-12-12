@@ -3,7 +3,7 @@ import type { PlayerView, Vec2 } from '../../engine/core/types';
 import { drawTotemGuard, drawTotemSpiritState } from '../overlays/totemVisual';
 import { drawMonkRecipient } from '../overlays/monkSubclassVisuals';
 import { drawRogueGuard } from '../overlays/rogueVisuals';
-import { drawRallyFlight, drawValorCourage } from '../overlays/bardVisuals';
+import { drawValorCourage } from '../overlays/bardVisuals';
 /** Authoritative timed states, shared by geometry, sprite and rig overlays. */
 export function drawDefenseState(
   g: Graphics,
@@ -13,8 +13,6 @@ export function drawDefenseState(
   r: number,
   time = 0,
 ): void {
-  if (p.buffs.some((b) => b.visual === 'rallyFlight' && b.remaining > 0))
-    drawRallyFlight(g, { x, y }, r, p.aim, time);
   if (p.buffs.some((b) => b.visual === 'valorCourage' && b.remaining > 0))
     drawValorCourage(g, { x, y }, r, time);
   if (p.waveCover?.length) {

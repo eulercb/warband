@@ -268,13 +268,30 @@ describe('actual fear and targeting decisions', () => {
       expect(p.whisperSecret?.targetId).toBe(b.id);
     },
   );
+  it('spreads one spent secret to nearby hostile summons and preserves distant or charmed ones', () => {
+    const { w, p, b } = setup();
+    const near = add(w, { x: 750, y: 490 });
+    const far = add(w, { x: 1100, y: 400 });
+    const friendly = add(w, { x: 750, y: 510 });
+    friendly.charm = { ownerId: p.id, ownerClass: p.classId, remaining: 4 };
+    learn(w, p, b);
+    resolvePlayerAbility(w, p, 'a2', zero);
+    expect(near.perception).toMatchObject({ mode: 'fear', remaining: 2.4, active: false });
+    expect(far.perception).toBeUndefined();
+    expect(friendly.perception).toBeUndefined();
+    const x = near.pos.x;
+    internals(w).updateAdds(0.05);
+    expect(near.pos.x).toBeGreaterThan(x);
+    expect(near.perception).toMatchObject({ active: true });
+  });
+
   it('bounds travel and cannot wrap or tunnel through a pillar', () => {
     const { w, p, b } = setup();
     learn(w, p, b);
     resolvePlayerAbility(w, p, 'a2', zero);
     const from = { ...b.pos };
     for (let i = 0; i < 120; i++) stepFear(w, b, 1 / 60);
-    expect(Math.hypot(b.pos.x - from.x, b.pos.y - from.y)).toBeLessThanOrEqual(163);
+    expect(Math.hypot(b.pos.x - from.x, b.pos.y - from.y)).toBeLessThanOrEqual(248);
     b.perceptionRecovery = 0;
     p.whisperRecovery = 0;
     b.pos = { x: w.arena.w - b.radius - 1, y: 400 };
@@ -289,7 +306,7 @@ describe('actual fear and targeting decisions', () => {
     learn(w, p, b);
     resolvePlayerAbility(w, p, 'sub1', zero);
     expect(b.perception?.pos.x).toBe(b.pos.x + 100);
-    expect(b.perception?.remaining).toBe(1.4);
+    expect(b.perception?.remaining).toBe(2.4);
     const x = b.pos.x;
     stepFear(w, b, 0.1);
     expect(b.pos.x).toBeLessThan(x);

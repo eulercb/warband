@@ -206,6 +206,7 @@ export type BuffKind =
   | 'flow' // next marked special is instant and wider/longer
   | 'harmony' // effective healing verse, readied for a Bard chorus
   | 'discord' // disruptive special verse, readied for a Bard chorus
+  | 'rallyingBeat' // next special starts a shorter recharge
   | 'rallyPassage' // pass through hostile bodies after entering a Valor rally
   | 'forethoughtRecovery' // shared quiet interval after a boss read
   | 'thoughtBreakRecovery' // global boss recovery from committed-action cancellation
@@ -262,6 +263,7 @@ export type BardSupportArt =
   | 'shelter'
   | 'healingWord'
   | 'rebirth'
+  | 'rallyBeat'
   | 'rally'
   | 'hymn'
   | 'bolster'

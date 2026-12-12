@@ -1,5 +1,6 @@
 import { drawProjectedCover } from './projectedCover';
 import { drawTentacleArms } from '../overlays/tentacleVisual';
+import { drawRallyWings } from '../rig/rallyWings';
 import { drawDragonWings } from '../rig/draconicArmor';
 import type { DruidGesture } from '../../engine/core/types';
 import {
@@ -923,6 +924,19 @@ export class Renderer {
     );
     for (const ice of frost)
       this.fx.drawBodyFrost(ice.center, ice.rx, ice.ry, now / 1000, ice.remaining);
+    for (const apparition of state.apparitions ?? []) {
+      if (apparition.mode !== 'fear') continue;
+      const target = [...state.bosses, ...state.adds].find((e) => e.id === apparition.enemyId);
+      if (!target || target.hp <= 0) continue;
+      const radius = 'monsterId' in target ? getMonster(target.monsterId).radius : ADD_RADIUS;
+      this.fx.drawPrivateNightmare(
+        this.camera.worldToScreen(target.pos),
+        radius * this.camera.scale,
+        now / 1000,
+        apparition.remaining,
+        apparition.pending,
+      );
+    }
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.
@@ -1244,6 +1258,7 @@ export class Renderer {
         drawBorrowedAlly(g, this.camera.worldToScreen(add.pos), this.camera.scale);
     for (const a of state.apparitions ?? []) {
       const enemy = [...state.bosses, ...state.adds].find((e) => e.id === a.enemyId);
+      if (a.mode === 'fear') continue;
       drawApparition(
         g,
         a,
@@ -1515,18 +1530,20 @@ export class Renderer {
               this.camera.worldToScreen(b.whisperRefrain.anchor),
               scale,
               p.id === state.localPlayerId,
-              timeSec,
             );
+      const rally =
+        p.state === 'alive' && p.buffs.some((b) => b.visual === 'rallyFlight' && b.remaining > 0);
       const flight =
         p.state === 'alive' && p.buffs.some((b) => b.visual === 'dragonWings' && b.remaining > 0);
       const animal = this.wolfForms.has(p.id) || p.form === 'moonBear';
       const ground = this.camera.worldToScreen(p.pos);
-      const lift = flight && animal ? PLAYER_RADIUS * scale * 0.45 : 0;
+      const lift = (flight || rally) && animal ? PLAYER_RADIUS * scale * 0.45 : 0;
       const body = { x: ground.x, y: ground.y - lift };
-      if (flight && (animal || !playerUsesRig(p))) {
+      if ((flight || rally) && (animal || !playerUsesRig(p))) {
         const angle = Math.atan2(p.aim.y, p.aim.x);
         const r = (p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale;
-        drawDragonWings(
+        const drawWings = flight ? drawDragonWings : drawRallyWings;
+        drawWings(
           g,
           (x, y, h) => ({
             x: body.x + (x * Math.cos(angle) - y * Math.sin(angle)) * r,
@@ -1670,8 +1687,10 @@ export class Renderer {
     const vortex = state.vortex ?? null;
     const stations = state.stations ?? [];
     const guided = state.players.find((p) => p.id === state.localPlayerId && p.guidance);
+    const nightmares = (state.apparitions ?? []).filter((a) => a.mode === 'fear');
     this.ensureLabels(
-      (state.refuges?.length ?? 0) +
+      nightmares.length +
+        (state.refuges?.length ?? 0) +
         state.players.filter((p) => p.fontRecovery).length +
         state.players.filter((p) => p.faithWound || p.faithProtected).length +
         state.groundZones.filter((z) => z.revivalFont || z.rally).length +
@@ -1819,17 +1838,41 @@ export class Renderer {
         const t = this.labels[i++],
           at = this.camera.worldToScreen(z.pos);
         t.visible = true;
+        const compactRally = z.rally && this.app.screen.width <= 640;
         t.text = z.rally
-          ? `Rally · Flight + Passage · ${z.remaining.toFixed(1)}s`
+          ? `Rally · ${compactRally ? '' : 'Flight + Passage · '}${z.remaining.toFixed(1)}s`
           : z.revivalFont === 'rebirth'
             ? 'Song of Rebirth · 1 rescue'
             : `Rescue font · ${z.revivalFont === 'sanctuary' ? 'all' : 'one'} · 1`;
         t.alpha = 1;
+        const y = Math.max(
+          125,
+          Math.min(this.app.screen.height - 145, at.y - z.radius * scale - 10),
+        );
+        // Above a northward pickup, leave room for the compact party roster and entrant's buffs.
+        const left =
+          compactRally && y < 84 + state.players.length * 64
+            ? Math.min(150, this.app.screen.width * 0.42) + 18
+            : 8;
+        const labelX = compactRally ? at.x + z.radius * scale * 0.9 : at.x;
         t.position.set(
-          Math.max(t.width / 2 + 8, Math.min(this.app.screen.width - t.width / 2 - 8, at.x)),
-          Math.max(125, Math.min(this.app.screen.height - 145, at.y - z.radius * scale - 10)),
+          Math.max(left + t.width / 2, Math.min(this.app.screen.width - t.width / 2 - 8, labelX)),
+          y,
         );
       }
+    for (const nightmare of nightmares) {
+      const enemy = [...state.bosses, ...state.adds].find((e) => e.id === nightmare.enemyId);
+      if (!enemy || enemy.hp <= 0) continue;
+      const label = this.labels[i++];
+      const at = this.camera.worldToScreen(enemy.pos);
+      const radius = 'monsterId' in enemy ? getMonster(enemy.monsterId).radius : ADD_RADIUS;
+      label.visible = true;
+      label.alpha = 1;
+      label.text = nightmare.pending
+        ? `Fear queued · ${nightmare.remaining.toFixed(1)}s`
+        : `Fear · ${nightmare.remaining.toFixed(1)}s`;
+      label.position.set(at.x, at.y + radius * scale + 15);
+    }
     for (const p of state.players)
       if (p.fontRecovery) {
         const t = this.labels[i++],

@@ -97,19 +97,33 @@ export function spendSecret(
       y: Math.max(20, Math.min(w.arena.h - 20, enemy.pos.y + (p.aim.y / len) * 100)),
     };
   }
-  if (
-    !admit(
-      w,
-      p,
-      enemy,
-      origin,
-      identity === 'quarry' ? 'lure' : 'fear',
-      identity === 'quarry' ? 6 : radius > 0 ? 3 : 1.4,
-      radius,
+  const quarry = identity === 'quarry';
+  const group = quarry
+    ? [enemy]
+    : [
+        enemy,
+        ...[...w.bosses, ...w.adds.filter(hostileAdd)].filter(
+          (other) => other !== enemy && dist(enemy.pos, other.pos) <= 240,
+        ),
+      ];
+  let accepted = false;
+  for (const other of group) {
+    if (
+      !admit(
+        w,
+        p,
+        other,
+        origin,
+        quarry ? 'lure' : 'fear',
+        quarry ? 6 : radius > 0 ? 3.6 : 2.4,
+        other === enemy ? radius : 0,
+      )
     )
-  )
-    return false;
-  enemy.perception!.requiresPassive = true;
+      continue;
+    other.perception!.requiresPassive = true;
+    accepted = true;
+  }
+  if (!accepted) return false;
   cast.spent = true;
   p.whisperSecret = undefined;
   p.whisperRecovery = 8;
@@ -209,7 +223,7 @@ export function tickWhispers(w: World, dt: number): void {
     const effect = e.perception;
     if (effect) {
       const owner = ownerAlive(w, effect.ownerId);
-      effect.pending -= dt;
+      if (!effect.active) effect.pending -= dt;
       if (effect.mode === 'lure') effect.remaining -= dt;
       if (
         !owner ||
@@ -271,7 +285,14 @@ function walk(w: World, e: Enemy, toward: Vec2, dt: number, away: boolean): numb
     pos = walkAroundBulwarks(w, e, pos, dt);
     if (away && dist(pos, toward) <= dist(e.pos, toward) + 0.001) continue;
     if (w.obstacles.some((o) => dist(pos, o.pos) < e.radius + o.radius)) continue;
-    if (w.bosses.some((b) => b !== e && b.hp > 0 && dist(pos, b.pos) < e.radius + b.radius))
+    if (
+      w.bosses.some(
+        (b) =>
+          b !== e &&
+          b.hp > 0 &&
+          dist(pos, b.pos) < Math.min(e.radius + b.radius, dist(e.pos, b.pos)),
+      )
+    )
       continue;
     e.pos = pos;
     if ('facing' in e) e.facing = angle + turn;
@@ -291,8 +312,8 @@ export function stepFear(w: World, e: Enemy, dt: number): boolean {
   effect.travel += moved;
   if (
     effect.remaining <= 0 ||
-    effect.travel >= (effect.radius > 0 ? Math.min(300, effect.radius + e.radius + 20) : 160) ||
     moved === 0 ||
+    effect.travel >= (effect.radius > 0 ? Math.min(300, effect.radius + e.radius + 20) : 245) ||
     (effect.radius > 0 && dist(e.pos, effect.pos) > effect.radius + e.radius + 20)
   )
     e.perception = undefined;

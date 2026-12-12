@@ -3318,7 +3318,7 @@ function capEffect(e: EffectComponent): EffectComponent {
         ...e,
         refrain: {
           duration: clamp(round1(e.refrain.duration), 1, 8),
-          radius: clamp(round5(e.refrain.radius), 80, 220),
+          radius: clamp(round5(e.refrain.radius), 80, 280),
           fraction: clamp(round2(e.refrain.fraction), 0.05, 0.45),
           charges: clamp(Math.round(e.refrain.charges), 1, 4),
         },

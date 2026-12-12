@@ -1,5 +1,6 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Texture, type MeshSimple } from 'pixi.js';
 import { expect, it } from 'vitest';
+import { drawRallyWings } from '../src/render/rig/rallyWings';
 import { Camera } from '../src/render/pipeline/camera';
 import { drawZone } from '../src/render/pipeline/entityView';
 import { drawDefenseState } from '../src/render/pipeline/defenseVisuals';
@@ -245,11 +246,16 @@ it.each([false, true])(
     }
     far.pos = { x: ally.pos.x, y: ally.pos.y + 55 };
     far.downedTimer = 6;
+    ally.downedTimer = 0.2;
     cast('a2');
     expect(world.groundZones[0].revivalFont).toMatchObject({
       family: 'rebirth',
       targetId: ally.id,
     });
+    world.step(0.02, new Map());
+    expect(world.fontRescues).toHaveLength(1);
+    world.groundZones = [];
+    ally.pos.x += 170;
     for (let i = 0; i < 160; i++) world.step(0.02, new Map());
     expect(ally.state).toBe('alive');
     expect(far.state).toBe('downed');
@@ -337,14 +343,47 @@ it('renders moving authored receipt and contact geometry, including independent 
   const recovery = JSON.stringify(instructions());
   g.clear();
   drawZone(g, rally, { x: 400, y: 450 }, 0.7, 0.2);
-  expect(instructions().length).toBeGreaterThan(6);
+  expect(instructions()).toHaveLength(0);
   expect(JSON.stringify(instructions())).not.toBe(recovery);
+
+  const layer = new Container<MeshSimple>();
+  const fx = new Fx(new Container(), undefined, { 'bard-rally': Texture.WHITE }, layer);
+  const camera = new Camera(1280, 800);
+  fx.draw(g, camera, [], [rally]);
+  const mesh = layer.children[0];
+  expect(mesh.scale.x).toBe(rally.radius * camera.scale);
+  expect(mesh.position.x).toBe(camera.worldToScreen(rally.pos).x);
+  const uv = () => Array.from(mesh.geometry.getBuffer('aUV').data);
+  const frame = uv();
+  fx.draw(g, camera, [], [{ ...rally, remaining: rally.remaining - 0.18 }]);
+  expect(uv()).not.toEqual(frame);
+  fx.draw(g, camera, [], [{ ...rally, remaining: 0 }]);
+  expect(mesh.visible).toBe(false);
 
   ally.pos = { x: rally.pos.x + rally.radius - 4, y: rally.pos.y };
   world.step(0.02, new Map());
   g.clear();
-  drawDefenseState(g, world.serialize().players[1], 400, 450, 12, 0.23);
-  expect(instructions().length).toBeGreaterThan(4);
+  const recipient = world.serialize().players[1];
+  expect(recipient.buffs.some((b) => b.visual === 'rallyFlight')).toBe(true);
+  drawDefenseState(g, recipient, 400, 450, 12, 0.23);
+  const defense = JSON.stringify(instructions());
+  g.clear();
+  drawDefenseState(
+    g,
+    { ...recipient, buffs: recipient.buffs.filter((b) => b.visual !== 'rallyFlight') },
+    400,
+    450,
+    12,
+    0.23,
+  );
+  expect(JSON.stringify(instructions())).toEqual(defense);
+  const flap = (time: number) => {
+    g.clear();
+    drawRallyWings(g, (x, y, h) => ({ x: 400 + x * 12, y: 450 + (y * 0.63 - h) * 12 }), 12, time);
+    expect(instructions().length).toBeGreaterThan(4);
+    return JSON.stringify(instructions());
+  };
+  expect(flap(0.13)).not.toEqual(flap(0.35));
   checkMotion();
 });
 

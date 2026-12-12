@@ -105,6 +105,13 @@ function describe(
         good: true,
         label: `Frontal guard: ${Math.round(mult)} damage blocks, aim within 120°; ground hazards and control bypass it`,
       };
+    case 'rallyingBeat':
+      return {
+        glyph: '♫',
+        color: 0xffd199,
+        good: true,
+        label: 'Rallying Beat: next special recharges up to 1.5s sooner',
+      };
     case 'rallyPassage':
       return {
         glyph: '⇥',
@@ -276,7 +283,7 @@ function describe(
         label:
           mult === 2
             ? 'False quarry: next targeted attack can be deceived'
-            : 'Private Nightmare: retreat after committed attack',
+            : 'Private Nightmare: seconds of retreat after committed attack',
       };
     case 'beguiling':
       return {

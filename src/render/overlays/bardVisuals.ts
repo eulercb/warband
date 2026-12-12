@@ -49,7 +49,6 @@ export function drawBardSupport(
   const size = Math.max(4.6, scale * 7);
   const healing = arts.includes('healingWord') || arts.includes('rebirth');
   const chorus = arts.includes('chorus');
-  const shelter = arts.includes('shelter');
   const rally = arts.includes('rally');
   const refrain = arts.includes('refrain') || arts.includes('refrainRelay');
   const echo = arts.includes('whisperEcho');
@@ -142,7 +141,6 @@ export function drawBardSupport(
       note(g, to.x + side * r, y - scale * (4 + 16 * t), size, tint, fade);
     }
   }
-  if (shelter) drawBardShelter(g, to, scale * (16 + 8 * t), 0, fade);
 }
 
 /** One unspent close-hit burst, carried beside the caster while armed. */
@@ -156,48 +154,6 @@ export function drawValorCourage(g: Graphics, at: Vec2, r: number, time: number)
     g.moveTo(x + sign * size, y - size * 0.5)
       .lineTo(x + sign * size * 1.65, y - size * 0.5)
       .stroke({ width: 2, color: CREAM, alpha: 0.9 });
-  }
-}
-
-/** Three overlapping wave plates follow the actual absorption buff. */
-export function drawBardShelter(
-  g: Graphics,
-  at: Vec2,
-  r: number,
-  time: number,
-  alpha = 0.95,
-): void {
-  const pulse = 0.84 + 0.16 * Math.sin(time * 5);
-  const spread = r * 1.55 + 5;
-  for (const side of [-1, 1]) {
-    const x = at.x + side * spread * 0.86;
-    const y = at.y - r * 0.22;
-    for (let band = 0; band < 3; band++) {
-      const grow = 0.82 + band * 0.17;
-      const reach = spread * grow;
-      g.moveTo(x - side * reach * 0.35, y + reach * 0.68)
-        .quadraticCurveTo(
-          x + side * reach * 0.79,
-          y + reach * 0.04,
-          x - side * reach * 0.4,
-          y - reach * 0.86,
-        )
-        .stroke({
-          color: band === 1 ? CREAM : VIOLET,
-          alpha: alpha * pulse * (band === 1 ? 1 : 0.72),
-          width: Math.max(2, r * (band === 1 ? 0.19 : 0.1)),
-          cap: 'round',
-        });
-    }
-    const notePhase = (time * 0.65 + (side + 1) * 0.18) % 1;
-    note(
-      g,
-      x + side * spread * 0.16,
-      y - spread * (0.19 + notePhase * 0.65),
-      Math.max(5, r * 0.36),
-      CREAM,
-      alpha * Math.sin(Math.PI * notePhase),
-    );
   }
 }
 
@@ -299,22 +255,6 @@ export function drawBardArea(
   return false;
 }
 
-export function drawRallyFlight(g: Graphics, at: Vec2, r: number, aim: Vec2, time: number): void {
-  const flap = Math.sin(time * 13) * 0.23;
-  for (const side of [-1, 1]) {
-    const x = at.x - aim.x * r * 0.64 + side * r * 0.37;
-    const y = at.y - aim.y * r * 0.24 - r * 0.72;
-    for (let i = 0; i < 3; i++) {
-      const span = r * (1.21 - i * 0.15 + flap);
-      const lift = r * (0.86 - i * 0.34 + flap);
-      g.moveTo(x, y + r * i * 0.15)
-        .quadraticCurveTo(x + side * span * 0.56, y - lift * 0.37, x + side * span, y - lift)
-        .quadraticCurveTo(x + side * span * 0.84, y + r * (0.24 + i * 0.14), x, y + r * i * 0.15)
-        .fill({ color: i === 0 ? CREAM : VIOLET, alpha: 0.87 - i * 0.16 });
-    }
-  }
-}
-
 export function drawBardField(
   g: Graphics,
   z: ZoneView,
@@ -324,55 +264,17 @@ export function drawBardField(
 ): void {
   const r = z.radius * scale;
   const fade = Math.min(1, z.remaining / 0.5);
-  const rally = z.rally;
-  const tint = rally ? VIOLET : MINT;
-  g.circle(at.x, at.y, r).fill({ color: rally ? 0x8050b2 : 0x285b55, alpha: fade * 0.16 });
-  for (let i = 0; i < (rally ? 6 : 10); i++) {
-    const count = rally ? 6 : 10;
-    const a = (i * TURN) / count + (rally ? 0 : 0.2);
+  g.circle(at.x, at.y, r).fill({ color: 0x285b55, alpha: fade * 0.16 });
+  for (let i = 0; i < 10; i++) {
+    const a = (i * TURN) / 10 + 0.2;
     const x = at.x + Math.cos(a) * r * 0.87;
     const y = at.y + Math.sin(a) * r * 0.87;
-    const pulse = (time * 0.92 + i / count) % 1;
-    if (rally) {
-      const up = r * (0.26 + pulse * 0.21);
-      const span = r * 0.15;
-      g.moveTo(x - span, y - up * 0.45)
-        .lineTo(x, y - up)
-        .lineTo(x + span, y - up * 0.45)
-        .stroke({
-          color: tint,
-          width: Math.max(1.7, r * 0.05),
-          alpha: fade * (0.88 - pulse * 0.45),
-          cap: 'round',
-          join: 'round',
-        });
-    } else {
-      leaf(g, x, y, r * (0.13 + pulse * 0.06), i % 2 ? -1 : 1, fade * (0.53 + pulse * 0.35));
-    }
-    const arc = rally ? 0.25 : 0.16;
+    const pulse = (time * 0.92 + i / 10) % 1;
+    leaf(g, x, y, r * (0.13 + pulse * 0.06), i % 2 ? -1 : 1, fade * (0.53 + pulse * 0.35));
+    const arc = 0.16;
     g.moveTo(at.x + Math.cos(a - arc) * r, at.y + Math.sin(a - arc) * r)
       .arc(at.x, at.y, r, a - arc, a + arc)
-      .stroke({ color: tint, width: Math.max(1.4, r * 0.035), alpha: fade * 0.83, cap: 'round' });
-  }
-  if (rally) {
-    const size = r * 0.25;
-    for (const side of [-1, 1]) {
-      g.moveTo(at.x + side * size * 0.38, at.y + size * 0.42)
-        .quadraticCurveTo(
-          at.x + side * size * 1.52,
-          at.y + size * 0.18,
-          at.x + side * size * 1.86,
-          at.y - size * 0.89,
-        )
-        .quadraticCurveTo(
-          at.x + side * size * 0.83,
-          at.y - size * 0.56,
-          at.x + side * size * 0.38,
-          at.y + size * 0.42,
-        )
-        .fill({ color: CREAM, alpha: fade * 0.88 });
-    }
-    return;
+      .stroke({ color: MINT, width: Math.max(1.4, r * 0.035), alpha: fade * 0.83, cap: 'round' });
   }
   for (let i = 0; i < 5; i++) {
     const a = (i * TURN) / 5 + time * 0.69;

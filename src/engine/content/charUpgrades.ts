@@ -3017,7 +3017,7 @@ export const SUBCLASS_GRANDS: CharUpgradeDef[] = [
     'ba_valor_g_a',
     'Hero’s Ballad',
     '🎺',
-    'Vicious Mockery and direct Valor strikes gain +25% damage against controlled foes; Dissonant Whispers leeches 20%. Valor utilities ready a +30% melee counter after guarded damage within 4s',
+    'Vicious Mockery and direct Valor strikes gain +25% damage against controlled foes; Dissonant Whispers leeches 20%. Take damage within 4s of a Valor utility to ready a +30% melee counter',
     (a) => {
       if (isStrike(a.basic) && a.basic.damage > 0) addN(a.basic, 'controlDamageBonus', 0.25);
       else amplify(a.basic, 0.2, 0.1);
