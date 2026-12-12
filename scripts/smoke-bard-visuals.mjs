@@ -147,6 +147,9 @@ try {
           rally: material('bard-rally'),
           mist: material('whisper-mist'),
           resonance: material('valor-resonance'),
+          flourish: material('bard-flourish'),
+          sweepingFlourish: material('bard-sweeping-flourish'),
+          courage: material('bard-courage'),
           terror: material('terror-veil'),
           mantleFacing: renderer.rigs.illusions.get(`${bard.id}:mantle`)?.angle,
           rallyLabels: renderer.labels.filter(
@@ -353,19 +356,23 @@ try {
 
       if (spec.area === 'bardLeech') assert.ok(contact.bardHp > before.bardHp);
       await shot('contact');
-      const motion = await step(8);
+      const motion = await step(spec.melee ? 5 : 8);
       const material =
         spec.skill === 'ba_whispers_mantle'
           ? 'mist'
           : spec.field
             ? 'terror'
-            : spec.area === 'bardShatter' || spec.area === 'bardSweepingFlourish'
+            : spec.area === 'bardShatter'
               ? 'resonance'
-              : spec.receipt === 'shelter'
-                ? 'shelter'
-                : spec.receipt === 'chorus'
-                  ? 'rally'
-                  : undefined;
+              : spec.area === 'bardFlourish'
+                ? 'flourish'
+                : spec.area === 'bardSweepingFlourish'
+                  ? 'sweepingFlourish'
+                  : spec.receipt === 'shelter'
+                    ? 'shelter'
+                    : spec.receipt === 'chorus'
+                      ? 'rally'
+                      : undefined;
       if (material) {
         assert.ok(contact[material] && motion[material], `${material} texture missing`);
         assert.notDeepEqual(contact[material], motion[material], `${material} did not animate`);
@@ -428,7 +435,12 @@ try {
         for (let i = 0; i < 22 && hit.bossHp === contact.bossHp; i++) hit = await step();
         assert.ok(hit.areas.some((area) => area.style === 'bardCourage' && area.radius === 90));
         assert.ok(!hit.bardBuffs.some((b) => b.kind === 'brambleReady'));
+        assert.ok(hit.courage, 'Courage material absent at damage');
         await shot('burst');
+        const burstMotion = await step(8);
+        assert.ok(burstMotion.courage);
+        assert.notDeepEqual(burstMotion.courage, hit.courage);
+        await shot('burst-motion');
       }
       if (spec.receipt === 'chorus') {
         const rally = contact.zones[0];

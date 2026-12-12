@@ -167,23 +167,6 @@ export function drawBardArea(
   const r = area.radius * scale;
   const fade = (1 - t) ** 1.2;
   const width = Math.max(1.55, scale * 3.1);
-  if (area.style === 'bardCourage') {
-    g.circle(at.x, at.y, r).fill({ color: GOLD, alpha: fade * 0.14 });
-    for (let i = 0; i < 10; i++) {
-      const angle = (i * TURN) / 10;
-      const dx = Math.cos(angle),
-        dy = Math.sin(angle);
-      const reach = r * (0.55 + 0.45 * t);
-      const x = at.x + dx * r,
-        y = at.y + dy * r;
-      g.moveTo(x, y)
-        .lineTo(at.x + dx * reach - dy * width, at.y + dy * reach + dx * width)
-        .lineTo(at.x + dx * reach + dy * width, at.y + dy * reach - dx * width)
-        .fill({ color: GOLD, alpha: fade });
-      if (i % 2 === 0) note(g, at.x + dx * reach, at.y + dy * reach, width * 2.3, CREAM, fade);
-    }
-    return true;
-  }
   if (area.style === 'bardWhispers' || area.style === 'bardCrescendo') {
     const grand = area.style === 'bardCrescendo';
     const edgeFade = (1 - t) ** 4;

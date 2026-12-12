@@ -336,7 +336,10 @@ defensive payoff fits the class before reusing a directional block.
 Before closing a visual pass, check the full delivery for each base skill and
 grand. Inspect caster preparation, release, travel or recipient cue, impact,
 and persistent state. Run the authored visual alongside the generic overlay
-and remove superseded connectors, outlines or duplicate tells. Check that
+and remove superseded connectors, outlines or duplicate tells. When a new
+material replaces a generic draw path, verify it owns the actual release
+frame for both the base skill and grand. Add a regression check for that
+exclusivity when both paths can consume the same event. Check that
 base and grand outcomes are visibly distinct at phone zoom. When adding
 anticipation, preserve the ability's movement contract. For mobile delivery,
 exercise movement through preparation and check that the real effect starts

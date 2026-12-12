@@ -69,13 +69,18 @@ harder three- and four-player cases, and explicit adjust or retain decisions.
 The [class balance coverage plan](CLASS_BALANCE_COVERAGE.md) preserves the
 comparison method and evidence.
 
-| Order                  | Development work                                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                    | [Character rigs and visual revamp](VISUAL_REVAMP.md). Playtest Flowguard redirection, Flowing Water readiness, and the Rogue subclass visual pass. |
-| Next                   | Review Bard’s remaining starting specials, grands, and delivery effects.                                                                           |
-| Then for Bard          | Review Bard’s Valor and Whispers subclass skills, grands, passives and identities.                                                                 |
-| Then                   | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Pair encounter mechanics, terrain and boss/arena art in playtestable slices.            |
-| After encounter revamp | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.      |
+| Order                                     | Development work                                                                                                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Now                                       | Close the [class visual revamp](VISUAL_REVAMP.md) with the Bard’s Flourish and Resounding Courage playtest corrections.                                                                |
+| Next                                      | Review arena floors, cover, safe routes and hazard readability at desktop and touch zoom.                                                                                              |
+| Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
+| After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |
+| After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                          |
+
+Build the audio pass on the existing event-driven synth, mute and volume
+controls. Inventory the timing cues first. Give abilities and encounter events
+distinct sounds at their meaningful beats, then test overlapping cues and loudness
+in four-player fights. Keep visual equivalents for every gameplay-critical sound.
 
 Use one bounded Sol 6.2 high design review where substantial planning is needed.
 Proceed with a mature authorized plan; surface unresolved material gameplay

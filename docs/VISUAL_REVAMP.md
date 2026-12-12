@@ -2284,3 +2284,19 @@ authored against the updated attacks.
 [Pursuing Dread](images/bard-pursuing-dread-desktop.png) ·
 [Mantle echo](images/bard-autonomous-mantle-phone.png) ·
 [False Quarry](images/bard-false-quarry-phone.png)
+
+### Bard Valor finishing effects
+
+Blade Flourish’s short blade now leaves a moving, textured cut that travels
+with the swing. Sweeping Flourish layers an outward pressure wake through
+the same resolved cone. Both use their own material path in place of the
+generic melee wedge. Resounding Courage’s burst starts around the Bard when the triggering hit
+lands and dissipates as an uneven wave with drifting motes. The 90-unit
+damage footprint and release timing are unchanged.
+
+This closes the current class visuals patch. The arena and hostile summon
+work and the dedicated sound pass are tracked in the [development roadmap](DEVELOPMENT_STATUS.md).
+
+[Blade Flourish](images/bard-blade-flourish-desktop.png) ·
+[Sweeping Flourish](images/bard-sweeping-flourish-desktop.png) ·
+[Resounding Courage’s burst](images/bard-courage-pressure-phone.png)
