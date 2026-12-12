@@ -609,6 +609,34 @@ export function drawProjectile(
   time = 0,
 ): void {
   if (drawRogueProjectile(g, pr, screen, scale, time)) return;
+  if (pr.presentation === 'bardPsychicBlade' || pr.presentation === 'bardShatteringSecret') {
+    const grand = pr.presentation === 'bardShatteringSecret';
+    const angle = Math.atan2(pr.vel.y, pr.vel.x);
+    const ux = Math.cos(angle),
+      uy = Math.sin(angle);
+    const at = (x: number, y: number): [number, number] => [
+      screen.x + (ux * x - uy * y) * scale,
+      screen.y + (uy * x + ux * y) * scale,
+    ];
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < (grand ? 4 : 3); i++) {
+        const wave = Math.sin(time * 22 - i * 1.5);
+        const rear = -10 - i * 5;
+        g.moveTo(...at(rear - 8, side * (5 + wave * 3)))
+          .quadraticCurveTo(...at(rear + 12, side * (12 + wave * 4)), ...at(12 - i * 4, side))
+          .stroke({
+            color: i % 2 ? 0x9abaff : 0xdda4ff,
+            width: Math.max(1, (3 - i * 0.45) * scale),
+            alpha: 0.85 - i * 0.13,
+            cap: 'round',
+          });
+      }
+    }
+    g.moveTo(...at(-10, 1))
+      .quadraticCurveTo(...at(3, -4), ...at(13, 0))
+      .stroke({ color: 0xffeffd, width: Math.max(1.6, 3 * scale), cap: 'round' });
+    return;
+  }
   if (pr.presentation === 'shadowDart' || pr.presentation === 'splinteringDart') {
     drawShadowDart(g, pr, screen, scale);
     return;
@@ -1318,7 +1346,7 @@ export function drawZone(
 
   if (z.rally) return; // Animated pickup material in Fx.
   if (z.bardField) {
-    drawBardField(g, z, screen, scale, time);
+    if (z.bardField === 'rebirth') drawBardField(g, z, screen, scale, time);
     return;
   }
   if (z.natureArt === 'earthTotem') {

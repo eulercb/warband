@@ -2246,3 +2246,41 @@ and outstanding identity cues follow as a separate, named group.
 [Rhapsody wings](images/bard-rhapsody-wingbeat-phone.png) ·
 [Mantle echo](images/bard-mantle-illusion-phone.png) ·
 [Private Nightmare on a boss and summon](images/bard-private-nightmare-phone.png)
+
+### Bard subclass finish
+
+**College of Valor.** Rallying Chorus gives each recipient a warm pulse and
+a persistent **Next special** cue while Rallying Beat is ready. Blade
+Flourish retains its drawn short blade. Sweeping Flourish adds a textured
+brass wake that spreads across the attack cone. Shatter releases a
+percussive wave, with an armed glow and a second impact wave for Shattering
+Retort. The retort follows its actual damage event whether triggered by
+incoming damage or an outgoing hit.
+
+**College of Whispers.** Words of Terror sends a moving wisp to the field,
+then fills its actual footprint with drifting textured mist. Pursuing
+Dread uses a brighter, faster-moving field that follows its victim.
+Psychic Blade has a narrow, textured wake. Shattering Secret has a wider
+wake and a separate burst at its actual impact. Voice of Madness shows
+the origin of its directed fear. Unheard Dirge shares one stationary
+illusion with the marked foe and eligible hostile summons within 240u
+of it. Each affected enemy commits its own distraction attack. When the
+same blink creates both Mantle and a false quarry, they share the same
+visible body while the quarry keeps its label and Mantle keeps its charge notes.
+
+Mantle of Whispers now faces the nearest eligible foe within reach. A
+positive direct hit in the departure radius still triggers the echo and
+sets its damage. The stationary copy strums on that event and sends the
+echo toward the foe it faces. When the last charge fires, the copy stays
+visible through the release and then fades. Target ties use entity ID so
+the preview and host combat agree.
+
+The next milestone starts with the arena floor, cover and hazard readability
+review, then pairs boss attack visuals with encounter mechanics so cues are
+authored against the updated attacks.
+
+[Rallying Beat](images/bard-rallying-beat-phone.png) ·
+[Swept resonance from Shatter](images/bard-shattering-retort-phone.png) ·
+[Pursuing Dread](images/bard-pursuing-dread-desktop.png) ·
+[Mantle echo](images/bard-autonomous-mantle-phone.png) ·
+[False Quarry](images/bard-false-quarry-phone.png)

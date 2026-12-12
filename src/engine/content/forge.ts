@@ -1500,7 +1500,7 @@ function effectPhrase(e: EffectComponent, comp: AbilityComponents): string {
     case 'dispelField':
       return 'dispel one active hostile field you are in (silencing threats first), otherwise centered within 110u of arrival; works while silenced and clears silence, adding 2s recharge only on a silence break';
     case 'whisperRefrain':
-      return `spend Harmony + Discord: departure afterimage ${s(e.refrain.duration)}, next ${n(e.refrain.charges)} direct casts echo ${n(e.refrain.fraction * 100)}% damage near it (${n(e.refrain.radius)}u)`;
+      return `spend Harmony + Discord: departure afterimage ${s(e.refrain.duration)}, next ${n(e.refrain.charges)} direct casts that hit within ${n(e.refrain.radius)}u echo ${n(e.refrain.fraction * 100)}% at the closest foe`;
     case 'controlDamage':
       return `+${pct(e.bonus * 100)} dmg vs slowed/rooted/stunned foes`;
     case 'prepareSurge':

@@ -2607,11 +2607,13 @@ export class World {
         kind: 'circle',
         origin: { ...center },
         radius: ward.retaliation.radius,
-        style: ward.retaliation.sculpted
-          ? 'mageRetort'
-          : ward.retaliation.molten
-            ? 'moltenReprisal'
-            : ward.retaliation.infernal,
+        style: ward.retaliation.bard
+          ? 'bardShatteringRetort'
+          : ward.retaliation.sculpted
+            ? 'mageRetort'
+            : ward.retaliation.molten
+              ? 'moltenReprisal'
+              : ward.retaliation.infernal,
         range: 0,
         angle: 0,
         halfAngle: 0,
@@ -3836,8 +3838,10 @@ export class World {
       this.tauntTimer <= 0 &&
       ['cone', 'circleAtTarget', 'line', 'projectile', 'beam'].includes(ab.shape) &&
       boss.perception?.mode === 'lure'
-    )
+    ) {
       action.illusionPos = { ...boss.perception.pos };
+      action.illusionOwnerId = boss.perception.ownerId;
+    }
 
     if (tgt) {
       action.targetId = tgt.id;
@@ -3942,8 +3946,17 @@ export class World {
         keep.push(a);
         continue;
       }
+      const beforeLure = a.pos;
       if (moveToQuarry(this, a, dt)) {
-        if (a.perception && dist(a.pos, a.perception.pos) <= a.radius + 35 && a.attackCd <= 0) {
+        const quarry = a.perception!.pos;
+        if (motion) {
+          const distance = dist(beforeLure, a.pos);
+          motion.distance += distance;
+          motion.moving = distance > 0;
+          motion.facing = sub(quarry, beforeLure).x < 0 ? -1 : 1;
+        }
+        if (dist(a.pos, quarry) <= a.radius + 35 && a.attackCd <= 0) {
+          if (motion) motion.swing = 0.28;
           a.perception = undefined;
           a.attackCd = ADD_ATTACK_CD;
         }

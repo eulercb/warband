@@ -98,14 +98,12 @@ export function spendSecret(
     };
   }
   const quarry = identity === 'quarry';
-  const group = quarry
-    ? [enemy]
-    : [
-        enemy,
-        ...[...w.bosses, ...w.adds.filter(hostileAdd)].filter(
-          (other) => other !== enemy && dist(enemy.pos, other.pos) <= 240,
-        ),
-      ];
+  const group = [
+    enemy,
+    ...[...(quarry ? [] : w.bosses), ...w.adds.filter(hostileAdd)].filter(
+      (other) => other !== enemy && dist(enemy.pos, other.pos) <= 240,
+    ),
+  ];
   let accepted = false;
   for (const other of group) {
     if (
@@ -121,6 +119,7 @@ export function spendSecret(
     )
       continue;
     other.perception!.requiresPassive = true;
+    if (identity === 'directed') other.perception!.directed = true;
     accepted = true;
   }
   if (!accepted) return false;
@@ -366,7 +365,7 @@ export function stepCharmedAdd(w: World, a: Add, dt: number): boolean {
 
 export function apparitionViews(w: World): ApparitionView[] {
   const views: ApparitionView[] = [];
-  for (const e of [...w.bosses, ...w.adds])
+  for (const e of [...w.aliveBosses(), ...w.adds.filter(hostileAdd)])
     if (e.perception)
       views.push({
         enemyId: e.id,
@@ -375,12 +374,13 @@ export function apparitionViews(w: World): ApparitionView[] {
         pos: { ...e.perception.pos },
         remaining: e.perception.remaining,
         pending: !e.perception.active,
+        ...(e.perception.directed && { directed: true }),
       });
-  for (const b of w.bosses)
+  for (const b of w.aliveBosses())
     if (b.action.illusionPos && ['windup', 'channel'].includes(b.action.kind))
       views.push({
         enemyId: b.id,
-        ownerId: 0,
+        ownerId: b.action.illusionOwnerId ?? 0,
         mode: 'lure',
         pos: { ...b.action.illusionPos },
         remaining: b.action.remaining,

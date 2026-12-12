@@ -499,5 +499,63 @@ it('draws an echo at a damaged enemy from the stationary departure', () => {
   cast('basic');
   for (let i = 0; i < 25 && !support().length; i++) world.step(0.02, new Map());
   expect(support()).toMatchObject([{ bardArt: 'whisperEcho', from: departure, targetId: foe.id }]);
-  animatedScene(world).checkMotion();
+  const layer = new Container<MeshSimple>();
+  const fx = new Fx(new Container(), layer, { 'terror-veil': Texture.WHITE });
+  const camera = new Camera(1280, 800);
+  const graphics = new Graphics();
+  fx.processEvents(world.events, camera);
+  fx.draw(graphics, camera, world.serialize().players);
+  const trace = layer.children.find((mesh) => mesh.visible)!;
+  const frame = Array.from(trace.geometry.getBuffer('aUV').data);
+  fx.update(180);
+  fx.draw(graphics, camera, world.serialize().players);
+  expect(Array.from(trace.geometry.getBuffer('aUV').data)).not.toEqual(frame);
+  fx.update(850);
+  fx.draw(graphics, camera, world.serialize().players);
+  expect(trace.visible).toBe(false);
+  graphics.destroy();
+});
+
+it.each([false, true])('preserves Valor and Whispers grand art through Forge=%s', (composed) => {
+  function withSkill(skill: string, grand: boolean) {
+    const fixture = setup(grand ? [`${skill}_g`] : [], composed, skill);
+    const native = fixture.bard.subAbilities!.sub1!;
+    if (composed) fixture.bard.subAbilities!.sub1 = recompose(decompose(native), native);
+    fixture.bard.aim = { x: 1, y: 0 };
+    fixture.cast('sub1');
+    return fixture;
+  }
+
+  for (const grand of [false, true]) {
+    const flourish = withSkill('ba_valor_blade', grand);
+    expect(flourish.areas().map((a) => a.style)).toContain(
+      grand ? 'bardSweepingFlourish' : 'bardFlourish',
+    );
+    const shatter = withSkill('ba_valor_shatter', grand);
+    expect(shatter.areas().map((a) => a.style)).toContain('bardShatter');
+    expect(
+      shatter.world.serialize().players[0].buffs.some((b) => b.visual === 'bardShatteringRetort'),
+    ).toBe(grand);
+    if (grand) {
+      shatter.world.onPlayerDamaged(shatter.bard);
+      expect(shatter.areas().map((a) => a.style)).toContain('bardShatteringRetort');
+    }
+    const words = withSkill('ba_whispers_words', grand);
+    expect(words.world.serialize().groundZones[0].bardField).toBe(
+      grand ? 'pursuingDread' : 'terror',
+    );
+    const blade = withSkill('ba_whispers_wound', grand);
+    expect(blade.world.serialize().projectiles[0].presentation).toBe(
+      grand ? 'bardShatteringSecret' : 'bardPsychicBlade',
+    );
+    if (grand) {
+      for (
+        let ticks = 0;
+        ticks < 17 && !blade.areas().some((a) => a.style === 'bardSecretBreak');
+        ticks++
+      )
+        blade.world.step(0.02, new Map());
+      expect(blade.areas().map((a) => a.style)).toContain('bardSecretBreak');
+    }
+  }
 });

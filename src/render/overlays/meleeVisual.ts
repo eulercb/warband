@@ -12,6 +12,7 @@ export function isBladeArea(style: SkillArea['style']): style is BladeAreaStyle 
     style === 'monkPalm' ||
     style === 'axeSwing' ||
     style === 'bardFlourish' ||
+    style === 'bardSweepingFlourish' ||
     style === 'lifeReproach' ||
     style === 'lifeReproving' ||
     style === 'championEarth' ||
@@ -58,6 +59,7 @@ const MATERIAL = {
   daggerSlash: { body: 0x764e9a, light: 0xe9bdff, ribbons: [0.72, 0.87] },
   monkPalm: { body: 0x79b9a8, light: 0xbdf6de, ribbons: [0.76, 0.9] },
   axeSwing: { body: 0xbb6d46, light: 0xffd8ac, ribbons: [0.55, 0.77] },
+  bardSweepingFlourish: { body: 0xc17036, light: 0xffe8a9, ribbons: [0.54, 0.73, 0.94] },
   bardFlourish: { body: 0x906640, light: 0xffe2ae, ribbons: [0.67, 0.87] },
   savageBite: { body: 0x6e9367, light: 0xffecc6, ribbons: [] },
   lifeReproach: { body: 0xd17f42, light: 0xfff0c4, ribbons: [0.68, 0.85] },

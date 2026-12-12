@@ -323,7 +323,12 @@ export class CreatureRig {
   }
 
   private get weaponRecovery(): number {
-    if (this.blade?.style === 'bardFlourish' || this.maceStrike) return 0.3;
+    if (
+      this.blade?.style === 'bardFlourish' ||
+      this.blade?.style === 'bardSweepingFlourish' ||
+      this.maceStrike
+    )
+      return 0.3;
     return this.blade?.style === 'axeSwing' ||
       this.blade?.style === 'cleave' ||
       this.blade?.style === 'holyStrike'
@@ -894,7 +899,7 @@ export class CreatureRig {
         if (recital) {
           const beat = this.rangedRelease;
           const hand = this.bardHand(1, R);
-          const chord = this.mageGesture === 'bardWhispers';
+          const chord = this.bardDiscordGesture;
           const heal = this.bardHealGesture;
           const tint = chord ? 0xf6b5ff : heal ? 0xb5f5d4 : 0xffdfa2;
           const apex = chord ? strum : hand;
@@ -2302,7 +2307,8 @@ export class CreatureRig {
   private drawFlourishBlade(r: number): void {
     const sheath = this.bardSheath(r);
     const sheathAngle = this.facing + 2.4;
-    const active = this.blade?.style === 'bardFlourish';
+    const active =
+      this.blade?.style === 'bardFlourish' || this.blade?.style === 'bardSweepingFlourish';
     const draw = active ? this.bardBladeDraw() : 0;
     const hand = active ? this.bardHand(1, r) : sheath;
     const angle = active ? this.bladeAngle() : sheathAngle;
@@ -2351,17 +2357,30 @@ export class CreatureRig {
     );
   }
 
+  private get bardDiscordGesture(): boolean {
+    return (
+      this.mageGesture === 'bardWhispers' ||
+      this.mageGesture === 'bardShatter' ||
+      this.mageGesture === 'bardTerror' ||
+      this.mageGesture === 'bardPsychicBlade'
+    );
+  }
+
   private get bardSpecial(): boolean {
     return (
       this.attackAge >= 0 &&
-      (this.bardRallyGesture || this.bardHealGesture || this.mageGesture === 'bardWhispers')
+      (this.bardRallyGesture || this.bardHealGesture || this.bardDiscordGesture)
     );
   }
 
   private bardHand(side: -1 | 1, r: number, lute = false): Vec2 {
     const point = this.bodyPoint({ x: side === -1 ? 0.76 : 0.5, y: side * 0.52 }, r);
     point.y -= r * (side === -1 ? 1.18 : 0.58);
-    if (side === 1 && !lute && this.blade?.style === 'bardFlourish') {
+    if (
+      side === 1 &&
+      !lute &&
+      (this.blade?.style === 'bardFlourish' || this.blade?.style === 'bardSweepingFlourish')
+    ) {
       const angle = this.bladeAngle();
       const draw = this.bardBladeDraw();
       const sheath = this.bardSheath(r);
@@ -2388,9 +2407,37 @@ export class CreatureRig {
       const inspiration = this.bardRallyGesture;
       const healing = this.bardHealGesture;
       const history = clamp(this.attackAge / 0.19, 0, 1);
-      const forward = inspiration ? 0.38 : healing ? 1.52 : 0.42 + history * 0.81;
-      const lateral = inspiration ? 0.68 : healing ? 0.08 : 0.42 + history * 0.39;
-      const height = inspiration ? 1.94 : healing ? 0.54 : -0.32 + history * 0.78;
+      const gesture = this.mageGesture;
+      const forward =
+        gesture === 'bardShatter'
+          ? 0.4 + history * 1.26
+          : gesture === 'bardPsychicBlade'
+            ? 0.28 + history * 1.77
+            : inspiration
+              ? 0.38
+              : healing
+                ? 1.52
+                : 0.42 + history * 0.81;
+      const lateral =
+        gesture === 'bardShatter'
+          ? 1.08 - history * 1.23
+          : gesture === 'bardPsychicBlade'
+            ? 0.22
+            : inspiration
+              ? 0.68
+              : healing
+                ? 0.08
+                : 0.42 + history * 0.39;
+      const height =
+        gesture === 'bardShatter'
+          ? 1.35 - history * 1.15
+          : gesture === 'bardTerror'
+            ? 0.95 + history * 0.37
+            : inspiration
+              ? 1.94
+              : healing
+                ? 0.54
+                : -0.32 + history * 0.78;
       point.x += (this.cos * forward - this.sin * lateral) * r * beat;
       point.y += (this.sin * forward + this.cos * lateral - height) * r * beat;
     }
