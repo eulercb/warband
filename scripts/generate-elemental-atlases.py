@@ -455,7 +455,53 @@ def terror_veil(t):
                  [(17,9,42),(54,31,103),(132,75,177),(196,145,234),(226,220,255)])
 
 
-for name, draw in [('valor-resonance', valor_resonance), ('terror-veil', terror_veil), ('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
+def flourish(t, sweeping=False):
+    # Wedge UV: u is reach, v is angle. The crest runs with the actual sword sweep.
+    phase = min(1, t / .4)
+    grain = field(u*24 - 2*t, v*31 + 4*t)
+    fiber = field(u*73 + 9*t, v*56 - 2*t)
+    behind = phase - v
+    wake = smooth((behind + .09)*15) * np.exp(-np.maximum(behind, 0)*2.7)
+    reach = .86 + .14*v + (grain-.5)*.11
+    cut = np.exp(-((u-reach)/.105)**2)
+    sparks = smooth((fiber-.62)*6) * np.exp(-((u-reach+.07)/.15)**2)
+    light = .19 + .4*cut + .32*grain + .28*sparks
+    afterglow = np.exp(-((u-reach+.13)/.16)**2) * (.2+.8*grain)
+    density = wake*(cut*(.65+.63*grain) + sparks*.7 + afterglow*.45)
+    if sweeping:
+        # A second layer of displaced air surges outward behind the wider wake.
+        front = .47 + .48*smooth(t*2.5) + .08*np.sin(v*13 + grain*3)
+        gust = np.exp(-((u-front)/.18)**2)
+        spread = smooth((phase+.14-v)*10)
+        density += gust*spread*(.32+.88*grain)*(.65+.35*fiber)
+        light += .19*gust + .12*sparks
+    fade = 1 - smooth((t-.44)/.56)
+    return image(light, density*fade*smooth((1-u)*26)*smooth(u*9),
+                 [(55,38,66),(144,70,109),(225,113,147),(255,195,152),(255,249,216)]
+                 if not sweeping else
+                 [(63,33,53),(156,66,70),(231,111,61),(255,195,104),(255,249,211)])
+
+
+def courage(t):
+    # Interfering, uneven pressure fronts drag dust away from the bard.
+    angle = np.arctan2(y, x)
+    grain = field(x*16 - t*4, y*17 + t*3)
+    dust = field(x*36 + np.cos(angle)*t*9, y*32 + np.sin(angle)*t*9)
+    distance = r + .065*np.sin(angle*7 + grain*4) + .09*(grain-.5)
+    front = .32 + .60*smooth(t*2.2)
+    crest = np.exp(-((distance-front)/.106)**2)
+    rebound = np.exp(-((distance-front+.19)/.15)**2)
+    shimmer = .56 + .44*np.cos(angle*9 - r*13 + grain*4)
+    flash = np.exp(-(r/.28)**2) * (1-smooth(t*6))
+    flecks = smooth((dust-.65)*7) * np.exp(-((distance-front+.07)/.24)**2)
+    return image(.22 + .37*crest + .2*grain + .24*flecks + .43*flash,
+                 (crest*(.5+.63*shimmer) + rebound*.48*grain + flecks*.72 + flash)
+                 * smooth((1-r)*18) * (1-smooth((t-.42)/.58)),
+                 [(36,41,63),(102,76,102),(204,129,123),(255,206,137),(255,250,220)])
+
+
+for name, draw in [('bard-flourish', flourish), ('bard-sweeping-flourish', lambda t: flourish(t, True)),
+                   ('bard-courage', courage), ('valor-resonance', valor_resonance), ('terror-veil', terror_veil), ('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
                    ('whisper-mist', whisper_mist), ('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),

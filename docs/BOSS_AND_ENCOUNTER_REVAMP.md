@@ -32,6 +32,18 @@ and hit geometry hold up in playtesting. Test multi-boss and modifier overlap
 before rolling the treatment out in cohorts. Resume whole-game tuning once the
 revised fights provide stable targets. See the [development roadmap](DEVELOPMENT_STATUS.md).
 
+### Hostile summons and arena reinforcements
+
+Inventory boss-spawned and arena-spawned enemies by their role in each fight.
+Give each cohort a recognizable silhouette, movement, attack windup and hit
+reaction while designing the behavior it communicates. Look for decisions
+beyond pursuing the nearest player and attacking. For example, a ritualist
+could sustain a boss buff until interrupted, while a burrower could force a
+route change with an announced emergence. Integrate spawn timing, the
+counterplay window, and the summon’s interaction with boss attacks in each
+encounter slice. Test that multiple summons and concurrent boss attacks
+remain readable in solo and party play before rolling out the cohort.
+
 ### Projected cover in enemy visuals
 
 The Knight’s Unbroken Champion marks protected ground during blockable cone,

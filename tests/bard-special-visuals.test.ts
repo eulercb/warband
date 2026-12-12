@@ -439,7 +439,11 @@ it.each(['ba_valor_bolster', 'ba_valor_inspire'])(
   'renders %s on the caster alone and on each actual chorus recipient',
   (skill) => {
     for (const chorus of [false, true]) {
-      const { world, bard, ally, far, foe, cast, support } = setup([skill + '_g'], false, skill);
+      const { world, bard, ally, far, foe, cast, support, areas } = setup(
+        [skill + '_g'],
+        false,
+        skill,
+      );
       const { g, checkMotion, instructions } = animatedScene(world);
       if (chorus) {
         ally.hp -= 40;
@@ -461,7 +465,10 @@ it.each(['ba_valor_bolster', 'ba_valor_inspire'])(
         expect(instructions().length).toBeGreaterThan(4);
         g.clear();
         world.releaseCloseBurst(bard, foe, 12);
-        checkMotion();
+        expect(areas().find((area) => area.style === 'bardCourage')).toMatchObject({
+          radius: 90,
+          origin: bard.pos,
+        });
       }
     }
   },
@@ -558,4 +565,52 @@ it.each([false, true])('preserves Valor and Whispers grand art through Forge=%s'
       expect(blade.areas().map((a) => a.style)).toContain('bardSecretBreak');
     }
   }
+});
+
+it.each([
+  ['bardFlourish', 'bard-flourish'],
+  ['bardSweepingFlourish', 'bard-sweeping-flourish'],
+  ['bardCourage', 'bard-courage'],
+] as const)('renders %s with its animated material alone', (style, texture) => {
+  const layer = new Container<MeshSimple>();
+  const fx = new Fx(new Container(), layer, { [texture]: Texture.WHITE });
+  const camera = new Camera(1280, 800);
+  const graphics = new Graphics();
+  const burst = style === 'bardCourage';
+  const reach = burst ? 90 : 78;
+  fx.processEvents(
+    [
+      {
+        t: 'skillArea',
+        sourceId: 1,
+        side: 'player',
+        color: 0xffe4b2,
+        area: {
+          kind: burst ? 'circle' : 'cone',
+          angle: 0.4,
+          halfAngle: burst ? 0 : Math.PI / 4,
+          range: burst ? 0 : reach,
+          radius: burst ? reach : 0,
+          style,
+          origin: { x: 640, y: 400 },
+        },
+      },
+    ],
+    camera,
+  );
+  fx.draw(graphics, camera);
+  const mesh = layer.children[0];
+  expect(mesh.visible).toBe(true);
+  expect(mesh.rotation).toBe(0.4);
+  expect(mesh.scale.x).toBe(reach * camera.scale);
+  expect(graphics.context.instructions).toHaveLength(0);
+  const firstFrame = Array.from(mesh.geometry.getBuffer('aUV').data);
+  fx.update(160);
+  fx.draw(graphics, camera);
+  expect(Array.from(mesh.geometry.getBuffer('aUV').data)).not.toEqual(firstFrame);
+  expect(graphics.context.instructions).toHaveLength(0);
+  fx.update(800);
+  fx.draw(graphics, camera);
+  expect(mesh.visible).toBe(false);
+  graphics.destroy();
 });

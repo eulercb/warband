@@ -83,6 +83,7 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'bardShatter':
     case 'bardShatteringRetort':
     case 'bardSecretBreak':
+    case 'bardCourage':
       return 0.55;
     case 'barbarianRage':
     case 'undyingRage':
@@ -328,6 +329,9 @@ export const MATERIAL_TEXTURE_NAMES = [
   'bard-rally',
   'whisper-mist',
   'valor-resonance',
+  'bard-flourish',
+  'bard-sweeping-flourish',
+  'bard-courage',
   'terror-veil',
 ] as const;
 
@@ -2256,19 +2260,21 @@ export class Fx {
         );
       return;
     }
-    if (area.style === 'bardSweepingFlourish') {
+    if (area.style === 'bardFlourish' || area.style === 'bardSweepingFlourish') {
       const reach = area.range * s;
       this.drawMaterial(
-        'valor-resonance',
+        area.style === 'bardFlourish' ? 'bard-flourish' : 'bard-sweeping-flourish',
         from,
         reach,
         area.angle,
-        Math.min(1, 0.17 + t),
+        t,
         area.halfAngle,
-        0xffd29c,
-        reach,
-        (1 - t) * 0.89,
       );
+      return;
+    }
+    if (area.style === 'bardCourage') {
+      this.drawMaterial('bard-courage', from, area.radius * s, area.angle, t);
+      return;
     }
     const bardOrigin =
       area.style === 'bardLeech' || area.style === 'bardHarmony'
