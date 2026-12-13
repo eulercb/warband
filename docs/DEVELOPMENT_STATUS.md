@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                                     | Development work                                                                                                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                                       | Close the [class visual revamp](VISUAL_REVAMP.md) with the Bard’s Flourish and Resounding Courage playtest corrections.                                                                |
-| Next                                      | Review arena floors, cover, safe routes and hazard readability at desktop and touch zoom.                                                                                              |
+| Now                                       | Playtest the [arena readability pilot](VISUAL_REVAMP.md#arena-readability-pilot) using the Lich crypt, shared cover footing, and terrain cues.                                         |
+| Next                                      | Apply pilot feedback, then prototype Ancient Dragon with its breath tells, flight, re-entry, cover and safe routes together.                                                           |
 | Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
 | After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |
 | After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                          |

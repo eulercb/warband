@@ -121,9 +121,8 @@ describe('<TerrainLegend>', () => {
     render(<TerrainLegend />);
     expect(screen.getByText('Swamp')).toBeTruthy();
     expect(screen.getByText('Cover')).toBeTruthy();
-    expect(
-      screen.getByText('Solid rubble that blocks ranged attacks — hide behind it.'),
-    ).toBeTruthy();
+    const coverRules = screen.getByText(/cover blocks movement and projectiles/);
+    expect(coverRules.textContent).toMatch(/Tall.*blockable waves and beams/);
   });
 
   it('shows only the Cover entry when there is cover but no terrain', () => {

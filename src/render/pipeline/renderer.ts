@@ -51,15 +51,24 @@ import { drawEnemyDebuffs } from './enemyDebuffs';
  *   floor -> zones -> telegraph -> entities(geometry) -> sprites -> overlay ->
  *   projectiles -> fx -> particles -> fxText -> labels
  */
-import { Application, Assets, Container, Graphics, Text, TextStyle } from 'pixi.js';
-import type { Spritesheet, Texture } from 'pixi.js';
+import {
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Sprite,
+  Text,
+  TextStyle,
+  TilingSprite,
+  Texture,
+} from 'pixi.js';
+import type { Spritesheet } from 'pixi.js';
 import type { RenderState, TerrainKind, Vec2 } from '../../engine/core/types';
 import { PLAYER_RADIUS, CLASS_COLORS, ARENA_W, ARENA_H } from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
 import { getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
 import { themeFor } from '../../engine/world/terrain';
-import { Rng } from '../../engine/core/math';
 import { Camera } from './camera';
 import { topBandFade, staggerOffset, rewardMarker, menuMarker } from './labelLayout';
 import { METEOR_LANE_SPACING } from '../../engine/combat/spellCombos';
@@ -92,7 +101,8 @@ import { LightManager } from '../lighting/light';
 import { LIGHTING, AMBIENT_BY_THEME } from '../lighting/presets';
 import { pickMaxLights, probeDeviceCaps } from '../lighting/deviceTier';
 
-const GRID_STEP = 100; // world units between grid lines
+const ARENA_ART = ['flagstones', 'rime', 'death-fog'] as const;
+type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 
 export class Renderer {
   readonly app: Application;
@@ -101,6 +111,9 @@ export class Renderer {
   private readonly root: Container;
 
   private readonly floorLayer = new Graphics();
+  private readonly arenaFloor = new TilingSprite({ texture: Texture.WHITE });
+  private readonly terrainArt = new Container();
+  private readonly terrainSprites: Sprite[] = [];
   private readonly terrainLayer = new Graphics();
   private readonly obstaclesLayer = new Graphics();
   private readonly zonesLayer = new Graphics();
@@ -147,9 +160,10 @@ export class Renderer {
 
   private constructor(
     app: Application,
-    arena: { w: number; h: number },
+    private readonly arena: { w: number; h: number },
     sheet: Spritesheet | null,
     materialTextures: MaterialTextures,
+    private readonly arenaArt: ArenaArt,
   ) {
     this.app = app;
     this.camera = new Camera(arena.w, arena.h);
@@ -174,6 +188,8 @@ export class Renderer {
 
     this.root.addChild(
       this.floorLayer,
+      this.arenaFloor,
+      this.terrainArt,
       this.terrainLayer, // static per-run hazards, under the action
       this.fieldMaterialLayer,
       this.obstaclesLayer, // solid cover, above terrain
@@ -238,15 +254,22 @@ export class Renderer {
     }
 
     const materialTextures: MaterialTextures = {};
-    await Promise.all(
-      MATERIAL_TEXTURE_NAMES.map(async (name) => {
+    const arenaArt: ArenaArt = {};
+    await Promise.all([
+      ...MATERIAL_TEXTURE_NAMES.map(async (name) => {
         const texture = await Assets.load<Texture>(
           `${import.meta.env.BASE_URL}fx/${name}.png`,
         ).catch(() => null);
         if (texture) materialTextures[name] = texture;
       }),
-    );
-    return new Renderer(app, arena, sheet, materialTextures);
+      ...ARENA_ART.map(async (name) => {
+        const texture = await Assets.load<Texture>(
+          `${import.meta.env.BASE_URL}arena/${name}.png`,
+        ).catch(() => null);
+        if (texture) arenaArt[name] = texture;
+      }),
+    ]);
+    return new Renderer(app, arena, sheet, materialTextures, arenaArt);
   }
 
   /** Draw one frame from the given render state. Caller drives the cadence. */
@@ -349,7 +372,7 @@ export class Renderer {
     this.particles.processEvents(state.events);
     this.balloons.ingest(state.events);
 
-    this.drawFloor(state, now);
+    this.drawFloor(state);
     this.drawTerrain(state, now);
     this.drawObstacles(state, now);
     this.drawZones(state, now / 1000);
@@ -1030,167 +1053,87 @@ export class Renderer {
 
   // --- Layer drawing --------------------------------------------------------
 
-  private drawFloor(state: RenderState, nowMs: number): void {
-    const g = this.floorLayer;
+  private groundTheme?: TerrainKind;
+
+  private drawFloor(state: RenderState): void {
     const cam = this.camera;
-    const arena = state.arena;
-    g.clear();
-
-    this.ensureGroundDecor(state);
-
-    const { x: vw, y: vh } = cam.viewSize;
-    // The torus has no walls: fill the whole viewport, then draw an endlessly
-    // scrolling grid so the ground visibly rolls over as the party marches.
-    g.rect(0, 0, vw, vh).fill({ color: this.groundBase });
-
-    const halfW = vw / 2 / cam.scale;
-    const halfH = vh / 2 / cam.scale;
-    const left = cam.center.x - halfW;
-    const right = cam.center.x + halfW;
-    const top = cam.center.y - halfH;
-    const bottom = cam.center.y + halfH;
-    for (let gx = Math.floor(left / GRID_STEP) * GRID_STEP; gx <= right; gx += GRID_STEP) {
-      const sx = cam.toScreen({ x: gx, y: 0 }).x;
-      g.moveTo(sx, 0).lineTo(sx, vh);
+    const theme = themeFor([state.bosses[0]?.monsterId ?? 'dummy'])[0] ?? 'ember';
+    const previousTheme = this.groundTheme;
+    this.groundTheme = theme;
+    if (theme !== previousTheme && LIGHTING.enabled) {
+      const ambient = AMBIENT_BY_THEME[theme];
+      if (ambient) this.lights.setAmbient(...ambient);
     }
-    for (let gy = Math.floor(top / GRID_STEP) * GRID_STEP; gy <= bottom; gy += GRID_STEP) {
-      const sy = cam.toScreen({ x: 0, y: gy }).y;
-      g.moveTo(0, sy).lineTo(vw, sy);
-    }
-    g.stroke({ width: 1, color: 0x24242f, alpha: 0.7 });
-
-    // Seeded, boss-themed ground decor: mosaic slabs, specks and faint runes,
-    // tiled so they recur as the arena wraps. Pure flavour — regenerated when
-    // the fight seed changes, so every arena floor is different.
-    const timeSec = nowMs / 1000;
-    for (const d of this.groundDecor) {
-      this.drawTiled({ x: d.x, y: d.y }, d.r, (s) => {
-        const r = d.r * cam.scale;
-        if (d.type === 'slab') {
-          decorPoly(g, s.x, s.y, r, d.sides, d.rot, d.color, d.alpha);
-        } else if (d.type === 'speck') {
-          g.circle(s.x, s.y, Math.max(1, r * 0.25)).fill({ color: d.color, alpha: d.alpha });
-        } else {
-          // rune — a faint diamond that breathes very slowly.
-          const a = d.alpha * (0.7 + 0.3 * Math.sin(timeSec * 0.7 + d.rot * 7));
-          g.moveTo(s.x, s.y - r)
-            .lineTo(s.x + r * 0.6, s.y)
-            .lineTo(s.x, s.y + r)
-            .lineTo(s.x - r * 0.6, s.y)
-            .closePath()
-            .stroke({ width: 1.2, color: d.color, alpha: a });
-        }
-      });
-    }
-
-    // Decorative pillars, tiled so they recur as the arena wraps.
-    const pr = 26 * cam.scale;
-    for (const p of PILLARS) {
-      this.drawTiled({ x: p.x * arena.w, y: p.y * arena.h }, 26, (s) => {
-        g.circle(s.x, s.y, pr).fill({ color: 0x1b1b26 });
-        g.circle(s.x, s.y, pr).stroke({ width: 2, color: 0x2c2c3a, alpha: 0.9 });
-      });
-    }
+    const { x: width, y: height } = cam.viewSize;
+    const floor = this.arenaFloor;
+    const stone = this.arenaArt.flagstones;
+    floor.visible = !!stone;
+    this.floorLayer.clear().rect(0, 0, width, height).fill(GROUND_PALETTES[theme]);
+    if (!stone) return;
+    floor.texture = stone;
+    floor.tint = GROUND_TINTS[theme];
+    floor.width = width;
+    floor.height = height;
+    // Use an integral number of tile periods on each wrapped axis.
+    const tileW = state.arena.w / Math.max(1, Math.round(state.arena.w / 480));
+    const tileH = state.arena.h / Math.max(1, Math.round(state.arena.h / 480));
+    floor.tileScale.set((tileW * cam.scale) / stone.width, (tileH * cam.scale) / stone.height);
+    const origin = cam.toScreen({
+      x: (state.seed % 31) * 7,
+      y: (state.seed % 47) * 9,
+    });
+    floor.tilePosition.set(origin.x, origin.y);
   }
 
-  // --- Procedural ground decor (seeded per fight) ---------------------------
-
-  private groundKey = '';
-  private groundBase = 0x14141c;
-  private groundDecor: GroundDecor[] = [];
-
-  /**
-   * (Re)build the seeded floor decoration when the fight changes. The palette
-   * follows the lead boss's terrain theme (magma arenas glow warm, crypts run
-   * cold) and the layout comes from the run seed, so every arena floor tiles
-   * differently — procedural tiles without a single asset.
-   */
-  private ensureGroundDecor(state: RenderState): void {
-    const lead = state.bosses[0]?.monsterId ?? 'dummy';
-    const key = `${state.seed}:${lead}`;
-    if (key === this.groundKey) return;
-    this.groundKey = key;
-
-    const theme = themeFor([lead])[0] ?? 'ember';
-    const pal = GROUND_PALETTES[theme] ?? GROUND_PALETTES.ember;
-    this.groundBase = pal.base;
-
-    // Per-arena ambient mood (§7.5): warm for fire arenas, cold for crypts. The
-    // lit meshes read this as their shadow tint; unthemed arenas keep the default.
-    if (LIGHTING.enabled) {
-      const amb = AMBIENT_BY_THEME[theme];
-      if (amb) this.lights.setAmbient(amb[0], amb[1], amb[2]);
-    }
-
-    const rng = new Rng((state.seed ^ 0xc0ffee) >>> 0 || 1);
-    const out: GroundDecor[] = [];
-    const slabs = rng.int(14, 22);
-    for (let i = 0; i < slabs; i++) {
-      out.push({
-        type: 'slab',
-        x: rng.range(0, ARENA_W),
-        y: rng.range(0, ARENA_H),
-        r: rng.range(18, 52),
-        sides: rng.int(4, 7),
-        rot: rng.range(0, Math.PI * 2),
-        color: rng.next() < 0.5 ? pal.slabA : pal.slabB,
-        alpha: rng.range(0.25, 0.5),
-      });
-    }
-    const specks = rng.int(20, 32);
-    for (let i = 0; i < specks; i++) {
-      out.push({
-        type: 'speck',
-        x: rng.range(0, ARENA_W),
-        y: rng.range(0, ARENA_H),
-        r: rng.range(4, 12),
-        sides: 0,
-        rot: 0,
-        color: pal.speck,
-        alpha: rng.range(0.2, 0.45),
-      });
-    }
-    const runes = rng.int(3, 6);
-    for (let i = 0; i < runes; i++) {
-      out.push({
-        type: 'rune',
-        x: rng.range(0, ARENA_W),
-        y: rng.range(0, ARENA_H),
-        r: rng.range(14, 26),
-        sides: 0,
-        rot: rng.range(0, Math.PI * 2),
-        color: pal.rune,
-        alpha: rng.range(0.1, 0.2),
-      });
-    }
-    this.groundDecor = out;
-  }
-
-  /**
-   * Invoke `cb(screen)` for each on-screen torus copy of a static world position
-   * (the current tile plus its ±ARENA neighbours), so tiled ground features
-   * repeat seamlessly across the wrapping view. Off-screen copies are culled.
-   */
+  /** Draw each static copy that intersects the viewport, including wide seam views. */
   private drawTiled(pos: Vec2, worldRadius: number, cb: (screen: Vec2) => void): void {
-    const rScr = worldRadius * this.camera.scale + 4;
-    const { x: vw, y: vh } = this.camera.viewSize;
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        const s = this.camera.toScreen({ x: pos.x + i * ARENA_W, y: pos.y + j * ARENA_H });
-        if (s.x < -rScr || s.y < -rScr || s.x > vw + rScr || s.y > vh + rScr) continue;
-        cb(s);
-      }
-    }
+    const scale = this.camera.scale;
+    const padding = worldRadius * scale + 4;
+    const { x: width, y: height } = this.camera.viewSize;
+    const origin = this.camera.toScreen(pos);
+    const stepX = this.arena.w * scale;
+    const stepY = this.arena.h * scale;
+    const firstX = Math.ceil((-padding - origin.x) / stepX);
+    const lastX = Math.floor((width + padding - origin.x) / stepX);
+    const firstY = Math.ceil((-padding - origin.y) / stepY);
+    const lastY = Math.floor((height + padding - origin.y) / stepY);
+    for (let i = firstX; i <= lastX; i++)
+      for (let j = firstY; j <= lastY; j++)
+        cb({ x: origin.x + i * stepX, y: origin.y + j * stepY });
   }
 
   private drawTerrain(state: RenderState, nowMs: number): void {
     const g = this.terrainLayer;
     g.clear();
-    if (state.terrain.length === 0) return;
+    let used = 0;
     const timeSec = nowMs / 1000;
     for (const t of state.terrain) {
-      this.drawTiled(t.pos, t.radius, (s) => drawTerrain(g, t, s, this.camera.scale, timeSec));
+      const texture =
+        t.kind === 'ice'
+          ? this.arenaArt.rime
+          : t.kind === 'deathfog'
+            ? this.arenaArt['death-fog']
+            : undefined;
+      this.drawTiled(t.pos, t.radius, (screen) => {
+        if (texture) {
+          let sprite = this.terrainSprites[used];
+          if (!sprite) {
+            sprite = new Sprite(texture);
+            sprite.anchor.set(0.5);
+            this.terrainSprites.push(sprite);
+            this.terrainArt.addChild(sprite);
+          }
+          used++;
+          sprite.texture = texture;
+          sprite.position.set(screen.x, screen.y);
+          sprite.width = sprite.height = t.radius * this.camera.scale * 2;
+          sprite.rotation = t.id + (t.kind === 'deathfog' ? timeSec * 0.1 : 0);
+          sprite.visible = true;
+        }
+        drawTerrain(g, t, screen, this.camera.scale, timeSec, !!texture);
+      });
     }
+    for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
   }
 
   private drawObstacles(state: RenderState, nowMs: number): void {
@@ -1993,71 +1936,31 @@ const TOTEM_LABELS: Record<string, string> = {
   controls: '🎮 CONTROLS',
 };
 
-/** Fractional (0..1) arena positions for decorative floor pillars. */
-const PILLARS: ReadonlyArray<{ x: number; y: number }> = [
-  { x: 0.25, y: 0.28 },
-  { x: 0.75, y: 0.28 },
-  { x: 0.25, y: 0.72 },
-  { x: 0.75, y: 0.72 },
-];
-
-/** One piece of seeded floor decoration (world-space, static per fight). */
-interface GroundDecor {
-  type: 'slab' | 'speck' | 'rune';
-  x: number;
-  y: number;
-  r: number;
-  sides: number;
-  rot: number;
-  color: number;
-  alpha: number;
-}
-
-/** Floor palettes keyed by the lead boss's terrain theme. */
-const GROUND_PALETTES: Record<
-  TerrainKind,
-  {
-    base: number;
-    slabA: number;
-    slabB: number;
-    speck: number;
-    rune: number;
-  }
-> = {
-  magma: { base: 0x171216, slabA: 0x221619, slabB: 0x1d1417, speck: 0x2e1c1a, rune: 0xff8a3d },
-  ember: { base: 0x16130f, slabA: 0x201a13, slabB: 0x1b1610, speck: 0x2a2117, rune: 0xd9a05b },
-  swamp: { base: 0x111a15, slabA: 0x18241c, slabB: 0x141f18, speck: 0x203026, rune: 0x5bbf7a },
-  bog: { base: 0x121812, slabA: 0x1a231a, slabB: 0x151e15, speck: 0x232f22, rune: 0x8fd14a },
-  ice: { base: 0x121722, slabA: 0x18202e, slabB: 0x141b28, speck: 0x1f2a3c, rune: 0x7fd4ff },
-  deathfog: { base: 0x161220, slabA: 0x1e182c, slabB: 0x191426, speck: 0x281f38, rune: 0x9b6cff },
-  // Signature arenas (item 28): the Kraken's tide-washed deep and the Bandit's abyss.
-  tide: { base: 0x0c1420, slabA: 0x102336, slabB: 0x0d1b2b, speck: 0x184063, rune: 0x6cc6ff },
-  abyss: { base: 0x0b0a12, slabA: 0x14111f, slabB: 0x0f0d18, speck: 0x1e1730, rune: 0x7b5cff },
-  // Signature arenas (item 28 follow-up): the Vampire's blood-mire and the Demon's brimstone.
-  bloodmire: { base: 0x180a0e, slabA: 0x25101a, slabB: 0x1d0c13, speck: 0x3a1622, rune: 0xd0466a },
-  brimstone: { base: 0x18100b, slabA: 0x261812, slabB: 0x1d130d, speck: 0x3a231a, rune: 0xff7a3d },
+// Floor brightness stays below hazards and above the darkest projectile cores.
+const GROUND_PALETTES: Record<TerrainKind, number> = {
+  magma: 0x261b19,
+  ember: 0x26201b,
+  swamp: 0x1b251d,
+  bog: 0x24271c,
+  ice: 0x1d2734,
+  deathfog: 0x252132,
+  tide: 0x172733,
+  abyss: 0x222031,
+  bloodmire: 0x2c1c22,
+  brimstone: 0x2e201b,
 };
-
-/** Fill a small rotated regular-ish polygon (mosaic slab). */
-function decorPoly(
-  g: Graphics,
-  x: number,
-  y: number,
-  r: number,
-  sides: number,
-  rot: number,
-  color: number,
-  alpha: number,
-): void {
-  for (let i = 0; i < sides; i++) {
-    const a = rot + (i / sides) * Math.PI * 2;
-    const px = x + Math.cos(a) * r;
-    const py = y + Math.sin(a) * r;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
-  }
-  g.closePath().fill({ color, alpha });
-}
+const GROUND_TINTS: Record<TerrainKind, number> = {
+  magma: 0x73574e,
+  ember: 0x6e6052,
+  swamp: 0x53665c,
+  bog: 0x636953,
+  ice: 0x586a7b,
+  deathfog: 0x635b78,
+  tide: 0x526a78,
+  abyss: 0x5b5873,
+  bloodmire: 0x71545f,
+  brimstone: 0x755e4d,
+};
 
 /**
  * The world point the camera should follow and how far the framed group spreads.
