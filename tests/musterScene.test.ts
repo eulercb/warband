@@ -57,6 +57,17 @@ function walkOnto(
 }
 
 describe('MusterScene: construction', () => {
+  it.each([false, true])('requires a walk-up dwell at the camp gate (host=%s)', (host) => {
+    const scene = new MusterScene('Aria', 'knight', host);
+    const first = scene.frame(1000);
+    const gate = first.stations!.find((station) => station.kind === 'campExit')!;
+    expect(gate.portal).toBe(false);
+    expect(gate.active).toBe(false);
+    walkOnto(scene, gate.pos, 1000, 1.3);
+    expect(scene.takeTriggers()).toEqual([{ kind: 'campExit', refId: undefined }]);
+    expect(scene.takeTriggers()).toEqual([]);
+  });
+
   it('builds a heroes-only hall with a muster rune (and a war-horn for the host)', () => {
     const client = new MusterScene('Aria', 'knight', false);
     const cs = client.frame(1000);

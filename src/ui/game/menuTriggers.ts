@@ -20,6 +20,7 @@ import {
   startFight,
   addBot,
   removeBot,
+  leaveToMenu,
   playUiSound,
 } from '../state/session';
 import { MAX_PLAYERS } from '../../engine/core/constants';
@@ -90,6 +91,10 @@ export function relayWarTrigger(trig: WarTrigger, doHost: () => void): void {
 export function relayMusterTrigger(trig: MusterTrigger): void {
   const store = useStore.getState();
   switch (trig.kind) {
+    case 'campExit':
+      playUiSound('uiClick');
+      leaveToMenu();
+      break;
     case 'muster':
       setReady(!store.localReady);
       playUiSound('uiConfirm');

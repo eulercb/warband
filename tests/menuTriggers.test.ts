@@ -14,6 +14,7 @@ vi.mock('../src/ui/state/session', () => ({
   startFight: vi.fn(),
   addBot: vi.fn(),
   removeBot: vi.fn(),
+  leaveToMenu: vi.fn(),
   playUiSound: vi.fn(),
 }));
 
@@ -113,6 +114,11 @@ describe('relayWarTrigger: selections → session', () => {
 });
 
 describe('relayMusterTrigger', () => {
+  it('leaves the room through the same path as the Lobby panel', () => {
+    relayMusterTrigger({ kind: 'campExit' });
+    expect(session.leaveToMenu).toHaveBeenCalledOnce();
+  });
+
   it('toggles readiness on the muster rune', () => {
     useStore.setState({ localReady: false });
     relayMusterTrigger({ kind: 'muster' });

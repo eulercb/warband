@@ -58,6 +58,7 @@ export function menuMarker(
     host: 'Host',
     join: 'Join',
     controls: 'Keys',
+    campExit: 'Camp',
     muster: 'Ready',
     start: 'Start',
     addbot: `Bot${ordinal}`,

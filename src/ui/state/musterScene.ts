@@ -145,6 +145,16 @@ export class MusterScene {
       color: 0x5bbf7a,
       dwell: MUSTER_DWELL_S,
     });
+    this.stations.push({
+      id: 3,
+      kind: 'campExit',
+      pos: { x: 505, y: 780 },
+      radius: 32,
+      triggerRadius: 58,
+      label: 'RETURN TO CAMP',
+      color: 0xe6b77a,
+      dwell: 0.85,
+    });
     if (isHost) {
       this.stations.push({
         id: 2,
@@ -377,7 +387,7 @@ export class MusterScene {
       color: s.color,
       // The rune / war-horn are walk-INTO portals; the bot effigies + removal
       // markers are pedestals.
-      portal: s.kind !== 'addbot' && s.kind !== 'removebot',
+      portal: s.kind === 'muster' || s.kind === 'start',
       selected,
       disabled,
       active: near && !disabled,

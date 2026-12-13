@@ -153,7 +153,8 @@ export default function MusterHall() {
         </div>
       ) : null}
       <div className="wb-muster-hint" aria-hidden="true">
-        Step onto the muster rune to ready up — the war-horn starts the fight.
+        Step onto the muster rune to ready up — the war-horn starts the fight. The camp gate returns
+        you to the opening camp.
         {isHost
           ? ' Fill your band with bots — step on a class effigy up top to add that class, then step on a bot marker in your band below to send it home.'
           : ''}
@@ -171,7 +172,7 @@ export default function MusterHall() {
           {error}
         </div>
       ) : null}
-      <MobileMenu {...menu} label="Lobby menu">
+      <MobileMenu {...menu} label="Lobby menu" collapsible>
         <Lobby />
       </MobileMenu>
     </div>

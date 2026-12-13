@@ -272,7 +272,7 @@ export function MainMenu() {
       {!menu.open && !showPicker && !showControls ? <TouchControls /> : null}
 
       {/* Corner panel: the classic menu, for pointer/keyboard users. */}
-      <MobileMenu {...menu} label="Menu">
+      <MobileMenu {...menu} label="Menu" collapsible>
         <div className="wb-panel wb-playground-panel" ref={panelRef}>
           <h1 className="wb-title">WARBAND</h1>
           <p className="wb-tagline">Walk to a totem — or just start swinging.</p>
