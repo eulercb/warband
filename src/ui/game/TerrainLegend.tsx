@@ -53,7 +53,8 @@ const TERRAIN_LEGEND: Record<TerrainKind, LegendEntry> = {
 const OBSTACLE_ENTRY: LegendEntry = {
   label: 'Cover',
   color: '#8a8f9c',
-  effect: 'Solid rubble that blocks ranged attacks — hide behind it.',
+  effect:
+    'All solid cover blocks movement and projectiles. Tall pillars, statues and crystals can also stop blockable waves and beams.',
 };
 
 export default function TerrainLegend() {

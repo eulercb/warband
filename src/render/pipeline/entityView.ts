@@ -224,20 +224,20 @@ const ZONE_COLORS: Record<ZoneKind, number> = {
   antimagic: 0x4bd6c6, // null-magic teal — a standable silence pool reads apart from a void
 };
 
-/** Terrain palette: [fill, edge]. Damaging kinds read hot/toxic; slows read cool. */
-const TERRAIN_COLORS: Record<TerrainKind, { fill: number; edge: number; hot: boolean }> = {
-  magma: { fill: 0xff521f, edge: 0xffc24a, hot: true },
-  ember: { fill: 0xc9591f, edge: 0xffa040, hot: true },
-  swamp: { fill: 0x4e6a24, edge: 0x8fc24a, hot: false },
-  bog: { fill: 0x3d5230, edge: 0x6f9050, hot: false },
-  ice: { fill: 0x74b3dc, edge: 0xdcf3ff, hot: false },
-  deathfog: { fill: 0x574a6e, edge: 0xa084d6, hot: true },
+/** Ground palettes use stronger, broken rims for damaging terrain. */
+const TERRAIN_COLORS: Record<TerrainKind, { fill: number; edge: number; damaging: boolean }> = {
+  magma: { fill: 0xff521f, edge: 0xffc24a, damaging: true },
+  ember: { fill: 0xc9591f, edge: 0xffa040, damaging: false },
+  swamp: { fill: 0x4e6a24, edge: 0x8fc24a, damaging: true },
+  bog: { fill: 0x3d5230, edge: 0x6f9050, damaging: false },
+  ice: { fill: 0x74b3dc, edge: 0xdcf3ff, damaging: false },
+  deathfog: { fill: 0x574a6e, edge: 0xa084d6, damaging: true },
   // Signature terrains (item 28): deep ocean and a black chasm.
-  tide: { fill: 0x1f5f9e, edge: 0x6cc6ff, hot: false },
-  abyss: { fill: 0x14101f, edge: 0x7b5cff, hot: true },
+  tide: { fill: 0x1f5f9e, edge: 0x6cc6ff, damaging: true },
+  abyss: { fill: 0x14101f, edge: 0x7b5cff, damaging: true },
   // Signature terrains (item 28 follow-up): a mire of blood and molten brimstone.
-  bloodmire: { fill: 0x6a1524, edge: 0xd0466a, hot: true },
-  brimstone: { fill: 0x7a2a10, edge: 0xff7a3d, hot: true },
+  bloodmire: { fill: 0x6a1524, edge: 0xd0466a, damaging: true },
+  brimstone: { fill: 0x7a2a10, edge: 0xff7a3d, damaging: true },
 };
 
 // ---------------------------------------------------------------------------
@@ -1961,49 +1961,41 @@ function drawZoneArming(
 // Terrain (static per-run hazards)
 // ---------------------------------------------------------------------------
 
-/**
- * Draw one static terrain patch. `timeSec` drives a slow shimmer so lava/fog
- * feel alive; `seed` (the patch id) offsets the phase so patches don't pulse in
- * lockstep. Damaging kinds glow warmer and pulse; slows read as calm pools.
- */
+/** Project the live terrain footprint; texture is optional on asset failure. */
 export function drawTerrain(
   g: Graphics,
   t: TerrainView,
   screen: Vec2,
   scale: number,
   timeSec: number,
+  textured = false,
 ): void {
-  const pal = TERRAIN_COLORS[t.kind] ?? { fill: 0x666666, edge: 0x999999, hot: false };
+  const pal = TERRAIN_COLORS[t.kind];
   const r = t.radius * scale;
   const { x, y } = screen;
   const phase = (t.id % 7) * 0.9;
-  const pulse = pal.hot
-    ? 0.1 + 0.08 * (0.5 + 0.5 * Math.sin(timeSec * 2.2 + phase))
-    : 0.06 + 0.03 * (0.5 + 0.5 * Math.sin(timeSec * 1.1 + phase));
+  const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8 + phase);
 
-  // Soft outer glow, base pool, and a brighter irregular core for texture.
-  g.circle(x, y, r).fill({ color: pal.fill, alpha: 0.16 + pulse });
-  g.circle(x, y, r).stroke({ width: 2, color: pal.edge, alpha: 0.55 });
-  const coreR = r * (0.55 + 0.05 * Math.sin(timeSec * 1.7 + phase));
-  g.circle(x, y, coreR).fill({ color: pal.edge, alpha: (pal.hot ? 0.16 : 0.08) + pulse * 0.4 });
-
-  // A few deterministic blobs so the patch doesn't read as a flat disc.
-  for (let i = 0; i < 3; i++) {
-    const a = phase + (i * Math.PI * 2) / 3 + timeSec * (pal.hot ? 0.6 : 0.25);
-    const rr = r * 0.5;
-    const bx = x + Math.cos(a) * rr * 0.6;
-    const by = y + Math.sin(a) * rr * 0.6;
-    g.circle(bx, by, r * 0.22).fill({ color: pal.edge, alpha: 0.1 + pulse * 0.3 });
+  g.circle(x, y, r).fill({ color: pal.fill, alpha: textured ? 0.1 : 0.27 + pulse * 0.06 });
+  g.circle(x, y, r).stroke({ width: 1.6, color: pal.edge, alpha: pal.damaging ? 0.48 : 0.32 });
+  if (pal.damaging) {
+    const size = Math.max(3, r * 0.065);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i * Math.PI) / 6 + phase;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const inner = r - size;
+      g.moveTo(x + dx * inner - dy * size * 0.45, y + dy * inner + dx * size * 0.45)
+        .lineTo(x + dx * r, y + dy * r)
+        .lineTo(x + dx * inner + dy * size * 0.45, y + dy * inner - dx * size * 0.45)
+        .stroke({ width: 1.6, color: pal.edge, alpha: 0.6 + 0.24 * pulse });
+    }
   }
-
-  // A bottomless lethal CORE (the abyss, item 28): a near-black void ringed by a
-  // pulsing warning band, so the deadly heart of the chasm reads at a glance — a
-  // surge that drags you in here is an environmental death.
-  if (t.lethalRadius && t.lethalRadius > 0) {
+  if (t.lethalRadius) {
     const lr = t.lethalRadius * scale;
-    const warn = 0.5 + 0.5 * Math.sin(timeSec * 3 + phase);
-    g.circle(x, y, lr).fill({ color: 0x05030a, alpha: 0.92 });
-    g.circle(x, y, lr).stroke({ width: 2, color: pal.edge, alpha: 0.5 + 0.4 * warn });
+    g.circle(x, y, lr).fill({ color: 0x05030a, alpha: 0.96 });
+    g.circle(x, y, lr).stroke({ width: 2.5, color: 0xf7c5ff, alpha: 0.71 + 0.25 * pulse });
+    g.circle(x, y, lr * 0.87).stroke({ width: 1, color: pal.edge, alpha: 0.62 });
   }
 }
 
@@ -2065,8 +2057,13 @@ export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: 
   const pal = OBSTACLE_PALETTES[kind];
   const rot = jitter(seed, 99) * Math.PI * 2;
 
-  // Grounding shadow.
-  g.ellipse(x, y + r * 0.35, r * 1.05, r * 0.5).fill({ color: 0x000000, alpha: 0.34 });
+  // The footing reaches the exact collision circle for every cover silhouette.
+  g.ellipse(x, y + r * 0.35, r * 1.05, r * 0.72).fill({ color: 0x000000, alpha: 0.42 });
+  g.circle(x, y, r).fill(pal.dark).stroke({ width: 1.5, color: pal.lit, alpha: 0.65 });
+  const bevel = r * 0.94;
+  g.moveTo(x + Math.cos(0.5) * bevel, y + Math.sin(0.5) * bevel)
+    .arc(x, y, bevel, 0.5, 2.7)
+    .stroke({ color: 0x15171c, width: 3, alpha: 0.9 });
 
   switch (kind) {
     case 'crystal': {
@@ -2090,11 +2087,15 @@ export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: 
       break;
     }
     case 'pillar': {
-      // A round column seen from above: concentric caps.
-      g.circle(x, y, r).fill({ color: pal.body });
-      g.circle(x, y, r).stroke({ width: 2, color: 0x1a1c22, alpha: 0.9 });
-      g.circle(x - r * 0.1, y - r * 0.12, r * 0.72).fill({ color: pal.lit });
-      g.circle(x - r * 0.16, y - r * 0.2, r * 0.4).fill({ color: 0x8a8f9a, alpha: 0.9 });
+      // The carved cap sits above a shaded shaft; its footing stays on the ground.
+      g.roundRect(x - r * 0.66, y - r * 0.68, r * 1.32, r * 1.42, r * 0.3).fill(pal.body);
+      g.ellipse(x, y - r * 0.61, r * 0.76, r * 0.43).fill(pal.lit);
+      g.ellipse(x - r * 0.11, y - r * 0.68, r * 0.49, r * 0.25).fill(0x8a8f9a);
+      for (const offset of [-0.39, -0.14, 0.13, 0.39]) {
+        g.moveTo(x + r * offset, y - r * 0.17)
+          .lineTo(x + r * offset, y + r * 0.54)
+          .stroke({ color: pal.dark, width: Math.max(1, r * 0.09), alpha: 0.8 });
+      }
       break;
     }
     case 'monolith':

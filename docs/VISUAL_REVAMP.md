@@ -2300,3 +2300,29 @@ work and the dedicated sound pass are tracked in the [development roadmap](DEVEL
 [Blade Flourish](images/bard-blade-flourish-desktop.png) ·
 [Sweeping Flourish](images/bard-sweeping-flourish-desktop.png) ·
 [Resounding Courage’s burst](images/bard-courage-pressure-phone.png)
+
+### Arena readability pilot
+
+Start with the Lich crypt to compare two problems that color alone did
+not solve. Ice shows fine, stationary cracks under a quiet boundary.
+Death Fog has moving wisps and a broken edge with short teeth. Apply
+the same smooth-versus-toothed edge grammar to the existing slowing
+and damaging terrain families. Preserve the Abyss's separate inner
+boundary, which marks instant death.
+
+Replace the checkerboard and decorative pillars with subdued, boss-tinted
+flagstones. The repeat is aligned to the wrapped world on both axes. Solid
+cover has a footing that reaches its actual radius, including narrow
+monoliths. Pillars show a raised cap and shaft, while rocks and stumps
+retain their low silhouettes. The pause legend describes why a pillar
+can stop blockable waves and beams in addition to ordinary projectiles.
+
+Validate the pilot at desktop and touch zoom before expanding the material
+pass. Check that narrow gaps, dark projectiles, and temporary boss warnings
+stay readable over the new floor. Next, prototype Ancient Dragon as one
+encounter with matching breath coverage, flight and re-entry tells, safe
+routes, and any summon roles the fight needs. Compare the same seeded fight
+before changing other layouts or tuning difficulty.
+
+[Crypt with Life Drain on desktop](images/arena-crypt-desktop.png) ·
+[Crypt with Life Drain on phone](images/arena-crypt-phone.png)
