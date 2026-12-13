@@ -1362,6 +1362,10 @@ export type TerrainKind =
   | 'brimstone'; // demon: molten fissures — heavy burn + light slow, drags you in
 
 export interface TerrainPatch {
+  /** Vertical radius divided by the horizontal radius. Omitted for circles. */
+  aspect?: number;
+  /** Host-only lane, with the current position published in snapshots. */
+  drift?: { homeY: number; distance: number; phase: number };
   id: EntityId;
   kind: TerrainKind;
   pos: Vec2;
@@ -1386,8 +1390,9 @@ export interface TerrainPatch {
   surgeAccum?: number;
 }
 
-/** Wire/render view of a terrain patch (static, so no interpolation needed). */
+/** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
+  aspect?: number;
   id: EntityId;
   kind: TerrainKind;
   pos: Vec2;
@@ -1412,6 +1417,7 @@ export type ObstacleKind = 'rock' | 'pillar' | 'crystal' | 'stump' | 'monolith' 
  * line of sight and body-block.
  */
 export interface Obstacle {
+  coverArt?: ObstacleView['coverArt'];
   id: EntityId;
   pos: Vec2;
   radius: number;
@@ -1423,6 +1429,7 @@ export interface Obstacle {
 
 /** Wire/render view of a cover obstacle (static; carried verbatim). */
 export interface ObstacleView {
+  coverArt?: 'sarcophagus' | 'pier';
   id: EntityId;
   pos: Vec2;
   radius: number;

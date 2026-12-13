@@ -4,7 +4,7 @@
  * The interpolator buffers authoritative snapshots (stamped with `performance.now()`
  * on arrival) and, on `sample(nowMs)`, renders `INTERP_DELAY_MS` in the past by
  * LERPing entity POSITIONS between the two snapshots that bracket that render time.
- * State, timing, facing, zones, terrain and obstacles use the newer snapshot.
+ * State, timing, facing, zones and obstacles use the newer snapshot.
  * Boss-bound indicator coordinates follow the displayed pose; world targets
  * retain their authoritative coordinates.
  *
@@ -520,14 +520,17 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
     expect(boss.telegraph).toEqual({ ...tele, origin: { x: 200, y: 200 } });
   });
 
-  it('carries zones, terrain and obstacles from the newer snapshot (statics, never interpolated)', () => {
+  it('carries static placement and interpolates a moving hazard through the seam', () => {
     const interp = new SnapshotInterpolator();
     pushAt(
       interp,
       mkSnapshot({
         tick: 1,
         groundZones: [mkZone({ id: 1, kind: 'poison' })],
-        terrain: [mkTerrain({ id: 2, kind: 'swamp' })],
+        terrain: [
+          mkTerrain({ id: 2, kind: 'swamp' }),
+          mkTerrain({ id: 4, kind: 'deathfog', pos: { x: 100, y: ARENA_H - 20 } }),
+        ],
         obstacles: [mkObstacle({ id: 3, pos: { x: 10, y: 10 } })],
       }),
       1000,
@@ -537,7 +540,10 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
       mkSnapshot({
         tick: 2,
         groundZones: [mkZone({ id: 9, kind: 'sanctuary', pos: { x: 5, y: 5 } })],
-        terrain: [mkTerrain({ id: 8, kind: 'ice', pos: { x: 6, y: 6 } })],
+        terrain: [
+          mkTerrain({ id: 8, kind: 'ice', pos: { x: 6, y: 6 } }),
+          { ...mkTerrain({ id: 4, kind: 'deathfog', pos: { x: 100, y: 20 } }), aspect: 0.47 },
+        ],
         obstacles: [mkObstacle({ id: 7, pos: { x: 7, y: 7 } })],
       }),
       1050,
@@ -549,6 +555,8 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
     expect(rs.groundZones[0].kind).toBe('sanctuary');
     expect(rs.terrain[0].id).toBe(8);
     expect(rs.terrain[0].kind).toBe('ice');
+    expect(rs.terrain[1].pos.y).toBeCloseTo(0);
+    expect(rs.terrain[1].aspect).toBe(0.47);
     expect(rs.obstacles[0].id).toBe(7);
     expect(rs.obstacles[0].pos.x).toBeCloseTo(7);
   });

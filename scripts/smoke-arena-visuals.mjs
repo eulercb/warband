@@ -27,7 +27,7 @@ try {
       }),
     );
     await page.goto(`${dev}/__arena-fixture`);
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (width) => {
       const { Renderer } = await import('/src/render/pipeline/renderer.ts');
       const { World } = await import('/src/engine/world/world.ts');
       const world = new World({
@@ -38,46 +38,54 @@ try {
       world.scene = null;
       const renderer = await Renderer.create(document.querySelector('#fixture'), world.arena);
       const [mage] = world.players;
-      mage.pos = { x: 800, y: 760 };
-      world.boss.pos = { x: 820, y: 550 };
+      mage.pos = width === 320 ? { x: 480, y: 573 } : { x: 720, y: 650 };
+      world.boss.pos = width === 320 ? { x: 635, y: 350 } : { x: 880, y: 330 };
       const state = {
         ...world.serialize(),
         arena: world.arena,
         localPlayerId: mage.id,
-        terrain: [
-          { kind: 'ice', id: 51, pos: { x: 687, y: 657 }, radius: 88 },
-          { kind: 'deathfog', id: 53, pos: { x: 914, y: 717 }, radius: 91 },
-        ],
-        obstacles: [
-          { kind: 'pillar', id: 54, pos: { x: 901, y: 576 }, radius: 34 },
-          { kind: 'rock', id: 55, pos: { x: 704, y: 788 }, radius: 30 },
-        ],
       };
       renderer.render(state);
       const scale = renderer.camera.scale;
       const hazardSprites = renderer.terrainSprites.filter((sprite) => sprite.visible);
-      const footprint = hazardSprites.map((sprite) => sprite.width / scale);
+      const footprint = hazardSprites.map((sprite) => ({
+        width: sprite.width / scale,
+        height: sprite.height / scale,
+      }));
       const floor = renderer.arenaFloor;
+      const cryptTexture = floor.texture;
       const periods = [
         (world.arena.w * scale) / (floor.tileScale.x * floor.texture.width),
         (world.arena.h * scale) / (floor.tileScale.y * floor.texture.height),
       ];
-      const { width, height } = renderer.app.screen;
+      const campState = { ...state, bosses: [], terrain: [], obstacles: [] };
+      renderer.render(campState);
+      const campTexture = floor.texture;
+      renderer.render({ ...state, bosses: [{ ...state.bosses[0], monsterId: 'dragon' }] });
+      const dragonTexture = floor.texture;
+      renderer.render(state);
+      const { height } = renderer.app.screen;
       renderer.camera.scale = width / (world.arena.w * 2.5);
       renderer.camera.center = { x: world.arena.w - 5, y: height };
       const copies = [];
       renderer.drawTiled({ x: 5, y: height }, 10, (screen) => copies.push(screen.x));
       renderer.camera.scale = scale;
-      renderer.camera.center = { x: 810, y: 655 };
+      renderer.camera.center = {
+        x: (mage.pos.x + world.boss.pos.x) / 2,
+        y: (mage.pos.y + world.boss.pos.y) / 2,
+      };
       const lich = world.boss;
       const def = world.defOf(lich);
       const drain = def.abilities.find((ability) => ability.id === 'lifeDrain');
       world.startBossAbility(lich, def, drain, mage);
       const { bosses } = world.serialize();
       renderer.render({ ...state, bosses });
+      window.drawExpedition = () => renderer.render(campState);
       return {
         liveTell: !!bosses[0].telegraph && renderer.telegraphLayer.context.instructions.length > 0,
         floorVisible: floor.visible,
+        separateCamp: cryptTexture !== campTexture && dragonTexture !== campTexture,
+        placedCover: state.obstacles.filter((cover) => cover.coverArt).length,
         footprint,
         periods,
         hasSecondNeighbor: copies.some(
@@ -89,14 +97,22 @@ try {
             ) < 0.01,
         ),
       };
-    });
+    }, width);
     assert.ok(result.floorVisible);
     assert.ok(result.liveTell);
-    assert.deepEqual(result.footprint.map(Math.round), [176, 182]);
+    assert.ok(result.separateCamp);
+    assert.equal(result.placedCover, 6);
+    assert.ok(result.footprint.some((patch) => patch.height < patch.width * 0.6));
     assert.ok(result.periods.every((period) => Math.abs(period - Math.round(period)) < 1e-6));
     assert.ok(result.hasSecondNeighbor);
     assert.deepEqual(errors, []);
-    if (shots) await page.screenshot({ path: join(shots, `crypt-${width}.png`) });
+    if (shots) {
+      await page.screenshot({ path: join(shots, `crypt-${width}.png`) });
+      if (width === 1280) {
+        await page.evaluate(() => window.drawExpedition());
+        await page.screenshot({ path: join(shots, 'expedition-1280.png') });
+      }
+    }
     console.log(`Arena floor, ice, fog, cover and seam pass at ${width}px.`);
     await page.close();
   }

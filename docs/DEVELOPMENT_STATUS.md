@@ -71,7 +71,7 @@ comparison method and evidence.
 
 | Order                                     | Development work                                                                                                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                                       | Playtest the [arena readability pilot](VISUAL_REVAMP.md#arena-readability-pilot) using the Lich crypt, shared cover footing, and terrain cues.                                         |
+| Now                                       | Playtest the [authored Lich crypt](VISUAL_REVAMP.md#authored-lich-crypt), including its open nave, side bays, moving fog and encounter-specific floor.                                 |
 | Next                                      | Apply pilot feedback, then prototype Ancient Dragon with its breath tells, flight, re-entry, cover and safe routes together.                                                           |
 | Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
 | After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |

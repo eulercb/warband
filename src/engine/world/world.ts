@@ -278,8 +278,8 @@ import {
   BRIMSTONE_SURGE_PULL,
   BRIMSTONE_SURGE_DAMAGE,
 } from '../core/constants';
-import { generateTerrain } from './terrain';
-import { generateObstacles } from './obstacles';
+import { generateCryptTerrain, terrainOverlaps, generateTerrain } from './terrain';
+import { generateCryptCover, generateObstacles } from './obstacles';
 import {
   Rng,
   mixSeed,
@@ -717,15 +717,22 @@ export class World {
       // A shared-arena pack stops ignoring each other after a grace period (item
       // 28): the first cross-boss bond can form once the fight has settled.
       if (this.bosses.length > 1) this.synergyTimer = SYNERGY_FIRST_DELAY;
-      this.terrain = this.practice ? [] : generateTerrain(ids, init.seed, () => this.allocId());
+      const crypt = init.monsterId === 'lich';
+      this.terrain = this.practice
+        ? []
+        : crypt
+          ? generateCryptTerrain(ids, init.seed, () => this.allocId())
+          : generateTerrain(ids, init.seed, () => this.allocId());
       // Cover obstacles avoid the terrain patches so cover stays readable.
       this.obstacles = this.practice
         ? []
-        : generateObstacles(
-            init.seed,
-            () => this.allocId(),
-            this.terrain.map((t) => ({ pos: t.pos, radius: t.radius })),
-          );
+        : crypt
+          ? generateCryptCover(() => this.allocId())
+          : generateObstacles(
+              init.seed,
+              () => this.allocId(),
+              this.terrain.map((t) => ({ pos: t.pos, radius: t.radius })),
+            );
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -2888,7 +2895,7 @@ export class World {
   /**
    * Apply terrain effects to players: refresh the strongest slow found while
    * inside any patch (lingers `slowDuration` after leaving), and tick contact
-   * damage per patch. Terrain never moves or expires. Boss/adds are unaffected
+   * damage per patch. Authored fog drifts within its lane. Boss/adds are unaffected
    * so terrain stays a clean positioning puzzle for the party.
    */
   private updateTerrain(dt: number): void {
@@ -2896,6 +2903,11 @@ export class World {
 
     // Signature hazards (abyss / tide) periodically SURGE — a telegraphed pull
     // toward their heart, lethal at the abyss's bottomless core (item 28).
+    for (const patch of this.terrain) {
+      const drift = patch.drift;
+      if (drift)
+        patch.pos.y = drift.homeY + drift.distance * Math.sin(this.elapsed * 0.34 + drift.phase);
+    }
     this.updateTerrainSurge(dt);
 
     // Slow: strongest (lowest mult) patch a player is standing in wins. The
@@ -2909,7 +2921,7 @@ export class World {
       let slowDur = 0;
       for (const t of this.terrain) {
         if (t.slowMult >= 1) continue;
-        if (dist(t.pos, p.pos) <= t.radius + p.radius && t.slowMult < slowest) {
+        if (terrainOverlaps(t, p.pos, p.radius) && t.slowMult < slowest) {
           slowest = t.slowMult;
           slowDur = t.slowDuration;
         }
@@ -2929,7 +2941,7 @@ export class World {
         for (const p of this.players) {
           if (p.state !== 'alive') continue;
           if (isFlying(p)) continue; // item 7 — airborne over the hazard
-          if (dist(t.pos, p.pos) <= t.radius + p.radius) {
+          if (terrainOverlaps(t, p.pos, p.radius)) {
             const dmg = t.damagePerTick * (1 - p.terrainResist);
             if (dmg > 0) damagePlayer(this, p, dmg);
           }
@@ -4799,6 +4811,7 @@ export class World {
         radius: t.radius,
         variant: t.variant,
         lethalRadius: t.lethalRadius,
+        ...(t.aspect && { aspect: t.aspect }),
       })),
       obstacles: this.obstacles.map((o) => ({
         id: o.id,
@@ -4806,6 +4819,7 @@ export class World {
         radius: o.radius,
         kind: o.kind,
         variant: o.variant,
+        ...(o.coverArt && { coverArt: o.coverArt }),
       })),
       telegraphs: this.pendingStrikes.length > 0 || this.bond ? this.worldTelegraphs() : undefined,
       events: this.events.slice(),

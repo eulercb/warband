@@ -54,3 +54,19 @@ and leave its intercepted footprint clear. For multi-pulse or channeled
 attacks, resolve this at each pulse or tick so the art resumes when protection
 runs out or moves away. Include edge coverage, overlapping protection and the
 wrap seam in encounter acceptance.
+
+### Environment brief for each encounter
+
+Start from the shipped boss's attacks, phase transitions, movement, summons,
+and existing terrain effects. Identify where the party can stand safely,
+break cover or line of sight, handle a summon, and regroup. Choose a dominant
+visual identity and a layout that gives those decisions room. In a mixed
+fight, use the lead encounter for the main route and architecture. Give a
+secondary boss a bounded accent where it adds a readable decision.
+
+Author the traversal footprint with its art. Moving hazards use shared
+simulation time and snapshots. Preserve a readable entrance, a fallback
+route, and enough space to recover between attacks. The
+[authored crypt pilot](VISUAL_REVAMP.md#authored-lich-crypt) is the first test
+of this approach. Pair future destructible cover and other terrain
+interactions with the attacks that trigger them.

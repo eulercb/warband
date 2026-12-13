@@ -15,6 +15,7 @@
  * into a positioning puzzle.
  */
 import type { MonsterId, TerrainKind, TerrainPatch, Vec2 } from '../core/types';
+import { sub } from '../core/torus';
 import { Rng } from '../core/math';
 import {
   ARENA_W,
@@ -163,6 +164,52 @@ export function themeFor(monsterIds: MonsterId[]): TerrainKind[] {
     }
   }
   return kinds.length > 0 ? kinds : [...DEFAULT_THEME];
+}
+
+/** Crypt fixtures sit in the side aisles, leaving the main nave open. */
+export function generateCryptTerrain(
+  ids: MonsterId[],
+  seed: number,
+  allocId: () => number,
+): TerrainPatch[] {
+  const patches: TerrainPatch[] = [];
+  const place = (kind: TerrainKind, x: number, y: number, radius: number, aspect: number) => {
+    const profile = PROFILES[kind];
+    const patch: TerrainPatch = {
+      id: allocId(),
+      kind,
+      pos: { x, y },
+      radius,
+      aspect,
+      tickAccum: 0,
+      damagePerTick: profile.damagePerTick,
+      slowMult: profile.slowMult,
+      slowDuration: profile.slowDuration,
+      lethalRadius: profile.lethalFrac && profile.lethalFrac * radius,
+    };
+    patches.push(patch);
+    return patch;
+  };
+  place('ice', 1165, 434, 210, 0.34);
+  place('ice', 340, 710, 146, 0.37);
+  const fog = place('deathfog', 348, 405, 158, 0.47);
+  fog.drift = { homeY: 405, distance: 110, phase: (((seed >>> 0) % 16) / 16) * Math.PI * 2 };
+  fog.pos.y = fog.drift.homeY + fog.drift.distance * Math.sin(fog.drift.phase);
+  const secondary = ids[1];
+  if (secondary) {
+    const kind = themeFor([secondary])[0];
+    // A compact secondary accent occupies its own bay. Keep a lethal core circular.
+    place(kind, 1225, 702, 78, 1);
+  }
+  return patches;
+}
+
+/** The legacy circle and shaped patches both include the actor's contact margin. */
+export function terrainOverlaps(t: TerrainPatch, pos: Vec2, margin: number): boolean {
+  const delta = sub(pos, t.pos);
+  const rx = t.radius + margin;
+  const ry = t.radius * (t.aspect ?? 1) + margin;
+  return (delta.x / rx) ** 2 + (delta.y / ry) ** 2 <= 1;
 }
 
 /** Reserved keep-clear anchors: party spawn strip (bottom center) + boss start. */
