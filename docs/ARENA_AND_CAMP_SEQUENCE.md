@@ -56,3 +56,16 @@ outside the host's view may be fighting there, and hazards, targets, and
 projectiles can persist across a wrap. Prototype cosmetic variation first.
 A later gameplay prototype should advance shared, seeded districts on an
 authoritative trigger with a warning and protected routes for spread players.
+
+## Camp access and crypt contour follow-through
+
+The opening camp and Muster Hall have desktop Hide menu and Show menu controls.
+The hall's Return to Camp gate uses the same leave-room action as the panel.
+It requires a deliberate dwell and is available to both the host and guests.
+
+The first crypt geometry slice gives the host responsibility for the fog and
+frost contours, including the fog's shape changes. The browser should show
+the same terrain edge used for movement slow, damage, and bot avoidance.
+The next geometry slice is solid cover. Move sarcophagi and piers to shared
+footprint queries before removing the visible collision bases. Then continue
+with the planned recruiting area and departure redesign.

@@ -1,8 +1,8 @@
 /**
  * Warband — per-run PROCEDURAL terrain generation. PURE TS.
  *
- * Terrain is a set of static, themed environmental hazards laid out once at
- * fight start. It is generated deterministically from the run seed so the host
+ * Terrain is a set of themed environmental hazards laid out at fight start.
+ * It is generated deterministically from the run seed so the host
  * and every client agree without extra syncing, and it is themed by the boss:
  * magma in the dragon's lair, swamp in the troll's forest, cursed ice and
  * death-fog in the lich's crypt. Twin encounters blend BOTH bosses' themes.
@@ -16,7 +16,7 @@
  */
 import type { MonsterId, TerrainKind, TerrainPatch, Vec2 } from '../core/types';
 import { sub } from '../core/torus';
-import { Rng } from '../core/math';
+import { clamp, Rng } from '../core/math';
 import {
   ARENA_W,
   ARENA_H,
@@ -166,6 +166,48 @@ export function themeFor(monsterIds: MonsterId[]): TerrainKind[] {
   return kinds.length > 0 ? kinds : [...DEFAULT_THEME];
 }
 
+const CRYPT_FROST_SHELF = [
+  [0.99, -0.03],
+  [0.87, 0.23],
+  [0.58, 0.34],
+  [0.36, 0.28],
+  [0.18, 0.4],
+  [-0.31, 0.35],
+  [-0.57, 0.24],
+  [-0.85, 0.31],
+  [-0.97, 0.08],
+  [-0.82, -0.15],
+  [-0.61, -0.22],
+  [-0.5, -0.15],
+  [-0.35, -0.3],
+  [0.02, -0.35],
+  [0.41, -0.29],
+  [0.61, -0.13],
+  [0.77, -0.2],
+];
+const CRYPT_FROST_TONGUE = [
+  [0.96, -0.13],
+  [0.72, 0.06],
+  [0.42, 0.17],
+  [0.22, 0.15],
+  [0.02, 0.29],
+  [-0.31, 0.38],
+  [-0.66, 0.33],
+  [-0.91, 0.18],
+  [-0.92, -0.02],
+  [-0.68, -0.2],
+  [-0.42, -0.25],
+  [-0.34, -0.16],
+  [-0.2, -0.25],
+  [0.13, -0.2],
+  [0.6, -0.23],
+];
+
+/** Keep the host's contact vertices compact when sent in JSON snapshots. */
+function contourPoint(x: number, y: number): Vec2 {
+  return { x: Math.round(x * 4) / 4, y: Math.round(y * 4) / 4 };
+}
+
 /** Crypt fixtures sit in the side aisles, leaving the main nave open. */
 export function generateCryptTerrain(
   ids: MonsterId[],
@@ -173,14 +215,13 @@ export function generateCryptTerrain(
   allocId: () => number,
 ): TerrainPatch[] {
   const patches: TerrainPatch[] = [];
-  const place = (kind: TerrainKind, x: number, y: number, radius: number, aspect: number) => {
+  const place = (kind: TerrainKind, x: number, y: number, radius: number) => {
     const profile = PROFILES[kind];
     const patch: TerrainPatch = {
       id: allocId(),
       kind,
       pos: { x, y },
       radius,
-      aspect,
       tickAccum: 0,
       damagePerTick: profile.damagePerTick,
       slowMult: profile.slowMult,
@@ -190,26 +231,114 @@ export function generateCryptTerrain(
     patches.push(patch);
     return patch;
   };
-  place('ice', 1165, 434, 210, 0.34);
-  place('ice', 340, 710, 146, 0.37);
-  const fog = place('deathfog', 348, 405, 158, 0.47);
+  const shelf = place('ice', 1165, 434, 210);
+  shelf.contour = CRYPT_FROST_SHELF.map(([x, y]) =>
+    contourPoint(x * shelf.radius, y * shelf.radius),
+  );
+  const tongue = place('ice', 340, 710, 146);
+  tongue.contour = CRYPT_FROST_TONGUE.map(([x, y]) =>
+    contourPoint(x * tongue.radius, y * tongue.radius),
+  );
+  const fog = place('deathfog', 348, 405, 180);
   fog.drift = { homeY: 405, distance: 110, phase: (((seed >>> 0) % 16) / 16) * Math.PI * 2 };
-  fog.pos.y = fog.drift.homeY + fog.drift.distance * Math.sin(fog.drift.phase);
+  sampleTerrainDrift(fog, 0);
   const secondary = ids[1];
   if (secondary) {
     const kind = themeFor([secondary])[0];
     // A compact secondary accent occupies its own bay. Keep a lethal core circular.
-    place(kind, 1225, 702, 78, 1);
+    place(kind, 1225, 702, 78).aspect = 1;
   }
   return patches;
 }
 
-/** The legacy circle and shaped patches both include the actor's contact margin. */
+const FOG_SAMPLE_ANGLES = Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2);
+
+/** Sample the lane and its changing lobes from the same host clock. */
+export function sampleTerrainDrift(t: TerrainPatch, elapsed: number): void {
+  const drift = t.drift;
+  if (!drift) return;
+  t.pos.y = drift.homeY + drift.distance * Math.sin(elapsed * 0.34 + drift.phase);
+  const phase = elapsed * 0.83 + drift.phase;
+  t.contour = FOG_SAMPLE_ANGLES.map((angle) => {
+    const radial =
+      t.radius *
+      (0.77 +
+        0.12 * Math.sin(3 * angle + phase) +
+        0.075 * Math.cos(5 * angle - 1.23 * phase) +
+        0.035 * Math.sin(2 * angle + 0.7 * phase));
+    return contourPoint(radial * Math.cos(angle), radial * Math.sin(angle) * 0.62);
+  });
+}
+
+/** Patches include the actor's contact margin. A contour uses circle/polygon overlap. */
 export function terrainOverlaps(t: TerrainPatch, pos: Vec2, margin: number): boolean {
   const delta = sub(pos, t.pos);
+  if (t.contour) {
+    if (Math.abs(delta.x) > t.radius + margin || Math.abs(delta.y) > t.radius + margin)
+      return false;
+    return contourBoundary(t.contour, delta).distance <= margin;
+  }
   const rx = t.radius + margin;
   const ry = t.radius * (t.aspect ?? 1) + margin;
   return (delta.x / rx) ** 2 + (delta.y / ry) ** 2 <= 1;
+}
+
+/** Flee through the closest contour edge, including the requested clearance. */
+export function terrainEscape(t: TerrainPatch, pos: Vec2, margin: number): Vec2 | null {
+  const delta = sub(pos, t.pos);
+  if (t.contour) {
+    if (Math.abs(delta.x) > t.radius + margin || Math.abs(delta.y) > t.radius + margin) return null;
+    const { distance, outward } = contourBoundary(t.contour, delta);
+    if (distance > margin) return null;
+    const strength = margin - distance + 1;
+    return { x: outward.x * strength, y: outward.y * strength };
+  }
+  if (!terrainOverlaps(t, pos, margin)) return null;
+  const distance = Math.hypot(delta.x, delta.y);
+  if (distance < 1e-6) return { x: 0, y: 0 };
+  const strength = Math.max(1, t.radius + margin - distance + 1) / distance;
+  return { x: delta.x * strength, y: delta.y * strength };
+}
+
+/** Signed distance to a clockwise polygon and the local direction out of it. */
+function contourBoundary(contour: Vec2[], point: Vec2): { distance: number; outward: Vec2 } {
+  let inside = false;
+  let distanceSquared = Infinity;
+  let dx = 0;
+  let dy = 0;
+  let nearestEdgeX = 0;
+  let nearestEdgeY = 0;
+  for (let i = 0; i < contour.length; i++) {
+    const a = contour[i];
+    const b = contour[(i + 1) % contour.length];
+    const edgeX = b.x - a.x;
+    const edgeY = b.y - a.y;
+    const edgeLengthSquared = edgeX * edgeX + edgeY * edgeY;
+    if (edgeLengthSquared === 0) continue;
+    if (a.y > point.y !== b.y > point.y && point.x < a.x + ((point.y - a.y) * edgeX) / edgeY)
+      inside = !inside;
+    const projection = ((point.x - a.x) * edgeX + (point.y - a.y) * edgeY) / edgeLengthSquared;
+    const along = clamp(projection, 0, 1);
+    const distanceX = point.x - (a.x + along * edgeX);
+    const distanceY = point.y - (a.y + along * edgeY);
+    const squared = distanceX * distanceX + distanceY * distanceY;
+    if (squared >= distanceSquared) continue;
+    distanceSquared = squared;
+    dx = distanceX;
+    dy = distanceY;
+    nearestEdgeX = edgeX;
+    nearestEdgeY = edgeY;
+  }
+  const distance = Math.sqrt(distanceSquared);
+  if (distance < 1e-6) {
+    const edgeLength = Math.hypot(nearestEdgeX, nearestEdgeY);
+    return {
+      distance: 0,
+      outward: { x: nearestEdgeY / edgeLength, y: -nearestEdgeX / edgeLength },
+    };
+  }
+  const signed = inside ? -distance : distance;
+  return { distance: signed, outward: { x: dx / signed, y: dy / signed } };
 }
 
 /** Reserved keep-clear anchors: party spawn strip (bottom center) + boss start. */

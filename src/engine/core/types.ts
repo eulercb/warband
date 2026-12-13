@@ -1337,14 +1337,12 @@ export type ZoneKind =
   | 'antimagic';
 
 // ---------------------------------------------------------------------------
-// Terrain (static, per-run environmental hazards)
+// Terrain (per-run environmental hazards)
 // ---------------------------------------------------------------------------
 
 /**
- * A themed environmental hazard laid out once at fight start (seeded, so host
- * and clients agree). Terrain never moves or expires; it slows and/or damages
- * players standing inside. Themed by the boss (magma in the dragon's lair,
- * swamp in the troll's forest, cursed ice in the lich's crypt).
+ * A themed environmental hazard. The host lays out permanent patches at
+ * fight start and can also move their footprints or place temporary hazards.
  */
 export type TerrainKind =
   | 'magma' // dragon: burns (damage) + brief scorch slow
@@ -1364,7 +1362,9 @@ export type TerrainKind =
 export interface TerrainPatch {
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
   aspect?: number;
-  /** Host-only lane, with the current position published in snapshots. */
+  /** Clockwise boundary offsets from pos. Stable vertex order for moving contours. */
+  contour?: Vec2[];
+  /** Host-only lane, with the current position and boundary published in snapshots. */
   drift?: { homeY: number; distance: number; phase: number };
   id: EntityId;
   kind: TerrainKind;
@@ -1393,6 +1393,8 @@ export interface TerrainPatch {
 /** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
   aspect?: number;
+  /** Clockwise boundary offsets from pos, sampled by the host. */
+  contour?: Vec2[];
   id: EntityId;
   kind: TerrainKind;
   pos: Vec2;
@@ -1539,6 +1541,7 @@ export type StationKind =
   | 'host' // commit: raise your banner (host a room)
   | 'join' // walk into the join portal
   | 'controls' // open the controls/rebinding overlay
+  | 'campExit' // lobby: leave the room and return to camp
   | 'muster' // lobby: step on to ready up
   | 'start' // lobby: host steps on to start the fight
   | 'addbot' // lobby: host steps on a class effigy to add a bot of that class (item 1, refId = ClassId)
@@ -2401,7 +2404,7 @@ export interface Snapshot {
   projectiles: ProjectileView[];
   groundZones: ZoneView[];
   apparitions?: ApparitionView[];
-  /** Static per-run terrain hazards (never move; carried verbatim). */
+  /** Terrain hazards with their current positions and footprints. */
   terrain: TerrainView[];
   /** Static per-run cover obstacles that block ranged attacks. */
   obstacles: ObstacleView[];

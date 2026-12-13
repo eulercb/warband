@@ -21,7 +21,7 @@ import { drawAuraField, drawBubble, drawSupportSymbol, supportStateKind } from '
  *
  * Style: clean geometric minimalist top-down, all procedural (no assets).
  */
-import type { Graphics, Texture } from 'pixi.js';
+import { Matrix, type Graphics, type Texture } from 'pixi.js';
 import type {
   PlayerView,
   BossView,
@@ -1964,7 +1964,7 @@ function drawZoneArming(
 }
 
 // ---------------------------------------------------------------------------
-// Terrain (static per-run hazards)
+// Terrain (per-run hazards)
 // ---------------------------------------------------------------------------
 
 /** Project the live terrain footprint; texture is optional on asset failure. */
@@ -1982,6 +1982,18 @@ export function drawTerrain(
   const phase = (t.id % 7) * 0.9;
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8 + phase);
 
+  if (t.contour) {
+    drawTerrainContour(
+      g,
+      t.contour,
+      screen,
+      scale,
+      texture,
+      t.kind === 'deathfog',
+      timeSec + phase,
+    );
+    return;
+  }
   if (t.aspect !== undefined && (t.kind === 'ice' || t.kind === 'deathfog')) {
     const h = r * t.aspect;
     const fog = t.kind === 'deathfog';
@@ -2039,6 +2051,46 @@ export function drawTerrain(
     g.circle(x, y, lr).fill({ color: 0x05030a, alpha: 0.96 });
     g.circle(x, y, lr).stroke({ width: 2.5, color: 0xf7c5ff, alpha: 0.71 + 0.25 * pulse });
     g.circle(x, y, lr * 0.87).stroke({ width: 1, color: pal.edge, alpha: 0.62 });
+  }
+}
+
+function drawTerrainContour(
+  g: Graphics,
+  contour: Vec2[],
+  { x, y }: Vec2,
+  scale: number,
+  texture: Texture | undefined,
+  fog: boolean,
+  time: number,
+): void {
+  const points = contour.map((p) => ({ x: x + p.x * scale, y: y + p.y * scale }));
+  g.poly(points).fill({ color: fog ? 0x794197 : 0x386f92, alpha: fog ? 0.55 : 0.9 });
+  if (texture) {
+    // Use the opaque interior of the material tile and clip it to the occupied edge.
+    const driftX = fog ? Math.sin(time * 0.78) * 0.17 : 0;
+    const driftY = fog ? Math.cos(time * 0.49) * 0.11 : 0;
+    const matrix = new Matrix(1.8, 0, 0, 1.8, -0.4 + driftX, -0.4 + driftY);
+    g.poly(points).fill({ texture, matrix, alpha: fog ? 0.61 : 0.92 });
+    if (fog) {
+      // A second, slower layer breaks up the motion as the cloud changes shape.
+      const counterflow = new Matrix(2.3, 0, 0, 1.9, -0.62 - driftX, -0.47 - driftY);
+      g.poly(points).fill({ texture, matrix: counterflow, alpha: 0.31 });
+    }
+  }
+
+  // Narrow tapered folds follow the contour without growing the contact area.
+  for (let i = 0; i < points.length; i += fog ? 2 : 1) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const c = points[(i + 2) % points.length];
+    const flicker = fog ? 0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.24) : jitter(19, i);
+    const bend = fog ? b : { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+    const depth = fog ? 0.12 + flicker * 0.14 : 0.05 + flicker * 0.12;
+    const inset = { x: bend.x + (x - bend.x) * depth, y: bend.y + (y - bend.y) * depth };
+    g.poly(fog ? [a, b, c, inset] : [a, b, inset]).fill({
+      color: fog ? 0xd09bea : a.y > b.y ? 0xcde8f2 : 0x315875,
+      alpha: fog ? 0.06 + 0.14 * flicker : 0.29 + 0.13 * flicker,
+    });
   }
 }
 
@@ -2406,6 +2458,31 @@ export function drawStation(
   const disabled = st.disabled === true;
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2 + st.id);
 
+  if (st.kind === 'campExit') {
+    drawCampMenu(
+      g,
+      {
+        id: st.id,
+        pos: st.pos,
+        kind: 'host',
+        radius: st.radius,
+        triggerRadius: st.triggerRadius,
+        active,
+      },
+      screen,
+      scale,
+      timeSec,
+      color,
+    );
+    const progress = st.channel ?? 0;
+    if (progress > 0) {
+      const span = 42 * scale;
+      g.moveTo(x - span / 2, y + 29 * scale)
+        .lineTo(x - span / 2 + span * progress, y + 29 * scale)
+        .stroke({ color: 0xffe5a8, width: Math.max(2, scale * 3), cap: 'round' });
+    }
+    return;
+  }
   const ringR = st.triggerRadius * scale;
   const hasRig = st.kind === 'class' || st.kind === 'addbot';
   if (hasRig) {

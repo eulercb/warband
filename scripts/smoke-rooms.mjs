@@ -29,9 +29,14 @@ try {
       else await button(name).click();
     };
     await page.goto(process.env.ROOM_SMOKE_URL || 'http://localhost:5173/');
+    await page.waitForSelector('.wb-playground-root canvas');
     await page.evaluate(async () => {
-      const { Renderer } = await import('/src/render/pipeline/renderer.ts');
-      const { useStore } = await import('/src/ui/state/store.ts');
+      const loadedModule = (path) =>
+        performance
+          .getEntriesByType('resource')
+          .find((entry) => new URL(entry.name).pathname === path)?.name || path;
+      const { Renderer } = await import(loadedModule('/src/render/pipeline/renderer.ts'));
+      const { useStore } = await import(loadedModule('/src/ui/state/store.ts'));
       window.roomState = useStore.getState;
       const original = Renderer.prototype.render;
       Renderer.prototype.render = function (state, presentation) {
@@ -76,6 +81,14 @@ try {
       await page.getByRole('region', { name: label }).waitFor();
       await click('Close guide');
     };
+    const checkDesktopCollapse = async (panelButton) => {
+      if (mobile) return;
+      await click('Hide menu');
+      assert.equal(await button(panelButton).count(), 0);
+      assert.equal(await button('Show menu').getAttribute('aria-expanded'), 'false');
+      await click('Show menu');
+      await button(panelButton).waitFor();
+    };
     const checkRecruitLabels = async (kind) => {
       const { stations, texts } = await page.evaluate(() => window.roomProbe);
       const recruits = stations.filter((station) => station.kind === kind && station.refId);
@@ -87,6 +100,7 @@ try {
     };
     await checkGuide('Camp guide');
     await checkRecruitLabels('class');
+    await checkDesktopCollapse('Host Game');
     if (mobile) await click('Menu');
     await click('Host Game');
     await checkGuide('Host setup guide');
@@ -111,6 +125,27 @@ try {
     await checkGuide('Lobby guide');
     await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'muster'));
     await checkRecruitLabels('addbot');
+    assert.ok(
+      await page.evaluate(() => window.roomProbe.stations.some((s) => s.kind === 'campExit')),
+    );
+    await checkDesktopCollapse('Leave');
+    if (!mobile) {
+      await click('Hide menu');
+      const gate = await page.evaluate(
+        () => window.roomProbe.stations.find((station) => station.kind === 'campExit').pos,
+      );
+      await page.keyboard.down('a');
+      try {
+        await page.waitForFunction((x) => window.roomProbe.hero.x <= x + 40, gate.x);
+      } finally {
+        await page.keyboard.up('a');
+      }
+      await page.waitForFunction(() => window.roomState().phase === 'menu');
+      await click('Host Game');
+      await click('List view');
+      await click('Create Room');
+      await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'muster'));
+    }
     if (mobile) await click('Lobby menu');
     // Preserve the classic bot path and ready/start flow while guide UI is present.
     await page

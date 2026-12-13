@@ -208,12 +208,8 @@ export class SnapshotInterpolator {
     const adds = this.lerpAdds(from, carry, t);
     const projectiles = this.lerpProjectiles(from, carry, t);
 
-    // Follow moving terrain between host snapshots. Footprint and kind come from the carry.
     const groundZones: ZoneView[] = carry.groundZones.map((z) => ({ ...z }));
-    const terrain: TerrainView[] = carry.terrain.map((patch) => ({
-      ...patch,
-      pos: this.lerpVec(from?.terrain.find((old) => old.id === patch.id)?.pos, patch.pos, t),
-    }));
+    const terrain = this.lerpTerrain(from, carry, t);
     const obstacles: ObstacleView[] = carry.obstacles.map((o) => ({ ...o }));
     const telegraphs = carry.telegraphs ? carry.telegraphs.map((t) => ({ ...t })) : undefined;
     const events = this.collectEvents();
@@ -257,6 +253,27 @@ export class SnapshotInterpolator {
     // not the whole arena.
     const nb = nearestCopy(b, a);
     return wrapPos({ x: a.x + (nb.x - a.x) * t, y: a.y + (nb.y - a.y) * t });
+  }
+
+  private lerpTerrain(from: Snapshot | null, carry: Snapshot, t: number): TerrainView[] {
+    const prev = from ? indexById(from.terrain) : null;
+    return carry.terrain.map((patch) => {
+      const old = prev?.get(patch.id);
+      const oldContour = old?.contour;
+      const contour = patch.contour;
+      return {
+        ...patch,
+        pos: this.lerpVec(old?.pos, patch.pos, t),
+        // Vertices are local offsets. Only the shared origin wraps across the seam.
+        contour:
+          old?.kind === patch.kind && oldContour && contour?.length === oldContour.length
+            ? contour.map((point, i) => ({
+                x: oldContour[i].x + (point.x - oldContour[i].x) * t,
+                y: oldContour[i].y + (point.y - oldContour[i].y) * t,
+              }))
+            : contour,
+      };
+    });
   }
 
   private lerpPlayers(from: Snapshot | null, carry: Snapshot, t: number): PlayerView[] {

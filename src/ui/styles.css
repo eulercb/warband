@@ -3257,3 +3257,25 @@ body {
 .wb-mechanics-reference p {
   margin: 0.75em 0;
 }
+
+.wb-desktop-room-toggle {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  z-index: 8;
+  padding: 5px 10px;
+  background: rgba(20, 20, 29, 0.94);
+}
+
+.wb-camp-root .wb-desktop-room-toggle {
+  top: 58px;
+  left: 14px;
+}
+
+.wb-muster-hall .wb-desktop-room-menu .wb-screen {
+  padding-top: 48px;
+}
+
+.wb-muster-hall .wb-desktop-room-menu .wb-lobby-panel {
+  max-height: calc(100vh - 64px);
+}

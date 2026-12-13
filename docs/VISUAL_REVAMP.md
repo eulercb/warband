@@ -2372,3 +2372,22 @@ the separate arena-size prototype, is tracked in the [implementation sequence](A
 
 [Camp recruits and landmarks](images/expedition-recruits-desktop.png) ·
 [Mage selection on phone](images/expedition-mage-selection-phone.png)
+
+### Camp access and irregular crypt terrain
+
+Use Hide menu and Show menu to keep the desktop walking space clear in
+the opening camp and Muster Hall. The Return to Camp gate in the hall
+leaves the current room after a deliberate dwell. It works through the
+same session path as Leave.
+
+The crypt's frost shelves have individually authored outlines. The fog
+changes its contour as it drifts. The host uses those edges for terrain
+contact and bot navigation, and clients interpolate the position and
+edge together. Materials follow those footprints so the visual edge
+gives players a useful cue for where to step.
+
+[Crypt hazards on desktop](images/arena-crypt-contours-desktop.png) ·
+[Crypt hazards on phone](images/arena-crypt-contours-phone.png)
+
+Sarcophagus and pier collision follows as a separate change to shared
+cover queries. See the [camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md).

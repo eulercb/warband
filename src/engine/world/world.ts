@@ -278,7 +278,12 @@ import {
   BRIMSTONE_SURGE_PULL,
   BRIMSTONE_SURGE_DAMAGE,
 } from '../core/constants';
-import { generateCryptTerrain, terrainOverlaps, generateTerrain } from './terrain';
+import {
+  generateCryptTerrain,
+  generateTerrain,
+  sampleTerrainDrift,
+  terrainOverlaps,
+} from './terrain';
 import { generateCryptCover, generateObstacles } from './obstacles';
 import {
   Rng,
@@ -2889,7 +2894,7 @@ export class World {
   }
 
   // -------------------------------------------------------------------------
-  // Terrain (static per-run hazards)
+  // Terrain (per-run hazards)
   // -------------------------------------------------------------------------
 
   /**
@@ -2901,13 +2906,8 @@ export class World {
   private updateTerrain(dt: number): void {
     if (this.terrain.length === 0) return;
 
-    // Signature hazards (abyss / tide) periodically SURGE — a telegraphed pull
-    // toward their heart, lethal at the abyss's bottomless core (item 28).
-    for (const patch of this.terrain) {
-      const drift = patch.drift;
-      if (drift)
-        patch.pos.y = drift.homeY + drift.distance * Math.sin(this.elapsed * 0.34 + drift.phase);
-    }
+    for (const patch of this.terrain) sampleTerrainDrift(patch, this.elapsed);
+    // Signature hazards periodically telegraph a pull toward their heart.
     this.updateTerrainSurge(dt);
 
     // Slow: strongest (lowest mult) patch a player is standing in wins. The
@@ -4812,6 +4812,7 @@ export class World {
         variant: t.variant,
         lethalRadius: t.lethalRadius,
         ...(t.aspect && { aspect: t.aspect }),
+        ...(t.contour && { contour: t.contour.map((point) => ({ ...point })) }),
       })),
       obstacles: this.obstacles.map((o) => ({
         id: o.id,

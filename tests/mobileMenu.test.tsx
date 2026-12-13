@@ -4,10 +4,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import MobileMenu from '../src/ui/game/MobileMenu';
 import { useMobileMenu } from '../src/ui/game/useMobileMenu';
 
-function Menu() {
+function Menu({ collapsible = false }: { collapsible?: boolean }) {
   const menu = useMobileMenu();
   return (
-    <MobileMenu {...menu} label="Menu">
+    <MobileMenu {...menu} label="Menu" collapsible={collapsible}>
       <button>Host</button>
     </MobileMenu>
   );
@@ -59,4 +59,16 @@ describe('touch menu fallback', () => {
     render(<Menu />);
     expect(screen.getByRole('button', { name: 'Host' })).toBeTruthy();
   });
+});
+
+it('collapses the desktop overlay and reopens it with keyboard-accessible controls', () => {
+  vi.stubGlobal('matchMedia', undefined);
+  render(<Menu collapsible />);
+  const toggle = screen.getByRole('button', { name: 'Hide menu' });
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('button', { name: 'Host' })).toBeNull();
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(screen.getByRole('button', { name: 'Show menu' }));
+  expect(screen.getByRole('button', { name: 'Host' })).toBeTruthy();
 });

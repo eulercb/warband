@@ -190,12 +190,28 @@ try {
           await hold('a2', 'KeyE', () => flow.waitFor());
           // The dash owns the hero until landing; release, then press after it finishes.
           await page.waitForTimeout(700);
+          // A hit can consume the parry while Playwright releases the input.
+          // Record its HUD appearance before pressing the spender.
+          if (passiveId === 'openhand_flowguard')
+            await page.evaluate(() => {
+              const hud = document.querySelector('.hud-selfhp');
+              const observer = new MutationObserver(() => {
+                if (!hud.querySelector('[title^="Parry prepared:"]')) return;
+                hud.dataset.sawFlowParry = 'true';
+                observer.disconnect();
+              });
+              observer.observe(hud, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['title'],
+              });
+            });
           await hold('a3', 'KeyR', () => flow.waitFor({ state: 'hidden' }));
           if (passiveId === 'openhand_flowguard')
             await page
-              .locator('.hud-selfhp')
-              .getByTitle(/Parry prepared/)
-              .waitFor();
+              .locator('.hud-selfhp[data-saw-flow-parry="true"]')
+              .waitFor({ state: 'attached' });
         }
       }
       if (mobile) {

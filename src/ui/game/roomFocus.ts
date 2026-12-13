@@ -26,6 +26,7 @@ const DETAILS: Record<StationKind, string> = {
   host: 'Stand in this portal to create the room. List view also has Create Room.',
   join: 'Open the room-code form to join a friend.',
   controls: 'Open input instructions and rebinding.',
+  campExit: 'Stand here to leave the room and return to the opening camp.',
   muster: 'Stand here to ready up. Step off and back on to stand down.',
   start: 'The host starts the fight here once the whole band is ready.',
   addbot: 'The host can stand here to add a bot of this class, while the band has space.',

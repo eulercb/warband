@@ -47,11 +47,16 @@ try {
       };
       renderer.render(state);
       const scale = renderer.camera.scale;
-      const hazardSprites = renderer.terrainSprites.filter((sprite) => sprite.visible);
-      const footprint = hazardSprites.map((sprite) => ({
-        width: sprite.width / scale,
-        height: sprite.height / scale,
-      }));
+      const footprint = state.terrain.filter((patch) => patch.contour?.length > 8);
+      const renderedTerrain = renderer.terrainLayer.context.instructions.length > 0;
+      const before = state.terrain.find((patch) => patch.kind === 'deathfog');
+      world.boss.decisionTimer = 999;
+      for (let i = 0; i < 45; i++) world.step(0.02, new Map());
+      const advanced = world.serialize().terrain;
+      const after = advanced.find((patch) => patch.kind === 'deathfog');
+      const fogMorphed =
+        before.pos.y !== after.pos.y &&
+        JSON.stringify(before.contour) !== JSON.stringify(after.contour);
       const floor = renderer.arenaFloor;
       const cryptTexture = floor.texture;
       const periods = [
@@ -79,14 +84,16 @@ try {
       const drain = def.abilities.find((ability) => ability.id === 'lifeDrain');
       world.startBossAbility(lich, def, drain, mage);
       const { bosses } = world.serialize();
-      renderer.render({ ...state, bosses });
+      renderer.render({ ...state, bosses, terrain: advanced });
       window.drawExpedition = () => renderer.render(campState);
       return {
         liveTell: !!bosses[0].telegraph && renderer.telegraphLayer.context.instructions.length > 0,
         floorVisible: floor.visible,
         separateCamp: cryptTexture !== campTexture && dragonTexture !== campTexture,
         placedCover: state.obstacles.filter((cover) => cover.coverArt).length,
-        footprint,
+        contouredTerrain: footprint.length,
+        renderedTerrain,
+        fogMorphed,
         periods,
         hasSecondNeighbor: copies.some(
           (x) =>
@@ -102,7 +109,9 @@ try {
     assert.ok(result.liveTell);
     assert.ok(result.separateCamp);
     assert.equal(result.placedCover, 6);
-    assert.ok(result.footprint.some((patch) => patch.height < patch.width * 0.6));
+    assert.equal(result.contouredTerrain, 3);
+    assert.ok(result.renderedTerrain);
+    assert.ok(result.fogMorphed);
     assert.ok(result.periods.every((period) => Math.abs(period - Math.round(period)) < 1e-6));
     assert.ok(result.hasSecondNeighbor);
     assert.deepEqual(errors, []);

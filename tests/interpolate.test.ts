@@ -125,6 +125,7 @@ function mkTerrain(over: Partial<TerrainView> & Pick<TerrainView, 'id'>): Terrai
     kind: over.kind ?? 'magma',
     pos: over.pos ?? { x: 0, y: 0 },
     radius: over.radius ?? 100,
+    contour: over.contour,
   };
 }
 
@@ -520,8 +521,18 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
     expect(boss.telegraph).toEqual({ ...tele, origin: { x: 200, y: 200 } });
   });
 
-  it('carries static placement and interpolates a moving hazard through the seam', () => {
+  it('carries static placement and interpolates a moving hazard and its contour through the seam', () => {
     const interp = new SnapshotInterpolator();
+    const fromContour = [
+      { x: -100, y: -10 },
+      { x: 80, y: -25 },
+      { x: 0, y: 40 },
+    ];
+    const toContour = [
+      { x: -84, y: -14 },
+      { x: 90, y: -35 },
+      { x: 4, y: 60 },
+    ];
     pushAt(
       interp,
       mkSnapshot({
@@ -529,7 +540,13 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
         groundZones: [mkZone({ id: 1, kind: 'poison' })],
         terrain: [
           mkTerrain({ id: 2, kind: 'swamp' }),
-          mkTerrain({ id: 4, kind: 'deathfog', pos: { x: 100, y: ARENA_H - 20 } }),
+          mkTerrain({
+            id: 4,
+            kind: 'deathfog',
+            pos: { x: 100, y: ARENA_H - 20 },
+            contour: fromContour,
+          }),
+          mkTerrain({ id: 8, kind: 'ice', pos: { x: 2, y: 2 } }),
         ],
         obstacles: [mkObstacle({ id: 3, pos: { x: 10, y: 10 } })],
       }),
@@ -541,8 +558,8 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
         tick: 2,
         groundZones: [mkZone({ id: 9, kind: 'sanctuary', pos: { x: 5, y: 5 } })],
         terrain: [
-          mkTerrain({ id: 8, kind: 'ice', pos: { x: 6, y: 6 } }),
-          { ...mkTerrain({ id: 4, kind: 'deathfog', pos: { x: 100, y: 20 } }), aspect: 0.47 },
+          mkTerrain({ id: 8, kind: 'ice', pos: { x: 6, y: 6 }, contour: fromContour }),
+          mkTerrain({ id: 4, kind: 'deathfog', pos: { x: 120, y: 20 }, contour: toContour }),
         ],
         obstacles: [mkObstacle({ id: 7, pos: { x: 7, y: 7 } })],
       }),
@@ -555,8 +572,14 @@ describe('SnapshotInterpolator — non-positional fields from the newer snapshot
     expect(rs.groundZones[0].kind).toBe('sanctuary');
     expect(rs.terrain[0].id).toBe(8);
     expect(rs.terrain[0].kind).toBe('ice');
+    expect(rs.terrain[0].contour).toEqual(fromContour);
+    expect(rs.terrain[1].pos.x).toBeCloseTo(110);
     expect(rs.terrain[1].pos.y).toBeCloseTo(0);
-    expect(rs.terrain[1].aspect).toBe(0.47);
+    expect(rs.terrain[1].contour).toEqual([
+      { x: -92, y: -12 },
+      { x: 85, y: -30 },
+      { x: 2, y: 50 },
+    ]);
     expect(rs.obstacles[0].id).toBe(7);
     expect(rs.obstacles[0].pos.x).toBeCloseTo(7);
   });

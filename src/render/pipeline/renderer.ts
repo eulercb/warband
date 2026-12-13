@@ -191,7 +191,7 @@ export class Renderer {
       this.floorLayer,
       this.arenaFloor,
       this.terrainArt,
-      this.terrainLayer, // static per-run hazards, under the action
+      this.terrainLayer, // per-run hazards, under the action
       this.fieldMaterialLayer,
       this.obstaclesLayer, // solid cover, above terrain
       this.zonesLayer,
@@ -1143,7 +1143,7 @@ export class Renderer {
             ? this.arenaArt['death-fog']
             : undefined;
       this.drawTiled(t.pos, t.radius * Math.max(1, t.aspect ?? 1), (screen) => {
-        if (texture) {
+        if (texture && !t.contour) {
           let sprite = this.terrainSprites[used];
           if (!sprite) {
             sprite = new Sprite(texture);
