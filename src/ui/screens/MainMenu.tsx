@@ -100,6 +100,7 @@ export function MainMenu() {
     let armedTotem: string | null = null; // trigger re-arms after stepping off
     let lastDwellFrac = -1; // last frac pushed to React (-1 = none shown)
     let lastNow = 0;
+    let stationCommitTimer: ReturnType<typeof setTimeout> | undefined;
 
     const st = useStore.getState();
     const playground = new Playground(st.localName || 'Hero', st.localClass);
@@ -209,7 +210,12 @@ export function MainMenu() {
             dwellS = 0;
             lastDwellFrac = -1;
             setDwell(null);
-            trigger(active.kind);
+            playground.confirmSelection(active.pos);
+            if (stationCommitTimer === undefined)
+              stationCommitTimer = setTimeout(() => {
+                stationCommitTimer = undefined;
+                trigger(active.kind);
+              }, 175);
           }
         }
 
@@ -225,6 +231,7 @@ export function MainMenu() {
     return () => {
       disposed = true;
       clearTimeout(introTimer);
+      clearTimeout(stationCommitTimer);
       cancelAnimationFrame(raf);
       input?.dispose();
       renderer?.dispose();

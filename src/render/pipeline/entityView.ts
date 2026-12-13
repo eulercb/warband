@@ -1,3 +1,4 @@
+import { drawCampMenu, drawClassCamp, drawStrawDummy } from './campVisuals';
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
 import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
 import { drawEarthTotem, drawTotemAbsorption } from '../overlays/totemVisual';
@@ -484,6 +485,11 @@ export function drawBoss(
 
   // Affix corona (Vampiric / Frenzied / … — elite look). Geometry path.
   drawAffixAura(g, x, y, r, b.affixes, timeSec);
+
+  if (b.monsterId === 'dummy') {
+    drawStrawDummy(g, screen, r, flash);
+    return;
+  }
 
   // Grounding shadow.
   g.ellipse(x, y + r * 0.5, r * 1.0, r * 0.45).fill({ color: 0x000000, alpha: 0.28 });
@@ -2234,11 +2240,6 @@ export const TOTEM_COLORS: Record<TotemView['kind'], number> = {
   controls: 0x5bbf7a, // green — practical matters
 };
 
-/**
- * Draw one playground totem: a carved standing stone with a colored rune eye
- * and a trigger ring that lights up when the local hero steps inside. `timeSec`
- * drives a slow idle pulse; activation blooms the ring and the eye.
- */
 export function drawTotem(
   g: Graphics,
   t: TotemView,
@@ -2246,37 +2247,7 @@ export function drawTotem(
   scale: number,
   timeSec: number,
 ): void {
-  const { x, y } = screen;
-  const r = t.radius * scale;
-  const color = TOTEM_COLORS[t.kind];
-  const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2 + t.id);
-  const active = t.active === true;
-
-  // Trigger ring: faint while idle, bright bloom when the hero is inside.
-  const ringR = t.triggerRadius * scale;
-  g.circle(x, y, ringR).stroke({
-    width: active ? 3 : 1.5,
-    color,
-    alpha: active ? 0.65 : 0.16 + pulse * 0.06,
-  });
-  if (active) g.circle(x, y, ringR).fill({ color, alpha: 0.06 });
-
-  // Grounding shadow + carved stone body.
-  g.ellipse(x, y + r * 0.4, r * 1.15, r * 0.55).fill({ color: 0x000000, alpha: 0.35 });
-  const w = r * 1.1;
-  const h = r * 1.7;
-  g.rect(x - w / 2, y - h / 2, w, h).fill({ color: 0x2e2a36 });
-  g.rect(x - w / 2, y - h / 2, w, h).stroke({ width: 2, color: 0x14121a, alpha: 0.95 });
-  g.rect(x - w / 2 + 3, y - h / 2 + 3, w * 0.5, h - 6).fill({ color: 0x413b4d, alpha: 0.8 });
-
-  // Rune eye + notches in the totem's color.
-  const eyeR = r * 0.34 * (active ? 1.25 : 1);
-  g.circle(x, y - h * 0.12, eyeR + 4).fill({ color, alpha: active ? 0.5 : 0.18 + pulse * 0.1 });
-  g.circle(x, y - h * 0.12, eyeR).fill({ color, alpha: active ? 1 : 0.75 });
-  for (let i = 0; i < 2; i++) {
-    const ny = y + h * 0.16 + i * h * 0.16;
-    g.rect(x - w * 0.24, ny, w * 0.48, 2.5).fill({ color, alpha: 0.55 });
-  }
+  drawCampMenu(g, t, screen, scale, timeSec, TOTEM_COLORS[t.kind]);
 }
 
 /** Reward-room relic colors: gold for generic boons, violet for class boons,
@@ -2420,13 +2391,7 @@ export function drawVortex(
   }
 }
 
-/**
- * Draw a diegetic menu station. Dispatches by kind: class/boss effigies are lit
- * pedestals (a banner-shard, or the boss's own silhouette); tier gates are
- * labelled banners; and `portal` stations (host / run-mode / muster…) are
- * swirling gateways you walk into. All share a ground ring + a channel arc that
- * fills while the hero dwells to commit.
- */
+/** Draw menu furniture and dwell progress beneath the player and station rigs. */
 export function drawStation(
   g: Graphics,
   st: StationView,
@@ -2441,26 +2406,40 @@ export function drawStation(
   const disabled = st.disabled === true;
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2 + st.id);
 
-  // Shared ground ring.
   const ringR = st.triggerRadius * scale;
-  const ringColor = disabled ? 0x555560 : selected ? 0xf2c14e : color;
-  g.circle(x, y, ringR).stroke({
-    width: selected ? 3 : active ? 2.4 : 1.3,
-    color: ringColor,
-    alpha: disabled ? 0.2 : selected ? 0.75 : active ? 0.5 : 0.14 + pulse * 0.06,
-  });
-  if ((selected || active) && !disabled) g.circle(x, y, ringR).fill({ color, alpha: 0.05 });
-
-  // Shared channel arc (dwell-to-commit).
-  if (st.channel && st.channel > 0) {
-    const a0 = -Math.PI / 2;
-    g.arc(x, y, ringR - 2, a0, a0 + st.channel * Math.PI * 2).stroke({
-      width: 3.5,
-      color: 0xffe066,
-      alpha: 0.95,
+  const hasRig = st.kind === 'class' || st.kind === 'addbot';
+  if (hasRig) {
+    drawClassCamp(g, st, screen, scale);
+  } else {
+    const ringColor = disabled ? 0x555560 : selected ? 0xf2c14e : color;
+    g.circle(x, y, ringR).stroke({
+      width: selected ? 3 : active ? 2.4 : 1.3,
+      color: ringColor,
+      alpha: disabled ? 0.2 : selected ? 0.75 : active ? 0.5 : 0.14 + pulse * 0.06,
     });
+    if ((selected || active) && !disabled) g.circle(x, y, ringR).fill({ color, alpha: 0.05 });
   }
 
+  // Shared channel arc (dwell-to-commit).
+  if (hasRig && st.channel) {
+    const width = st.radius * scale;
+    const yPad = y + 18 * scale;
+    g.moveTo(x - width, yPad)
+      .lineTo(x - width + 2 * width * st.channel, yPad)
+      .stroke({ color: 0xffe5a8, width: Math.max(2, scale * 3), cap: 'round' });
+  } else if (st.channel && st.channel > 0) {
+    const a0 = -Math.PI / 2;
+    const radius = Math.max(1, ringR - 2);
+    g.moveTo(x, y - radius)
+      .arc(x, y, radius, a0, a0 + st.channel * Math.PI * 2)
+      .stroke({
+        width: 3.5,
+        color: 0xffe066,
+        alpha: 0.95,
+      });
+  }
+
+  if (hasRig) return;
   if (st.portal) {
     drawPortalStation(g, st, x, y, scale, timeSec);
     return;
@@ -2476,9 +2455,7 @@ export function drawStation(
   drawEffigyStation(g, color, st, x, y, scale, timeSec);
 }
 
-/** Class effigy / modifier toggle: a tall banner-shard in the accent colour on a
- *  pedestal. A disabled effigy (a full add-bot slot, or a gauntlet-only modifier
- *  while single-fight is chosen) greys out and dims, mirroring the sealed portal. */
+/** Modifier toggle on a stone pedestal. */
 function drawEffigyStation(
   g: Graphics,
   color: number,

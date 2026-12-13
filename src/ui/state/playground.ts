@@ -11,7 +11,7 @@
  * world rebuild, so the selection ring never resets under the hero's feet.
  */
 import { World } from '../../engine/world/world';
-import { SIM_DT, ARENA_W, CLASS_COLORS } from '../../engine/core/constants';
+import { SIM_DT, CLASS_COLORS } from '../../engine/core/constants';
 import { CLASS_IDS, CLASSES } from '../../engine/content/classes';
 import { dist } from '../../engine/core/torus';
 import type {
@@ -56,16 +56,23 @@ interface Station {
   color: number;
 }
 
-// --- Class-effigy row geometry (world units; arena 1600 x 1000) --------------
-const EFFIGY_RADIUS = 26;
-const EFFIGY_TRIGGER_RADIUS = 46;
-/** The effigies stand on a shallow arc above the hero's spawn. Kept high enough
- * (and the spread narrow enough) that the endpoint effigies clear the corner
- * class/controls totems at y=780 (trigger radius 120) — the two circles must not
- * touch, or standing on a corner effigy would also channel its totem. */
-const EFFIGY_ROW_Y = 580;
-/** Fraction of the arena width the effigy row spans (endpoints at 0.25w/0.75w). */
-const EFFIGY_SPREAD_FRAC = 0.5;
+// Training, scouting and study bays leave an open approach through the center.
+const EFFIGY_RADIUS = 24;
+const EFFIGY_TRIGGER_RADIUS = 36;
+const CAMP_POSITIONS: Record<ClassId, Vec2> = {
+  knight: { x: 500, y: 530 },
+  paladin: { x: 620, y: 530 },
+  barbarian: { x: 500, y: 632 },
+  monk: { x: 620, y: 632 },
+  ranger: { x: 740, y: 561 },
+  rogue: { x: 862, y: 561 },
+  druid: { x: 740, y: 658 },
+  bard: { x: 862, y: 658 },
+  mage: { x: 982, y: 530 },
+  sorcerer: { x: 1102, y: 530 },
+  cleric: { x: 982, y: 632 },
+  warlock: { x: 1102, y: 632 },
+};
 
 export class Playground {
   private world: World;
@@ -80,6 +87,7 @@ export class Playground {
   private stationDwellId: number | null = null;
   private stationDwellS = 0;
   private pendingTriggers: StationTrigger[] = [];
+  private selection?: NonNullable<RenderState['campSelection']>;
 
   constructor(name: string, classId: ClassId) {
     this.name = name;
@@ -88,19 +96,13 @@ export class Playground {
     this.layoutEffigies();
   }
 
-  /** Lay out one class effigy per class in a shallow arc the hero walks along. */
+  /** Lay out one recruit at each of the three camp bays. */
   private layoutEffigies(): void {
-    const n = CLASS_IDS.length;
-    const spread = ARENA_W * EFFIGY_SPREAD_FRAC;
-    const startX = ARENA_W / 2 - spread / 2;
     CLASS_IDS.forEach((id, i) => {
-      const x = startX + (spread * i) / (n - 1);
-      const t = (i / (n - 1)) * 2 - 1; // -1..1 across the row
-      const y = EFFIGY_ROW_Y + 40 * (t * t) - 20; // gentle forward-bowed arc
       this.stations.push({
         id: 1000 + i, // distinct from world entity ids
         kind: 'class',
-        pos: { x, y },
+        pos: CAMP_POSITIONS[id],
         refId: id,
         radius: EFFIGY_RADIUS,
         triggerRadius: EFFIGY_TRIGGER_RADIUS,
@@ -121,6 +123,11 @@ export class Playground {
     const prev = this.world.players[0];
     const keep = prev ? { x: prev.pos.x, y: prev.pos.y } : null;
     this.world = this.build(keep);
+    if (keep) this.confirmSelection(keep, CLASS_COLORS[classId]);
+  }
+
+  confirmSelection(pos: Vec2, color = 0xffc990): void {
+    this.selection = { pos: { ...pos }, color, age: 0 };
   }
 
   setName(name: string): void {
@@ -163,6 +170,11 @@ export class Playground {
     state.events = this.pendingEvents;
     this.pendingEvents = [];
     state.stations = this.stations.map((s) => this.stationView(s));
+    if (this.selection) {
+      this.selection.age += dt;
+      if (this.selection.age < 0.55) state.campSelection = { ...this.selection };
+      else this.selection = undefined;
+    }
     return state;
   }
 

@@ -987,6 +987,21 @@ export class Renderer {
         quarry.remaining,
         this.camera.scale,
       );
+    const camp = state.campSelection;
+    if (camp) {
+      const at = this.camera.worldToScreen(camp.pos);
+      const t = Math.min(1, camp.age / 0.55);
+      const lift = 46 * this.camera.scale;
+      for (let i = 0; i < 14; i++) {
+        const phase = i * 2.39996 + t * 1.8;
+        const spread = (0.16 + 0.54 * t) * (0.65 + (i % 4) * 0.12) * lift;
+        const x = at.x + Math.cos(phase) * spread;
+        const y = at.y + Math.sin(phase) * spread * 0.35 - t * lift * (0.43 + (i % 5) * 0.1);
+        this.fxLayer
+          .ellipse(x, y, 1.8 * (1 - t) + 0.6, 2.4 * (1 - t) + 0.5)
+          .fill({ color: i % 3 === 0 ? 0xffedb9 : camp.color, alpha: (1 - t) ** 1.6 });
+      }
+    }
     this.balloons.update(state, this.camera, dtMs);
 
     // Live-projectile particle trails, then advance + draw the particle pool.
@@ -1801,12 +1816,13 @@ export class Renderer {
       t.visible = true;
       const ordinal = (menuOrdinals[st.kind] ?? 0) + 1;
       menuOrdinals[st.kind] = ordinal;
-      const caption = compactMenuLabels ? menuMarker(st, ordinal) : (st.label ?? '');
+      const recruit = st.kind === 'class' || st.kind === 'addbot';
+      const caption = compactMenuLabels && !recruit ? menuMarker(st, ordinal) : (st.label ?? '');
       t.text = st.selected ? `${caption} ✓` : caption;
       const s = this.camera.worldToScreen(st.pos);
       t.position.set(
         s.x,
-        s.y - st.radius * scale - 22 - staggerOffset(stationIdx++, LABEL_STAGGER),
+        s.y - st.radius * scale - 22 - (recruit ? 0 : staggerOffset(stationIdx++, LABEL_STAGGER)),
       );
       t.alpha = st.selected ? 1 : st.active ? 1 : 0.7;
     }

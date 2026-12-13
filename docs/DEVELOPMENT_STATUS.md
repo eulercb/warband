@@ -69,13 +69,13 @@ harder three- and four-player cases, and explicit adjust or retain decisions.
 The [class balance coverage plan](CLASS_BALANCE_COVERAGE.md) preserves the
 comparison method and evidence.
 
-| Order                                     | Development work                                                                                                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                                       | Playtest the [authored Lich crypt](VISUAL_REVAMP.md#authored-lich-crypt), including its open nave, side bays, moving fog and encounter-specific floor.                                 |
-| Next                                      | Apply pilot feedback, then prototype Ancient Dragon with its breath tells, flight, re-entry, cover and safe routes together.                                                           |
-| Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
-| After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |
-| After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                          |
+| Order                                     | Development work                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Now                                       | Playtest the opening camp, recruit rigs, and walk-up landmarks.                                                                                                                                                                                                         |
+| Next                                      | Finish crypt collision footprints and the Muster Hall departure experience, then compare a Dragon encounter prototype against its existing baseline. Track the arena-dimension spike and event candidates in the [implementation sequence](ARENA_AND_CAMP_SEQUENCE.md). |
+| Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals.                                                                                  |
+| After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                                                                                                           |
+| After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                                                                                                           |
 
 Build the audio pass on the existing event-driven synth, mute and volume
 controls. Inventory the timing cues first. Give abilities and encounter events

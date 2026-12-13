@@ -2422,6 +2422,8 @@ export interface Snapshot {
  * `Snapshot` with local context.
  */
 export interface RenderState {
+  /** Local walk-up selection cue, anchored to the camp object or changed hero. */
+  campSelection?: { pos: Vec2; color: number; age: number };
   doorPassages?: DoorPassageView[];
   refuges?: RefugeView[];
   fontRescues?: FontRescueView[];
