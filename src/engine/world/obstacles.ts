@@ -51,6 +51,41 @@ export const OBSTACLE_HARD_CAP = 9;
 const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: ARENA_H - 220 };
 const BOSS_ANCHOR: Vec2 = { x: ARENA_W / 2, y: 300 };
 
+export function generateCryptCover(allocId: () => number): Obstacle[] {
+  return [
+    { id: allocId(), pos: { x: 576, y: 394 }, radius: 43, kind: 'pillar', coverArt: 'pier' },
+    { id: allocId(), pos: { x: 1024, y: 601 }, radius: 43, kind: 'pillar', coverArt: 'pier' },
+    {
+      id: allocId(),
+      pos: { x: 521, y: 598 },
+      radius: 31,
+      kind: 'monolith',
+      coverArt: 'sarcophagus',
+    },
+    {
+      id: allocId(),
+      pos: { x: 548, y: 598 },
+      radius: 31,
+      kind: 'monolith',
+      coverArt: 'sarcophagus',
+    },
+    {
+      id: allocId(),
+      pos: { x: 1065, y: 275 },
+      radius: 31,
+      kind: 'monolith',
+      coverArt: 'sarcophagus',
+    },
+    {
+      id: allocId(),
+      pos: { x: 1092, y: 275 },
+      radius: 31,
+      kind: 'monolith',
+      coverArt: 'sarcophagus',
+    },
+  ];
+}
+
 export function generateObstacles(
   seed: number,
   allocId: () => number,

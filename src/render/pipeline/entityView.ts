@@ -20,7 +20,7 @@ import { drawAuraField, drawBubble, drawSupportSymbol, supportStateKind } from '
  *
  * Style: clean geometric minimalist top-down, all procedural (no assets).
  */
-import type { Graphics } from 'pixi.js';
+import type { Graphics, Texture } from 'pixi.js';
 import type {
   PlayerView,
   BossView,
@@ -1968,7 +1968,7 @@ export function drawTerrain(
   screen: Vec2,
   scale: number,
   timeSec: number,
-  textured = false,
+  texture?: Texture,
 ): void {
   const pal = TERRAIN_COLORS[t.kind];
   const r = t.radius * scale;
@@ -1976,7 +1976,44 @@ export function drawTerrain(
   const phase = (t.id % 7) * 0.9;
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8 + phase);
 
-  g.circle(x, y, r).fill({ color: pal.fill, alpha: textured ? 0.1 : 0.27 + pulse * 0.06 });
+  if (t.aspect !== undefined && (t.kind === 'ice' || t.kind === 'deathfog')) {
+    const h = r * t.aspect;
+    const fog = t.kind === 'deathfog';
+    if (!texture) g.ellipse(x, y, r, h).fill({ color: fog ? 0xaa60d5 : pal.fill, alpha: 0.54 });
+    // Shear an inner fold of vapour through the body without rotating the footprint.
+    if (texture && fog) {
+      const drift = timeSec * 1.3 + phase;
+      g.rect(
+        x - r * (0.78 + 0.19 * Math.cos(drift)),
+        y - h * (0.78 + 0.13 * Math.sin(drift)),
+        r * 1.56,
+        h * 1.56,
+      ).fill({ texture, textureSpace: 'local', alpha: 0.6 });
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4 + phase;
+      const d = 0.55 + 0.4 * jitter(t.id, i);
+      const shine = 0.5 + 0.5 * Math.sin(timeSec * 2 + i * 2.7);
+      const px = x + Math.cos(a) * r * d;
+      const py = y + Math.sin(a) * h * d;
+      const l = h * (0.045 + shine * 0.1);
+      if (fog) {
+        const rise = (timeSec * 0.46 + jitter(t.id + 7, i)) % 1;
+        g.moveTo(px - l * 0.36, py - rise * l * 2)
+          .lineTo(px, py - rise * l * 2 - l)
+          .lineTo(px + l * 0.36, py - rise * l * 2)
+          .stroke({ color: 0xffc4ff, width: 1.5, alpha: 0.8 * Math.sin(rise * Math.PI) });
+      } else {
+        g.moveTo(px - l, py)
+          .lineTo(px + l, py)
+          .moveTo(px, py - l * 0.58)
+          .lineTo(px, py + l * 0.58)
+          .stroke({ color: 0xe2faff, width: 1.3, alpha: shine * 0.82 });
+      }
+    }
+    return;
+  }
+  g.circle(x, y, r).fill({ color: pal.fill, alpha: texture ? 0.1 : 0.27 + pulse * 0.06 });
   g.circle(x, y, r).stroke({ width: 1.6, color: pal.edge, alpha: pal.damaging ? 0.48 : 0.32 });
   if (pal.damaging) {
     const size = Math.max(3, r * 0.065);
@@ -2042,6 +2079,28 @@ const OBSTACLE_PALETTES: Record<ObstacleKind, { body: number; lit: number; dark:
   totem: { body: 0x4a4030, lit: 0x6e5f45, dark: 0x342d20 },
 };
 
+/** Bronze-bound lid over the two circular ends of a tomb. */
+export function drawSarcophagus(g: Graphics, { x, y }: Vec2, r: number): void {
+  const lid = (dy: number, size: number, color: number) => {
+    const points = [
+      -1.22, -0.35, -0.72, -0.62, 0.99, -0.42, 1.23, -0.23, 1.23, 0.23, 0.99, 0.42, -0.72, 0.62,
+      -1.22, 0.35,
+    ];
+    g.poly(points.map((n, i) => (i % 2 ? y + dy * r : x) + n * r * size)).fill(color);
+  };
+  lid(0.12, 1, 0x261e28);
+  lid(-0.07, 1, 0xb59868);
+  lid(-0.1, 0.91, 0x374253);
+  lid(-0.14, 0.78, 0x697787);
+  g.circle(x - 0.55 * r, y - 0.16 * r, 0.21 * r).fill(0xd0c4aa);
+  for (const dx of [-0.63, -0.47]) g.circle(x + dx * r, y - 0.17 * r, 0.06 * r).fill(0x28232f);
+  g.moveTo(x - 0.28 * r, y - 0.13 * r)
+    .lineTo(x + 0.74 * r, y - 0.13 * r)
+    .moveTo(x + 0.1 * r, y - 0.38 * r)
+    .lineTo(x + 0.1 * r, y + 0.12 * r)
+    .stroke({ width: r * 0.1, color: 0xe2c999 });
+}
+
 /**
  * Draw one solid cover obstacle. Collision is always the circle; the SHAPE is
  * procedural flavour keyed by `kind` + `variant` — jagged rocks, faceted
@@ -2052,6 +2111,40 @@ const OBSTACLE_PALETTES: Record<ObstacleKind, { body: number; lit: number; dark:
 export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: number): void {
   const r = o.radius * scale;
   const { x, y } = screen;
+  if (o.coverArt) {
+    g.circle(x, y, r).fill(0x151821);
+    g.circle(x, y - r * 0.06, r * 0.92).fill(0x586274);
+    g.circle(x, y - r * 0.09, r * 0.83).fill(0x2b3141);
+    if (o.coverArt === 'sarcophagus') return;
+    // Recessed flutes under a stepped capital and a weathered brass boss.
+    for (let i = -2; i <= 2; i++) {
+      const dx = i * 0.25;
+      const foot = Math.sqrt(0.52 - dx * dx);
+      g.rect(x + r * (dx - 0.092), y - r * 0.49, r * 0.184, r * (foot + 0.4)).fill(
+        i < 0 ? 0x798499 : 0x54596b,
+      );
+    }
+    for (const [dy, w, color] of [
+      [-0.28, 0.8, 0x1a202a],
+      [-0.39, 0.79, 0xab8c60],
+      [-0.47, 0.76, 0x9299a4],
+      [-0.48, 0.62, 0x3d4758],
+      [-0.48, 0.46, 0x616e82],
+    ]) {
+      g.ellipse(x, y + r * dy, r * w, r * w * 0.56).fill(color);
+    }
+    g.poly([
+      x,
+      y - r * 0.71,
+      x + r * 0.32,
+      y - r * 0.48,
+      x,
+      y - r * 0.25,
+      x - r * 0.32,
+      y - r * 0.48,
+    ]).fill(0xd3b582);
+    return;
+  }
   const kind: ObstacleKind = o.kind ?? 'rock';
   const seed = (o.variant ?? o.id) + 1;
   const pal = OBSTACLE_PALETTES[kind];

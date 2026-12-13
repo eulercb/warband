@@ -1,3 +1,4 @@
+import { terrainOverlaps } from '../world/terrain';
 import { meleeMomentumTime } from '../content/martialRules';
 /**
  * Warband — bot AI. PURE TS, host-only.
@@ -384,7 +385,7 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
     if (t.damagePerTick <= 0) continue;
     const margin = t.radius + bot.radius + 24;
     const away = sub(bot.pos, t.pos);
-    if (len(away) <= margin) {
+    if (terrainOverlaps(t, bot.pos, bot.radius + 24)) {
       flee = vadd(flee, withMag(away, margin - len(away) + 1));
       found = true;
     }

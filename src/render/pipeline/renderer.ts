@@ -83,6 +83,7 @@ import {
   drawZone,
   drawTerrain,
   drawObstacle,
+  drawSarcophagus,
   drawTotem,
   drawLoot,
   drawVortex,
@@ -101,7 +102,7 @@ import { LightManager } from '../lighting/light';
 import { LIGHTING, AMBIENT_BY_THEME } from '../lighting/presets';
 import { pickMaxLights, probeDeviceCaps } from '../lighting/deviceTier';
 
-const ARENA_ART = ['flagstones', 'rime', 'death-fog'] as const;
+const ARENA_ART = ['flagstones', 'expedition', 'earth', 'rime', 'death-fog'] as const;
 type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 
 export class Renderer {
@@ -1057,7 +1058,9 @@ export class Renderer {
 
   private drawFloor(state: RenderState): void {
     const cam = this.camera;
-    const theme = themeFor([state.bosses[0]?.monsterId ?? 'dummy'])[0] ?? 'ember';
+    const boss = state.bosses[0]?.monsterId;
+    const crypt = boss === 'lich';
+    const theme = boss ? (themeFor([boss])[0] ?? 'ember') : 'ember';
     const previousTheme = this.groundTheme;
     this.groundTheme = theme;
     if (theme !== previousTheme && LIGHTING.enabled) {
@@ -1066,22 +1069,32 @@ export class Renderer {
     }
     const { x: width, y: height } = cam.viewSize;
     const floor = this.arenaFloor;
-    const stone = this.arenaArt.flagstones;
+    const stone = crypt
+      ? this.arenaArt.flagstones
+      : boss
+        ? this.arenaArt.earth
+        : this.arenaArt.expedition;
     floor.visible = !!stone;
     this.floorLayer.clear().rect(0, 0, width, height).fill(GROUND_PALETTES[theme]);
     if (!stone) return;
     floor.texture = stone;
-    floor.tint = GROUND_TINTS[theme];
+    floor.tint = crypt || !boss ? 0xffffff : GROUND_TINTS[theme];
     floor.width = width;
     floor.height = height;
     // Use an integral number of tile periods on each wrapped axis.
-    const tileW = state.arena.w / Math.max(1, Math.round(state.arena.w / 480));
-    const tileH = state.arena.h / Math.max(1, Math.round(state.arena.h / 480));
+    const tileW =
+      crypt || !boss ? state.arena.w : state.arena.w / Math.max(1, Math.round(state.arena.w / 480));
+    const tileH =
+      crypt || !boss ? state.arena.h : state.arena.h / Math.max(1, Math.round(state.arena.h / 480));
     floor.tileScale.set((tileW * cam.scale) / stone.width, (tileH * cam.scale) / stone.height);
-    const origin = cam.toScreen({
-      x: (state.seed % 31) * 7,
-      y: (state.seed % 47) * 9,
-    });
+    const origin = cam.toScreen(
+      crypt || !boss
+        ? { x: 0, y: 0 }
+        : {
+            x: (state.seed % 31) * 7,
+            y: (state.seed % 47) * 9,
+          },
+    );
     floor.tilePosition.set(origin.x, origin.y);
   }
 
@@ -1114,7 +1127,7 @@ export class Renderer {
           : t.kind === 'deathfog'
             ? this.arenaArt['death-fog']
             : undefined;
-      this.drawTiled(t.pos, t.radius, (screen) => {
+      this.drawTiled(t.pos, t.radius * Math.max(1, t.aspect ?? 1), (screen) => {
         if (texture) {
           let sprite = this.terrainSprites[used];
           if (!sprite) {
@@ -1126,11 +1139,13 @@ export class Renderer {
           used++;
           sprite.texture = texture;
           sprite.position.set(screen.x, screen.y);
-          sprite.width = sprite.height = t.radius * this.camera.scale * 2;
-          sprite.rotation = t.id + (t.kind === 'deathfog' ? timeSec * 0.1 : 0);
+          sprite.width = t.radius * this.camera.scale * 2;
+          sprite.height = sprite.width * (t.aspect ?? 1);
+          sprite.rotation =
+            t.aspect !== undefined ? 0 : t.id + (t.kind === 'deathfog' ? timeSec * 0.1 : 0);
           sprite.visible = true;
         }
-        drawTerrain(g, t, screen, this.camera.scale, timeSec, !!texture);
+        drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
       });
     }
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
@@ -1154,6 +1169,22 @@ export class Renderer {
     }
     for (const o of state.obstacles) {
       this.drawTiled(o.pos, o.radius, (s) => drawObstacle(g, o, s, this.camera.scale));
+    }
+    // Span each linked pair with one lid, over two independently solid bases.
+    for (const o of state.obstacles) {
+      if (o.coverArt !== 'sarcophagus') continue;
+      const other = state.obstacles.find(
+        (p) =>
+          p.coverArt === 'sarcophagus' &&
+          p.pos.y === o.pos.y &&
+          p.pos.x > o.pos.x &&
+          p.pos.x - o.pos.x < p.radius + o.radius,
+      );
+      if (!other) continue;
+      const center = { x: (o.pos.x + other.pos.x) / 2, y: o.pos.y };
+      this.drawTiled(center, o.radius * 2, (s) =>
+        drawSarcophagus(g, s, o.radius * this.camera.scale),
+      );
     }
     const timeSec = nowMs / 1000;
     for (const t of totems) {

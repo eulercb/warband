@@ -208,10 +208,12 @@ export class SnapshotInterpolator {
     const adds = this.lerpAdds(from, carry, t);
     const projectiles = this.lerpProjectiles(from, carry, t);
 
-    // Zones + terrain + obstacles + telegraphs + events come from the carry
-    // (newer) snapshot — none are position-interpolated.
+    // Follow moving terrain between host snapshots. Footprint and kind come from the carry.
     const groundZones: ZoneView[] = carry.groundZones.map((z) => ({ ...z }));
-    const terrain: TerrainView[] = carry.terrain.map((t) => ({ ...t }));
+    const terrain: TerrainView[] = carry.terrain.map((patch) => ({
+      ...patch,
+      pos: this.lerpVec(from?.terrain.find((old) => old.id === patch.id)?.pos, patch.pos, t),
+    }));
     const obstacles: ObstacleView[] = carry.obstacles.map((o) => ({ ...o }));
     const telegraphs = carry.telegraphs ? carry.telegraphs.map((t) => ({ ...t })) : undefined;
     const events = this.collectEvents();

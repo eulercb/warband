@@ -2326,3 +2326,38 @@ before changing other layouts or tuning difficulty.
 
 [Crypt with Life Drain on desktop](images/arena-crypt-desktop.png) ·
 [Crypt with Life Drain on phone](images/arena-crypt-phone.png)
+
+### Authored Lich crypt
+
+The Lich's Life Drain rewards breaking a line of sight, Void Zone pressures the
+ground players want to stand on, and skeleton waves pressure escape routes.
+The crypt groups its sarcophagi and piers in side bays and keeps a wide nave
+through the center. Long rime shelves frame alternate routes and a fog bank
+drifts along one side aisle, opening and closing that route over time. Prioritize
+visible material edges over circular warning lines for these authored hazards.
+Cover still has a precise physical footprint, including the joined sarcophagus
+sections. The encounter uses its existing attacks while we judge this layout.
+
+The lead boss owns the environment. A secondary boss gets a compact terrain
+accent in its own bay. The crypt art belongs to Lich-led fights. Bossless scenes
+use a separate expedition ground treatment, and other fights use transitional
+surfaces until their individual passes. Build each next environment from the
+boss's attack sequence, mobility, summons, and the routes players need to read.
+
+Keep the shared wrapped dimensions for this pilot. A camera-local regeneration
+rule could change ground under a remote player or redirect a projectile that
+is still in flight. Test larger dimensions separately across torus math,
+prediction, projectile budgets, phone zoom, and split-party encounters. If
+regeneration earns a prototype, start with world-anchored cosmetic dressing.
+Any later gameplay change should have a shared trigger and a readable warning.
+
+Destructible infrastructure is a candidate for the encounter pilot. A useful
+first case is breakable cover that visibly reopens a route after a boss strike,
+with a warning and a predictable result for every class. Test that choice with
+the attack that breaks it, the line of sight it opens, and the nearby recovery
+space. Ancient Dragon remains a good follow-up for a complete encounter pass
+after reviewing the crypt's layout and contrast.
+
+[Authored crypt on desktop](images/arena-authored-crypt-desktop.png) ·
+[Side aisle on phone](images/arena-authored-crypt-phone.png) ·
+[Expedition clearing floor](images/arena-expedition-clearing.png)
