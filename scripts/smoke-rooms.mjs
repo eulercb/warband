@@ -76,17 +76,22 @@ try {
       await page.getByRole('region', { name: label }).waitFor();
       await click('Close guide');
     };
+    const checkRecruitLabels = async (kind) => {
+      const { stations, texts } = await page.evaluate(() => window.roomProbe);
+      const recruits = stations.filter((station) => station.kind === kind && station.refId);
+      assert.ok(recruits.length > 0, `Missing ${kind} stations`);
+      for (const recruit of recruits) {
+        const expected = recruit.selected ? `${recruit.label} ✓` : recruit.label;
+        assert.ok(texts.includes(expected), `Missing ${expected} among ${texts.join(', ')}`);
+      }
+    };
     await checkGuide('Camp guide');
-    let texts = await page.evaluate(() => window.roomProbe.texts);
-    assert.ok(
-      mobile ? texts.some((t) => /^H1( ✓)?$/.test(t)) : texts.some((t) => t.includes('Knight')),
-      texts.join(', '),
-    );
+    await checkRecruitLabels('class');
     if (mobile) await click('Menu');
     await click('Host Game');
     await checkGuide('Host setup guide');
     await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'boss'));
-    texts = await page.evaluate(() => window.roomProbe.texts);
+    const texts = await page.evaluate(() => window.roomProbe.texts);
     assert.ok(
       mobile ? texts.some((t) => /^B1( ✓)?$/.test(t)) : texts.some((t) => t.includes('Dragon')),
       texts.join(', '),
@@ -105,11 +110,7 @@ try {
     await click('Create Room');
     await checkGuide('Lobby guide');
     await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'muster'));
-    texts = await page.evaluate(() => window.roomProbe.texts);
-    assert.ok(
-      mobile ? texts.some((t) => /^Bot1( ✓)?$/.test(t)) : texts.some((t) => /Knight.*bot/i.test(t)),
-      texts.join(', '),
-    );
+    await checkRecruitLabels('addbot');
     if (mobile) await click('Lobby menu');
     // Preserve the classic bot path and ready/start flow while guide UI is present.
     await page
@@ -123,7 +124,7 @@ try {
     await page.waitForSelector('.game-canvas canvas');
     assert.deepEqual(errors, []);
     console.log(
-      `PASS rooms ${viewport.width}×${viewport.height}: first-visit/replay guides, mobile markers or desktop names, fallback menus, bot addition, ready/start`,
+      `PASS rooms ${viewport.width}×${viewport.height}: first-visit/replay guides, recruit names and room controls, fallback menus, bot addition, ready/start`,
     );
     await context.close();
   }
