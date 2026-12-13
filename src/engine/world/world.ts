@@ -1253,11 +1253,11 @@ export class World {
       kind,
       pos: { x, y },
       radius: 34,
-      triggerRadius: 120,
+      triggerRadius: 76,
     });
     this.totems = [
-      mk('host', w * 0.24, h * 0.4),
-      mk('join', w * 0.76, h * 0.4),
+      mk('host', w * 0.38, h * 0.35),
+      mk('join', w * 0.62, h * 0.35),
       mk('class', w * 0.24, h * 0.78),
       mk('controls', w * 0.76, h * 0.78),
     ];

@@ -2361,3 +2361,14 @@ after reviewing the crypt's layout and contrast.
 [Authored crypt on desktop](images/arena-authored-crypt-desktop.png) ·
 [Side aisle on phone](images/arena-authored-crypt-phone.png) ·
 [Expedition clearing floor](images/arena-expedition-clearing.png)
+
+### Expedition camp and encounter follow-through
+
+The opening camp groups the twelve playable rigs around their own training,
+scouting, performance, and study supplies. Use the four landmarks for host,
+join, fitting, and controls. A local particle cue confirms walk-up selections.
+The next terrain and pre-run room work, including Dragon event candidates and
+the separate arena-size prototype, is tracked in the [implementation sequence](ARENA_AND_CAMP_SEQUENCE.md).
+
+[Camp recruits and landmarks](images/expedition-recruits-desktop.png) ·
+[Mage selection on phone](images/expedition-mage-selection-phone.png)

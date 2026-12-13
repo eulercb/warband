@@ -350,7 +350,12 @@ export class RigLayer {
           (p.buffs.find((b) => b.visual === 'scaleArmor' && b.remaining > 0)?.mult ?? 0) /
           (0.5 * p.maxHp),
         color: CLASS_COLORS[p.classId] ?? 0xffffff,
-        flash: this.fx.flashAmount(p.id),
+        flash: Math.max(
+          this.fx.flashAmount(p.id),
+          state.campSelection && p.id === state.localPlayerId
+            ? Math.max(0, 0.65 - state.campSelection.age * 1.5)
+            : 0,
+        ),
         enraged: false,
         state: p.state,
         knightWall: p.buffs.some((b) => b.visual === 'knightWall' && b.remaining > 0 && b.mult > 0),
@@ -397,6 +402,30 @@ export class RigLayer {
       this.seen.add(p.id);
     }
 
+    for (const station of state.stations ?? []) {
+      if (station.kind !== 'class' && station.kind !== 'addbot') continue;
+      const id = station.refId as PlayerView['classId'];
+      const spec = classRigSpec(id);
+      if (!spec) continue;
+      const key = -station.id;
+      const node = this.ensure(key, spec, PLAYER_RADIUS);
+      const point = camera.worldToScreen(station.pos);
+      if (node.ground)
+        node.rig.reprojectFeet(
+          node.ground.screen,
+          camera.worldToScreen(node.ground.world),
+          scale / node.ground.scale,
+        );
+      node.ground = { world: station.pos, screen: point, scale };
+      node.rig.view.alpha = station.disabled ? 0.55 : 1;
+      node.rig.update(point, Math.PI / 2, scale, dtMs, nowMs / 1000, {
+        color: CLASS_COLORS[id],
+        flash: station.active ? 0.12 : 0,
+        enraged: false,
+      });
+      node.rig.view.zIndex = Z_BIAS.player + point.y - 0.5;
+      this.seen.add(key);
+    }
     this.updateIllusions(state, camera, nowMs, dtMs, wolfForms);
 
     // Remove vanished rigs (death FX is handled by particles / the geometry ghost).

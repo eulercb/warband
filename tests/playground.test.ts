@@ -356,6 +356,17 @@ describe('Playground: class effigies (stations)', () => {
     const selected = (s.stations ?? []).filter((st) => st.selected);
     expect(selected).toHaveLength(1);
     expect(selected[0].refId).toBe('mage');
+    expect(s.campSelection?.pos).toEqual(s.players[0].pos);
+    expect(s.campSelection?.age).toBeCloseTo(0.05);
+    for (const offset of [250, 500, 750]) pg.frame(now + offset);
+    expect(pg.frame(now + 800).campSelection).toBeUndefined();
+  });
+
+  it('anchors the landmark cue to the selected action', () => {
+    const pg = new Playground('Aria', 'knight');
+    const totem = pg.frame(1000).totems!.find((item) => item.kind === 'host')!;
+    pg.confirmSelection(totem.pos);
+    expect(pg.frame(1100).campSelection).toEqual({ pos: totem.pos, color: 0xffc990, age: 0.1 });
   });
 });
 
