@@ -1,8 +1,10 @@
+import { coverClearance } from '../world/coverGeometry';
 /** Small deterministic geometry repair, never a map-wide target search. */
 import type { Player, Vec2 } from '../core/types';
 import type { World } from '../world/world';
 import { dist, sub, wrapPos } from '../core/torus';
 export interface CoverCircle {
+  coverArt?: never;
   pos: Vec2;
   radius: number;
   ownerId: number;
@@ -35,7 +37,7 @@ export function placeAperture(
     blocks = [...w.obstacles, ...covers.filter((c) => c.ownerId !== p.id)];
   const nominalEntry = wrapPos({ x: p.pos.x + (u.x * reach) / 4, y: p.pos.y + (u.y * reach) / 4 });
   const nominalExit = wrapPos({ x: p.pos.x + u.x * reach, y: p.pos.y + u.y * reach });
-  const clear = (v: Vec2, r: number) => !blocks.some((b) => dist(v, b.pos) < r + b.radius + 2);
+  const clear = (v: Vec2, r: number) => !blocks.some((b) => coverClearance(b, v) < r + 2);
   const entrances = candidates(nominalEntry, u, MOUTH_ADJUST, true).filter((v) => {
     const d = sub(v, p.pos);
     return d.x * u.x + d.y * u.y > p.radius + 5 && clear(v, radius);

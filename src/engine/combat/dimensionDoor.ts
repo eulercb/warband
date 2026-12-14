@@ -1,3 +1,4 @@
+import { coverClearance } from '../world/coverGeometry';
 /** Endpoint-based teleportation, never a collision-driven shove. */
 import type { World } from '../world/world';
 import type { DoorPassageView, InputCommand, Player, Vec2 } from '../core/types';
@@ -132,9 +133,7 @@ function clearLanding(
       });
       if (
         allowed(pos) &&
-        occupied.every(
-          (other) => other === body || dist(pos, other.pos) >= body.radius + other.radius + 4,
-        )
+        occupied.every((other) => other === body || coverClearance(other, pos) >= body.radius + 4)
       )
         return pos;
     }

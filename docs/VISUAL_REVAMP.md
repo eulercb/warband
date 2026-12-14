@@ -2405,3 +2405,17 @@ and replay a seed to compare the same encounter. See the
 [camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md#seeded-crypt-layouts-and-room-menus).
 
 [Seeded crypt example on desktop](images/arena-crypt-seeded-desktop.png)
+
+### Roaming crypt fog and solid masonry
+
+Lich-led fights roll one or two fog banks and scatter frost across clear floor.
+The fog takes seeded routes through the room, changes shape as it travels, and
+steers around the masonry and away from the seam. Secondary bosses each add a
+hazard. The floor palette and normal starting sites still follow the crypt plan.
+
+Sarcophagi use one chamfered base and piers use a stepped octagonal plinth.
+Try walking close to a tomb's long edge, firing past the end, and taking cover
+behind it. Movement, shots and cover queries read the same base the renderer draws.
+See the [camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md).
+
+[Roaming fog and masonry example](images/arena-crypt-roaming-desktop.png)

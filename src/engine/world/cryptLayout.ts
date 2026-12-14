@@ -1,31 +1,45 @@
+import { ARENA_H, ARENA_W } from '../core/constants';
 import { Rng, shuffled } from '../core/math';
+import { dist } from '../core/torus';
 import type { Vec2 } from '../core/types';
 
 export interface CryptLayout {
   frost: Vec2[];
-  fog: Vec2;
-  accent?: Vec2;
+  fog: Vec2[];
+  accents: Vec2[];
   cover: Vec2[];
 }
 
-/** Give each fixture its own bay. The central nave and both spawn approaches stay open. */
-export function cryptLayout(seed: number, hasAccent: boolean): CryptLayout {
+/** Masonry follows the side aisles; the ice and fog are seeded across open floor. */
+export function cryptLayout(seed: number, accentCount: number): CryptLayout {
   const rng = new Rng((seed ^ 0x43b2c9a7) >>> 0);
-  const bays = shuffled(
+  const cover = shuffled(
     rng,
-    [245, 500, 755].flatMap((y) => [365, 1235].map((x) => ({ x, y }))),
-  ).map(({ x, y }) => ({ x: x + rng.int(-24, 24), y: y + rng.int(-14, 14) }));
-  const frostCount = rng.int(1, 2);
-  const accentCount = Number(hasAccent);
-  const coverCount = rng.int(2, 3);
-  const coverStart = frostCount + 1 + accentCount;
-  return {
-    frost: bays.slice(0, frostCount),
-    fog: bays[frostCount],
-    accent: hasAccent ? bays[frostCount + 1] : undefined,
-    cover: bays.slice(coverStart, coverStart + coverCount).map(({ x, y }) => ({
-      x: x + (x < 800 ? 125 : -125),
-      y,
-    })),
+    [295, 680].flatMap((y) => [540, 1060].map((x) => ({ x, y }))),
+  ).slice(0, rng.int(2, 3));
+  const occupied = [
+    ...cover.map((pos) => ({ pos, radius: 55 })),
+    { pos: { x: ARENA_W / 2, y: 300 }, radius: 135 },
+    { pos: { x: ARENA_W / 2, y: ARENA_H - 220 }, radius: 150 },
+  ];
+  const place = (radius: number): Vec2 => {
+    const clearance = (pos: Vec2) =>
+      Math.min(...occupied.map((item) => dist(pos, item.pos) - item.radius - radius));
+    const sample = () => ({
+      x: rng.range(radius + 20, ARENA_W - radius - 20),
+      y: rng.range(radius + 20, ARENA_H - radius - 20),
+    });
+    let pos = sample();
+    // Keep the best pocket if a crowded roll uses up the bounded search.
+    for (let i = 0; i < 96 && clearance(pos) < 12; i++) {
+      const candidate = sample();
+      if (clearance(candidate) > clearance(pos)) pos = candidate;
+    }
+    occupied.push({ pos, radius });
+    return pos;
   };
+  const frost = Array.from({ length: rng.int(1, 2) }, (_, i) => place(i === 0 ? 165 : 130));
+  const fog = Array.from({ length: rng.int(1, 2) }, () => place(118));
+  const accents = Array.from({ length: accentCount }, () => place(78));
+  return { frost, fog, accents, cover };
 }

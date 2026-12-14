@@ -1,3 +1,4 @@
+import { coverClearance } from '../world/coverGeometry';
 /** Direct special-hit steering and hit-independent defensive footwork. */
 import type { Add, Boss, ManeuverCast, Player, PlayerView, Vec2 } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
@@ -194,6 +195,10 @@ export function tickManeuvers(w: World, dt: number): void {
     // Existing large bodies can touch/overlap cover; allow escape, never deeper entry.
     if (
       w.obstacles.some((o) => {
+        if (o.coverArt) {
+          const start = coverClearance(o, foe.pos);
+          return start < foe.radius - 1e-6 && coverClearance(o, to) < start;
+        }
         const rel = sub(foe.pos, o.pos);
         return (
           Math.hypot(rel.x, rel.y) < foe.radius + o.radius - 1e-6 &&

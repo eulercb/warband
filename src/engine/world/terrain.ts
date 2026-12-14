@@ -1,3 +1,5 @@
+import { coverClearance, segmentHitsCover } from './coverGeometry';
+import type { Obstacle } from '../core/types';
 import type { CryptLayout } from './cryptLayout';
 /**
  * Warband — per-run PROCEDURAL terrain generation. PURE TS.
@@ -235,34 +237,95 @@ export function generateCryptTerrain(
   };
   const frostShapes = [CRYPT_FROST_SHELF, CRYPT_FROST_TONGUE];
   layout.frost.forEach(({ x, y }, index) => {
-    const frost = place('ice', x, y, [190, 146][index]);
+    const frost = place('ice', x, y, [165, 130][index]);
     frost.contour = frostShapes[index].map(([dx, dy]) =>
       contourPoint(dx * frost.radius, dy * frost.radius),
     );
   });
-  const fog = place('deathfog', layout.fog.x, layout.fog.y, 162);
-  fog.drift = {
-    homeY: layout.fog.y,
-    distance: 54,
-    phase: (((seed >>> 0) % 16) / 16) * Math.PI * 2,
-  };
-  sampleTerrainDrift(fog, 0);
-  if (layout.accent) {
-    const kind = themeFor([ids[1]])[0];
+  layout.fog.forEach(({ x, y }, index) => {
+    const random = new Rng((seed ^ (0xa83e2b6d + index)) >>> 0);
+    const fog = place('deathfog', x, y, 118);
+    fog.roam = {
+      random,
+      target: { ...fog.pos },
+      phase: random.range(0, Math.PI * 2),
+      speed: random.range(36, 49),
+      side: index % 2 === 0 ? 1 : -1,
+      retargetAt: 0,
+    };
+    sampleFogContour(fog, fog.roam.phase);
+  });
+  layout.accents.forEach(({ x, y }, index) => {
+    const kind = themeFor([ids[index + 1]])[0];
     // A compact secondary accent occupies its own bay. Keep a lethal core circular.
-    place(kind, layout.accent.x, layout.accent.y, 78).aspect = 1;
-  }
+    place(kind, x, y, 78).aspect = 1;
+  });
   return patches;
 }
 
 const FOG_SAMPLE_ANGLES = Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2);
 
-/** Sample the lane and its changing lobes from the same host clock. */
-export function sampleTerrainDrift(t: TerrainPatch, elapsed: number): void {
-  const drift = t.drift;
-  if (!drift) return;
-  t.pos.y = drift.homeY + drift.distance * Math.sin(elapsed * 0.34 + drift.phase);
-  const phase = elapsed * 0.83 + drift.phase;
+const FOG_TURNS = [0, Math.PI / 8, Math.PI / 4, (3 * Math.PI) / 8, Math.PI / 2, (5 * Math.PI) / 8];
+
+/** Follow independently seeded waypoints, steering wide of masonry and the arena seam. */
+export function moveCryptFog(
+  t: TerrainPatch,
+  elapsed: number,
+  dt: number,
+  cover: readonly Obstacle[],
+): void {
+  const roam = t.roam;
+  if (!roam) return;
+  const edge = t.radius + 12;
+  const clear = ({ x, y }: Vec2) =>
+    x >= edge &&
+    x <= ARENA_W - edge &&
+    y >= edge &&
+    y <= ARENA_H - edge &&
+    cover.every((item) => coverClearance(item, { x, y }) >= t.radius);
+  const retarget = () => {
+    roam.retargetAt = elapsed + 34;
+    for (let i = 0; i < 12; i++) {
+      const candidate = {
+        x: roam.random.range(edge, ARENA_W - edge),
+        y: roam.random.range(edge, ARENA_H - edge),
+      };
+      if (!clear(candidate)) continue;
+      roam.target = candidate;
+      return;
+    }
+    roam.target = { ...t.pos };
+  };
+  if (
+    elapsed >= roam.retargetAt ||
+    Math.hypot(roam.target.x - t.pos.x, roam.target.y - t.pos.y) < 20
+  )
+    retarget();
+  const heading = Math.atan2(roam.target.y - t.pos.y, roam.target.x - t.pos.x);
+  const distance = roam.speed * dt;
+  const lookAhead = Math.max(distance, 14);
+  for (const turn of FOG_TURNS) {
+    const offsets = turn === 0 ? [0] : [turn * roam.side, -turn * roam.side];
+    for (const offset of offsets) {
+      const x = Math.cos(heading + offset);
+      const y = Math.sin(heading + offset);
+      const ahead = { x: t.pos.x + x * lookAhead, y: t.pos.y + y * lookAhead };
+      if (
+        !clear(ahead) ||
+        cover.some((item) => segmentHitsCover(item, t.pos, ahead, t.radius - 1e-6))
+      )
+        continue;
+      t.pos.x += x * distance;
+      t.pos.y += y * distance;
+      sampleFogContour(t, elapsed * 0.83 + roam.phase);
+      return;
+    }
+  }
+  retarget();
+  sampleFogContour(t, elapsed * 0.83 + roam.phase);
+}
+
+function sampleFogContour(t: TerrainPatch, phase: number): void {
   t.contour = FOG_SAMPLE_ANGLES.map((angle) => {
     const radial =
       t.radius *

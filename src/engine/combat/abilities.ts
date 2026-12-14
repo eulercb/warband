@@ -1,3 +1,4 @@
+import { masonryEntry } from '../world/coverGeometry';
 import { damageOrigin } from './damageBonuses';
 import { weaponStyle, weaponWindup } from '../content/weaponTiming';
 import {
@@ -204,6 +205,11 @@ export function firstObstacleStop(
   let bestT = Infinity;
   for (const o of world.obstacles) {
     if (leap && !TALL_OBSTACLES.has(o.kind ?? 'rock')) continue; // a leap clears low cover
+    if (o.coverArt) {
+      const time = masonryEntry(o, a, b, r, true);
+      if (time !== null) bestT = Math.min(bestT, time * len);
+      continue;
+    }
     const c = nearestCopy(o.pos, a);
     const R = o.radius + r;
     // Ray–circle: smallest t along the unit path where |a + t·u − c| = R.

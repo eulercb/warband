@@ -1,3 +1,4 @@
+import { coverEntry } from '../world/coverGeometry';
 import { canReflect } from './reflection';
 /** Swept projected-shield contact, ordered against bodies and cover on the same shot path. */
 import type { Boss, BossAction, Buff, Player, Projectile, Vec2 } from '../core/types';
@@ -92,7 +93,14 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
   if (!hit) return false;
   // A shield cannot save someone whose body was reached first, nor spend behind cover.
   for (const cover of [...w.obstacles, ...apertureBulwarks(w)]) {
-    const t = circleTime(sub(from, cover.pos), step, cover.radius + shot.hitRadius);
+    const t =
+      coverEntry(
+        cover,
+        from,
+        shot.pos,
+        shot.hitRadius,
+        () => circleTime(sub(from, cover.pos), step, cover.radius + shot.hitRadius) ?? null,
+      ) ?? undefined;
     if (t !== undefined && t <= hit.t) hit = { t, kind: 'cover' };
   }
   for (const p of w.players) {
@@ -175,7 +183,18 @@ export function blockBossPulse(
       ),
       ...apertureBulwarks(w),
     ];
-    if (solid.some((o) => circleTime(sub(source, o.pos), step, o.radius) !== undefined)) {
+    if (
+      solid.some(
+        (o) =>
+          coverEntry(
+            o,
+            source,
+            { x: source.x + step.x, y: source.y + step.y },
+            0,
+            () => circleTime(sub(source, o.pos), step, o.radius) ?? null,
+          ) !== null,
+      )
+    ) {
       covered.add(target);
       continue;
     }

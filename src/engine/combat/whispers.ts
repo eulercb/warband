@@ -1,3 +1,4 @@
+import { coverClearance } from '../world/coverGeometry';
 import { walkAroundBulwarks } from './apertureMovement';
 /** Host-owned perception: real retreat, false targets and bounded add allegiance. */
 import type { Add, ApparitionView, Boss, Player, Vec2, WhisperCast } from '../core/types';
@@ -283,7 +284,7 @@ function walk(w: World, e: Enemy, toward: Vec2, dt: number, away: boolean): numb
       continue;
     pos = walkAroundBulwarks(w, e, pos, dt);
     if (away && dist(pos, toward) <= dist(e.pos, toward) + 0.001) continue;
-    if (w.obstacles.some((o) => dist(pos, o.pos) < e.radius + o.radius)) continue;
+    if (w.obstacles.some((o) => coverClearance(o, pos) < e.radius)) continue;
     if (
       w.bosses.some(
         (b) =>

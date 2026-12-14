@@ -15,17 +15,14 @@ in the pre-run room.
 
 | Step                      | Work and acceptance                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Crypt geometry            | Give the fog a deliberately irregular footprint that deforms as it drifts. The host samples one ordered contour for overlap, bot escape, and drawing. Interpolate that contour and center together. Frost uses separate authored silhouettes such as cracked shelves, narrow tongues, and broad patches. Give each sarcophagus a single capsule or oriented footprint and each pier its own shaped plinth based on its visible masonry.                        |
 | Muster Hall and departure | Arrange recruits around a signposted recruiting area. Use a shared gathering point for ready and a distinct departure gate for starting a run. Preserve host-only start, required readiness, and keyboard/touch shortcuts. Animate the party locally after the start is confirmed. A reconnect or slow peer should join the current phase cleanly. An entrance cinematic should hold encounter timing until movement and targeting are available to everyone.  |
 | Dimension prototype       | First establish encounter dimensions as authoritative match data through snapshots, wrapping, interpolation, prediction, collision, camera fitting, and bot navigation. Try a fixed larger map with two authored districts. Check routes and legibility on phone, both seams, split parties, and active shots crossing a seam. Combat ranges and camera zoom use separate settings, so a zoom change can improve framing without affecting the world boundary. |
 | Ancient Dragon            | Prototype breath, announced landing, cover, and melee openings at the current size to get a comparison. Then run the same fight in the larger lair and evaluate the room it creates for an arena event.                                                                                                                                                                                                                                                        |
 | Further arenas            | Review the boss and variant roster by what decisions an event adds. Use the lead boss for routes and overall theme. Add secondary motifs or mechanics where they stay readable in a mixed fight. Introductory encounters can have one simple event or none.                                                                                                                                                                                                    |
 
-For crypt footprints, migrate walking, swept projectile contact, low and tall
-cover, leaps and relocation, and placement through the same geometry queries.
-Check skinny safe gaps and wrapped corners. Render the true occupied area as
-the material edge. Use interior turbulence and soft ragged wisps for the fog,
-and choose distinct outlines for related patches in the same arena.
+For future arena geometry, check walking, swept projectiles, tall cover,
+relocation and placement against one footprint. Playtest narrow gaps and both
+seams. Match the material edge to the area that affects combat.
 
 ## Candidate encounter events
 
@@ -66,19 +63,18 @@ It requires a deliberate dwell and is available to both the host and guests.
 The first crypt geometry slice gives the host responsibility for the fog and
 frost contours, including the fog's shape changes. The browser should show
 the same terrain edge used for movement slow, damage, and bot avoidance.
-The next geometry slice is solid cover. Move sarcophagi and piers to shared
-footprint queries before removing the visible collision bases. Then continue
-with the planned recruiting area and departure redesign.
+Piers and sarcophagi now use single, convex foundations for movement and cover.
+The next room pass covers recruiting, gathering to ready up, and departure.
 
 ### Seeded crypt layouts and room menus
 
-Each Lich-led run shuffles six side bays using its run seed. It places one
-drifting fog bank, one or two frost patches, and two or three cover fixtures.
-A secondary boss can take one bay for its own hazard. The fixture bounds keep
-the central aisle and both starting approaches clear, and a seed picks one of
-three flagstone palettes. The same seed replays the same layout. Additional
-floor plans and changed entrances belong with the arena-size prototype, which
-can verify spawn, seam, and camera behavior together.
+A Lich-led run places two or three masonry fixtures in the side aisles. It rolls
+one or two frost patches and one or two roaming fog banks across open floor,
+keeping the initial spawn approaches clear. Every secondary boss adds a hazard
+without using the Lich's hazard budget. The seed reproduces the initial layout,
+fog routes and one of three flagstone palettes. Additional floor plans and
+entrances belong with the arena-size prototype, which can verify spawn, seam
+and camera behavior together.
 
 The opening camp and Muster Hall start with their left panels closed on desktop.
 Both guides point to Show menu, and Muster Hall names the walk-up return gate.

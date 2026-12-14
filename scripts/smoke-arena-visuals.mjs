@@ -55,7 +55,7 @@ try {
       const advanced = world.serialize().terrain;
       const after = advanced.find((patch) => patch.kind === 'deathfog');
       const fogMorphed =
-        before.pos.y !== after.pos.y &&
+        (before.pos.x !== after.pos.x || before.pos.y !== after.pos.y) &&
         JSON.stringify(before.contour) !== JSON.stringify(after.contour);
       const floor = renderer.arenaFloor;
       const cryptTexture = floor.texture;
@@ -113,8 +113,8 @@ try {
     assert.ok(result.variedFloor);
     assert.ok(result.liveTell);
     assert.ok(result.separateCamp);
-    assert.ok(result.placedCover >= 3 && result.placedCover <= 4);
-    assert.ok(result.contouredTerrain >= 2 && result.contouredTerrain <= 3);
+    assert.ok(result.placedCover >= 2 && result.placedCover <= 3);
+    assert.ok(result.contouredTerrain >= 2 && result.contouredTerrain <= 4);
     assert.ok(result.renderedTerrain);
     assert.ok(result.fogMorphed);
     assert.ok(result.periods.every((period) => Math.abs(period - Math.round(period)) < 1e-6));
