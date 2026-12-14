@@ -9,7 +9,8 @@ export const PASSIVE_COHORTS = {
   pilot: ['rogue', 'warlock'],
   casters: ['mage', 'sorcerer', 'bard'],
   support: ['knight', 'cleric', 'paladin'],
-  final: ['barbarian', 'monk', 'ranger', 'druid'],
+  final: ['barbarian', 'monk'],
+  nature: ['ranger', 'druid'],
 };
 export const PASSIVE_SKILL_IDS = [
   'bb_berserker_chain',

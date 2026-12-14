@@ -178,6 +178,7 @@ jobs:
           - cohort: casters
           - cohort: support
           - cohort: final
+          - cohort: nature
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
