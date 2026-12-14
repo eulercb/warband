@@ -84,8 +84,11 @@ afterEach(() => {
 });
 
 describe('<MusterHall>', () => {
-  it('renders the classic lobby panel (room code + ready) over the hall', () => {
+  it('starts with a clear hall and opens the lobby panel on demand', () => {
     const { container } = render(<MusterHall />);
+    expect(screen.queryByText('ABCDEF')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ready up/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show menu' }));
     expect(screen.getByText('ABCDEF')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Ready up/ })).toBeTruthy();
     // The canvas layer is hidden from the a11y tree; the diegetic hint is present.
