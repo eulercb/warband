@@ -93,15 +93,14 @@ export function sweepProjectedGuard(w: World, shot: Projectile, from: Vec2): boo
   if (!hit) return false;
   // A shield cannot save someone whose body was reached first, nor spend behind cover.
   for (const cover of [...w.obstacles, ...apertureBulwarks(w)]) {
-    const t =
-      coverEntry(
-        cover,
-        from,
-        shot.pos,
-        shot.hitRadius,
-        () => circleTime(sub(from, cover.pos), step, cover.radius + shot.hitRadius) ?? null,
-      ) ?? undefined;
-    if (t !== undefined && t <= hit.t) hit = { t, kind: 'cover' };
+    const t = coverEntry(
+      cover,
+      from,
+      shot.pos,
+      shot.hitRadius,
+      () => circleTime(sub(from, cover.pos), step, cover.radius + shot.hitRadius) ?? null,
+    );
+    if (t !== null && t <= hit.t) hit = { t, kind: 'cover' };
   }
   for (const p of w.players) {
     if (p.state !== 'alive' || isPhased(p)) continue;

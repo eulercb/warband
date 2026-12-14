@@ -5,6 +5,7 @@ import type { MonsterId, TerrainPatch } from '../src/engine/core/types';
 import { ARENA_H, ARENA_W } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
 import { moveCryptFog, terrainOverlaps } from '../src/engine/world/terrain';
+import { tickManeuvers } from '../src/engine/combat/battleManeuvers';
 import { blockBossPulse } from '../src/engine/combat/projectedGuard';
 import {
   coverClearance,
@@ -167,6 +168,35 @@ describe('Lich crypt', () => {
     expect(segmentHitsCover(tomb, { x: 1550, y: 500 }, { x: 1620, y: 500 })).toBe(true);
     expect(masonryEntry(tomb, { x: 750, y: 500 }, { x: 1630, y: 500 })).not.toBeNull();
     expect(masonryEntry(tomb, { x: 10, y: 1 }, { x: 10, y: 560 })).not.toBeNull();
+  });
+
+  it('lets a displaced boss leave masonry but stops a maneuver that pushes it deeper', () => {
+    const world = fight();
+    const tomb = world.obstacles.find((o) => o.coverArt === 'sarcophagus')!;
+    tomb.pos = { x: 800, y: 500 };
+    world.obstacles = [tomb];
+    const boss = world.boss!;
+    const player = world.players[0];
+    const travel = (x: number) => ({
+      phase: 'travel' as const,
+      ownerId: player.id,
+      ownerClass: player.classId,
+      ownerEpoch: 0,
+      dir: { x, y: 0 },
+      remaining: 40,
+    });
+    boss.pos = { x: 740, y: 500 };
+    boss.maneuverMotion = travel(1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBe(740);
+    expect(boss.maneuverMotion).toBeUndefined();
+    boss.maneuverMotion = travel(-1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBeLessThan(740);
+    boss.pos = { x: 690, y: 500 };
+    boss.maneuverMotion = travel(1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBeGreaterThan(690);
   });
 
   it('uses the nearest contour edge for body contact and bot escape, across a seam', () => {

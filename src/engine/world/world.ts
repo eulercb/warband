@@ -295,7 +295,7 @@ import {
   inRearArc,
 } from '../core/math';
 // Toroidal (wrap-around) geometry — drop-in replacements for the Euclidean
-// sub/dist/distSq/pointInSegment so combat measures the shortest path on the
+// sub/dist/distSq so combat measures the shortest path on the
 // torus. `wrapPos` canonicalises positions after they move (see §infinite-map).
 import { sub, dist, distSq, wrapPos } from '../core/torus';
 import { getClass, cloneAbilities, slowAttackCooldowns } from '../content/classes';

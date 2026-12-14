@@ -86,7 +86,7 @@ export function masonryEntry(
     Math.abs(step.x) > ARENA_W / 2 - cover.radius - margin ? [-ARENA_W, 0, ARENA_W] : [0];
   const imagesY =
     Math.abs(step.y) > ARENA_H / 2 - cover.radius - margin ? [-ARENA_H, 0, ARENA_H] : [0];
-  let first: number | null = null;
+  let first = Infinity;
   for (const dx of imagesX) {
     for (const dy of imagesY) {
       const local = { x: from.x - center.x - dx, y: from.y - center.y - dy };
@@ -100,11 +100,10 @@ export function masonryEntry(
         else if (start > 0) exit = -1;
       }
       if (exit < 0 || entry > exit || (allowExit && entry < 0)) continue;
-      const time = Math.max(0, entry);
-      if (first === null || time < first) first = time;
+      first = Math.min(first, Math.max(0, entry));
     }
   }
-  return first;
+  return first === Infinity ? null : first;
 }
 
 /** Preserve the rounded line probe for ordinary rocks and temporary bulwarks. */

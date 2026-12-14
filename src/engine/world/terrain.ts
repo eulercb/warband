@@ -211,7 +211,7 @@ function contourPoint(x: number, y: number): Vec2 {
   return { x: Math.round(x * 4) / 4, y: Math.round(y * 4) / 4 };
 }
 
-/** Crypt fixtures sit in the side aisles, leaving the main nave open. */
+/** The opening hazard layout comes from the seeded pockets selected for this encounter. */
 export function generateCryptTerrain(
   layout: CryptLayout,
   ids: MonsterId[],
@@ -257,7 +257,7 @@ export function generateCryptTerrain(
   });
   layout.accents.forEach(({ x, y }, index) => {
     const kind = themeFor([ids[index + 1]])[0];
-    // A compact secondary accent occupies its own bay. Keep a lethal core circular.
+    // Each secondary boss adds its own patch. Keep a lethal core circular.
     place(kind, x, y, 78).aspect = 1;
   });
   return patches;
