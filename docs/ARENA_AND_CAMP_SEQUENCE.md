@@ -69,3 +69,18 @@ the same terrain edge used for movement slow, damage, and bot avoidance.
 The next geometry slice is solid cover. Move sarcophagi and piers to shared
 footprint queries before removing the visible collision bases. Then continue
 with the planned recruiting area and departure redesign.
+
+### Seeded crypt layouts and room menus
+
+Each Lich-led run shuffles six side bays using its run seed. It places one
+drifting fog bank, one or two frost patches, and two or three cover fixtures.
+A secondary boss can take one bay for its own hazard. The fixture bounds keep
+the central aisle and both starting approaches clear, and a seed picks one of
+three flagstone palettes. The same seed replays the same layout. Additional
+floor plans and changed entrances belong with the arena-size prototype, which
+can verify spawn, seam, and camera behavior together.
+
+The opening camp and Muster Hall start with their left panels closed on desktop.
+Both guides point to Show menu, and Muster Hall names the walk-up return gate.
+Use this default for future walkable rooms when their key actions are reachable
+in the scene. Make the menu toggle visible for actions such as copying an invite.

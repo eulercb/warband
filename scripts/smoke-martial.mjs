@@ -48,14 +48,14 @@ try {
       };
       const button = (name) => page.getByRole('button', { name, exact: true });
       await page.goto(process.env.SMOKE_URL || 'http://localhost:4173/');
-      if (mobile) await click(button('Menu'));
+      await click(button(mobile ? 'Menu' : 'Show menu'));
       await click(button(`Hero: ${defaultHeroName}`));
       await click(page.locator(`.wb-codex-card[data-cls="${classId}"]`));
       if (mobile) await click(button('Menu'));
       await click(button('Host Game'));
       await click(button('List view'));
       await click(button('Create Room'));
-      if (mobile) await click(button('Lobby menu'));
+      await click(button(mobile ? 'Lobby menu' : 'Show menu'));
       if (subclass) {
         await click(page.locator('.wb-sf-loadout-toggle'));
         await click(page.getByRole('button', { name: new RegExp(subclass.name) }));

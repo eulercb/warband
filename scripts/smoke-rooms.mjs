@@ -83,6 +83,9 @@ try {
     };
     const checkDesktopCollapse = async (panelButton) => {
       if (mobile) return;
+      assert.equal(await button(panelButton).count(), 0);
+      await click('Show menu');
+      await button(panelButton).waitFor();
       await click('Hide menu');
       assert.equal(await button(panelButton).count(), 0);
       assert.equal(await button('Show menu').getAttribute('aria-expanded'), 'false');
@@ -141,12 +144,14 @@ try {
         await page.keyboard.up('a');
       }
       await page.waitForFunction(() => window.roomState().phase === 'menu');
+      await click('Show menu');
       await click('Host Game');
       await click('List view');
       await click('Create Room');
       await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'muster'));
     }
     if (mobile) await click('Lobby menu');
+    else await click('Show menu');
     // Preserve the classic bot path and ready/start flow while guide UI is present.
     await page
       .getByRole('group', { name: 'Add a bot' })

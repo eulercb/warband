@@ -59,10 +59,13 @@ try {
         JSON.stringify(before.contour) !== JSON.stringify(after.contour);
       const floor = renderer.arenaFloor;
       const cryptTexture = floor.texture;
+      const cryptTint = floor.tint;
       const periods = [
         (world.arena.w * scale) / (floor.tileScale.x * floor.texture.width),
         (world.arena.h * scale) / (floor.tileScale.y * floor.texture.height),
       ];
+      renderer.render({ ...state, seed: state.seed + 1 });
+      const variedFloor = floor.tint !== cryptTint && floor.texture === cryptTexture;
       const campState = { ...state, bosses: [], terrain: [], obstacles: [] };
       renderer.render(campState);
       const campTexture = floor.texture;
@@ -89,6 +92,7 @@ try {
       return {
         liveTell: !!bosses[0].telegraph && renderer.telegraphLayer.context.instructions.length > 0,
         floorVisible: floor.visible,
+        variedFloor,
         separateCamp: cryptTexture !== campTexture && dragonTexture !== campTexture,
         placedCover: state.obstacles.filter((cover) => cover.coverArt).length,
         contouredTerrain: footprint.length,
@@ -106,10 +110,11 @@ try {
       };
     }, width);
     assert.ok(result.floorVisible);
+    assert.ok(result.variedFloor);
     assert.ok(result.liveTell);
     assert.ok(result.separateCamp);
-    assert.equal(result.placedCover, 6);
-    assert.equal(result.contouredTerrain, 3);
+    assert.ok(result.placedCover >= 3 && result.placedCover <= 4);
+    assert.ok(result.contouredTerrain >= 2 && result.contouredTerrain <= 3);
     assert.ok(result.renderedTerrain);
     assert.ok(result.fogMorphed);
     assert.ok(result.periods.every((period) => Math.abs(period - Math.round(period)) < 1e-6));

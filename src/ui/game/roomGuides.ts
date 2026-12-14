@@ -14,7 +14,7 @@ export const ROOM_GUIDES = {
     },
     {
       title: 'Host or join',
-      text: 'Host creates a room for friends or bots. Join opens the room-code form. Walk onto either totem, or use the menu buttons.',
+      text: 'Host creates a room for friends or bots. Join opens the room-code form. Walk onto either totem, or select Show menu (Menu on touch).',
     },
     {
       title: 'Controls and abilities',
@@ -42,7 +42,7 @@ export const ROOM_GUIDES = {
   lobby: [
     {
       title: 'Your band and controls',
-      text: 'Move with WASD, a gamepad left stick, or MOVE on touch. The lobby menu shares the room code and invite link.',
+      text: 'Move with WASD, a gamepad left stick, or MOVE on touch. Select Show menu (Lobby menu on touch) for the invite link. Stand at Return to Camp to leave.',
     },
     {
       title: 'Bot · Add teammates',

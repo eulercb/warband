@@ -284,6 +284,7 @@ import {
   sampleTerrainDrift,
   terrainOverlaps,
 } from './terrain';
+import { cryptLayout } from './cryptLayout';
 import { generateCryptCover, generateObstacles } from './obstacles';
 import {
   Rng,
@@ -722,17 +723,17 @@ export class World {
       // A shared-arena pack stops ignoring each other after a grace period (item
       // 28): the first cross-boss bond can form once the fight has settled.
       if (this.bosses.length > 1) this.synergyTimer = SYNERGY_FIRST_DELAY;
-      const crypt = init.monsterId === 'lich';
+      const crypt = init.monsterId === 'lich' ? cryptLayout(init.seed, ids.length > 1) : null;
       this.terrain = this.practice
         ? []
         : crypt
-          ? generateCryptTerrain(ids, init.seed, () => this.allocId())
+          ? generateCryptTerrain(crypt, ids, init.seed, () => this.allocId())
           : generateTerrain(ids, init.seed, () => this.allocId());
       // Cover obstacles avoid the terrain patches so cover stays readable.
       this.obstacles = this.practice
         ? []
         : crypt
-          ? generateCryptCover(() => this.allocId())
+          ? generateCryptCover(crypt.cover, () => this.allocId())
           : generateObstacles(
               init.seed,
               () => this.allocId(),

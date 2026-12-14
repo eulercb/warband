@@ -1093,7 +1093,11 @@ export class Renderer {
     this.floorLayer.clear().rect(0, 0, width, height).fill(GROUND_PALETTES[theme]);
     if (!stone) return;
     floor.texture = stone;
-    floor.tint = crypt || !boss ? 0xffffff : GROUND_TINTS[theme];
+    floor.tint = crypt
+      ? [0xffffff, 0xbdd2e4, 0xe4ceba][(state.seed >>> 0) % 3]
+      : !boss
+        ? 0xffffff
+        : GROUND_TINTS[theme];
     floor.width = width;
     floor.height = height;
     // Use an integral number of tile periods on each wrapped axis.

@@ -2391,3 +2391,17 @@ gives players a useful cue for where to step.
 
 Sarcophagus and pier collision follows as a separate change to shared
 cover queries. See the [camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md).
+
+### Seeded Lich crypt and collapsed room menus
+
+The opening camp and Muster Hall now start with the left menu closed. Both
+guides point to Show menu, and the Muster Hall guide explains Return to Camp.
+
+The crypt varies the count and placement of frost and cover within the side
+aisles. Fog moves within its assigned bay, mixed encounters reserve one bay for
+the secondary boss, and the stone palette varies with the seed. The central
+route and opening approach stay clear. Try different seeds to compare layouts,
+and replay a seed to compare the same encounter. See the
+[camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md#seeded-crypt-layouts-and-room-menus).
+
+[Seeded crypt example on desktop](images/arena-crypt-seeded-desktop.png)
