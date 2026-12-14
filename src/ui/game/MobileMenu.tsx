@@ -17,7 +17,7 @@ export default function MobileMenu({
   children: ReactNode;
 }) {
   const dialogId = useId();
-  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [desktopOpen, setDesktopOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {

@@ -67,12 +67,17 @@ const step = async (name, fn) => {
 
 // The corner-panel "Host Game" button is the reliable "we're on the menu" anchor.
 const hostBtn = () => page.getByRole('button', { name: /host game/i });
-const waitForMenu = () => hostBtn().waitFor({ timeout: 10000 });
+const showMenu = () => page.getByRole('button', { name: 'Show menu', exact: true });
+const waitForMenu = async () => {
+  await hostBtn().or(showMenu()).waitFor({ timeout: 10000 });
+  if (await showMenu().isVisible()) await showMenu().click();
+  await hostBtn().waitFor({ timeout: 10000 });
+};
 
 await step('load menu', async () => {
   await page.goto(URL, { waitUntil: 'networkidle', timeout: 20000 });
-  await page.getByText('Warband', { exact: false }).first().waitFor({ timeout: 10000 });
   await waitForMenu();
+  await page.getByText('Warband', { exact: false }).first().waitFor({ timeout: 10000 });
   await page.screenshot({ path: `${SHOT_DIR}/smoke-1-menu.png` });
 });
 
@@ -140,6 +145,7 @@ await step('host setup (walkable war room + list-view form)', async () => {
 
 await step('create room -> muster hall lobby', async () => {
   await page.getByRole('button', { name: /create room/i }).click();
+  await page.getByRole('button', { name: 'Show menu', exact: true }).click();
   // The lobby is now the walkable MUSTER HALL; its panel still carries Start Fight.
   await page.getByRole('button', { name: /start fight/i }).waitFor({ timeout: 15000 });
   await page.screenshot({ path: `${SHOT_DIR}/smoke-5-lobby.png` });

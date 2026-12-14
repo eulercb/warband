@@ -1,3 +1,4 @@
+import type { CryptLayout } from './cryptLayout';
 /**
  * Warband — per-run PROCEDURAL terrain generation. PURE TS.
  *
@@ -210,6 +211,7 @@ function contourPoint(x: number, y: number): Vec2 {
 
 /** Crypt fixtures sit in the side aisles, leaving the main nave open. */
 export function generateCryptTerrain(
+  layout: CryptLayout,
   ids: MonsterId[],
   seed: number,
   allocId: () => number,
@@ -231,22 +233,24 @@ export function generateCryptTerrain(
     patches.push(patch);
     return patch;
   };
-  const shelf = place('ice', 1165, 434, 210);
-  shelf.contour = CRYPT_FROST_SHELF.map(([x, y]) =>
-    contourPoint(x * shelf.radius, y * shelf.radius),
-  );
-  const tongue = place('ice', 340, 710, 146);
-  tongue.contour = CRYPT_FROST_TONGUE.map(([x, y]) =>
-    contourPoint(x * tongue.radius, y * tongue.radius),
-  );
-  const fog = place('deathfog', 348, 405, 180);
-  fog.drift = { homeY: 405, distance: 110, phase: (((seed >>> 0) % 16) / 16) * Math.PI * 2 };
+  const frostShapes = [CRYPT_FROST_SHELF, CRYPT_FROST_TONGUE];
+  layout.frost.forEach(({ x, y }, index) => {
+    const frost = place('ice', x, y, [190, 146][index]);
+    frost.contour = frostShapes[index].map(([dx, dy]) =>
+      contourPoint(dx * frost.radius, dy * frost.radius),
+    );
+  });
+  const fog = place('deathfog', layout.fog.x, layout.fog.y, 162);
+  fog.drift = {
+    homeY: layout.fog.y,
+    distance: 54,
+    phase: (((seed >>> 0) % 16) / 16) * Math.PI * 2,
+  };
   sampleTerrainDrift(fog, 0);
-  const secondary = ids[1];
-  if (secondary) {
-    const kind = themeFor([secondary])[0];
+  if (layout.accent) {
+    const kind = themeFor([ids[1]])[0];
     // A compact secondary accent occupies its own bay. Keep a lethal core circular.
-    place(kind, 1225, 702, 78).aspect = 1;
+    place(kind, layout.accent.x, layout.accent.y, 78).aspect = 1;
   }
   return patches;
 }

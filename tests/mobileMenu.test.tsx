@@ -64,11 +64,12 @@ describe('touch menu fallback', () => {
 it('collapses the desktop overlay and reopens it with keyboard-accessible controls', () => {
   vi.stubGlobal('matchMedia', undefined);
   render(<Menu collapsible />);
-  const toggle = screen.getByRole('button', { name: 'Hide menu' });
+  const toggle = screen.getByRole('button', { name: 'Show menu' });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Host' })).toBeNull();
+  fireEvent.click(toggle);
+  expect(screen.getByRole('button', { name: 'Host' })).toBeTruthy();
   expect(toggle.getAttribute('aria-expanded')).toBe('true');
   fireEvent.click(toggle);
   expect(screen.queryByRole('button', { name: 'Host' })).toBeNull();
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  fireEvent.click(screen.getByRole('button', { name: 'Show menu' }));
-  expect(screen.getByRole('button', { name: 'Host' })).toBeTruthy();
 });

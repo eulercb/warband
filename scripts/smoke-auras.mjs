@@ -57,14 +57,14 @@ try {
       };
       const button = (name) => page.getByRole('button', { name, exact: true });
       await page.goto(process.env.SMOKE_URL || 'http://localhost:4173/');
-      if (mobile) await click(button('Menu'));
+      await click(button(mobile ? 'Menu' : 'Show menu'));
       await click(button('Hero: Knight'));
       await click(page.locator(`.wb-codex-card[data-cls="${classId}"]`));
       if (mobile) await click(button('Menu'));
       await click(button('Host Game'));
       await click(button('List view'));
       await click(button('Create Room'));
-      if (mobile) await click(button('Lobby menu'));
+      await click(button(mobile ? 'Lobby menu' : 'Show menu'));
       if (test.recovery) {
         // An aura visibility check needs a survivable injury, not the default
         // dragon's knockback/burst sequence. Select a fixed easy, non-control

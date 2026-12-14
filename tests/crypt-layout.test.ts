@@ -19,25 +19,48 @@ function fight(monsterId: MonsterId = 'lich', coBosses: MonsterId[] = [], seed =
 
 describe('Lich crypt', () => {
   it('reserves a traversable nave and puts dependable cover in the side aisles', () => {
-    for (const seed of [1, 128, 22508]) {
+    const variants = new Set<string>();
+    const counts = new Set<string>();
+    for (let seed = 1; seed <= 48; seed++) {
       const world = fight('lich', [], seed);
-      expect(world.obstacles).toHaveLength(6);
+      expect(world.obstacles.length).toBeGreaterThanOrEqual(3);
+      expect(world.obstacles.length).toBeLessThanOrEqual(4);
+      expect(world.terrain.length).toBeGreaterThanOrEqual(2);
+      expect(world.terrain.length).toBeLessThanOrEqual(3);
       expect(world.obstacles.every((obstacle) => !!obstacle.coverArt)).toBe(true);
+      const { pos } = world.obstacles[0];
       expect(firstObstacleStop(world, { x: 800, y: 90 }, { x: 800, y: 925 }, 22, false)).toBeNull();
       expect(
-        firstObstacleStop(world, { x: 500, y: 394 }, { x: 640, y: 394 }, 18, false),
+        firstObstacleStop(
+          world,
+          { x: pos.x - 80, y: pos.y },
+          { x: pos.x + 80, y: pos.y },
+          18,
+          false,
+        ),
       ).not.toBeNull();
+      for (const obstacle of world.obstacles)
+        expect(
+          world.terrain.some((patch) => terrainOverlaps(patch, obstacle.pos, obstacle.radius)),
+        ).toBe(false);
       for (const y of [150, 300, 450, 600, 750, 900])
         expect(world.terrain.some((patch) => terrainOverlaps(patch, { x: 800, y }, 22))).toBe(
           false,
         );
       expect(world.serialize().obstacles[0].coverArt).toBe('pier');
+      variants.add(JSON.stringify({ obstacles: world.obstacles, terrain: world.terrain }));
+      counts.add(`${world.obstacles.length}/${world.terrain.length}`);
     }
+    expect(variants.size).toBe(48);
+    expect(counts.size).toBe(4);
+    expect(fight().terrain).toEqual(fight().terrain);
+    expect(fight().obstacles).toEqual(fight().obstacles);
   });
 
   it('uses a secondary accent only when the Lich leads', () => {
     const crypt = fight('lich', ['dragon']);
-    expect(crypt.terrain.map((patch) => patch.kind)).toEqual(['ice', 'ice', 'deathfog', 'magma']);
+    expect(crypt.terrain.map((patch) => patch.kind)).toContain('ice');
+    expect(crypt.terrain.at(-1)?.kind).toBe('magma');
     const abyss = fight('lich', ['archlich']).serialize().terrain.at(-1)!;
     expect(abyss.kind).toBe('abyss');
     expect(abyss.lethalRadius).toBeGreaterThan(0);
@@ -50,8 +73,8 @@ describe('Lich crypt', () => {
   it('uses shaped contact for frost and advances the synchronized fog footprint', () => {
     const world = fight();
     world.boss = null;
-    const [frost, tongue, fogPatch] = world.terrain;
-    expect(frost.contour!.length).not.toBe(tongue.contour!.length);
+    const frost = world.terrain[0];
+    const fogPatch = world.terrain.find((patch) => patch.kind === 'deathfog')!;
     const player = world.players[0];
     player.pos = { x: frost.pos.x, y: frost.pos.y + 135 };
     world.step(0.02, new Map());
@@ -64,8 +87,8 @@ describe('Lich crypt', () => {
     for (let n = 0; n < 100; n++) world.step(0.02, new Map());
     const after = fog();
     expect(after.pos.y).not.toBeCloseTo(before.pos.y);
-    expect(after.pos.y).toBeGreaterThanOrEqual(295);
-    expect(after.pos.y).toBeLessThanOrEqual(515);
+    expect(after.pos.y).toBeGreaterThanOrEqual(fogPatch.drift!.homeY - fogPatch.drift!.distance);
+    expect(after.pos.y).toBeLessThanOrEqual(fogPatch.drift!.homeY + fogPatch.drift!.distance);
     expect(after.contour).toEqual(fogPatch.contour);
     expect(after.contour).not.toBe(fogPatch.contour);
     expect(after.contour).toHaveLength(before.contour!.length);
