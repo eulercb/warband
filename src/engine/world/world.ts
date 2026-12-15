@@ -1,3 +1,4 @@
+import { coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
@@ -278,12 +279,7 @@ import {
   BRIMSTONE_SURGE_PULL,
   BRIMSTONE_SURGE_DAMAGE,
 } from '../core/constants';
-import {
-  generateCryptTerrain,
-  generateTerrain,
-  sampleTerrainDrift,
-  terrainOverlaps,
-} from './terrain';
+import { generateCryptTerrain, generateTerrain, moveCryptFog, terrainOverlaps } from './terrain';
 import { cryptLayout } from './cryptLayout';
 import { generateCryptCover, generateObstacles } from './obstacles';
 import {
@@ -299,9 +295,9 @@ import {
   inRearArc,
 } from '../core/math';
 // Toroidal (wrap-around) geometry — drop-in replacements for the Euclidean
-// sub/dist/distSq/pointInSegment so combat measures the shortest path on the
+// sub/dist/distSq so combat measures the shortest path on the
 // torus. `wrapPos` canonicalises positions after they move (see §infinite-map).
-import { sub, dist, distSq, pointInSegment, wrapPos } from '../core/torus';
+import { sub, dist, distSq, wrapPos } from '../core/torus';
 import { getClass, cloneAbilities, slowAttackCooldowns } from '../content/classes';
 import type { PlayerAbilityDef } from '../content/classes';
 import { applyUpgrades } from '../content/upgrades';
@@ -723,7 +719,7 @@ export class World {
       // A shared-arena pack stops ignoring each other after a grace period (item
       // 28): the first cross-boss bond can form once the fight has settled.
       if (this.bosses.length > 1) this.synergyTimer = SYNERGY_FIRST_DELAY;
-      const crypt = init.monsterId === 'lich' ? cryptLayout(init.seed, ids.length > 1) : null;
+      const crypt = init.monsterId === 'lich' ? cryptLayout(init.seed, ids.length - 1) : null;
       this.terrain = this.practice
         ? []
         : crypt
@@ -1940,7 +1936,7 @@ export class World {
   /** True if this projectile's step crossed any cover obstacle (blocks ranged). */
   private projectileHitsObstacle(prev: Vec2, proj: Projectile): boolean {
     for (const o of [...this.obstacles, ...apertureBulwarks(this)]) {
-      if (pointInSegment(o.pos, prev, proj.pos, o.radius, proj.hitRadius)) return true;
+      if (segmentHitsCover(o, prev, proj.pos, proj.hitRadius)) return true;
     }
     return false;
   }
@@ -1950,7 +1946,9 @@ export class World {
     const end = vadd(origin, vscale(dir, proj.rangeLeft));
     const entry = (body: { pos: Vec2; radius: number }) =>
       circleEntry(origin, end, body.pos, body.radius + proj.hitRadius) ?? Infinity;
-    const cover = [...this.obstacles, ...apertureBulwarks(this)].map(entry);
+    const cover = [...this.obstacles, ...apertureBulwarks(this)].map(
+      (o) => coverEntry(o, origin, end, proj.hitRadius, () => entry(o)) ?? Infinity,
+    );
     const blocked = Math.min(...cover);
     let stop = Math.min(1, blocked);
     const struck: NonNullable<import('../core/types').SkillArea['contacts']> = [];
@@ -2907,7 +2905,7 @@ export class World {
   private updateTerrain(dt: number): void {
     if (this.terrain.length === 0) return;
 
-    for (const patch of this.terrain) sampleTerrainDrift(patch, this.elapsed);
+    for (const patch of this.terrain) moveCryptFog(patch, this.elapsed, dt, this.obstacles);
     // Signature hazards periodically telegraph a pull toward their heart.
     this.updateTerrainSurge(dt);
 
@@ -4118,7 +4116,9 @@ export class World {
 
   /** Eject a mover (or a boss) out of any solid cover obstacle / totem it overlaps. */
   private pushOutOfObstacles(m: { pos: Vec2; radius: number }): void {
-    for (const o of this.obstacles) this.ejectFromCircle(m, o.pos, o.radius);
+    for (const o of this.obstacles) {
+      ejectCover(o, m, () => this.ejectFromCircle(m, o.pos, o.radius));
+    }
     for (const t of this.totems) this.ejectFromCircle(m, t.pos, t.radius);
   }
 

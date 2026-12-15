@@ -4,9 +4,17 @@ import { computeBotInput } from '../src/engine/ai/bot';
 import type { MonsterId, TerrainPatch } from '../src/engine/core/types';
 import { ARENA_H, ARENA_W } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
-import { terrainOverlaps } from '../src/engine/world/terrain';
+import { moveCryptFog, terrainOverlaps } from '../src/engine/world/terrain';
+import { tickManeuvers } from '../src/engine/combat/battleManeuvers';
+import { blockBossPulse } from '../src/engine/combat/projectedGuard';
+import {
+  coverClearance,
+  ejectCover,
+  masonryEntry,
+  segmentHitsCover,
+} from '../src/engine/world/coverGeometry';
 import { firstObstacleStop } from '../src/engine/combat/abilities';
-import { drawTerrain } from '../src/render/pipeline/entityView';
+import { drawObstacle, drawTerrain } from '../src/render/pipeline/entityView';
 
 function fight(monsterId: MonsterId = 'lich', coBosses: MonsterId[] = [], seed = 128) {
   return new World({
@@ -18,15 +26,15 @@ function fight(monsterId: MonsterId = 'lich', coBosses: MonsterId[] = [], seed =
 }
 
 describe('Lich crypt', () => {
-  it('reserves a traversable nave and puts dependable cover in the side aisles', () => {
+  it('keeps masonry in the aisles and disperses seeded hazards across open floor', () => {
     const variants = new Set<string>();
     const counts = new Set<string>();
     for (let seed = 1; seed <= 48; seed++) {
       const world = fight('lich', [], seed);
-      expect(world.obstacles.length).toBeGreaterThanOrEqual(3);
-      expect(world.obstacles.length).toBeLessThanOrEqual(4);
+      expect(world.obstacles.length).toBeGreaterThanOrEqual(2);
+      expect(world.obstacles.length).toBeLessThanOrEqual(3);
       expect(world.terrain.length).toBeGreaterThanOrEqual(2);
-      expect(world.terrain.length).toBeLessThanOrEqual(3);
+      expect(world.terrain.length).toBeLessThanOrEqual(4);
       expect(world.obstacles.every((obstacle) => !!obstacle.coverArt)).toBe(true);
       const { pos } = world.obstacles[0];
       expect(firstObstacleStop(world, { x: 800, y: 90 }, { x: 800, y: 925 }, 22, false)).toBeNull();
@@ -43,13 +51,16 @@ describe('Lich crypt', () => {
         expect(
           world.terrain.some((patch) => terrainOverlaps(patch, obstacle.pos, obstacle.radius)),
         ).toBe(false);
-      for (const y of [150, 300, 450, 600, 750, 900])
-        expect(world.terrain.some((patch) => terrainOverlaps(patch, { x: 800, y }, 22))).toBe(
-          false,
-        );
+      for (const pos of [
+        { x: 800, y: 300 },
+        { x: 800, y: 780 },
+      ])
+        expect(world.terrain.some((patch) => terrainOverlaps(patch, pos, 75))).toBe(false);
       expect(world.serialize().obstacles[0].coverArt).toBe('pier');
       variants.add(JSON.stringify({ obstacles: world.obstacles, terrain: world.terrain }));
-      counts.add(`${world.obstacles.length}/${world.terrain.length}`);
+      counts.add(
+        `${world.obstacles.length}/${world.terrain.filter((t) => t.kind === 'deathfog').length}`,
+      );
     }
     expect(variants.size).toBe(48);
     expect(counts.size).toBe(4);
@@ -61,6 +72,12 @@ describe('Lich crypt', () => {
     const crypt = fight('lich', ['dragon']);
     expect(crypt.terrain.map((patch) => patch.kind)).toContain('ice');
     expect(crypt.terrain.at(-1)?.kind).toBe('magma');
+    expect(crypt.terrain.slice(0, -1).map((t) => t.pos)).toEqual(fight().terrain.map((t) => t.pos));
+    expect(
+      fight('lich', ['dragon', 'archlich'])
+        .terrain.slice(-2)
+        .map((t) => t.kind),
+    ).toEqual(['magma', 'abyss']);
     const abyss = fight('lich', ['archlich']).serialize().terrain.at(-1)!;
     expect(abyss.kind).toBe('abyss');
     expect(abyss.lethalRadius).toBeGreaterThan(0);
@@ -76,19 +93,17 @@ describe('Lich crypt', () => {
     const frost = world.terrain[0];
     const fogPatch = world.terrain.find((patch) => patch.kind === 'deathfog')!;
     const player = world.players[0];
-    player.pos = { x: frost.pos.x, y: frost.pos.y + 135 };
+    player.pos = { x: frost.pos.x, y: frost.pos.y + 125 };
     world.step(0.02, new Map());
     expect(player.buffs.some((buff) => buff.source === 'terrain')).toBe(false);
-    player.pos = { x: frost.pos.x + 175, y: frost.pos.y };
+    player.pos = { x: frost.pos.x + 136, y: frost.pos.y };
     world.step(0.02, new Map());
     expect(player.buffs.some((buff) => buff.source === 'terrain')).toBe(true);
     const fog = () => world.serialize().terrain.find((patch) => patch.kind === 'deathfog')!;
     const before = fog();
     for (let n = 0; n < 100; n++) world.step(0.02, new Map());
     const after = fog();
-    expect(after.pos.y).not.toBeCloseTo(before.pos.y);
-    expect(after.pos.y).toBeGreaterThanOrEqual(fogPatch.drift!.homeY - fogPatch.drift!.distance);
-    expect(after.pos.y).toBeLessThanOrEqual(fogPatch.drift!.homeY + fogPatch.drift!.distance);
+    expect(after.pos).not.toEqual(before.pos);
     expect(after.contour).toEqual(fogPatch.contour);
     expect(after.contour).not.toBe(fogPatch.contour);
     expect(after.contour).toHaveLength(before.contour!.length);
@@ -102,6 +117,86 @@ describe('Lich crypt', () => {
     player.pos = { ...fog().pos };
     for (let n = 0; n < 26; n++) world.step(0.02, new Map());
     expect(player.hp).toBeLessThan(hp);
+  });
+
+  it('routes a roaming bank around a pier and keeps it inside the arena', () => {
+    const world = fight();
+    const fog = world.terrain.find((t) => t.roam)!;
+    const pier = world.obstacles[0];
+    pier.pos = { x: 800, y: 500 };
+    fog.pos = { x: 500, y: 500 };
+    fog.roam!.target = { x: 1100, y: 500 };
+    fog.roam!.retargetAt = 60;
+    for (let i = 0; i < 750; i++) {
+      moveCryptFog(fog, i * 0.04, 0.04, [pier]);
+      expect(coverClearance(pier, fog.pos)).toBeGreaterThanOrEqual(fog.radius);
+      expect(fog.pos.x).toBeGreaterThan(fog.radius);
+      expect(fog.pos.x).toBeLessThan(ARENA_W - fog.radius);
+      expect(fog.pos.y).toBeGreaterThan(fog.radius);
+      expect(fog.pos.y).toBeLessThan(ARENA_H - fog.radius);
+    }
+    expect(fog.pos.x).toBeGreaterThan(900);
+    fog.pos = { x: 2, y: 2 };
+    const previous = fog.roam!.target;
+    moveCryptFog(fog, 30, 0.02, [pier]);
+    expect(fog.roam!.target).not.toEqual(previous);
+  });
+
+  it('uses the masonry base for movement, cover shadows and the rendered footprint', () => {
+    const world = fight();
+    const tomb = world.obstacles.find((o) => o.coverArt === 'sarcophagus')!;
+    tomb.pos = { x: 800, y: 500 };
+    world.obstacles = [tomb];
+    const from = { x: 700, y: 500 };
+    const to = { x: 900, y: 500 };
+    expect(segmentHitsCover(tomb, from, to)).toBe(true);
+    expect(firstObstacleStop(world, from, to, 0, false)?.x).toBeCloseTo(800 - 0.92 * tomb.radius);
+    expect(segmentHitsCover(tomb, { x: 700, y: 534 }, { x: 900, y: 534 })).toBe(false);
+    expect(segmentHitsCover(tomb, { x: 700, y: 534 }, { x: 900, y: 534 }, 15)).toBe(true);
+    expect(masonryEntry(tomb, tomb.pos, to)).toBe(0);
+    expect(masonryEntry(tomb, tomb.pos, to, 0, true)).toBeNull();
+    const player = world.players[0];
+    player.pos = to;
+    expect(blockBossPulse(world, from, [player]).has(player)).toBe(true);
+    player.pos = { ...tomb.pos };
+    ejectCover(tomb, player, () => {});
+    expect(coverClearance(tomb, player.pos)).toBeCloseTo(player.radius);
+    const graphics = new Graphics();
+    drawObstacle(graphics, tomb, tomb.pos, 1);
+    expect(graphics.getLocalBounds().width).toBeCloseTo(1.85 * tomb.radius);
+    tomb.pos = { x: 10, y: 500 };
+    expect(segmentHitsCover(tomb, { x: 1550, y: 500 }, { x: 1620, y: 500 })).toBe(true);
+    expect(masonryEntry(tomb, { x: 750, y: 500 }, { x: 1630, y: 500 })).not.toBeNull();
+    expect(masonryEntry(tomb, { x: 10, y: 1 }, { x: 10, y: 560 })).not.toBeNull();
+  });
+
+  it('lets a displaced boss leave masonry but stops a maneuver that pushes it deeper', () => {
+    const world = fight();
+    const tomb = world.obstacles.find((o) => o.coverArt === 'sarcophagus')!;
+    tomb.pos = { x: 800, y: 500 };
+    world.obstacles = [tomb];
+    const boss = world.boss!;
+    const player = world.players[0];
+    const travel = (x: number) => ({
+      phase: 'travel' as const,
+      ownerId: player.id,
+      ownerClass: player.classId,
+      ownerEpoch: 0,
+      dir: { x, y: 0 },
+      remaining: 40,
+    });
+    boss.pos = { x: 740, y: 500 };
+    boss.maneuverMotion = travel(1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBe(740);
+    expect(boss.maneuverMotion).toBeUndefined();
+    boss.maneuverMotion = travel(-1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBeLessThan(740);
+    boss.pos = { x: 690, y: 500 };
+    boss.maneuverMotion = travel(1);
+    tickManeuvers(world, 0.02);
+    expect(boss.pos.x).toBeGreaterThan(690);
   });
 
   it('uses the nearest contour edge for body contact and bot escape, across a seam', () => {

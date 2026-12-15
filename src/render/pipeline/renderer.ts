@@ -83,7 +83,6 @@ import {
   drawZone,
   drawTerrain,
   drawObstacle,
-  drawSarcophagus,
   drawTotem,
   drawLoot,
   drawVortex,
@@ -1188,22 +1187,6 @@ export class Renderer {
     }
     for (const o of state.obstacles) {
       this.drawTiled(o.pos, o.radius, (s) => drawObstacle(g, o, s, this.camera.scale));
-    }
-    // Span each linked pair with one lid, over two independently solid bases.
-    for (const o of state.obstacles) {
-      if (o.coverArt !== 'sarcophagus') continue;
-      const other = state.obstacles.find(
-        (p) =>
-          p.coverArt === 'sarcophagus' &&
-          p.pos.y === o.pos.y &&
-          p.pos.x > o.pos.x &&
-          p.pos.x - o.pos.x < p.radius + o.radius,
-      );
-      if (!other) continue;
-      const center = { x: (o.pos.x + other.pos.x) / 2, y: o.pos.y };
-      this.drawTiled(center, o.radius * 2, (s) =>
-        drawSarcophagus(g, s, o.radius * this.camera.scale),
-      );
     }
     const timeSec = nowMs / 1000;
     for (const t of totems) {

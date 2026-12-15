@@ -1,3 +1,4 @@
+import { coverClearance } from '../world/coverGeometry';
 import { terrainEscape } from '../world/terrain';
 import { meleeMomentumTime } from '../content/martialRules';
 /**
@@ -356,8 +357,7 @@ function avoidObstacles(world: World, bot: Player, move: Vec2): Vec2 {
   for (const o of world.obstacles) {
     const toObs = sub(o.pos, bot.pos);
     const d = len(toObs);
-    const clearance = o.radius + bot.radius + 40;
-    if (d > clearance || d < 1e-3) continue;
+    if (coverClearance(o, bot.pos) > bot.radius + 40 || d < 1e-3) continue;
     const dir = safeDir(toObs, { x: 1, y: 0 });
     // Only steer if we're actually heading toward it.
     if (dir.x * out.x + dir.y * out.y <= 0) continue;

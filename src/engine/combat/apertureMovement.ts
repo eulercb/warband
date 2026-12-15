@@ -1,3 +1,4 @@
+import { coverEntry, coverClearance } from '../world/coverGeometry';
 import { clipRefugeStep } from './refuge';
 /** Local detours for temporary cover, not a replacement for arena navigation. */
 import type { Vec2 } from '../core/types';
@@ -42,7 +43,15 @@ export function walkAroundBulwarks(w: World, body: Body, desired: Vec2, dt: numb
       };
       if (
         [...w.obstacles, ...apertureBulwarks(w)].some(
-          (c) => circleEntry(body.pos, candidate, c.pos, c.radius + body.radius) !== null,
+          (c) =>
+            coverEntry(
+              c,
+              body.pos,
+              candidate,
+              body.radius,
+              () => circleEntry(body.pos, candidate, c.pos, c.radius + body.radius),
+              true,
+            ) !== null,
         )
       )
         continue;
@@ -102,10 +111,19 @@ function walkAroundCover(w: World, body: Body, desired: Vec2, dt: number): Vec2 
         };
         if (
           [...w.obstacles, ...covers].some((c) => {
-            const contact = c.radius + body.radius;
             // A body already in the clearance margin can still step away from it.
-            const radius = dist(body.pos, c.pos) > contact + 1 ? contact + 1 : contact;
-            return circleEntry(body.pos, candidate, c.pos, radius) !== null;
+            const margin =
+              coverClearance(c, body.pos) > body.radius + 1 ? body.radius + 1 : body.radius;
+            return (
+              coverEntry(
+                c,
+                body.pos,
+                candidate,
+                margin,
+                () => circleEntry(body.pos, candidate, c.pos, c.radius + margin),
+                true,
+              ) !== null
+            );
           })
         )
           continue;

@@ -1,3 +1,4 @@
+import { segmentHitsCover } from '../world/coverGeometry';
 import { prepareMonkParry } from './martial';
 import { damageOrigin } from './damageBonuses';
 import { armReflection } from './reflection';
@@ -774,7 +775,7 @@ export function guardCrossedAlly(
     const d = sub(a.pos, from);
     const t = Math.max(0, Math.min(1, (d.x * path.x + d.y * path.y) / lengthSq));
     const closest = { x: from.x + path.x * t, y: from.y + path.y * t };
-    return !world.obstacles.some((o) => pointInSegment(o.pos, closest, a.pos, o.radius));
+    return !world.obstacles.some((o) => segmentHitsCover(o, closest, a.pos));
   };
   const ally = world.players
     .filter(

@@ -52,16 +52,10 @@ const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: ARENA_H - 220 };
 const BOSS_ANCHOR: Vec2 = { x: ARENA_W / 2, y: 300 };
 
 export function generateCryptCover(bays: Vec2[], allocId: () => number): Obstacle[] {
-  return bays.flatMap<Obstacle>(({ x, y }, index) =>
+  return bays.map((pos, index) =>
     index % 2 === 0
-      ? [{ id: allocId(), pos: { x, y }, radius: 43, kind: 'pillar', coverArt: 'pier' }]
-      : [-14, 14].map((dx) => ({
-          id: allocId(),
-          pos: { x: x + dx, y },
-          radius: 31,
-          kind: 'monolith' as const,
-          coverArt: 'sarcophagus' as const,
-        })),
+      ? { id: allocId(), pos, radius: 44, kind: 'pillar', coverArt: 'pier' }
+      : { id: allocId(), pos, radius: 48, kind: 'monolith', coverArt: 'sarcophagus' },
   );
 }
 

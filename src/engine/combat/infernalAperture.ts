@@ -1,3 +1,4 @@
+import { coverEntry } from '../world/coverGeometry';
 import { advanceReturningPosition, finishReturningStep } from './returningShot';
 import { placeAperture, type CoverCircle } from './aperturePlacement';
 /** Fixed firing geometry. Conduits move existing shots, never clone or remotely cast them. */
@@ -276,7 +277,9 @@ export function stepApertureProjectile(
       event = 'gate';
     }
     for (const o of [...w.obstacles, ...apertureBulwarks(w)]) {
-      const t = circleEntry(from, to, o.pos, o.radius + p.hitRadius);
+      const t = coverEntry(o, from, to, p.hitRadius, () =>
+        circleEntry(from, to, o.pos, o.radius + p.hitRadius),
+      );
       if (t !== null && t <= at) {
         at = t;
         event = 'cover';

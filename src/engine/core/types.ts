@@ -1364,8 +1364,15 @@ export interface TerrainPatch {
   aspect?: number;
   /** Clockwise boundary offsets from pos. Stable vertex order for moving contours. */
   contour?: Vec2[];
-  /** Host-only lane, with the current position and boundary published in snapshots. */
-  drift?: { homeY: number; distance: number; phase: number };
+  /** Host-only waypoint state, with the current position and boundary published in snapshots. */
+  roam?: {
+    random: import('./math').Rng;
+    target: Vec2;
+    phase: number;
+    speed: number;
+    side: number;
+    retargetAt: number;
+  };
   id: EntityId;
   kind: TerrainKind;
   pos: Vec2;
@@ -1406,9 +1413,8 @@ export interface TerrainView {
 }
 
 /**
- * Silhouette the renderer draws for a cover obstacle. Collision stays circular
- * (pos + radius) for every kind — the shapes are purely visual flavour, and
- * layout archetypes (walls, rings, spirals…) compose many circles instead.
+ * Silhouette the renderer draws for a cover obstacle. Ordinary layouts compose
+ * circles. Authored masonry uses the footprint associated with its cover art.
  */
 export type ObstacleKind = 'rock' | 'pillar' | 'crystal' | 'stump' | 'monolith' | 'totem';
 
@@ -1423,7 +1429,7 @@ export interface Obstacle {
   id: EntityId;
   pos: Vec2;
   radius: number;
-  /** Visual silhouette (collision is always the circle). Defaults to 'rock'. */
+  /** Visual silhouette. Defaults to 'rock'. */
   kind?: ObstacleKind;
   /** Seed for the renderer's procedural shape jitter (visual only). */
   variant?: number;

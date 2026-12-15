@@ -1,3 +1,4 @@
+import { MASONRY_BASE } from '../../engine/world/coverGeometry';
 import { drawCampMenu, drawClassCamp, drawStrawDummy } from './campVisuals';
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
 import { drawShadowCloud, drawShadowDart } from '../overlays/monkSubclassVisuals';
@@ -2137,8 +2138,8 @@ const OBSTACLE_PALETTES: Record<ObstacleKind, { body: number; lit: number; dark:
   totem: { body: 0x4a4030, lit: 0x6e5f45, dark: 0x342d20 },
 };
 
-/** Bronze-bound lid over the two circular ends of a tomb. */
-export function drawSarcophagus(g: Graphics, { x, y }: Vec2, r: number): void {
+/** Bronze-bound lid above the tomb footprint. */
+function drawSarcophagus(g: Graphics, { x, y }: Vec2, r: number): void {
   const lid = (dy: number, size: number, color: number) => {
     const points = [
       -1.22, -0.35, -0.72, -0.62, 0.99, -0.42, 1.23, -0.23, 1.23, 0.23, 0.99, 0.42, -0.72, 0.62,
@@ -2160,7 +2161,7 @@ export function drawSarcophagus(g: Graphics, { x, y }: Vec2, r: number): void {
 }
 
 /**
- * Draw one solid cover obstacle. Collision is always the circle; the SHAPE is
+ * Draw one solid cover obstacle. Outside authored masonry, the silhouette is
  * procedural flavour keyed by `kind` + `variant` — jagged rocks, faceted
  * crystals, ringed stumps, carved monoliths — so no two arenas' cover looks
  * alike. All silhouettes stay opaque so they read as physical blockers (unlike
@@ -2170,10 +2171,13 @@ export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: 
   const r = o.radius * scale;
   const { x, y } = screen;
   if (o.coverArt) {
-    g.circle(x, y, r).fill(0x151821);
-    g.circle(x, y - r * 0.06, r * 0.92).fill(0x586274);
-    g.circle(x, y - r * 0.09, r * 0.83).fill(0x2b3141);
-    if (o.coverArt === 'sarcophagus') return;
+    const base = MASONRY_BASE[o.coverArt];
+    g.poly(base.map((p) => ({ x: x + p.x * r, y: y + p.y * r }))).fill(0x151821);
+    g.poly(base.map((p) => ({ x: x + p.x * r * 0.9, y: y + p.y * r * 0.9 }))).fill(0x586274);
+    if (o.coverArt === 'sarcophagus') {
+      drawSarcophagus(g, screen, r * 0.72);
+      return;
+    }
     // Recessed flutes under a stepped capital and a weathered brass boss.
     for (let i = -2; i <= 2; i++) {
       const dx = i * 0.25;
