@@ -46,11 +46,11 @@ export const ROOM_GUIDES = {
     },
     {
       title: 'Bot · Add teammates',
-      text: 'The host can stand on a Bot effigy to add that class. Approach to read the class name. The lobby menu has the same bot controls.',
+      text: 'The host can approach a waiting recruit to add that class. Look around the practice floor, star chart, scouting table, and remedy station. The lobby menu has the same bot controls.',
     },
     {
       title: 'Remove a bot',
-      text: 'The host can stand on a bot’s removal marker in the band row (− on phones) to send it home. Human teammates are not removed by these markers.',
+      text: 'The host can stand by an assembled bot marked ✕ to send it home. Human teammates stay in the room.',
     },
     {
       title: 'Ready, then Start',

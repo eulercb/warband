@@ -103,7 +103,8 @@ describe('<MusterHall>', () => {
     const hint = container.querySelector('.wb-muster-hint')?.textContent ?? '';
     expect(hint).toContain('Fill your band with bots');
     expect(hint.toLowerCase()).toContain('add');
-    expect(hint.toLowerCase()).toContain('bot marker'); // the walkable removal path
+    expect(hint.toLowerCase()).toContain('assembled band');
+    expect(hint.toLowerCase()).toContain('send them home');
   });
 
   it('drops the host-only bot signage for a non-host', () => {

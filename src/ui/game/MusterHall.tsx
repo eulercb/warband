@@ -156,7 +156,7 @@ export default function MusterHall() {
         Gather at the muster rune to ready up. The host uses the departure gate. Return to Camp
         takes you back to the opening camp.
         {isHost
-          ? ' Fill your band with bots — step on a class effigy at the recruiting benches to add that class, then step on a bot marker in your band below to send it home.'
+          ? ' Fill your band with bots — approach a waiting recruit to add them. Stand by a member of your assembled band to send them home.'
           : ''}
       </div>
       <RoomHelp

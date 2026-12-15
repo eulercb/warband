@@ -1563,6 +1563,8 @@ export interface StationView {
   triggerRadius: number;
   /** Class id / monster id / tier the station refers to (selection stations). */
   refId?: string;
+  /** Local hall actor displayed at a recruit or roster station. */
+  actor?: { classId: ClassId; activity: 'spar' | 'talk' | 'prepare' };
   /** Caption drawn under/over the station. */
   label?: string;
   /** This station is the current selection (drives the lit/chosen look). */

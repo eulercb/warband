@@ -2430,3 +2430,15 @@ Return to Camp is still available on the left.
 [Room and arena roadmap](ARENA_AND_CAMP_SEQUENCE.md)
 
 [Muster Hall with the band ready](images/muster-hall-departure-desktop.png)
+
+### Muster Hall recruit spaces
+
+Recruits gather around the sparring floor, star chart, scouting table, and
+remedy station. Short labels identify each class. After recruitment the bot
+appears beside the assembled band in its class rig with a travel pack and bedroll.
+The banner, gate, and recruits use a short progress bar when approached rather
+than a persistent circular outline.
+
+[Size and camera comparison plan](ARENA_AND_CAMP_SEQUENCE.md#arena-proportions)
+
+[Muster Hall facilities and assembled recruits](images/muster-recruit-spaces-desktop.png)

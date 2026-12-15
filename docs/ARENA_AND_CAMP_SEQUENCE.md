@@ -95,13 +95,43 @@ themes and prop density appropriate to each location.
 ## Arena proportions
 
 The current wrap covers 1,600 world units horizontally and 1,000 vertically.
-At the same speed, a vertical lap takes 62.5% as long as a horizontal lap.
-Prototype 1,600 × 1,400 first to keep the present horizontal spacing and gain
-vertical room. Compare it with 1,600 × 1,600 if lap times or route lengths still
-feel uneven. Compare the same encounter and seed at the same combat ranges and
-camera scale. Check spawn approaches, both seams, phone readability, split parties
-and whether the extra room produces useful routes. Keep this in the authoritative
-dimensions prototype so both clients and the host measure the same map.
+At the same movement speed, a vertical lap takes 62.5% as long. Extending
+the vertical axis corrects the difference while preserving the horizontal route.
+A square brings the same lap length to both axes.
+
+Test these side by side in a development-only host setting once arena dimensions
+are authoritative and replicated. Log the selected dimensions in the fixture and
+share them with clients on join and reconnect.
+
+| Size          | Question                                                                            |
+| ------------- | ----------------------------------------------------------------------------------- |
+| 1,600 × 1,000 | What do routes and combat timing feel like today?                                   |
+| 1,600 × 1,400 | Can we add vertical room while keeping both lap lengths familiar?                   |
+| 1,600 × 1,600 | Do equal axes improve routes at the current horizontal scale?                       |
+| 2,000 × 2,000 | Can two authored districts support meaningfully different routes at a larger scale? |
+| 2,000 × 1,800 | If the large square has too much vertical travel, does a shorter axis improve it?   |
+
+Use a fixed encounter seed, loadout, roles, camera scale, and combat ranges
+first. Compare time to engage and rejoin, useful space for kiting, terrain and
+cover access, boss and add pursuit, and readability in solo play and a split
+four-player party. Exercise both seams with projectiles, fields, and forced
+movement. Then compare the larger map with two places worth visiting.
+A 2,000 × 2,000 arena has 2.5 times the current area. Bigger spaces make
+disengaging easier and can increase time spent out of range of heals, support,
+and the boss. Measure those changes before tuning the encounter around them.
+
+Keep the camera centered near the local player and cap zoom-out by legible
+character and telegraph size, especially on phones. At the cap, use edge
+markers for offscreen teammates (including a downed marker) and engaged
+bosses. Use the closest wrapped direction, stabilize it around seam ties, keep
+markers inside the HUD safe area, and group markers that overlap. Avoid
+marking every summon. Keep any offscreen attack warning specific to threats
+that can actually reach the player.
+
+Prefer encounter-authored sizes for release once the prototypes establish useful
+ranges. Leave the comparison setting in development tools. A public size choice
+would change encounter pacing and rewards, so consider it later as a distinct
+mode with its own testing and tuning.
 
 ## Muster Hall room pass
 
@@ -110,3 +140,8 @@ gather and ready up. The host's departure gate opens when the lobby permits
 start, and the camp gate leads back. The menu controls still use the same ready
 and start rules. Stage the shared party entrance animation with the encounter
 transition work, where it can be tested with delayed and reconnecting clients.
+
+The follow-up replaces the recruit line with a sparring floor, star chart,
+scouting table and remedy station. Selected bots appear in their own class rigs
+with travel gear. Keep those rigs and their peer identity available to animate
+the assembled party toward the gate when the shared departure sequence lands.
