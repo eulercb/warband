@@ -211,3 +211,22 @@ function near(a: Vec2, b: Vec2, within: number): boolean {
   const dy = a.y - b.y;
   return dx * dx + dy * dy < within * within;
 }
+
+/** Tall refuge stones form two approaches into the southern lair. */
+export function addDragonRefuges(
+  obstacles: Obstacle[],
+  terrain: KeepClear[],
+  allocId: () => number,
+): void {
+  const radius = 64;
+  for (const pos of [
+    { x: ARENA_W / 2 - 225, y: 1010 },
+    { x: ARENA_W / 2 + 225, y: 1010 },
+    { x: ARENA_W / 2 - 317, y: 1245 },
+    { x: ARENA_W / 2 + 317, y: 1245 },
+  ]) {
+    if ([...terrain, ...obstacles].some((item) => near(pos, item.pos, radius + item.radius + 20)))
+      continue;
+    obstacles.push({ id: allocId(), pos, radius, kind: 'pillar' });
+  }
+}

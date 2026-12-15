@@ -162,7 +162,7 @@ export function MainMenu() {
         };
         playground.setInput(cmd);
 
-        renderer.render(state, { compactMenuLabels: mobileRef.current });
+        renderer.render(state, { compactMenuLabels: mobileRef.current, fixedRoomFraming: true });
         if (!useStore.getState().muted && state.events.length > 0) {
           sfx.handleEvents(state.events);
         }

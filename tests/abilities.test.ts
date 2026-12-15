@@ -854,6 +854,7 @@ describe('player movement by nature (item 2)', () => {
 
   it('the boss charge stops flush at tall cover instead of tunnelling through', () => {
     const w = mkWorld('knight', 'troll');
+    w.obstacles = [];
     const boss = w.boss!;
     const p = w.players[0];
     boss.pos = { x: 200, y: 500 };
@@ -1549,6 +1550,7 @@ describe('boss line', () => {
 
   it('derives the charge endpoint from aimAngle + range when no target position is set', () => {
     const w = mkWorld('knight', 'troll');
+    w.obstacles = [];
     const boss = w.boss!;
     const p = w.players[0];
     boss.pos = { x: 200, y: 500 };

@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { drawDragonWings, drawScaleArmor } from '../src/render/rig/draconicArmor';
 /**
  * Warband — FX layer regression tests.
@@ -395,7 +396,7 @@ it.each(['fireball', 'frostNova'] as const)(
 );
 
 it('smooths animal gait and heading across the arena seam and resets after a discontinuity', () => {
-  const initial = advanceAnimalMotion(undefined, { x: 1598, y: 100 }, 0, Math.PI - 0.1);
+  const initial = advanceAnimalMotion(undefined, { x: ARENA_W - 2, y: 100 }, 0, Math.PI - 0.1);
   const next = advanceAnimalMotion(initial, { x: 3, y: 100 }, 24, -Math.PI + 0.1);
   expect(next.speed).toBeGreaterThan(0);
   expect(next.speed).toBeLessThan(210);

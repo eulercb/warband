@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
 import {
@@ -131,7 +132,7 @@ describe('Aperture placement repairs and owned bulwark', () => {
   });
   it('repairs around the torus seam without extending the projectile range budget', () => {
     const { w, p } = setup();
-    p.pos.x = 1500;
+    p.pos.x = ARENA_W - 100;
     w.obstacles = [{ id: 900, pos: { x: 220, y: 400 }, radius: 15 }];
     open(w, p);
     expect(dist(p.infernalAperture!.exit, { x: 220, y: 400 })).toBeLessThanOrEqual(108.0001);

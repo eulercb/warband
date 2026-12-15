@@ -283,7 +283,9 @@ export class RigLayer {
       // ground so its airborne state reads at a glance; z-order keeps the ground pos.
       const flying =
         !dead && (def.flying === true || (b.buffs?.some((bf) => bf.kind === 'flight') ?? false));
-      const bodyScr = flying ? { x: scr.x, y: scr.y - def.radius * scale * 0.45 } : scr;
+      const landing = !dead && b.abilityId === 'dragonLanding' && b.action === 'windup';
+      const elevation = landing ? 1 - (telegraphProgress(b.telegraph) ?? 0) : Number(flying);
+      const bodyScr = { x: scr.x, y: scr.y - def.radius * scale * 0.45 * elevation };
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
         color: def.color,
         flash: this.fx.flashAmount(b.id),

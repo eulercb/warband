@@ -2452,3 +2452,14 @@ occasionally cheer while waiting. The shared departure sequence can reuse those
 actors when it animates the party heading through the gate.
 
 [Muster Yard sign and recruit stations](images/muster-yard-desktop.png)
+
+### Room framing and Ancient Dragon landing
+
+Camp, Choose Your Fight, and Muster Hall use a room-sized camera reference. Muster Hall
+anchors the clearing under its furniture. In the lair, Heavy Landing announces
+the impact radius, shows the descent and throws up a wave of grit on contact.
+Grounded marks the brief recovery after impact. The tall southern refuge stones
+offer alternative approaches through the added space.
+
+[Muster Hall clearing](images/muster-aligned-clearing.png) ·
+[Heavy Landing warning](images/dragon-heavy-landing.png)

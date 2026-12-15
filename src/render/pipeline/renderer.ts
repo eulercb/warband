@@ -66,7 +66,14 @@ import {
 } from 'pixi.js';
 import type { Spritesheet } from 'pixi.js';
 import type { RenderState, TerrainKind, Vec2 } from '../../engine/core/types';
-import { PLAYER_RADIUS, CLASS_COLORS, ARENA_W, ARENA_H } from '../../engine/core/constants';
+import {
+  PLAYER_RADIUS,
+  CLASS_COLORS,
+  ARENA_W,
+  ARENA_H,
+  ROOM_FRAME_W,
+  ROOM_FRAME_H,
+} from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
 import { getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
@@ -281,6 +288,7 @@ export class Renderer {
       compactRewardLabels?: boolean;
       compactMenuLabels?: boolean;
       musterHall?: boolean;
+      fixedRoomFraming?: boolean;
     } = {},
   ): void {
     const now = performance.now();
@@ -290,7 +298,13 @@ export class Renderer {
     // Keep the camera fit to the current canvas size, then follow the centre of
     // the action (party + boss) across the wrap-around arena, zooming out when
     // they spread apart so nobody drops off the edge into "nowhere".
-    this.camera.fit(this.app.screen.width, this.app.screen.height);
+    const roomFraming = presentation.fixedRoomFraming || presentation.musterHall;
+    this.camera.fit(
+      this.app.screen.width,
+      this.app.screen.height,
+      roomFraming ? ROOM_FRAME_W : undefined,
+      roomFraming ? ROOM_FRAME_H : undefined,
+    );
     const frame = frameOf(state);
     this.camera.follow(frame.center, dtMs);
     this.camera.frameGroup(frame.halfSpan);
@@ -1115,12 +1129,14 @@ export class Renderer {
       crypt || !boss ? state.arena.h : state.arena.h / Math.max(1, Math.round(state.arena.h / 480));
     floor.tileScale.set((tileW * cam.scale) / stone.width, (tileH * cam.scale) / stone.height);
     const origin = cam.toScreen(
-      crypt || !boss
-        ? { x: 0, y: 0 }
-        : {
-            x: (state.seed % 31) * 7,
-            y: (state.seed % 47) * 9,
-          },
+      !boss
+        ? { x: ROOM_FRAME_W / 2 - tileW / 2, y: (musterHall ? 518 : 700) - tileH / 2 }
+        : crypt
+          ? { x: 0, y: 0 }
+          : {
+              x: (state.seed % 31) * 7,
+              y: (state.seed % 47) * 9,
+            },
     );
     floor.tilePosition.set(origin.x, origin.y);
   }
@@ -1767,7 +1783,8 @@ export class Renderer {
       // surface its permanent airborne state as a no-countdown 🕊️ on the nameplate.
       const badges = buffLabel(boss.buffs, 4, def.flying === true);
       const intent = forethoughtLabel(boss.monsterId, boss.forethought, boss.revealed);
-      t.text = [name, badges, intent].filter(Boolean).join('\n');
+      const grounded = boss.action === 'recover' && boss.abilityId === 'dragonLanding';
+      t.text = [name, badges, grounded ? 'Grounded' : intent].filter(Boolean).join('\n');
       const s = this.camera.worldToScreen(boss.pos);
       t.position.set(s.x, s.y - def.radius * scale - 10);
       t.alpha = boss.hp > 0 ? 1 : 0.4; // a felled twin's corpse label fades

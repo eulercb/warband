@@ -9,7 +9,7 @@
  * "Create Room" button was.
  */
 import { World } from '../../engine/world/world';
-import { SIM_DT, ARENA_W } from '../../engine/core/constants';
+import { SIM_DT, ROOM_FRAME_W } from '../../engine/core/constants';
 import { dist } from '../../engine/core/torus';
 import { MONSTER_IDS, MONSTERS } from '../../engine/content/monsters';
 import type {
@@ -44,7 +44,7 @@ const TIER_GATE_Y = 360;
 const BOSS_ROW_Y = 510;
 const SINGLE_PORTAL: Vec2 = { x: 470, y: 660 };
 const GAUNTLET_PORTAL: Vec2 = { x: 1130, y: 660 };
-const HOST_PORTAL: Vec2 = { x: ARENA_W / 2, y: 880 };
+const HOST_PORTAL: Vec2 = { x: ROOM_FRAME_W / 2, y: 880 };
 const GATE_RADIUS = 30;
 const GATE_TRIGGER = 52;
 const EFFIGY_RADIUS = 30;
@@ -255,7 +255,7 @@ export class WarScene {
       this.stations.push({
         id: this.nextId++,
         kind: 'tier',
-        pos: { x: ARENA_W / 2 + (i - 1) * 210, y: TIER_GATE_Y },
+        pos: { x: ROOM_FRAME_W / 2 + (i - 1) * 210, y: TIER_GATE_Y },
         refId: tier,
         radius: GATE_RADIUS,
         triggerRadius: GATE_TRIGGER,
@@ -267,10 +267,10 @@ export class WarScene {
     // Boss effigies for the active tier, in a shallow arc.
     const bosses = bossesOfTier(this.activeTier);
     const n = bosses.length;
-    const spread = ARENA_W * 0.62;
-    const startX = ARENA_W / 2 - spread / 2;
+    const spread = ROOM_FRAME_W * 0.62;
+    const startX = ROOM_FRAME_W / 2 - spread / 2;
     bosses.forEach((id, i) => {
-      const x = n === 1 ? ARENA_W / 2 : startX + (spread * i) / (n - 1);
+      const x = n === 1 ? ROOM_FRAME_W / 2 : startX + (spread * i) / (n - 1);
       const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
       const y = BOSS_ROW_Y + 40 * (t * t) - 20;
       this.stations.push({

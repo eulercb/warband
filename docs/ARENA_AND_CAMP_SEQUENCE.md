@@ -26,10 +26,12 @@ seams. Match the material edge to the area that affects combat.
 
 ## Candidate encounter events
 
-The shipped Ancient Dragon cycles Take Flight and ground attacks with no
-dedicated landing recovery. Ground effects miss it in flight while direct
-melee can still hit where reachable. Build a readable approach and a clear
-landing opportunity before adding a long displacement event.
+The first Ancient Dragon pass adds Heavy Landing after Take Flight. The impact
+has a circular warning and a stationary grounded recovery window for melee.
+Tall refuge stones in the southern approaches give the party cover choices and
+leave the center lane open. Try moving between those stones while keeping an
+approach back to the Dragon. The next pass can develop Fire Breath and fault
+vents around those routes.
 
 - **Fault vents.** Pressure builds along rock seams before selected vents
   erupt. Their gaps form a walking route, with a close route back to the
@@ -94,26 +96,20 @@ themes and prop density appropriate to each location.
 
 ## Arena proportions
 
-The current playtest uses a single 1,600 × 1,400 arena. The previous
-1,600 × 1,000 arena gave vertical shots and movement a substantially shorter
-loop than horizontal ones. Adding 400 units makes the vertical lap 87.5% of
-the horizontal lap at the same speed. Start positions stay at their existing
-coordinates so opening engagement distance stays comparable.
+The current playtest uses a single 1,800 × 1,600 arena. A vertical lap now takes
+about 89% of a horizontal lap at the same speed. Compare the added space with
+the prior 1,600 × 1,400 layout, especially cover access, regrouping distance,
+and wrapped projectiles.
 
-Test a fixed build against the existing Lich crypt and Ancient Dragon first.
-Try long shots through both seams, party regrouping, and cover routes, then
-play through the Lich's fog in the added space. The Lich uses the existing hazard
-and cover budget for this comparison. Develop the denser route and its encounter
-event together in the Dragon revamp, using the current fight as a baseline.
-The crypt's filling and encounter mechanics remain in its full encounter pass.
+Combat camera fitting uses the larger world dimensions. Its relative zoom
+multipliers are the same, so the same viewport can show more world space at
+the same multiplier. Camp, Choose Your Fight, and Muster Hall use the 1,600 × 1,000
+room framing reference and their established landmarks. Muster Hall centers
+the floor clearing under the recruiting yard.
 
-Use a cap on zoom-out based on readable character and tell size, especially on
-phones. Once larger authored encounters make a cap necessary, use edge markers
-for teammates, downed allies and engaged bosses. Use the closest wrapped
-direction, stabilize it around seam ties and keep the markers inside the HUD
-safe area. A later 1,600 × 1,600 comparison can test equal axes if a meaningful
-difference remains. Consider a larger arena only with encounter content that
-gives the extra space a purpose.
+Keep phone readability in the playtest. Future offscreen indicators should show
+the closest wrapped direction to teammates, downed allies and engaged bosses,
+with room inside the HUD safe area.
 
 ## Muster Hall room pass
 

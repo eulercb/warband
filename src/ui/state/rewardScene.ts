@@ -13,7 +13,7 @@
  * flat upgrade screen did (chooseUpgrade / chooseCharUpgrade / setNextReady).
  */
 import { World } from '../../engine/world/world';
-import { SIM_DT, ARENA_W } from '../../engine/core/constants';
+import { SIM_DT, ROOM_FRAME_W } from '../../engine/core/constants';
 import { dist } from '../../engine/core/torus';
 import type {
   ClassId,
@@ -55,7 +55,7 @@ const ZERO_INPUT: InputCommand = {
 // the torus nearest-copy projection would flip it to the far (bottom) edge and
 // the room would render inside-out. Vortex 400 / relics 560 / hero 780 gives a
 // clean bottom-to-top march: spawn → relics → vortex, no wrap flip.
-const VORTEX_POS: Vec2 = { x: ARENA_W / 2, y: 400 };
+const VORTEX_POS: Vec2 = { x: ROOM_FRAME_W / 2, y: 400 };
 const VORTEX_RADIUS = 48;
 const VORTEX_ACTIVE_RADIUS = 96;
 const RELIC_RADIUS = 24;
@@ -181,7 +181,7 @@ export class RewardScene {
   private grandBoardDwell = 0;
   private grandBoardArmed = false;
   private grandBoardPending = false;
-  private readonly grandBoardPos = { x: ARENA_W / 2 + 250, y: 730 };
+  private readonly grandBoardPos = { x: ROOM_FRAME_W / 2 + 250, y: 730 };
   takeGrandBoardOpen(): boolean {
     const pending = this.grandBoardPending;
     this.grandBoardPending = false;
@@ -228,9 +228,9 @@ export class RewardScene {
     const n = shop.length;
     if (n === 0) return;
     const spread = Math.min(760, 130 * (n - 1));
-    const startX = ARENA_W / 2 - spread / 2;
+    const startX = ROOM_FRAME_W / 2 - spread / 2;
     shop.forEach((offer, i) => {
-      const x = n === 1 ? ARENA_W / 2 : startX + (spread * i) / (n - 1);
+      const x = n === 1 ? ROOM_FRAME_W / 2 : startX + (spread * i) / (n - 1);
       this.shopItems.push({ id: this.nextId++, pos: { x, y: SHOP_ROW_Y }, offer });
     });
   }
@@ -342,8 +342,8 @@ export class RewardScene {
   private layoutRelics(offers: RewardOffers): void {
     // Generic boons cluster left-of-centre, class boons right-of-centre, both on
     // a shallow arc the hero walks up through on the way to the vortex.
-    this.placeSet(offers.generic, 'generic', ARENA_W * 0.34);
-    this.placeSet(offers.char, 'char', ARENA_W * 0.66);
+    this.placeSet(offers.generic, 'generic', ROOM_FRAME_W * 0.34);
+    this.placeSet(offers.char, 'char', ROOM_FRAME_W * 0.66);
   }
 
   offersFor(kind: LootKind): RewardOffer[] {
@@ -357,7 +357,7 @@ export class RewardScene {
       for (let i = this.relics.length - 1; i >= 0; i--) {
         if (this.relics[i].kind === kind) this.relics.splice(i, 1);
       }
-      this.placeSet(offers[kind], kind, ARENA_W * (kind === 'generic' ? 0.34 : 0.66));
+      this.placeSet(offers[kind], kind, ROOM_FRAME_W * (kind === 'generic' ? 0.34 : 0.66));
     }
     // A newly drawn relic must receive a full, intentional claim dwell.
     this.dwellId = null;

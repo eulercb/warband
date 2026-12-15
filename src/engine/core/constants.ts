@@ -90,8 +90,10 @@ export const CAST_SLOW_MAX = 1.75;
 export const FORCE_OVERCOME_ROOT = 150;
 
 // --- Arena ---
-export const ARENA_W = 1600; // world units
-export const ARENA_H = 1400;
+export const ARENA_W = 1800; // world units
+export const ARENA_H = 1600;
+export const ROOM_FRAME_W = 1600;
+export const ROOM_FRAME_H = 1000;
 export const PLAYER_SPAWN_Y = 780;
 export const PLAYER_RADIUS = 16;
 

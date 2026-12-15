@@ -318,6 +318,7 @@ const within =
 // ===========================================================================
 // Originals
 // ===========================================================================
+const DRAGON_LANDING_WINDUP = 1.1;
 const DRAGON: MonsterDef = {
   id: 'dragon',
   name: 'Ancient Dragon',
@@ -343,8 +344,14 @@ const DRAGON: MonsterDef = {
     // window it soars above ground zones (Entangle / Poison / Consecration) and
     // moves a touch faster. A periodic, telegraphed take-off (not constant flight).
     A.buff('takeFlight', 'Take Flight', 1.2, 17, { buffFlight: 6, buffMoveMult: 1.2 }),
+    A.nova('dragonLanding', 'Heavy Landing', DRAGON_LANDING_WINDUP, 1, 34, 140),
   ],
-  decide: ({ usable, anyInMelee, distToTarget, hpFrac, rng }) => {
+  decide: ({ boss, usable, anyInMelee, distToTarget, hpFrac, rng }) => {
+    if (
+      boss.dragonLandingPending &&
+      !boss.buffs.some((b) => b.kind === 'flight' && b.remaining > DRAGON_LANDING_WINDUP)
+    )
+      return 'dragonLanding';
     if (usable('takeFlight')) return 'takeFlight';
     if (hpFrac <= 0.5 && usable('wingGust') && rng.next() < 0.5) return 'wingGust';
     if (anyInMelee && usable('tailSweep')) return 'tailSweep';

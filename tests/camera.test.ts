@@ -415,3 +415,13 @@ describe('Camera: screen-shake accessibility toggle', () => {
     expect(mag(cam2.shakeOffset)).toBeCloseTo(10 * 0.5); // 5
   });
 });
+
+it('uses a room framing reference without moving the wider arena seam', () => {
+  const camera = new Camera(1800, 1600);
+  camera.fit(1280, 800, 1600, 1000);
+  expect(camera.scale).toBeCloseTo(1.2);
+  camera.follow({ x: 1780, y: 500 }, 16);
+  expect(camera.worldToScreen({ x: 10, y: 500 }).x).toBeCloseTo(676);
+  camera.fit(1280, 800);
+  expect(camera.scale).toBeCloseTo((1280 / 1800) * 1.5);
+});

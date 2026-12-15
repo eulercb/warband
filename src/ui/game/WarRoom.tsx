@@ -187,7 +187,7 @@ export default function WarRoom() {
           buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
         });
 
-        renderer.render(state, { compactMenuLabels: mobileRef.current });
+        renderer.render(state, { compactMenuLabels: mobileRef.current, fixedRoomFraming: true });
 
         for (const trig of scene.takeTriggers()) relayWarTrigger(trig, doHost);
 

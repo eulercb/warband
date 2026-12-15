@@ -622,12 +622,16 @@ describe('SnapshotInterpolator — torus wrap-around (interpolates the SHORT way
   it('slides across the +x seam instead of the long way back', () => {
     const interp = new SnapshotInterpolator();
     // 1550 -> 50 the short way is +100 through the x = ARENA_W seam (not -1500).
-    pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 1550, y: 500 } })] }), 1000);
+    pushAt(
+      interp,
+      mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: ARENA_W - 50, y: 500 } })] }),
+      1000,
+    );
     pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 50, y: 500 } })] }), 1050);
 
     const a = render(interp, 1012.5); // t = 0.25
     // Short way -> 1575. The long way back would land near 1175.
-    expect(a.players[0].pos.x).toBeCloseTo(1575);
+    expect(a.players[0].pos.x).toBeCloseTo(ARENA_W - 25);
     expect(a.players[0].pos.y).toBeCloseTo(500);
 
     const mid = render(interp, 1025); // t = 0.5 -> exactly on the seam
@@ -635,14 +639,18 @@ describe('SnapshotInterpolator — torus wrap-around (interpolates the SHORT way
 
     const c = render(interp, 1037.5); // t = 0.75 -> just across the seam
     expect(c.players[0].pos.x).toBeCloseTo(25);
-    expect(ARENA_W).toBe(1600);
+    expect(ARENA_W).toBe(1800);
   });
 
   it('slides across the -x seam (opposite direction) the short way', () => {
     const interp = new SnapshotInterpolator();
     // 50 -> 1550 the short way is -100 through the seam (not +1500).
     pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 50, y: 500 } })] }), 1000);
-    pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 1550, y: 500 } })] }), 1050);
+    pushAt(
+      interp,
+      mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: ARENA_W - 50, y: 500 } })] }),
+      1050,
+    );
 
     const a = render(interp, 1012.5); // t = 0.25
     // Short way -> 25 (wrapped). The long way would land near 425.
@@ -662,7 +670,7 @@ describe('SnapshotInterpolator — torus wrap-around (interpolates the SHORT way
     const a = render(interp, 1012.5); // t = 0.25
     expect(a.players[0].pos.y).toBeCloseTo(ARENA_H - 10);
     expect(a.players[0].pos.x).toBeCloseTo(500);
-    expect(ARENA_H).toBe(1400);
+    expect(ARENA_H).toBe(1600);
   });
 });
 
