@@ -48,6 +48,7 @@ interface Node {
   spec: RigSpec;
   baseRadius: number;
   roomBeat?: number;
+  roomEnteredAt?: number;
   ground?: { world: Vec2; screen: Vec2; scale: number };
 }
 
@@ -415,19 +416,38 @@ export class RigLayer {
       const shift = activity ? Math.sin(clock * 1.4) : 0;
       const world = { x: station.pos.x + shift * 8, y: station.pos.y };
       const point = camera.worldToScreen(world);
-      const angle = Math.PI / 2 + shift * (activity === 'prepare' ? 0.55 : 0.85);
+      const angle = (station.actor?.facing ?? Math.PI / 2) + shift * 0.27;
       const beat = Math.floor(clock / 5);
-      if (activity === 'spar' && node.roomBeat !== undefined && node.roomBeat !== beat) {
-        const style = id === 'monk' ? 'monkPalm' : id === 'barbarian' ? 'axeSwing' : 'cleave';
-        node.rig.triggerBlade(
-          style,
-          angle,
-          0.65,
-          id === 'monk' ? (beat % 2 === 0 ? 0 : 1) : undefined,
-          0.55,
-        );
+      if (activity && node.roomBeat !== undefined && node.roomBeat !== beat) {
+        if (activity === 'sparring') {
+          const style = id === 'monk' ? 'monkPalm' : id === 'barbarian' ? 'axeSwing' : 'cleave';
+          node.rig.triggerBlade(
+            style,
+            angle,
+            0.65,
+            id === 'monk' ? (beat % 2 === 0 ? 0 : 1) : undefined,
+            0.55,
+          );
+        } else if (activity !== 'prepare') {
+          const gesture = {
+            ranger: 'mindBlast',
+            rogue: 'mindBlast',
+            bard: 'bardInspiration',
+            paladin: 'lightRadiance',
+            cleric: 'clericHeal',
+            druid: 'lightRadiance',
+            mage: 'mageTransfer',
+            sorcerer: 'sorcererMirror',
+            warlock: 'darkBlessing',
+          } as const;
+          if (id in gesture) node.rig.triggerMageGesture(gesture[id as keyof typeof gesture]);
+        }
       }
       node.roomBeat = beat;
+      node.roomEnteredAt ??= nowMs;
+      const cheerAge = ((nowMs - node.roomEnteredAt) / 1000) % 7;
+      const cheer =
+        activity === 'prepare' && cheerAge < 1.1 ? celebrationPose(id, cheerAge) : undefined;
       if (node.ground)
         node.rig.reprojectFeet(
           node.ground.screen,
@@ -439,6 +459,7 @@ export class RigLayer {
       node.rig.update(point, angle, scale, dtMs, nowMs / 1000, {
         color: CLASS_COLORS[id],
         flash: station.active ? 0.12 : 0,
+        cheer,
         enraged: false,
       });
       node.rig.view.zIndex = Z_BIAS.player + point.y - 0.5;

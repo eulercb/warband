@@ -7,12 +7,12 @@ import {
   type RewardOffers,
   type ShopOffer,
 } from '../src/ui/state/rewardScene';
-import { ARENA_W, ARENA_H } from '../src/engine/core/constants';
+import { ARENA_W, ARENA_H, PLAYER_SPAWN_Y } from '../src/engine/core/constants';
 import type { InputCommand, RenderState, Vec2 } from '../src/engine/core/types';
 
 /** The hero spawns lower-centre; every interactable must render on the same
  * torus tile as the spawn (within half an arena), or nearest-copy flips it. */
-const SPAWN: Vec2 = { x: ARENA_W / 2, y: ARENA_H - 220 };
+const SPAWN: Vec2 = { x: ARENA_W / 2, y: PLAYER_SPAWN_Y };
 
 /** Build an InputCommand, overriding only the fields a test cares about. */
 function inp(over: Partial<InputCommand> = {}): InputCommand {

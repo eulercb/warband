@@ -17,8 +17,11 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Camera, setShakeEnabled, isShakeEnabled } from '../src/render/pipeline/camera';
-import { ARENA_W, ARENA_H } from '../src/engine/core/constants';
 import type { Vec2 } from '../src/engine/core/types';
+
+// This rectangular fixture keeps the expected pixel projections explicit.
+const ARENA_W = 1600;
+const ARENA_H = 1000;
 
 // --- Mirrors of camera.ts's private tunables (kept in sync by hand) ----------
 // FOLLOW_RATE = 6, ZOOM_RATE = 3, SHAKE_DECAY = 7, FRAME_MARGIN = 120 (per sec).

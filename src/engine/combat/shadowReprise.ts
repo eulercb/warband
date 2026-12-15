@@ -1,3 +1,4 @@
+import { abilityLimitSpan } from '../content/abilityLimits';
 /** A hit earns a choice to withdraw; returning is not another ability cast. */
 import type { ExtSlot, Player, PlayerView, Vec2 } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
@@ -62,7 +63,7 @@ export function recordShadowReprise(
     range:
       Math.min(
         ab.kind === 'blink' ? (ab.range ?? r.range) : r.range,
-        Math.min(w.arena.w, w.arena.h) * 0.4,
+        abilityLimitSpan(w.arena) * 0.4,
       ) + (ab.kind === 'blink' ? SHADOW_REPRISE_RETURN_BUFFER : 0),
     prepared: r.prepared,
   };

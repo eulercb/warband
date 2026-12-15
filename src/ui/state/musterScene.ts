@@ -42,15 +42,9 @@ const BOT_EFFIGY_TRIGGER = 46;
 // the open band just ABOVE the spawn — its own area, clear of the top add-bot row,
 // the right rune/war-horn column, and the left-docked lobby panel.
 //
-// TORUS SAFETY (why y=700, not below the spawn): the camera (renderer.frameOf) frames
-// the hero + EVERY station and takes each station's nearest torus copy relative to the
-// hero, so any station more than ARENA_H/2 (500u) from the hero wrap-flips to the far
-// side of the view. The host stands on the add-bot row (y≈313) while adding bots, so
-// the markers must stay within 500u of THAT row — not merely of the spawn: 700 − 313 =
-// 387 < 500. (An earlier y=880 was 880 − 313 = 567 > 500 and flipped the markers to the
-// top of the screen mid-add.) Placing them below the spawn instead is impossible: the
-// budget caps them at ~813, leaving only a sliver under the y=780 spawn that the hero
-// would spawn on top of.
+// Keep the band and recruit stations within half a tile of each other so the
+// camera can show them together using their nearest wrapped copies.
+//
 //
 // CASCADE SAFETY: spacing 200 ≫ 2·trigger. A re-centre when one bot leaves shifts each
 // survivor by exactly spacing/2 = 100u; the hero may dwell up to a trigger radius (46u)
@@ -169,13 +163,13 @@ export class MusterScene {
 
   /** Walk-up recruit stations distributed around the hall's facilities. */
   private layoutBotEffigies(): void {
-    MUSTER_RECRUITS.forEach(({ classId: id, pos, activity }, i) => {
+    MUSTER_RECRUITS.forEach(({ classId: id, pos, activity, facing }, i) => {
       this.stations.push({
         id: 100 + i, // clear of the rune/horn (1,2) and world entity ids
         kind: 'addbot',
         pos,
         refId: id,
-        actor: { classId: id, activity },
+        actor: { classId: id, activity, facing },
         radius: BOT_EFFIGY_RADIUS,
         triggerRadius: BOT_EFFIGY_TRIGGER,
         label: `+ ${getClass(id).name}`,
@@ -252,7 +246,7 @@ export class MusterScene {
         kind: 'removebot',
         pos: { x, y: REMOVE_ROW_Y },
         refId: b.peerId,
-        actor: { classId: b.classId, activity: 'prepare' },
+        actor: { classId: b.classId, activity: 'prepare', facing: Math.PI / 2 },
         radius: REMOVE_BOT_RADIUS,
         triggerRadius: REMOVE_BOT_TRIGGER,
         label: `✕ ${getClass(b.classId).name}`,

@@ -6,7 +6,7 @@ import {
   TERRAIN_MAX_PATCHES,
   TERRAIN_SPAWN_CLEARANCE,
   ARENA_W,
-  ARENA_H,
+  PLAYER_SPAWN_Y,
 } from '../src/engine/core/constants';
 import type { InputCommand } from '../src/engine/core/types';
 
@@ -75,7 +75,7 @@ describe('terrain: generation', () => {
   });
 
   it('keeps patches inside the arena and clear of the spawn/boss anchors', () => {
-    const spawn = { x: ARENA_W / 2, y: ARENA_H - 220 };
+    const spawn = { x: ARENA_W / 2, y: PLAYER_SPAWN_Y };
     const boss = { x: ARENA_W / 2, y: 300 };
     for (let seed = 1; seed <= 25; seed++) {
       for (const patch of generateTerrain('troll', seed * 31, counter())) {

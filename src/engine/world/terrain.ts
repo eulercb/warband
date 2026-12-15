@@ -23,6 +23,7 @@ import { clamp, Rng } from '../core/math';
 import {
   ARENA_W,
   ARENA_H,
+  PLAYER_SPAWN_Y,
   TERRAIN_MIN_RADIUS,
   TERRAIN_MAX_RADIUS,
   TERRAIN_MAX_PATCHES,
@@ -409,7 +410,7 @@ function contourBoundary(contour: Vec2[], point: Vec2): { distance: number; outw
 }
 
 /** Reserved keep-clear anchors: party spawn strip (bottom center) + boss start. */
-const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: ARENA_H - 220 };
+const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: PLAYER_SPAWN_Y };
 const BOSS_ANCHOR: Vec2 = { x: ARENA_W / 2, y: 300 };
 
 /**

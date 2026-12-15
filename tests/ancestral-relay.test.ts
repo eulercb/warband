@@ -1,3 +1,4 @@
+import { ARENA_H } from '../src/engine/core/constants';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
@@ -396,7 +397,7 @@ describe('relay integration edge cases', () => {
   });
   it('wraps a vertical seed, shows real Momentum radius, and keeps a single station after a local fallback', () => {
     const { w, p } = setup();
-    p.pos = { x: 500, y: 1100 };
+    p.pos = { x: 500, y: ARENA_H - 5 };
     p.aim = { x: 0, y: 1 };
     resolvePlayerAbility(w, p, 'a1', zero);
     expect(p.ancestralStation?.pos.y).toBeLessThan(p.pos.y);
@@ -425,10 +426,7 @@ describe('relay integration edge cases', () => {
       });
       applyBuff(p, makeBuff('rageRhythm', 0, 6, 'rage'));
       applyBuff(p, makeBuff('momentum', 2, 6, 'test'));
-      ally.pos =
-        kind === 'entangle'
-          ? { x: 500 + Math.min(w.arena.w, w.arena.h) * 0.4, y: 400 }
-          : { ...p.pos };
+      ally.pos = kind === 'entangle' ? { x: 900, y: 400 } : { ...p.pos };
       resolvePlayerAbility(w, p, 'sub1', zero);
       expect(w.groundZones[0].pos).toEqual(ally.pos);
       expect(ally.buffs.some((b) => b.kind === 'absorption')).toBe(true);

@@ -1,5 +1,5 @@
-import { MUSTER_FACILITIES } from '../../ui/state/musterLayout';
-import { drawMusterFacility } from './campVisuals';
+import { MUSTER_FACILITIES, MUSTER_SIGN } from '../../ui/state/musterLayout';
+import { drawMusterFacility, drawMusterSign } from './campVisuals';
 import { drawProjectedCover } from './projectedCover';
 import { drawTentacleArms } from '../overlays/tentacleVisual';
 import { drawRallyWings } from '../rig/rallyWings';
@@ -1029,6 +1029,7 @@ export class Renderer {
       state,
       presentation.compactRewardLabels ?? false,
       presentation.compactMenuLabels ?? false,
+      presentation.musterHall ?? false,
     );
   }
 
@@ -1194,6 +1195,7 @@ export class Renderer {
       return;
     }
     if (musterHall) {
+      drawMusterSign(g, this.camera.worldToScreen(MUSTER_SIGN), this.camera.scale);
       for (const facility of MUSTER_FACILITIES)
         this.drawTiled(facility.pos, 95, (screen) =>
           drawMusterFacility(g, facility.kind, screen, this.camera.scale, nowMs / 1000),
@@ -1694,6 +1696,7 @@ export class Renderer {
     state: RenderState,
     compactRewardLabels: boolean,
     compactMenuLabels: boolean,
+    musterHall: boolean,
   ): void {
     const totems = state.totems ?? [];
     const loot = state.loot ?? [];
@@ -1724,7 +1727,8 @@ export class Renderer {
         totems.length +
         loot.length +
         (vortex ? 1 : 0) +
-        stations.length,
+        stations.length +
+        Number(musterHall),
     );
     const scale = this.camera.scale;
     let i = 0;
@@ -1826,6 +1830,15 @@ export class Renderer {
         s.y - st.radius * scale - 22 - (recruit ? 0 : staggerOffset(stationIdx++, LABEL_STAGGER)),
       );
       t.alpha = st.selected ? 1 : st.active ? 1 : 0.7;
+    }
+
+    if (musterHall) {
+      const t = this.labels[i++];
+      const sign = this.camera.worldToScreen(MUSTER_SIGN);
+      t.text = 'Muster Yard';
+      t.position.set(sign.x, sign.y - 1.5 * scale);
+      t.alpha = 1;
+      t.visible = true;
     }
 
     if (guided?.guidance) {

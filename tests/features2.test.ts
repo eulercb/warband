@@ -100,6 +100,20 @@ describe('obstacles block ranged attacks', () => {
     expect(w.boss!.hp).toBeLessThan(before);
   });
 
+  it('wraps an arrow at the new vertical seam with its travel budget intact', () => {
+    const w = ranger();
+    w.boss!.pos = { x: 800, y: 100 };
+    w.boss!.decisionTimer = 999;
+    const shot = { ...arrow(w), pos: { x: 800, y: ARENA_H - 18 }, vel: { x: 0, y: 700 } };
+    w.projectiles = [shot];
+    w.step(DT, new Map());
+    expect(w.projectiles[0].pos.y).toBeCloseTo(17);
+    expect(w.projectiles[0].rangeLeft).toBeCloseTo(785);
+    const hp = w.boss!.hp;
+    for (let i = 0; i < 3; i++) w.step(DT, new Map());
+    expect(w.boss!.hp).toBeLessThan(hp);
+  });
+
   it('an obstacle between shooter and boss absorbs the arrow', () => {
     const w = ranger();
     const boss = w.boss!;

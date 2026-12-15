@@ -400,3 +400,29 @@ describe('KeyboardMouse: dispose / teardown', () => {
     }).not.toThrow();
   });
 });
+
+it.each(['blur', 'visibilitychange'])('clears a diagonal and basic attack on %s', (event) => {
+  key('keydown', 'KeyW');
+  key('keydown', 'KeyD');
+  mouseDown();
+  expect(kb.sample(ORIGIN).buttons.basic).toBe(true);
+  (event === 'blur' ? window : document).dispatchEvent(new Event(event));
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true }));
+  expect(kb.sample(ORIGIN).move).toEqual(ORIGIN);
+  expect(kb.sample(ORIGIN).buttons.basic).toBe(false);
+  key('keydown', 'KeyW');
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true }));
+  expect(kb.sample(ORIGIN).move.y).toBe(-1);
+});
+
+it('sees direction releases even when an overlay stops bubbling', () => {
+  key('keydown', 'KeyW');
+  key('keydown', 'KeyA');
+  key('keydown', 'Space');
+  target.addEventListener('keyup', (event) => event.stopPropagation());
+  for (const code of ['KeyW', 'KeyA', 'Space']) {
+    target.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  }
+  expect(kb.sample(ORIGIN).move).toEqual(ORIGIN);
+  expect(kb.sample(ORIGIN).buttons.basic).toBe(false);
+});

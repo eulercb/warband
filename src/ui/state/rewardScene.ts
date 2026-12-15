@@ -49,9 +49,9 @@ const ZERO_INPUT: InputCommand = {
   buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
 };
 
-// --- Room geometry (world units; arena is ARENA_W x ARENA_H = 1600 x 1000) ----
-// The hero spawns at y = ARENA_H - 220 = 780 (see World.spawnPlayers). Every
-// interactable must stay within ARENA_H/2 (500) of that spawn UP the arena, or
+// --- Room geometry (world units; fixed room landmarks) ----
+// The hero spawns at y = PLAYER_SPAWN_Y = 780 (see World.spawnPlayers). Every
+// interactable must stay within ARENA_H/2 of that spawn UP the arena, or
 // the torus nearest-copy projection would flip it to the far (bottom) edge and
 // the room would render inside-out. Vortex 400 / relics 560 / hero 780 gives a
 // clean bottom-to-top march: spawn → relics → vortex, no wrap flip.

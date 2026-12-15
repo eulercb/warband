@@ -651,14 +651,18 @@ describe('SnapshotInterpolator — torus wrap-around (interpolates the SHORT way
 
   it('wraps on the y axis too', () => {
     const interp = new SnapshotInterpolator();
-    // 980 -> 20 the short way is +40 through the y = ARENA_H seam (not -960).
-    pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 500, y: 980 } })] }), 1000);
+    // A 40-unit move crosses the vertical seam.
+    pushAt(
+      interp,
+      mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 500, y: ARENA_H - 20 } })] }),
+      1000,
+    );
     pushAt(interp, mkSnapshot({ players: [mkPlayer({ id: 1, pos: { x: 500, y: 20 } })] }), 1050);
 
     const a = render(interp, 1012.5); // t = 0.25
-    expect(a.players[0].pos.y).toBeCloseTo(990); // short way (long way ~740)
+    expect(a.players[0].pos.y).toBeCloseTo(ARENA_H - 10);
     expect(a.players[0].pos.x).toBeCloseTo(500);
-    expect(ARENA_H).toBe(1000);
+    expect(ARENA_H).toBe(1400);
   });
 });
 

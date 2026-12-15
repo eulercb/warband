@@ -94,44 +94,26 @@ themes and prop density appropriate to each location.
 
 ## Arena proportions
 
-The current wrap covers 1,600 world units horizontally and 1,000 vertically.
-At the same movement speed, a vertical lap takes 62.5% as long. Extending
-the vertical axis corrects the difference while preserving the horizontal route.
-A square brings the same lap length to both axes.
+The current playtest uses a single 1,600 × 1,400 arena. The previous
+1,600 × 1,000 arena gave vertical shots and movement a substantially shorter
+loop than horizontal ones. Adding 400 units makes the vertical lap 87.5% of
+the horizontal lap at the same speed. Start positions stay at their existing
+coordinates so opening engagement distance stays comparable.
 
-Test these side by side in a development-only host setting once arena dimensions
-are authoritative and replicated. Log the selected dimensions in the fixture and
-share them with clients on join and reconnect.
+Test a fixed build against the existing Lich crypt and Ancient Dragon first.
+Try long shots through both seams, party regrouping, and cover routes, then
+play through the Lich's fog in the added space. The Lich uses the existing hazard
+and cover budget for this comparison. Develop the denser route and its encounter
+event together in the Dragon revamp, using the current fight as a baseline.
+The crypt's filling and encounter mechanics remain in its full encounter pass.
 
-| Size          | Question                                                                            |
-| ------------- | ----------------------------------------------------------------------------------- |
-| 1,600 × 1,000 | What do routes and combat timing feel like today?                                   |
-| 1,600 × 1,400 | Can we add vertical room while keeping both lap lengths familiar?                   |
-| 1,600 × 1,600 | Do equal axes improve routes at the current horizontal scale?                       |
-| 2,000 × 2,000 | Can two authored districts support meaningfully different routes at a larger scale? |
-| 2,000 × 1,800 | If the large square has too much vertical travel, does a shorter axis improve it?   |
-
-Use a fixed encounter seed, loadout, roles, camera scale, and combat ranges
-first. Compare time to engage and rejoin, useful space for kiting, terrain and
-cover access, boss and add pursuit, and readability in solo play and a split
-four-player party. Exercise both seams with projectiles, fields, and forced
-movement. Then compare the larger map with two places worth visiting.
-A 2,000 × 2,000 arena has 2.5 times the current area. Bigger spaces make
-disengaging easier and can increase time spent out of range of heals, support,
-and the boss. Measure those changes before tuning the encounter around them.
-
-Keep the camera centered near the local player and cap zoom-out by legible
-character and telegraph size, especially on phones. At the cap, use edge
-markers for offscreen teammates (including a downed marker) and engaged
-bosses. Use the closest wrapped direction, stabilize it around seam ties, keep
-markers inside the HUD safe area, and group markers that overlap. Avoid
-marking every summon. Keep any offscreen attack warning specific to threats
-that can actually reach the player.
-
-Prefer encounter-authored sizes for release once the prototypes establish useful
-ranges. Leave the comparison setting in development tools. A public size choice
-would change encounter pacing and rewards, so consider it later as a distinct
-mode with its own testing and tuning.
+Use a cap on zoom-out based on readable character and tell size, especially on
+phones. Once larger authored encounters make a cap necessary, use edge markers
+for teammates, downed allies and engaged bosses. Use the closest wrapped
+direction, stabilize it around seam ties and keep the markers inside the HUD
+safe area. A later 1,600 × 1,600 comparison can test equal axes if a meaningful
+difference remains. Consider a larger arena only with encounter content that
+gives the extra space a purpose.
 
 ## Muster Hall room pass
 

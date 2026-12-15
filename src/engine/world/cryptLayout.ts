@@ -1,4 +1,4 @@
-import { ARENA_H, ARENA_W } from '../core/constants';
+import { ARENA_H, ARENA_W, PLAYER_SPAWN_Y } from '../core/constants';
 import { Rng, shuffled } from '../core/math';
 import { dist } from '../core/torus';
 import type { Vec2 } from '../core/types';
@@ -20,7 +20,7 @@ export function cryptLayout(seed: number, accentCount: number): CryptLayout {
   const occupied = [
     ...cover.map((pos) => ({ pos, radius: 55 })),
     { pos: { x: ARENA_W / 2, y: 300 }, radius: 135 },
-    { pos: { x: ARENA_W / 2, y: ARENA_H - 220 }, radius: 150 },
+    { pos: { x: ARENA_W / 2, y: PLAYER_SPAWN_Y }, radius: 150 },
   ];
   const place = (radius: number): Vec2 => {
     const clearance = (pos: Vec2) =>

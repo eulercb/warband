@@ -27,8 +27,8 @@ export function wrapCoord(v: number, size: number): number {
 }
 
 /** Wrap a position into the canonical [0,W) × [0,H) tile. */
-export function wrapPos(p: Vec2): Vec2 {
-  return { x: wrapCoord(p.x, ARENA_W), y: wrapCoord(p.y, ARENA_H) };
+export function wrapPos(p: Vec2, width = ARENA_W, height = ARENA_H): Vec2 {
+  return { x: wrapCoord(p.x, width), y: wrapCoord(p.y, height) };
 }
 
 /**
@@ -36,13 +36,13 @@ export function wrapPos(p: Vec2): Vec2 {
  * so callers doing `sub(target.pos, self.pos)` get the direction to the target
  * the short way around).
  */
-export function sub(a: Vec2, b: Vec2): Vec2 {
+export function sub(a: Vec2, b: Vec2, width = ARENA_W, height = ARENA_H): Vec2 {
   let dx = a.x - b.x;
   let dy = a.y - b.y;
-  if (dx > ARENA_W / 2) dx -= ARENA_W;
-  else if (dx < -ARENA_W / 2) dx += ARENA_W;
-  if (dy > ARENA_H / 2) dy -= ARENA_H;
-  else if (dy < -ARENA_H / 2) dy += ARENA_H;
+  if (dx > width / 2) dx -= width;
+  else if (dx < -width / 2) dx += width;
+  if (dy > height / 2) dy -= height;
+  else if (dy < -height / 2) dy += height;
   return { x: dx, y: dy };
 }
 
@@ -59,8 +59,8 @@ export function dist(a: Vec2, b: Vec2): number {
  * The copy of `p` nearest `ref` across the torus. Feed this to a Euclidean hit
  * test / renderer so a point that is "just across the seam" is treated as close.
  */
-export function nearestCopy(p: Vec2, ref: Vec2): Vec2 {
-  const d = sub(p, ref); // shortest ref -> p
+export function nearestCopy(p: Vec2, ref: Vec2, width = ARENA_W, height = ARENA_H): Vec2 {
+  const d = sub(p, ref, width, height); // shortest ref -> p
   return { x: ref.x + d.x, y: ref.y + d.y };
 }
 

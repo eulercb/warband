@@ -1,3 +1,4 @@
+import { abilityLimitSpan } from '../content/abilityLimits';
 /** One owned field, moved once without replaying its payload or lifetime. */
 import type { World } from '../world/world';
 import type { Player, ExtSlot, FieldTransplantCast, GroundZone } from '../core/types';
@@ -73,7 +74,7 @@ function blocked(p: Player): string | null {
             : null;
 }
 export function transplantDestination(w: World, p: Player) {
-  const range = Math.min(TRANSPLANT_REACH, Math.min(w.arena.w, w.arena.h) * 0.4);
+  const range = Math.min(TRANSPLANT_REACH, abilityLimitSpan(w.arena) * 0.4);
   return {
     x: wrapCoord(p.pos.x + p.aim.x * range, w.arena.w),
     y: wrapCoord(p.pos.y + p.aim.y * range, w.arena.h),
@@ -85,7 +86,7 @@ export function fieldTransplantViews(w: World, p: Player) {
     if (!z) return [];
     return [
       {
-        reach: Math.min(TRANSPLANT_REACH, Math.min(w.arena.w, w.arena.h) * 0.4),
+        reach: Math.min(TRANSPLANT_REACH, abilityLimitSpan(w.arena) * 0.4),
         slot: c.slot,
         zoneId: z.id,
         from: { ...z.pos },
