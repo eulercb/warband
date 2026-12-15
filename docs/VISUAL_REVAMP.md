@@ -2419,3 +2419,14 @@ behind it. Movement, shots and cover queries read the same base the renderer dra
 See the [camp and encounter sequence](ARENA_AND_CAMP_SEQUENCE.md).
 
 [Roaming fog and masonry example](images/arena-crypt-roaming-desktop.png)
+
+### Muster Hall recruiting and departure
+
+Look for the recruiting benches across the hall, the gathering banner just to
+the right of spawn, and the departure arch beyond it. The ready banner changes
+color when the player readies up. The gate is barred while the party is waiting.
+Return to Camp is still available on the left.
+
+[Room and arena roadmap](ARENA_AND_CAMP_SEQUENCE.md)
+
+[Muster Hall with the band ready](images/muster-hall-departure-desktop.png)

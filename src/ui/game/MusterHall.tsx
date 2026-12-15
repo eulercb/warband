@@ -116,7 +116,7 @@ export default function MusterHall() {
           buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
         });
 
-        renderer.render(state, { compactMenuLabels: mobileRef.current });
+        renderer.render(state, { compactMenuLabels: mobileRef.current, musterHall: true });
 
         for (const trig of scene.takeTriggers()) relayMusterTrigger(trig);
 
@@ -153,10 +153,10 @@ export default function MusterHall() {
         </div>
       ) : null}
       <div className="wb-muster-hint" aria-hidden="true">
-        Step onto the muster rune to ready up — the war-horn starts the fight. The camp gate returns
-        you to the opening camp.
+        Gather at the muster rune to ready up. The host uses the departure gate. Return to Camp
+        takes you back to the opening camp.
         {isHost
-          ? ' Fill your band with bots — step on a class effigy up top to add that class, then step on a bot marker in your band below to send it home.'
+          ? ' Fill your band with bots — step on a class effigy at the recruiting benches to add that class, then step on a bot marker in your band below to send it home.'
           : ''}
       </div>
       <RoomHelp

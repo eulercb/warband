@@ -87,6 +87,7 @@ import {
   drawLoot,
   drawVortex,
   drawStation,
+  drawRecruitBench,
   drawPlayerOverlay,
   drawBossOverlay,
   drawAddOverlay,
@@ -275,7 +276,11 @@ export class Renderer {
   /** Draw one frame from the given render state. Caller drives the cadence. */
   render(
     state: RenderState,
-    presentation: { compactRewardLabels?: boolean; compactMenuLabels?: boolean } = {},
+    presentation: {
+      compactRewardLabels?: boolean;
+      compactMenuLabels?: boolean;
+      musterHall?: boolean;
+    } = {},
   ): void {
     const now = performance.now();
     const dtMs = this.lastRenderMs === 0 ? 16 : Math.min(100, now - this.lastRenderMs);
@@ -372,9 +377,9 @@ export class Renderer {
     this.particles.processEvents(state.events);
     this.balloons.ingest(state.events);
 
-    this.drawFloor(state);
+    this.drawFloor(state, presentation.musterHall);
     this.drawTerrain(state, now);
-    this.drawObstacles(state, now);
+    this.drawObstacles(state, now, presentation.musterHall);
     this.drawZones(state, now / 1000);
     this.drawApparitions(state, now / 1000);
     this.drawTelegraph(state);
@@ -1070,7 +1075,7 @@ export class Renderer {
 
   private groundTheme?: TerrainKind;
 
-  private drawFloor(state: RenderState): void {
+  private drawFloor(state: RenderState, musterHall = false): void {
     const cam = this.camera;
     const boss = state.bosses[0]?.monsterId;
     const crypt = boss === 'lich';
@@ -1095,7 +1100,9 @@ export class Renderer {
     floor.tint = crypt
       ? [0xffffff, 0xbdd2e4, 0xe4ceba][(state.seed >>> 0) % 3]
       : !boss
-        ? 0xffffff
+        ? musterHall
+          ? 0xbbb4a7
+          : 0xffffff
         : GROUND_TINTS[theme];
     floor.width = width;
     floor.height = height;
@@ -1169,7 +1176,7 @@ export class Renderer {
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
   }
 
-  private drawObstacles(state: RenderState, nowMs: number): void {
+  private drawObstacles(state: RenderState, nowMs: number, musterHall = false): void {
     const g = this.obstaclesLayer;
     g.clear();
     const totems = state.totems ?? [];
@@ -1184,6 +1191,12 @@ export class Renderer {
       stations.length === 0
     ) {
       return;
+    }
+    if (musterHall) {
+      for (const x of [658, 1082])
+        this.drawTiled({ x, y: 268 }, 184, (screen) =>
+          drawRecruitBench(g, screen, this.camera.scale),
+        );
     }
     for (const o of state.obstacles) {
       this.drawTiled(o.pos, o.radius, (s) => drawObstacle(g, o, s, this.camera.scale));
