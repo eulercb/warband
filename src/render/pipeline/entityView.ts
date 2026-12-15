@@ -2488,10 +2488,11 @@ export function drawStation(
     return;
   }
   const ringR = st.triggerRadius * scale;
-  const hasRig = st.kind === 'class' || st.kind === 'addbot';
-  if (hasRig) {
+  const hasRig = st.kind === 'class' || Boolean(st.actor);
+  const hall = Boolean(st.actor) || st.kind === 'muster' || st.kind === 'start';
+  if (st.kind === 'class') {
     drawClassCamp(g, st, screen, scale);
-  } else {
+  } else if (!hall) {
     const ringColor = disabled ? 0x555560 : selected ? 0xf2c14e : color;
     g.circle(x, y, ringR).stroke({
       width: selected ? 3 : active ? 2.4 : 1.3,
@@ -2502,9 +2503,9 @@ export function drawStation(
   }
 
   // Shared channel arc (dwell-to-commit).
-  if (hasRig && st.channel) {
+  if ((hasRig || hall) && st.channel) {
     const width = st.radius * scale;
-    const yPad = y + 18 * scale;
+    const yPad = y + (st.kind === 'start' || st.kind === 'muster' ? 43 : 18) * scale;
     g.moveTo(x - width, yPad)
       .lineTo(x - width + 2 * width * st.channel, yPad)
       .stroke({ color: 0xffe5a8, width: Math.max(2, scale * 3), cap: 'round' });
@@ -2520,6 +2521,14 @@ export function drawStation(
       });
   }
 
+  if (st.actor?.activity === 'prepare') {
+    // A bedroll and travel pack mark the assembled recruit's place.
+    g.roundRect(x + 20 * scale, y + 5 * scale, 19 * scale, 12 * scale, 3 * scale)
+      .fill(0x685c46)
+      .stroke({ color: 0xb08b62, width: scale });
+    g.rect(x + 26 * scale, y + 5 * scale, 3 * scale, 12 * scale).fill(0x403124);
+    g.ellipse(x + 40 * scale, y + 12 * scale, 8 * scale, 6 * scale).fill(0x8e784f);
+  }
   if (hasRig) return;
   if (st.kind === 'muster') {
     drawMusterBanner(g, screen, scale, selected);
@@ -2534,7 +2543,7 @@ export function drawStation(
         kind: 'host',
         radius: st.radius,
         triggerRadius: st.triggerRadius,
-        active: !disabled,
+        active,
       },
       screen,
       scale,
@@ -2561,19 +2570,6 @@ export function drawStation(
     return;
   }
   drawEffigyStation(g, color, st, x, y, scale, timeSec);
-}
-
-/** Supply benches behind the recruit stations. Their silhouettes sit outside the walk-up pads. */
-export function drawRecruitBench(g: Graphics, { x, y }: Vec2, scale: number): void {
-  g.roundRect(x - 182 * scale, y - 14 * scale, 364 * scale, 36 * scale, 3 * scale).fill(0x241e1e);
-  g.roundRect(x - 178 * scale, y - 16 * scale, 356 * scale, 26 * scale, 4 * scale)
-    .fill(0x604636)
-    .stroke({ color: 0xa07b54, width: 1.5 * scale });
-  for (const offset of [-158, -51, 54, 148]) {
-    const left = x + offset * scale;
-    g.rect(left, y - 13 * scale, 15 * scale, 20 * scale).fill(0x3b2d28);
-    g.rect(left + 2 * scale, y - 11 * scale, 11 * scale, 3 * scale).fill(0xba9563);
-  }
 }
 
 function drawMusterBanner(g: Graphics, { x, y }: Vec2, scale: number, ready: boolean): void {

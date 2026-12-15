@@ -1,3 +1,5 @@
+import { MUSTER_FACILITIES } from '../../ui/state/musterLayout';
+import { drawMusterFacility } from './campVisuals';
 import { drawProjectedCover } from './projectedCover';
 import { drawTentacleArms } from '../overlays/tentacleVisual';
 import { drawRallyWings } from '../rig/rallyWings';
@@ -87,7 +89,6 @@ import {
   drawLoot,
   drawVortex,
   drawStation,
-  drawRecruitBench,
   drawPlayerOverlay,
   drawBossOverlay,
   drawAddOverlay,
@@ -1193,9 +1194,9 @@ export class Renderer {
       return;
     }
     if (musterHall) {
-      for (const x of [658, 1082])
-        this.drawTiled({ x, y: 268 }, 184, (screen) =>
-          drawRecruitBench(g, screen, this.camera.scale),
+      for (const facility of MUSTER_FACILITIES)
+        this.drawTiled(facility.pos, 95, (screen) =>
+          drawMusterFacility(g, facility.kind, screen, this.camera.scale, nowMs / 1000),
         );
     }
     for (const o of state.obstacles) {
@@ -1816,7 +1817,7 @@ export class Renderer {
       t.visible = true;
       const ordinal = (menuOrdinals[st.kind] ?? 0) + 1;
       menuOrdinals[st.kind] = ordinal;
-      const recruit = st.kind === 'class' || st.kind === 'addbot';
+      const recruit = st.kind === 'class' || Boolean(st.actor);
       const caption = compactMenuLabels && !recruit ? menuMarker(st, ordinal) : (st.label ?? '');
       t.text = st.selected ? `${caption} ✓` : caption;
       const s = this.camera.worldToScreen(st.pos);

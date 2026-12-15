@@ -161,6 +161,11 @@ try {
       .getByRole('button', { name: 'Knight', exact: true })
       .click();
     await page.waitForFunction(() => window.roomState().players.some((p) => p.isBot));
+    await page.waitForFunction(() =>
+      window.roomProbe.stations.some(
+        (station) => station.kind === 'removebot' && station.actor?.classId === 'knight',
+      ),
+    );
     await click('Ready up');
     await click('Start Fight');
     await page.waitForFunction(() => window.roomState().phase === 'game');

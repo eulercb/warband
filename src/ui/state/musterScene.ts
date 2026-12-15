@@ -10,7 +10,7 @@
  */
 import { World } from '../../engine/world/world';
 import { SIM_DT, CLASS_COLORS } from '../../engine/core/constants';
-import { CLASS_IDS, getClass } from '../../engine/content/classes';
+import { getClass } from '../../engine/content/classes';
 import { dist } from '../../engine/core/torus';
 import type {
   ClassId,
@@ -21,6 +21,8 @@ import type {
   StationView,
   Vec2,
 } from '../../engine/core/types';
+
+import { MUSTER_RECRUITS } from './musterLayout';
 
 const LOCAL_PEER = 'local:muster';
 
@@ -33,12 +35,6 @@ export const ADDBOT_DWELL_S = 0.4;
  *  walking through the band area doesn't cull a bot by accident. */
 export const REMOVEBOT_DWELL_S = 0.5;
 
-// item 1: a top-of-hall row of class effigies (host only). Placed above the rune /
-// war-horn (right column) and clear of the left-docked lobby panel, within the
-// torus-safe band above the y=780 spawn (see rewardScene's geometry note).
-const BOT_ROW_Y = 330;
-const BOT_ROW_X0 = 480;
-const BOT_ROW_X1 = 1260;
 const BOT_EFFIGY_RADIUS = 28;
 const BOT_EFFIGY_TRIGGER = 46;
 
@@ -103,6 +99,7 @@ interface MusterStation {
   dwell: number;
   /** Selection payload — the ClassId for an 'addbot' effigy (item 1). */
   refId?: string;
+  actor?: StationView['actor'];
 }
 
 export class MusterScene {
@@ -170,22 +167,18 @@ export class MusterScene {
     }
   }
 
-  /** item 1: a row of class effigies (host only) — walk onto one to add a bot of
-   *  that class. Mirrors the menu playground's class effigies. */
+  /** Walk-up recruit stations distributed around the hall's facilities. */
   private layoutBotEffigies(): void {
-    const n = CLASS_IDS.length;
-    CLASS_IDS.forEach((id, i) => {
-      const x = BOT_ROW_X0 + ((BOT_ROW_X1 - BOT_ROW_X0) * i) / (n - 1);
-      const t = (i / (n - 1)) * 2 - 1; // -1..1 across the row
-      const y = BOT_ROW_Y + 34 * (t * t) - 17; // gentle forward-bowed arc
+    MUSTER_RECRUITS.forEach(({ classId: id, pos, activity }, i) => {
       this.stations.push({
         id: 100 + i, // clear of the rune/horn (1,2) and world entity ids
         kind: 'addbot',
-        pos: { x, y },
+        pos,
         refId: id,
+        actor: { classId: id, activity },
         radius: BOT_EFFIGY_RADIUS,
         triggerRadius: BOT_EFFIGY_TRIGGER,
-        label: `+ ${getClass(id).name} bot`,
+        label: `+ ${getClass(id).name}`,
         color: CLASS_COLORS[id] ?? 0xffffff,
         dwell: ADDBOT_DWELL_S,
       });
@@ -259,9 +252,10 @@ export class MusterScene {
         kind: 'removebot',
         pos: { x, y: REMOVE_ROW_Y },
         refId: b.peerId,
+        actor: { classId: b.classId, activity: 'prepare' },
         radius: REMOVE_BOT_RADIUS,
         triggerRadius: REMOVE_BOT_TRIGGER,
-        label: `✕ ${getClass(b.classId).name} bot`,
+        label: `✕ ${getClass(b.classId).name}`,
         color: CLASS_COLORS[b.classId] ?? 0xffffff,
         dwell: REMOVEBOT_DWELL_S,
       });
@@ -383,6 +377,7 @@ export class MusterScene {
       radius: s.radius,
       triggerRadius: s.triggerRadius,
       refId: s.refId,
+      actor: s.actor,
       label,
       color: s.color,
       // The rune / war-horn are walk-INTO portals; the bot effigies + removal

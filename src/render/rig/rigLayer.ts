@@ -47,6 +47,7 @@ interface Node {
   rig: CreatureRig;
   spec: RigSpec;
   baseRadius: number;
+  roomBeat?: number;
   ground?: { world: Vec2; screen: Vec2; scale: number };
 }
 
@@ -403,22 +404,39 @@ export class RigLayer {
     }
 
     for (const station of state.stations ?? []) {
-      if (station.kind !== 'class' && station.kind !== 'addbot') continue;
-      const id = station.refId as PlayerView['classId'];
+      if (station.kind !== 'class' && !station.actor) continue;
+      const id = station.actor?.classId ?? (station.refId as PlayerView['classId']);
       const spec = classRigSpec(id);
       if (!spec) continue;
       const key = -station.id;
       const node = this.ensure(key, spec, PLAYER_RADIUS);
-      const point = camera.worldToScreen(station.pos);
+      const activity = station.actor?.activity;
+      const clock = nowMs / 1000 + station.id * 0.81;
+      const shift = activity ? Math.sin(clock * 1.4) : 0;
+      const world = { x: station.pos.x + shift * 8, y: station.pos.y };
+      const point = camera.worldToScreen(world);
+      const angle = Math.PI / 2 + shift * (activity === 'prepare' ? 0.55 : 0.85);
+      const beat = Math.floor(clock / 5);
+      if (activity === 'spar' && node.roomBeat !== undefined && node.roomBeat !== beat) {
+        const style = id === 'monk' ? 'monkPalm' : id === 'barbarian' ? 'axeSwing' : 'cleave';
+        node.rig.triggerBlade(
+          style,
+          angle,
+          0.65,
+          id === 'monk' ? (beat % 2 === 0 ? 0 : 1) : undefined,
+          0.55,
+        );
+      }
+      node.roomBeat = beat;
       if (node.ground)
         node.rig.reprojectFeet(
           node.ground.screen,
           camera.worldToScreen(node.ground.world),
           scale / node.ground.scale,
         );
-      node.ground = { world: station.pos, screen: point, scale };
+      node.ground = { world, screen: point, scale };
       node.rig.view.alpha = station.disabled ? 0.55 : 1;
-      node.rig.update(point, Math.PI / 2, scale, dtMs, nowMs / 1000, {
+      node.rig.update(point, angle, scale, dtMs, nowMs / 1000, {
         color: CLASS_COLORS[id],
         flash: station.active ? 0.12 : 0,
         enraged: false,

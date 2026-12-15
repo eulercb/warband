@@ -156,6 +156,14 @@ describe('MusterScene: add-bot effigies (item 1)', () => {
     const effigies = (host.frame(1000).stations ?? []).filter((s) => s.kind === 'addbot');
     expect(effigies).toHaveLength(CLASS_IDS.length);
     expect(new Set(effigies.map((e) => e.refId))).toEqual(new Set(CLASS_IDS));
+    for (const actor of effigies) {
+      expect(actor.actor?.classId).toBe(actor.refId);
+      for (const other of effigies.filter((candidate) => candidate.id > actor.id)) {
+        expect(Math.hypot(actor.pos.x - other.pos.x, actor.pos.y - other.pos.y)).toBeGreaterThan(
+          actor.triggerRadius + other.triggerRadius,
+        );
+      }
+    }
     for (const e of effigies) {
       expect(e.portal).toBe(false); // pedestals, not walk-into portals
       // On the same torus tile as the y=780 / x=800 spawn (no nearest-copy flip).
@@ -199,9 +207,8 @@ describe('MusterScene: your-band removal markers', () => {
     const markers = (scene.frame(1000).stations ?? []).filter((s) => s.kind === 'removebot');
     expect(markers).toHaveLength(3);
     expect(markers.map((m) => m.refId)).toEqual(['bot1', 'bot2', 'bot3']);
-    expect(new Set(markers.map((m) => m.label))).toEqual(
-      new Set(['✕ Mage bot', '✕ Mage bot', '✕ Ranger bot']),
-    );
+    expect(markers.map((m) => m.actor?.classId)).toEqual(['mage', 'mage', 'ranger']);
+    expect(new Set(markers.map((m) => m.label))).toEqual(new Set(['✕ Mage', '✕ Ranger']));
     for (const m of markers) {
       expect(m.portal).toBe(false); // pedestals, not walk-into portals
       expect(m.disabled).toBeFalsy(); // always removable
@@ -347,7 +354,7 @@ describe('MusterScene: your-band removal markers', () => {
     const eff = (scene.frame(1000).stations ?? []).find(
       (s) => s.kind === 'addbot' && s.refId === 'mage',
     )!;
-    expect(eff.label).toBe('+ Mage bot');
+    expect(eff.label).toBe('+ Mage');
   });
 });
 

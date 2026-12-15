@@ -338,3 +338,63 @@ function drawCraft(g: Graphics, id: string | undefined, accent: number) {
       break;
   }
 }
+
+/** Furniture for the four conversations in Muster Hall. All props leave the walking lane open. */
+export function drawMusterFacility(
+  g: Graphics,
+  kind: (typeof import('../../ui/state/musterLayout').MUSTER_FACILITIES)[number]['kind'],
+  screen: Vec2,
+  scale: number,
+  time: number,
+): void {
+  g.context.save().scale(scale).translate(screen.x, screen.y);
+  g.ellipse(0, 35, 86, 17).fill({ color: ink, alpha: 0.45 });
+  switch (kind) {
+    case 'sparring':
+      g.roundRect(-82, 6, 164, 40, 4).fill(0x594235).stroke({ color: timber, width: 2 });
+      for (const x of [-66, 66]) {
+        post(g, x, -19, 36);
+        g.ellipse(x, -7, 13, 14).fill(cut).stroke({ color: linen, width: 2 });
+        g.circle(x, -7, 5).fill(0x9e3928);
+      }
+      g.moveTo(-40, 26).lineTo(40, 26).stroke({ color: 0xc09860, width: 2, alpha: 0.65 });
+      break;
+    case 'scouting':
+      g.roundRect(-76, -2, 152, 43, 4).fill(timber).stroke({ color: cut, width: 2 });
+      g.poly([-30, 5, 34, 1, 48, 30, -42, 31]).fill(linen);
+      g.moveTo(-24, 23)
+        .lineTo(-3, 11)
+        .lineTo(13, 21)
+        .lineTo(29, 10)
+        .stroke({ color: 0x996344, width: 2 });
+      g.ellipse(-56, 20, 9, 6).fill(slate);
+      g.circle(33, 12, 3).fill(0xa24f45);
+      g.roundRect(53, 10, 15, 14, 3).fill(0x695244);
+      break;
+    case 'remedies':
+      g.roundRect(-78, 1, 156, 42, 4).fill(slate).stroke({ color: 0x9c9b93, width: 2 });
+      g.rect(-20, 3, 40, 38).fill(0x778365);
+      for (const x of [-53, 53]) {
+        g.ellipse(x, 23, 15, 8).fill(ink);
+        g.ellipse(x, 19, 13, 7).fill(0x649062);
+        g.moveTo(x - 6, 21)
+          .lineTo(x + 6, 12)
+          .stroke({ color: 0xb3c795, width: 2 });
+      }
+      g.poly([-12, 12, 0, 8, 12, 12, 12, 27, 0, 23, -12, 27]).fill(linen);
+      g.moveTo(0, 9).lineTo(0, 23).stroke({ color: timber, width: 2 });
+      break;
+    case 'observatory': {
+      g.ellipse(0, 23, 71, 30).fill(0x393854).stroke({ color: 0x796d9f, width: 2 });
+      g.ellipse(0, 19, 47, 19).stroke({ color: brass, width: 2 });
+      for (const x of [-34, -16, 18, 36]) {
+        const y = 17 + Math.sin(time * 1.8 + x) * 8;
+        g.poly([x, y - 4, x + 3, y, x, y + 4, x - 3, y]).fill(linen);
+      }
+      g.moveTo(-13, 33).lineTo(0, -5).lineTo(13, 33).stroke({ color: brass, width: 3 });
+      g.circle(0, -6, 9).fill(0x87a6c4).stroke({ color: linen, width: 1.5 });
+      break;
+    }
+  }
+  g.context.restore();
+}
