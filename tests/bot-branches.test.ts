@@ -1005,6 +1005,30 @@ describe('bot: rogue abilities', () => {
   });
 });
 
+describe('bot: sorcerer in damaging terrain', () => {
+  it('uses Mirror Image and an available Arcane Phase instead of winding up Meteor', () => {
+    const w = mkWorld(['sorcerer']);
+    const bot = w.players[0];
+    faceOff(w, 300);
+    readyCds(bot);
+    w.groundZones = [bossZone(bot.pos)];
+    const smart = persona({ smart: 0.8 });
+
+    expect(computeBotInput(w, bot, 0, smart).buttons).toMatchObject({
+      a1: false,
+      a2: true,
+      a3: true,
+    });
+
+    bot.cooldowns.a3 = 2;
+    expect(computeBotInput(w, bot, 0, smart).buttons).toMatchObject({
+      a1: false,
+      a2: true,
+      a3: false,
+    });
+  });
+});
+
 describe('bot: paladin abilities (priority chain)', () => {
   it('Divine Shield first when hurt', () => {
     const w = mkWorld(['paladin']);

@@ -4,7 +4,7 @@ import { computeBotInput } from '../src/engine/ai/bot';
 import type { MonsterId, TerrainPatch } from '../src/engine/core/types';
 import { ARENA_H, ARENA_W } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
-import { moveCryptFog, terrainOverlaps } from '../src/engine/world/terrain';
+import { moveCryptFog, terrainEscape, terrainOverlaps } from '../src/engine/world/terrain';
 import { tickManeuvers } from '../src/engine/combat/battleManeuvers';
 import { blockBossPulse } from '../src/engine/combat/projectedGuard';
 import {
@@ -230,6 +230,8 @@ describe('Lich crypt', () => {
     const gap = { x: 61, y: 400 };
     expect(terrainOverlaps(patch, gap, 11)).toBe(false);
     expect(terrainOverlaps(patch, gap, 12)).toBe(true);
+    expect(terrainEscape(patch, gap, 11)).toBeNull();
+    expect(terrainEscape({ ...patch, contour: undefined }, patch.pos, 0)).toEqual({ x: 0, y: 0 });
     expect(terrainOverlaps(patch, { x: ARENA_W - 45, y: 400 }, 0)).toBe(true);
     expect(terrainOverlaps(patch, { x: ARENA_W - 85, y: 400 }, 9)).toBe(false);
     world.terrain = [patch];
