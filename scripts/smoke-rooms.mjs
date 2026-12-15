@@ -128,6 +128,7 @@ try {
     await checkGuide('Lobby guide');
     await page.waitForFunction(() => window.roomProbe.stations.some((s) => s.kind === 'muster'));
     await checkRecruitLabels('addbot');
+    await page.waitForFunction(() => window.roomProbe.texts.includes('Muster Yard'));
     assert.ok(
       await page.evaluate(() => window.roomProbe.stations.some((s) => s.kind === 'campExit')),
     );

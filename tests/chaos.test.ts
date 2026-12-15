@@ -18,6 +18,8 @@ import {
   CHAR_UPGRADES,
 } from '../src/engine/content/charUpgrades';
 import {
+  ARENA_H,
+  ARENA_W,
   STUN_DR_FACTOR,
   STUN_DR_WINDOW,
   TWIN_HP_FRAC,
@@ -604,9 +606,9 @@ describe('procedural terrain layouts', () => {
         expect(o.kind).toBeTruthy();
         expect(o.variant).toBeGreaterThanOrEqual(0);
         expect(o.pos.x - o.radius).toBeGreaterThanOrEqual(-0.01);
-        expect(o.pos.x + o.radius).toBeLessThanOrEqual(1600.01);
+        expect(o.pos.x + o.radius).toBeLessThanOrEqual(ARENA_W + 0.01);
         expect(o.pos.y - o.radius).toBeGreaterThanOrEqual(-0.01);
-        expect(o.pos.y + o.radius).toBeLessThanOrEqual(1000.01);
+        expect(o.pos.y + o.radius).toBeLessThanOrEqual(ARENA_H + 0.01);
       }
     }
   });

@@ -398,3 +398,17 @@ export function drawMusterFacility(
   }
   g.context.restore();
 }
+
+/** Timber sign over the north approach to the company yard. */
+export function drawMusterSign(g: Graphics, screen: Vec2, scale: number): void {
+  g.context.save().scale(scale).translate(screen.x, screen.y);
+  post(g, -112, -24, 30);
+  post(g, 112, -24, 30);
+  g.poly([-144, -7, -130, -32, 130, -32, 144, -7, 134, 14, -134, 14])
+    .fill(ink)
+    .stroke({ color: brass, width: 2 });
+  g.rect(-130, -27, 260, 34).fill(timber);
+  g.rect(-130, -26, 260, 3).fill(cut);
+  for (const x of [-121, 121]) g.circle(x, -10, 3).fill(brass);
+  g.context.restore();
+}

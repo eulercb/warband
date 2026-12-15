@@ -56,11 +56,10 @@ export class KeyboardMouse {
 
     this.onKeyDown = (e) => {
       if (isEditable(e.target) || isEditable(document.activeElement)) {
-        this.held.clear();
-        this.mouseLeftDown = false;
+        this.clearHeld();
         return;
       }
-      if (!isBoundCode(e.code)) return;
+      if (!isBoundCode(e.code) || (e.repeat && !this.held.has(e.code))) return;
       if (!this.held.has(e.code)) this.lastActivityMs = performance.now();
       this.held.add(e.code);
       e.preventDefault(); // stop Space/Arrows from scrolling the page
@@ -73,8 +72,7 @@ export class KeyboardMouse {
     this.onFocusIn = (e) => {
       if (!isEditable(e.target)) return;
       // A field may receive focus while a movement/attack key is still held.
-      this.held.clear();
-      this.mouseLeftDown = false;
+      this.clearHeld();
     };
 
     this.onMouseMove = (e) => {
@@ -100,10 +98,12 @@ export class KeyboardMouse {
 
     // Key events on `window` so they fire without the target holding focus.
     window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('keyup', this.onKeyUp, true);
+    window.addEventListener('blur', this.clearHeld);
+    document.addEventListener('visibilitychange', this.clearHeld);
     window.addEventListener('focusin', this.onFocusIn);
     // Mouse-up on `window` so a release outside the target still clears state.
-    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('mouseup', this.onMouseUp, true);
     target.addEventListener('mousemove', this.onMouseMove);
     target.addEventListener('mousedown', this.onMouseDown);
     target.addEventListener('contextmenu', this.onContextMenu);
@@ -162,15 +162,21 @@ export class KeyboardMouse {
     return { move, aim, buttons, pointerDistance: Number.isFinite(dist) ? dist : 0 };
   }
 
+  private readonly clearHeld = (): void => {
+    this.held.clear();
+    this.mouseLeftDown = false;
+  };
+
   dispose(): void {
     window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('keyup', this.onKeyUp, true);
+    window.removeEventListener('blur', this.clearHeld);
+    document.removeEventListener('visibilitychange', this.clearHeld);
     window.removeEventListener('focusin', this.onFocusIn);
-    window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('mouseup', this.onMouseUp, true);
     this.target.removeEventListener('mousemove', this.onMouseMove);
     this.target.removeEventListener('mousedown', this.onMouseDown);
     this.target.removeEventListener('contextmenu', this.onContextMenu);
-    this.held.clear();
-    this.mouseLeftDown = false;
+    this.clearHeld();
   }
 }

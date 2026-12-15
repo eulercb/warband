@@ -134,16 +134,20 @@ export class Camera {
   /** Smoothly follow a world target (the party average) across the torus. */
   follow(target: Vec2, dtMs: number): void {
     if (!this.seeded) {
-      this.center = wrapPos(target);
+      this.center = wrapPos(target, this.arenaW, this.arenaH);
       this.seeded = true;
       return;
     }
     const k = 1 - Math.exp((-FOLLOW_RATE * dtMs) / 1000);
-    const near = nearestCopy(target, this.center); // shortest path across the seam
-    this.center = wrapPos({
-      x: lerp(this.center.x, near.x, k),
-      y: lerp(this.center.y, near.y, k),
-    });
+    const near = nearestCopy(target, this.center, this.arenaW, this.arenaH); // shortest path across the seam
+    this.center = wrapPos(
+      {
+        x: lerp(this.center.x, near.x, k),
+        y: lerp(this.center.y, near.y, k),
+      },
+      this.arenaW,
+      this.arenaH,
+    );
   }
 
   /** Raw center-relative projection (no wrap) — used for tiled static layers. */
@@ -156,15 +160,19 @@ export class Camera {
 
   /** Project a world point, drawing it at the torus copy nearest the camera. */
   worldToScreen(v: Vec2): Vec2 {
-    return this.toScreen(nearestCopy(v, this.center));
+    return this.toScreen(nearestCopy(v, this.center, this.arenaW, this.arenaH));
   }
 
   /** Inverse of `worldToScreen` (wrapped back into the canonical tile). */
   screenToWorld(v: Vec2): Vec2 {
-    return wrapPos({
-      x: (v.x - this.screenCenter.x) / this.scale + this.center.x,
-      y: (v.y - this.screenCenter.y) / this.scale + this.center.y,
-    });
+    return wrapPos(
+      {
+        x: (v.x - this.screenCenter.x) / this.scale + this.center.x,
+        y: (v.y - this.screenCenter.y) / this.scale + this.center.y,
+      },
+      this.arenaW,
+      this.arenaH,
+    );
   }
 
   /** Add shake energy (clamped). Bigger events add more. Inert when the

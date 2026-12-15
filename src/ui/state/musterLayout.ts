@@ -1,5 +1,7 @@
 import type { ClassId, Vec2 } from '../../engine/core/types';
 
+export const MUSTER_SIGN = { x: 700, y: 265 };
+
 type Facility = 'sparring' | 'remedies' | 'scouting' | 'observatory';
 
 export const MUSTER_FACILITIES: readonly {
@@ -23,6 +25,7 @@ export const MUSTER_RECRUITS = MUSTER_FACILITIES.flatMap(({ classes, pos, kind }
   classes.map((classId, i) => ({
     classId,
     pos: { x: pos.x + around[i].x, y: pos.y + around[i].y },
-    activity: kind === 'sparring' ? ('spar' as const) : ('talk' as const),
+    activity: kind,
+    facing: Math.atan2(-around[i].y, -around[i].x),
   })),
 );

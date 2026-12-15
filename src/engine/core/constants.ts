@@ -91,7 +91,8 @@ export const FORCE_OVERCOME_ROOT = 150;
 
 // --- Arena ---
 export const ARENA_W = 1600; // world units
-export const ARENA_H = 1000;
+export const ARENA_H = 1400;
+export const PLAYER_SPAWN_Y = 780;
 export const PLAYER_RADIUS = 16;
 
 // --- Input / netcode ---

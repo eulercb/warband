@@ -1,3 +1,4 @@
+import { abilityLimitSpan } from '../content/abilityLimits';
 import { coverEntry } from '../world/coverGeometry';
 import { advanceReturningPosition, finishReturningStep } from './returningShot';
 import { placeAperture, type CoverCircle } from './aperturePlacement';
@@ -48,7 +49,7 @@ export function openInfernalAperture(
     p.hp <= 0
   )
     return;
-  const reach = Math.min(a.reach, Math.min(w.arena.w, w.arena.h) * 0.4);
+  const reach = Math.min(a.reach, abilityLimitSpan(w.arena) * 0.4);
   const mouths = w.players.flatMap((other) => {
     if (other === p || !active(w, other) || other.infernalAperture!.conduitReady === false)
       return [];

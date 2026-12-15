@@ -1,4 +1,4 @@
-/** Shared player-only cadence/geometry rules. Bosses, world size and camera are unchanged. */
+/** Shared cadence and geometry limits for player abilities. */
 import type { PlayerAbilityDef } from './classes';
 import type { Player, ExtSlot } from '../core/types';
 import { ARENA_W, ARENA_H, BASIC_CD_FLOOR, ATTACK_CD_SCALE, ZONE_ARM_MAX } from '../core/constants';
@@ -79,12 +79,17 @@ export function refundRecharge(p: Player, slot: ExtSlot, seconds: number): numbe
   p.cooldowns[slot] = Math.min(before, after);
   return before - p.cooldowns[slot];
 }
+/** Preserve the authored reach budget on taller maps and tighten it on smaller maps. */
+export function abilityLimitSpan(arena: { w: number; h: number }): number {
+  return Math.min(arena.w, arena.h, 1000);
+}
+
 /** Keep each endpoint in an unambiguous short arc of the torus, even after stacked upgrades. */
 export function boundedAbility<T extends Omit<PlayerAbilityDef, 'slot'>>(
   a: T,
   arena = { w: ARENA_W, h: ARENA_H },
 ): T {
-  const short = Math.min(arena.w, arena.h, ARENA_H);
+  const short = abilityLimitSpan(arena);
   const out = { ...a };
   const reach =
     a.kind === 'blink' || a.kind === 'dash'

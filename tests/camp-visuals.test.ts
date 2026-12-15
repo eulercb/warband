@@ -6,6 +6,7 @@ import {
   drawCampMenu,
   drawClassCamp,
   drawMusterFacility,
+  drawMusterSign,
   drawStrawDummy,
 } from '../src/render/pipeline/campVisuals';
 
@@ -90,3 +91,11 @@ it.each(['sparring', 'scouting', 'remedies', 'observatory'] as const)(
     graphics.destroy();
   },
 );
+
+it('draws the yard sign above both posts', () => {
+  const graphics = new Graphics();
+  drawMusterSign(graphics, point, 1);
+  expect(graphics.getLocalBounds().width).toBeGreaterThan(280);
+  expect(graphics.getLocalBounds().y).toBeLessThan(point.y - 30);
+  graphics.destroy();
+});

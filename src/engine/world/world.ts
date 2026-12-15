@@ -193,6 +193,7 @@ import {
   SIM_DT,
   ARENA_W,
   ARENA_H,
+  PLAYER_SPAWN_Y,
   BACKSTAB_MULT,
   BACKSTAB_REAR_ARC_DEG,
   CRIT_CHANCE_BASE,
@@ -922,7 +923,7 @@ export class World {
     const n = inits.length;
     const spacing = 90;
     const startX = this.arena.w / 2 - ((n - 1) * spacing) / 2;
-    const y = this.arena.h - 220;
+    const y = PLAYER_SPAWN_Y;
     inits.forEach((pi, i) => {
       const cls = getClass(pi.classId);
       const player: Player = {
@@ -1249,7 +1250,6 @@ export class World {
   /** Playground interaction pillars: Host / Join / Class / Controls totems. */
   private spawnTotems(): void {
     const w = this.arena.w;
-    const h = this.arena.h;
     const mk = (kind: Totem['kind'], x: number, y: number): Totem => ({
       id: this.allocId(),
       kind,
@@ -1258,10 +1258,10 @@ export class World {
       triggerRadius: 76,
     });
     this.totems = [
-      mk('host', w * 0.38, h * 0.35),
-      mk('join', w * 0.62, h * 0.35),
-      mk('class', w * 0.24, h * 0.78),
-      mk('controls', w * 0.76, h * 0.78),
+      mk('host', w * 0.38, 350),
+      mk('join', w * 0.62, 350),
+      mk('class', w * 0.24, PLAYER_SPAWN_Y),
+      mk('controls', w * 0.76, PLAYER_SPAWN_Y),
     ];
   }
 

@@ -1,3 +1,4 @@
+import { ARENA_H } from '../src/engine/core/constants';
 import { emptyGrandLoadout, changeGrand } from '../src/engine/content/grandSelections';
 import type { Camera } from '../src/render/pipeline/camera';
 import { drawProjectedCover } from '../src/render/pipeline/projectedCover';
@@ -236,7 +237,7 @@ describe('Unbroken Champion projected shield', () => {
       p.pos = { x: 1580, y: 400 };
       shot(w, { pos: { x: 100, y: 440 }, vel: { x: -200, y: 0 } });
     } else {
-      p.pos = { x: 500, y: 980 };
+      p.pos = { x: 500, y: ARENA_H - 20 };
       p.aim = { x: 0, y: 1 };
       shot(w, { pos: { x: 540, y: 100 }, vel: { x: 0, y: -200 } });
     }

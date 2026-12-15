@@ -1,3 +1,4 @@
+import { abilityLimitSpan } from '../content/abilityLimits';
 import { coverClearance } from '../world/coverGeometry';
 /** Small deterministic geometry repair, never a map-wide target search. */
 import type { Player, Vec2 } from '../core/types';
@@ -46,8 +47,7 @@ export function placeAperture(
   // costs the original projectile range and stays inside the arena movement cap.
   const exits = candidates(nominalExit, u, MOUTH_ADJUST).filter(
     (v) =>
-      dist(v, p.pos) <=
-        Math.min(reach + MOUTH_ADJUST, Math.min(w.arena.w, w.arena.h) * 0.5) + 1e-6 &&
+      dist(v, p.pos) <= Math.min(reach + MOUTH_ADJUST, abilityLimitSpan(w.arena) * 0.5) + 1e-6 &&
       clear(v, radius),
   );
   let best: { entry: Vec2; exit: Vec2; bulwark?: { pos: Vec2; radius: number } } | undefined,

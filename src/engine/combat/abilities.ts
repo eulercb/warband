@@ -41,7 +41,7 @@ import { blockBossPulse, bossPulseTargets } from './projectedGuard';
 import { resolvedForethought } from '../content/classes';
 import { clipBulwarkStep } from './apertureMovement';
 import { whisperCast, spendSecret, hostileAdd } from './whispers';
-import { boundedAbility } from '../content/abilityLimits';
+import { abilityLimitSpan, boundedAbility } from '../content/abilityLimits';
 import { armFortune } from './sorcererLuck';
 import { resolvedThoughtBreak } from '../content/classes';
 import { openInfernalAperture } from './infernalAperture';
@@ -980,7 +980,7 @@ export function resolvePlayerAbility(
         ? zone.zone.zoneKind
         : (ab.zoneKind ?? ((ab.zoneTickHeal ?? 0) > 0 ? 'sanctuary' : 'rainOfArrows'));
     const range = ab.components
-      ? Math.min(ab.range ?? 500, Math.min(world.arena.w, world.arena.h) * 0.4)
+      ? Math.min(ab.range ?? 500, abilityLimitSpan(world.arena) * 0.4)
       : (ab.range ?? 500);
     ab.finisherOrigin =
       kind === 'sanctuary' || kind === 'consecration'
@@ -2025,7 +2025,7 @@ function spawnComposedZone(
   rogueField?: GroundZone['rogueField'],
   bardField?: GroundZone['bardField'],
 ): void {
-  range = Math.min(range, Math.min(world.arena.w, world.arena.h) * 0.4);
+  range = Math.min(range, abilityLimitSpan(world.arena) * 0.4);
   const centered = z.zoneKind === 'sanctuary' || z.zoneKind === 'consecration';
   const pos = centered
     ? { ...p.pos }

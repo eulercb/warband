@@ -2442,3 +2442,13 @@ than a persistent circular outline.
 [Size and camera comparison plan](ARENA_AND_CAMP_SEQUENCE.md#arena-proportions)
 
 [Muster Hall facilities and assembled recruits](images/muster-recruit-spaces-desktop.png)
+
+### Muster Yard sign and recruit activities
+
+The sign above the yard identifies the recruiting space. Recruits face into
+their stations and periodically rehearse class moves, check supplies, or gesture
+toward the table. Assembled bots celebrate when their rig appears and
+occasionally cheer while waiting. The shared departure sequence can reuse those
+actors when it animates the party heading through the gate.
+
+[Muster Yard sign and recruit stations](images/muster-yard-desktop.png)

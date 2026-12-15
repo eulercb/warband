@@ -20,6 +20,7 @@ import { Rng } from '../core/math';
 import {
   ARENA_W,
   ARENA_H,
+  PLAYER_SPAWN_Y,
   OBSTACLE_MIN_RADIUS,
   OBSTACLE_MAX_RADIUS,
   OBSTACLE_SPAWN_CLEARANCE,
@@ -48,7 +49,7 @@ const KIND_POOLS: Record<ObstacleLayout, ObstacleKind[]> = {
 /** Hard cap so structured layouts can't flood the arena with cover. */
 export const OBSTACLE_HARD_CAP = 9;
 
-const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: ARENA_H - 220 };
+const SPAWN_ANCHOR: Vec2 = { x: ARENA_W / 2, y: PLAYER_SPAWN_Y };
 const BOSS_ANCHOR: Vec2 = { x: ARENA_W / 2, y: 300 };
 
 export function generateCryptCover(bays: Vec2[], allocId: () => number): Obstacle[] {
