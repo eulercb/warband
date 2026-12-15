@@ -2,7 +2,12 @@ import { Graphics } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { CLASS_IDS } from '../src/engine/content/classes';
 import { CLASS_COLORS } from '../src/engine/core/constants';
-import { drawCampMenu, drawClassCamp, drawStrawDummy } from '../src/render/pipeline/campVisuals';
+import {
+  drawCampMenu,
+  drawClassCamp,
+  drawMusterFacility,
+  drawStrawDummy,
+} from '../src/render/pipeline/campVisuals';
 
 const point = { x: 288, y: 332 };
 
@@ -71,3 +76,17 @@ it('animates practice feedback on the straw target', () => {
   expect(graphics.context.instructions.length).toBeGreaterThan(idle);
   graphics.destroy();
 });
+
+it.each(['sparring', 'scouting', 'remedies', 'observatory'] as const)(
+  'draws the %s furniture inside its gathering area',
+  (kind) => {
+    const graphics = new Graphics();
+    drawMusterFacility(graphics, kind, point, 1, 0.4);
+    const bounds = graphics.getLocalBounds();
+    expect(graphics.context.instructions.length).toBeGreaterThan(5);
+    expect(bounds.x).toBeGreaterThanOrEqual(point.x - 95);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(point.x + 95);
+    expect(bounds.y + bounds.height).toBeLessThan(point.y + 58);
+    graphics.destroy();
+  },
+);
