@@ -80,3 +80,33 @@ The opening camp and Muster Hall start with their left panels closed on desktop.
 Both guides point to Show menu, and Muster Hall names the walk-up return gate.
 Use this default for future walkable rooms when their key actions are reachable
 in the scene. Make the menu toggle visible for actions such as copying an invite.
+
+## Revisiting the full Lich encounter
+
+The current crypt establishes the floor, terrain and cover language. The full
+encounter pass should make a lap of the room worth exploring. Use a throne or
+ritual dais, grimoire shelves, and burial furnishings to make distinct places.
+Keep decorative props legible beside solid cover. Try harmless breakables and
+optional discoveries before adding a combat interaction. A bell or ward
+contraption should change a readable encounter beat and leave clear routes and a
+reason for the party to engage it. Use the same review for future bosses, with
+themes and prop density appropriate to each location.
+
+## Arena proportions
+
+The current wrap covers 1,600 world units horizontally and 1,000 vertically.
+At the same speed, a vertical lap takes 62.5% as long as a horizontal lap.
+Prototype 1,600 × 1,400 first to keep the present horizontal spacing and gain
+vertical room. Compare it with 1,600 × 1,600 if lap times or route lengths still
+feel uneven. Compare the same encounter and seed at the same combat ranges and
+camera scale. Check spawn approaches, both seams, phone readability, split parties
+and whether the extra room produces useful routes. Keep this in the authoritative
+dimensions prototype so both clients and the host measure the same map.
+
+## Muster Hall room pass
+
+The recruiting benches group the class stations. The banner marks where to
+gather and ready up. The host's departure gate opens when the lobby permits
+start, and the camp gate leads back. The menu controls still use the same ready
+and start rules. Stage the shared party entrance animation with the encounter
+transition work, where it can be tested with delayed and reconnecting clients.

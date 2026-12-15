@@ -131,6 +131,9 @@ try {
     assert.ok(
       await page.evaluate(() => window.roomProbe.stations.some((s) => s.kind === 'campExit')),
     );
+    if (process.env.SHOT_DIR && (viewport.width === 1280 || viewport.width === 320)) {
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/muster-${viewport.width}.png` });
+    }
     await checkDesktopCollapse('Leave');
     if (!mobile) {
       await click('Hide menu');

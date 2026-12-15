@@ -81,8 +81,8 @@ const ZERO_INPUT: InputCommand = {
 };
 
 // Placed right-of-centre so the left-docked lobby panel never covers them.
-const RUNE_POS: Vec2 = { x: 1150, y: 620 };
-const HORN_POS: Vec2 = { x: 1150, y: 440 };
+const RUNE_POS: Vec2 = { x: 1140, y: 636 };
+const HORN_POS: Vec2 = { x: 1220, y: 474 };
 const PORTAL_RADIUS = 46;
 const PORTAL_TRIGGER = 88;
 
@@ -141,7 +141,7 @@ export class MusterScene {
       pos: { ...RUNE_POS },
       radius: PORTAL_RADIUS,
       triggerRadius: PORTAL_TRIGGER,
-      label: 'MUSTER — READY UP',
+      label: 'GATHER HERE — READY UP',
       color: 0x5bbf7a,
       dwell: MUSTER_DWELL_S,
     });
@@ -162,7 +162,7 @@ export class MusterScene {
         pos: { ...HORN_POS },
         radius: PORTAL_RADIUS,
         triggerRadius: PORTAL_TRIGGER,
-        label: 'SOUND THE WAR-HORN',
+        label: 'DEPARTURE GATE',
         color: 0xf2c14e,
         dwell: START_DWELL_S,
       });
@@ -373,8 +373,8 @@ export class MusterScene {
     const disabled =
       (s.kind === 'start' && !this.canStart) || (s.kind === 'addbot' && this.partyFull);
     let label = s.label;
-    if (s.kind === 'muster') label = this.ready ? 'READY ✓ — STAND DOWN' : 'MUSTER — READY UP';
-    else if (s.kind === 'start') label = disabled ? 'WAITING FOR THE BAND' : 'SOUND THE WAR-HORN';
+    if (s.kind === 'muster') label = this.ready ? 'READY ✓ — STAND DOWN' : 'GATHER HERE — READY UP';
+    else if (s.kind === 'start') label = disabled ? 'WAITING FOR THE BAND' : 'DEPARTURE GATE';
     else if (s.kind === 'addbot') label = disabled ? 'BAND FULL' : s.label;
     return {
       id: s.id,

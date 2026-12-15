@@ -2521,6 +2521,33 @@ export function drawStation(
   }
 
   if (hasRig) return;
+  if (st.kind === 'muster') {
+    drawMusterBanner(g, screen, scale, selected);
+    return;
+  }
+  if (st.kind === 'start') {
+    drawCampMenu(
+      g,
+      {
+        id: st.id,
+        pos: st.pos,
+        kind: 'host',
+        radius: st.radius,
+        triggerRadius: st.triggerRadius,
+        active: !disabled,
+      },
+      screen,
+      scale,
+      timeSec,
+      disabled ? 0x767581 : 0xf6c675,
+    );
+    if (disabled) {
+      for (const offset of [-11, 4]) {
+        g.rect(x - 24 * scale, y + offset * scale, 48 * scale, 5 * scale).fill(0x51443c);
+      }
+    }
+    return;
+  }
   if (st.portal) {
     drawPortalStation(g, st, x, y, scale, timeSec);
     return;
@@ -2534,6 +2561,36 @@ export function drawStation(
     return;
   }
   drawEffigyStation(g, color, st, x, y, scale, timeSec);
+}
+
+/** Supply benches behind the recruit stations. Their silhouettes sit outside the walk-up pads. */
+export function drawRecruitBench(g: Graphics, { x, y }: Vec2, scale: number): void {
+  g.roundRect(x - 182 * scale, y - 14 * scale, 364 * scale, 36 * scale, 3 * scale).fill(0x241e1e);
+  g.roundRect(x - 178 * scale, y - 16 * scale, 356 * scale, 26 * scale, 4 * scale)
+    .fill(0x604636)
+    .stroke({ color: 0xa07b54, width: 1.5 * scale });
+  for (const offset of [-158, -51, 54, 148]) {
+    const left = x + offset * scale;
+    g.rect(left, y - 13 * scale, 15 * scale, 20 * scale).fill(0x3b2d28);
+    g.rect(left + 2 * scale, y - 11 * scale, 11 * scale, 3 * scale).fill(0xba9563);
+  }
+}
+
+function drawMusterBanner(g: Graphics, { x, y }: Vec2, scale: number, ready: boolean): void {
+  const point = (dx: number, dy: number) => ({ x: x + dx * scale, y: y + dy * scale });
+  const cloth = ready ? 0x3d8665 : 0x3c5361;
+  g.poly([point(-64, -30), point(56, -30), point(70, 34), point(-68, 34)])
+    .fill(0x27272e)
+    .stroke({ width: 2 * scale, color: 0x8c7354 });
+  for (const yOffset of [-22, 23]) {
+    g.rect(x - 58 * scale, y + yOffset * scale, 118 * scale, 4 * scale).fill(0x6d5948);
+  }
+  g.ellipse(x, y + 5 * scale, 18 * scale, 9 * scale).fill(0x50483f);
+  g.rect(x - 2 * scale, y - 73 * scale, 4 * scale, 77 * scale).fill(0x98754f);
+  g.poly([point(2, -70), point(38, -69), point(28, -58), point(37, -47), point(2, -48)])
+    .fill(cloth)
+    .stroke({ width: 1.5 * scale, color: 0xa7885a });
+  g.poly([point(17, -65), point(23, -60), point(17, -54), point(11, -60)]).fill(0xe3bc77);
 }
 
 /** Modifier toggle on a stone pedestal. */

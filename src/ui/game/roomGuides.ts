@@ -54,7 +54,7 @@ export const ROOM_GUIDES = {
     },
     {
       title: 'Ready, then Start',
-      text: 'Stand on Ready to ready up; step off and back on to stand down. Once everyone is ready, the host uses Start or the war-horn. The menu buttons work too.',
+      text: 'Gather at the banner to ready up. Step off and back on to stand down. Once the band is ready, the host walks through the departure gate or selects Start Fight.',
     },
     {
       title: 'When the fight starts',
