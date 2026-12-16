@@ -66,3 +66,14 @@ export async function advanceDefenseUntil(page, predicate, limit = 20000) {
   }
   throw new Error(`Defense condition absent after ${limit}ms of simulation`);
 }
+
+/** A paused Playwright clock must advance the gate timer before waiting for the arena. */
+export async function finishDefenseEntrance(page) {
+  await advanceDefenseUntil(
+    page,
+    () => !!document.querySelector('.game-root .game-canvas canvas'),
+    5000,
+  );
+  // Let the authoritative entrance release input before a single-press cast.
+  await page.clock.runFor(1100);
+}

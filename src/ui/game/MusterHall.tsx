@@ -82,7 +82,7 @@ export default function MusterHall() {
         if (!renderer || !input) return;
         const now = performance.now();
         const store = useStore.getState();
-        const uiOpen = menuOpenRef.current || store.showControls;
+        const uiOpen = menuOpenRef.current || store.showControls || store.departing;
 
         // Keep the rune/horn + avatar in sync with the shared lobby state.
         scene.setReady(store.localReady);
@@ -94,13 +94,14 @@ export default function MusterHall() {
           store.players
             .filter((p) => p.isBot)
             .map((p) => ({ peerId: p.peerId, classId: p.classId })),
+          store.departing,
         );
         if (store.localClass !== lastClass) {
           lastClass = store.localClass;
           scene.setClass(store.localClass);
         }
 
-        const state = scene.frame(now, uiOpen);
+        const state = scene.frame(now, uiOpen, store.departing);
         const localId = state.localPlayerId;
         const lp = localId != null ? state.players.find((p) => p.id === localId) : null;
         const localScreen = lp

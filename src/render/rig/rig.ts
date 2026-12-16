@@ -1,3 +1,4 @@
+import { DragonMotion, drawDragonCrown, drawTalons } from './ancientDragon';
 import { drawRallyWings } from './rallyWings';
 import { drawDragonWings, drawScaleArmor, type WingProjection } from './draconicArmor';
 import type { CelebrationPose } from './celebration';
@@ -98,6 +99,7 @@ export class CreatureRig {
   private readonly legHomes: Vec2[] = [];
   private readonly jitterVals: number[] = [];
   private chain: Vec2[] = [];
+  private readonly dragon?: DragonMotion;
 
   private origin: Vec2 = { x: 0, y: 0 };
   private lastPos: Vec2 = { x: 0, y: 0 };
@@ -191,10 +193,11 @@ export class CreatureRig {
     // and decor keep their current shading in v1 (a documented follow-up).
     this.lit = lights != null && LIGHTING.enabled;
     const preset = RIG_MATERIAL[spec.id];
+    if (spec.id === 'dragon') this.dragon = new DragonMotion();
 
     // Spine segments draw under the body parts (added to mainC first). Lit: sphere
     // imposters exactly like body parts; unlit: the original tinted sprites.
-    if (spec.spine) {
+    if (spec.spine && !this.dragon) {
       for (let i = 0; i < spec.spine.segments; i++) {
         if (this.lit) {
           const m = new LitMesh({
@@ -250,7 +253,7 @@ export class CreatureRig {
           this.armMeshes.push(m);
         }
       }
-      if (spec.tentacles) {
+      if (spec.tentacles && !this.dragon) {
         for (const t of spec.tentacles) {
           const m = litLimb(t.segments + 1);
           ((t.z ?? 'behind') === 'front' ? this.frontLimbC : this.behindLimbC).addChild(m);
@@ -559,7 +562,7 @@ export class CreatureRig {
       this.vel = { x: 0, y: 0 };
       this.stanceFacing = this.aimFacing;
       this.seedFeet(R);
-      this.seedChain(R);
+      if (!this.dragon) this.seedChain(R);
       this.seeded = true;
     } else {
       const raw = { x: (pos.x - this.lastPos.x) / dt, y: (pos.y - this.lastPos.y) / dt };
@@ -612,15 +615,16 @@ export class CreatureRig {
     }
 
     const downed = ctx.state === 'downed';
+    this.dragon?.update(ctx, facing, dt);
     const rogue = !downed && ctx.state === 'alive' && !ctx.cheer ? this.rogueStrike : undefined;
     this.roguePose = rogue ? rogueStrikePose(rogue.kind, rogue.age) : undefined;
     if (this.spec.legs) {
       // Downed: don't gait, but still anchor feet under the body each frame so a
       // collapsed hero's legs track the body when the camera pans (no detach).
-      if (downed) this.settleLegs(R);
+      if (downed || ctx.dragonPose?.elevation || ctx.dragonPose?.landing) this.settleLegs(R);
       else this.updateLegs(R, moveDir, moving, dt, ctx);
     }
-    if (this.spec.spine) this.updateSpine(R);
+    if (this.spec.spine && !this.dragon) this.updateSpine(R);
 
     const stance = this.facing;
     if (rogue && this.roguePose) {
@@ -720,8 +724,9 @@ export class CreatureRig {
       stepDuration: stepDuration * (ctx.enraged ? 0.7 : 1),
       overstep: raised ? Math.min(R, speed * stepDuration * 0.82) : lg.gait.overstep * R,
       maxConcurrent: lg.gait.maxConcurrent,
-      firstLeg: lg.count === 2 ? this.nextBipedLeg : 0,
-      partnerOf: (i) => (i + stride) % lg.count,
+      // Start a dragon's first diagonal at fore-left and hind-right.
+      firstLeg: this.dragon ? 1 : lg.count === 2 ? this.nextBipedLeg : 0,
+      partnerOf: (i) => (this.dragon ? i ^ 1 : (i + stride) % lg.count),
       jitter: (i) => this.jitterVals[i],
     };
     updateGait(this.legs, this.legHomes, moveDir, dt, params);
@@ -817,7 +822,8 @@ export class CreatureRig {
     const breathe = this.spec.idle
       ? 1 + this.spec.idle.breatheAmp * Math.sin(timeSec * this.spec.idle.breatheFreq)
       : 1;
-    const bodyScale = (downed ? 1 : breathe) * (1 + 0.14 * windupT);
+    const bodyScale = (downed ? 1 : breathe) * (1 + (this.dragon ? 0.05 : 0.14) * windupT);
+    const air = ctx.dragonPose?.elevation ?? 0;
 
     const anchorLocal = this.spec.legs ? this.partLocal(this.spec.legs.anchorPart) : { x: 0, y: 0 };
     const shadowAt = this.bodyPoint(anchorLocal, R);
@@ -825,7 +831,7 @@ export class CreatureRig {
     contactShadow(
       this.gGround,
       shadowAt.x,
-      shadowAt.y + jump * R,
+      shadowAt.y + (jump + air * 0.45) * R,
       R * (1.05 - 0.14 * jump),
       R * 0.5,
     );
@@ -845,15 +851,28 @@ export class CreatureRig {
           .fill({ color: 0xd2ae80, alpha: 0.52 - i * 0.09 });
       }
     }
-    if (this.spec.tentacles) this.drawTentacles(R, timeSec, ctx);
+    if (this.dragon) {
+      const projectDragon = (x: number, y: number, lift = 0) => {
+        const pt = this.bodyPoint({ x, y }, R);
+        pt.y += (this.dragon!.compression * 0.14 - lift) * R;
+        return pt;
+      };
+      this.dragon.drawBack(this.gGround, projectDragon, R, timeSec, ctx, this.spec);
+      drawDragonCrown(this.gDecor, projectDragon, R, ctx, windupT);
+    } else if (this.spec.tentacles) this.drawTentacles(R, timeSec, ctx);
     if (this.spec.legs) this.drawLegs(R, windupT, ctx, downed);
-    if (this.spec.spine) this.drawSpine(R, timeSec, bodyScale, ctx);
+    if (this.spec.spine && !this.dragon) this.drawSpine(R, timeSec, bodyScale, ctx);
 
     this.drawBodyParts(R, bodyScale, downed, ctx);
 
     if (this.spec.arms) this.drawArms(R, ctx, downed);
     if (this.spec.weapon && !downed) this.drawWeapon(R, ctx, timeSec);
-    if (this.spec.decor && this.spec.garment !== 'knight' && this.spec.garment !== 'cleric')
+    if (
+      !this.dragon &&
+      this.spec.decor &&
+      this.spec.garment !== 'knight' &&
+      this.spec.garment !== 'cleric'
+    )
       this.drawDecor(R, ctx);
     if (this.spec.garment === 'knight' && !downed) {
       drawKnightArmor(
@@ -982,6 +1001,7 @@ export class CreatureRig {
       if (this.spec.garment && !downed) {
         p.y -= R * (part.id === 'head' || part.parent === 'head' ? 1.46 : 0.64);
       }
+      if (this.dragon) p.y += this.dragon.compression * 0.14 * R;
       const rx = part.rx * R * bodyScale;
       const ry = part.ry * R * bodyScale * (downed ? 0.72 : 1);
       const alpha = downed ? 0.85 : 1;
@@ -1020,10 +1040,15 @@ export class CreatureRig {
 
     for (let i = 0; i < lg.count; i++) {
       const baseAng = (lg.baseAngleDeg(i) * Math.PI) / 180;
-      const shoulder = {
-        x: anchor.x + Math.cos(around + baseAng) * lg.attachDist * R,
-        y: anchor.y + Math.sin(around + baseAng) * lg.attachDist * R,
-      };
+      // Forelimbs attach at the chest and hindlimbs at the pelvis. Keep
+      // the two pairs apart even when their elbows bend toward one another.
+      const side = i % 2 ? -1 : 1;
+      const shoulder = this.dragon
+        ? this.bodyPoint({ x: i < 2 ? lg.attachDist : -lg.attachDist, y: side * 0.44 }, R)
+        : {
+            x: anchor.x + Math.cos(around + baseAng) * lg.attachDist * R,
+            y: anchor.y + Math.sin(around + baseAng) * lg.attachDist * R,
+          };
       const leg = this.legs[i];
       // Clamp the planted foot to the leg's full reach from the hip. When the
       // body outruns the gait (fast movement, one-foot-at-a-time biped) a foot
@@ -1036,7 +1061,7 @@ export class CreatureRig {
       const stride = this.monk?.stride ?? 0;
       const travelHeading = this.monk?.travelHeading;
       const lunge = this.roguePose?.stride ?? 0;
-      const pivot =
+      let pivot =
         lunge > 0
           ? {
               x: leg.foot.x + this.cos * R * (i === 0 ? lunge : -lunge * 0.57),
@@ -1058,11 +1083,21 @@ export class CreatureRig {
                     R,
                   )
                 : leg.foot;
+      const air = ctx.dragonPose?.elevation ?? 0;
+      if (this.dragon && air > 0) {
+        const tucked = this.bodyPoint({ x: i < 2 ? 0.04 : -1.29, y: side * 0.86 }, R);
+        pivot = {
+          x: pivot.x + (tucked.x - pivot.x) * air,
+          y: pivot.y + (tucked.y - pivot.y) * air,
+        };
+      }
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
       const forwardness = Math.cos(baseAng);
       const raise =
-        windupT > 0 && forwardness > 0.2 ? windupT * forwardness * lg.liftHeight * R : 0;
+        windupT > 0 && !ctx.dragonPose?.landing && forwardness > 0.2
+          ? windupT * forwardness * lg.liftHeight * R
+          : 0;
       const lift = leg.stepping ? Math.sin(Math.PI * leg.t) * lg.liftHeight * R : 0;
       const step = spin && i === 1 ? Math.sin(Math.PI * this.bladePhase()) * R * 0.37 : 0;
       const foot = {
@@ -1070,10 +1105,14 @@ export class CreatureRig {
         y: planted.y - lift - raise - step - tuck * R * (i === 0 ? 0.58 : 0.91) - stride * R * 0.49,
       };
 
-      if (!leg.stepping && !downed && tuck === 0)
+      if (!leg.stepping && !downed && tuck === 0 && !air)
         footShadow(this.gGround, planted.x, planted.y, wTip * 1.6);
 
-      const bendRef = lg.bendOutward ? anchor : bipedRef;
+      const bendRef = this.dragon
+        ? this.bodyPoint({ x: i < 2 ? 1.4 : -1.4, y: side * 0.7 }, R)
+        : lg.bendOutward
+          ? anchor
+          : bipedRef;
       if (this.spec.garment && !downed) shoulder.y -= 0.48 * R;
       const knee = solveTwoBone(shoulder, foot, lg.l1 * R, lg.l2 * R, bendRef);
       if (this.lit) {
@@ -1083,6 +1122,19 @@ export class CreatureRig {
         m.setMaterial(legColor, 0, ctx.flash);
       } else {
         drawLimb(this.gBehind, shoulder, knee, foot, wRoot, wTip, legColor);
+      }
+      if (this.dragon) {
+        drawTalons(
+          this.gBehind,
+          (x, y) => ({
+            x: foot.x + R * (x * this.cos - y * this.sin),
+            y: foot.y + R * (x * this.sin + y * this.cos),
+          }),
+          R,
+          side,
+          this.partColor('base', ctx),
+          knee,
+        );
       }
       if (this.spec.garment && !downed) {
         this.gBehind

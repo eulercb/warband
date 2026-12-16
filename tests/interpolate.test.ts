@@ -140,6 +140,7 @@ function mkObstacle(over: Partial<ObstacleView> & Pick<ObstacleView, 'id'>): Obs
 function mkSnapshot(over: Partial<Snapshot> = {}): Snapshot {
   return {
     tick: over.tick ?? 0,
+    entering: over.entering,
     players: over.players ?? [],
     bosses: over.bosses ?? [],
     adds: over.adds ?? [],
@@ -1134,4 +1135,19 @@ it('uses the newest mobile preparation pose and clears it on the release frame',
   const released = render(interp, 20).players[0];
   expect(released.mobileRelease).toBeUndefined();
   expect(released.castTimer).toBe(0);
+});
+
+it('uses the authoritative entrance walk even with predicted local movement', () => {
+  const interp = new SnapshotInterpolator();
+  const authoritative = mkPlayer({ id: 1, pos: { x: 800, y: 820 } });
+  interp.push(mkSnapshot({ entering: true, players: [authoritative] }));
+  const state = interp.sample(
+    performance.now(),
+    opts({
+      localPlayerId: 1,
+      predictedLocalPos: { x: 980, y: 900 },
+    }),
+  );
+  expect(state?.entering).toBe(true);
+  expect(state?.players[0].pos).toEqual(authoritative.pos);
 });

@@ -1,0 +1,38 @@
+import { Graphics } from 'pixi.js';
+import { expect, it } from 'vitest';
+import { DragonMotion, drawDragonCrown, drawTalons } from '../src/render/rig/ancientDragon';
+import { buildDragonSpec } from '../src/render/rig/specs/dragon';
+import type { RigDriveCtx } from '../src/render/rig/types';
+
+it('draws grounded, airborne, landing, and fallen Dragon poses with touchdown follow-through', () => {
+  const g = new Graphics();
+  const dragon = new DragonMotion();
+  const spec = buildDragonSpec();
+  const context: RigDriveCtx = { color: 0x9a3428, flash: 0.2, enraged: false };
+  const project = (forward: number, across: number, lift = 0) => ({
+    x: forward * 32,
+    y: (across - lift) * 32,
+  });
+  const poses: RigDriveCtx[] = [
+    context,
+    { ...context, dragonPose: { elevation: 0, spreading: true, landing: false } },
+    { ...context, telegraphT: 0.8, dragonPose: { elevation: 0, spreading: true, landing: false } },
+    { ...context, enraged: true, dragonPose: { elevation: 1, spreading: false, landing: false } },
+    { ...context, dragonPose: { elevation: 0.5, spreading: false, landing: true } },
+    { ...context, dragonPose: { elevation: 0, spreading: false, landing: true } },
+  ];
+  for (const [index, pose] of poses.entries()) {
+    dragon.update(pose, index * 0.5, 0.1);
+    dragon.drawBack(g, project, 32, index * 0.1, pose, spec);
+  }
+  expect(dragon.compression).toBeLessThan(1e-5);
+  dragon.update(context, 0.3, 0.06);
+  expect(dragon.compression).toBeGreaterThan(0.4);
+  dragon.update({ ...context, state: 'downed' }, 0.3, 0.4);
+  expect(dragon.compression).toBeLessThan(1e-5);
+  dragon.drawBack(g, project, 32, 0.4, { ...context, state: 'downed' }, spec);
+  drawDragonCrown(g, project, 32, context, 0.8);
+  drawTalons(g, project, 32, 1, context.color, { x: 3, y: 4 });
+  expect(g.context.instructions.length).toBeGreaterThan(100);
+  g.destroy();
+});

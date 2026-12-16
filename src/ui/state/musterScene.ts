@@ -228,8 +228,8 @@ export class MusterScene {
    * signature guards against rebuilding (and resetting the in-progress dwell) when
    * the band is unchanged. Non-host callers add nothing (only the host adds/removes).
    */
-  setBots(bots: readonly { peerId: string; classId: ClassId }[]): void {
-    if (!this.isHost) return;
+  setBots(bots: readonly { peerId: string; classId: ClassId }[], departing = false): void {
+    if (!this.isHost && !departing) bots = [];
     const key = bots.map((b) => `${b.peerId}:${b.classId}`).join(',');
     if (key === this.lastBotsKey) return;
     this.lastBotsKey = key;
@@ -269,7 +269,10 @@ export class MusterScene {
     }
   }
 
-  frame(nowMs: number, frozen = false): RenderState {
+  private departureAt: number | undefined;
+  private departureFrom: Vec2 | undefined;
+
+  frame(nowMs: number, frozen = false, departing = false): RenderState {
     if (this.lastMs === 0) this.lastMs = nowMs;
     const dt = Math.min((nowMs - this.lastMs) / 1000, 0.25);
     this.acc += dt;
@@ -285,6 +288,49 @@ export class MusterScene {
     state.events = this.pendingEvents;
     this.pendingEvents = [];
     state.stations = this.stations.map((s) => this.stationView(s));
+    if (departing) {
+      this.departureAt ??= nowMs;
+      const hero = state.players[0];
+      this.departureFrom ??= hero.pos;
+      const progress = Math.min(1, (nowMs - this.departureAt) / 950);
+      const gate = { x: HORN_POS.x, y: HORN_POS.y + 20 };
+      if (!this.isHost) {
+        state.stations.push({
+          id: 2,
+          kind: 'start',
+          pos: HORN_POS,
+          radius: PORTAL_RADIUS,
+          triggerRadius: PORTAL_TRIGGER,
+          label: 'DEPARTURE GATE',
+          color: 0xf2c14e,
+          portal: true,
+          active: true,
+        });
+      }
+      const march = (from: Vec2, delay: number, lane: number) => {
+        const t = Math.max(0, (progress - delay) / (1 - delay));
+        return {
+          pos: { x: from.x + (gate.x + lane - from.x) * t, y: from.y + (gate.y - from.y) * t },
+          aim: { x: gate.x + lane - from.x, y: gate.y - from.y },
+        };
+      };
+      Object.assign(hero, march(this.departureFrom, 0, 0));
+      let follower = 0;
+      for (const station of state.stations) {
+        if (station.kind !== 'removebot' || !station.actor) continue;
+        const step = march(station.pos, 0.08 * ++follower, (follower - 2) * 22);
+        station.pos = step.pos;
+        station.actor = {
+          ...station.actor,
+          activity: 'depart',
+          facing: Math.atan2(step.aim.y, step.aim.x),
+        };
+        station.label = '';
+      }
+    } else {
+      this.departureAt = undefined;
+      this.departureFrom = undefined;
+    }
     return state;
   }
 
@@ -318,6 +364,7 @@ export class MusterScene {
     let bestFrac = 1;
     for (const s of this.stations) {
       if (s.id === this.armedId) continue;
+      if (s.kind === 'removebot' && !this.isHost) continue;
       if (s.kind === 'start' && !this.canStart) continue; // war-horn sealed until ready
       if (s.kind === 'addbot' && this.partyFull) continue; // item 1: no room for more bots
       const d = dist(hp, s.pos);
@@ -363,6 +410,7 @@ export class MusterScene {
     let label = s.label;
     if (s.kind === 'muster') label = this.ready ? 'READY ✓ — STAND DOWN' : 'GATHER HERE — READY UP';
     else if (s.kind === 'start') label = disabled ? 'WAITING FOR THE BAND' : 'DEPARTURE GATE';
+    else if (s.kind === 'removebot' && !this.isHost) label = s.label.replace('✕ ', '');
     else if (s.kind === 'addbot') label = disabled ? 'BAND FULL' : s.label;
     return {
       id: s.id,

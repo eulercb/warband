@@ -383,3 +383,11 @@ resolution. Test the skill alone, on the same recipient with another player’s
 buff, on recast, and with another prepared hit. Leave absorption, incoming
 parry, identical aura coverage and target-specific mechanics on their own
 rules unless the requested design changes them.
+
+For encounter revamps, validate the boss silhouette, locomotion, idle and attack
+poses at live camera scale before remaking its attacks. A warning is present
+through the active wind-up and names the move before damage. Keep encounter
+layouts seed-driven, with authored placement rules for safe spawns and usable
+routes. Reproduce a seed and compare several others. For new cover, use one
+footprint for collision, line of sight and rendered footing, with no old circular
+ring under the prop. Check all these gates before expanding the encounter kit.

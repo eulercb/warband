@@ -16,6 +16,7 @@
  * spot, and (mostly) the terrain hazards so cover reads cleanly.
  */
 import type { Obstacle, ObstacleKind, Vec2 } from '../core/types';
+import { dist } from '../core/torus';
 import { Rng } from '../core/math';
 import {
   ARENA_W,
@@ -212,21 +213,24 @@ function near(a: Vec2, b: Vec2, within: number): boolean {
   return dx * dx + dy * dy < within * within;
 }
 
-/** Tall refuge stones form two approaches into the southern lair. */
+/** Seeded basalt outcrops with room to reach them from the nearest approach. */
 export function addDragonRefuges(
+  seed: number,
   obstacles: Obstacle[],
   terrain: KeepClear[],
+  spawns: KeepClear[],
   allocId: () => number,
 ): void {
-  const radius = 64;
-  for (const pos of [
-    { x: ARENA_W / 2 - 225, y: 1010 },
-    { x: ARENA_W / 2 + 225, y: 1010 },
-    { x: ARENA_W / 2 - 317, y: 1245 },
-    { x: ARENA_W / 2 + 317, y: 1245 },
-  ]) {
-    if ([...terrain, ...obstacles].some((item) => near(pos, item.pos, radius + item.radius + 20)))
-      continue;
-    obstacles.push({ id: allocId(), pos, radius, kind: 'pillar' });
+  const rng = new Rng(seed ^ 0x526566);
+  const count = rng.int(2, 4);
+  const exclusion = [...terrain, ...obstacles, ...spawns];
+  for (let placed = 0, attempt = 0; placed < count && attempt < 96; attempt++) {
+    const radius = rng.int(57, 73);
+    const pos = { x: rng.range(90, ARENA_W - 90), y: rng.range(90, ARENA_H - 90) };
+    if (exclusion.some((item) => dist(pos, item.pos) < radius + item.radius + 75)) continue;
+    const rock: Obstacle = { id: allocId(), pos, radius, kind: 'pillar', coverArt: 'basalt' };
+    exclusion.push(rock);
+    obstacles.push(rock);
+    placed++;
   }
 }

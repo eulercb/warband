@@ -1,9 +1,4 @@
-/**
- * Warband — dragon rig: the winged serpent behind the `star` silhouette (dragon —
- * the game's marquee foe). A body from chest to snout, a lashing follow-spine tail,
- * four clawed IK legs and two broad wings that beat in phase, crowned with horns and
- * a fiery eye. The most ornate rig — it composes every primitive but adds none.
- */
+/** Ancient Dragon proportions, in body radii. Wings are skinned by ancientDragon.ts. */
 import type { RigSpec, TentacleSpec } from '../types';
 
 function wing(baseAngleDeg: number): TentacleSpec {
@@ -24,14 +19,14 @@ export function buildDragonSpec(): RigSpec {
   return {
     id: 'dragon',
     parts: [
-      { id: 'body', local: { x: 0, y: 0 }, rx: 1.05, ry: 0.9, z: 'main' },
+      { id: 'body', local: { x: 0, y: 0 }, rx: 0.91, ry: 0.79, z: 'main' },
       { id: 'chest', local: { x: 0.68, y: 0 }, rx: 0.72, ry: 0.64, z: 'main' },
-      { id: 'brow', local: { x: 1.25, y: 0 }, rx: 0.42, ry: 0.4, z: 'front' },
-      { id: 'snout', local: { x: 1.72, y: 0 }, rx: 0.4, ry: 0.28, z: 'front' },
+      { id: 'brow', local: { x: 1.39, y: 0 }, rx: 0.42, ry: 0.4, z: 'front' },
+      { id: 'snout', local: { x: 1.83, y: 0 }, rx: 0.4, ry: 0.28, z: 'front' },
     ],
     spine: {
       segments: 7,
-      spacing: 0.5,
+      spacing: 0.46,
       ease: 0.4, // lags into a lashing tail
       rx: 0.66,
       ry: 0.58,
@@ -41,22 +36,22 @@ export function buildDragonSpec(): RigSpec {
     },
     legs: {
       count: 4,
-      anchorPart: 'chest',
+      anchorPart: 'body',
       baseAngleDeg: (i) => {
         const side = i % 2 === 0 ? 1 : -1;
         return side * (i < 2 ? 62 : 126);
       },
-      attachDist: 0.55,
-      homeDist: (i) => (i < 2 ? 1.5 : 1.75),
-      l1: 0.85,
-      l2: 0.85,
-      liftHeight: 0.36,
-      legWidthRoot: 0.16,
-      legWidthTip: 0.09,
+      attachDist: 0.65,
+      homeDist: (i) => (i < 2 ? 1.48 : 1.43),
+      l1: 0.63,
+      l2: 0.65,
+      liftHeight: 0.24,
+      legWidthRoot: 0.48,
+      legWidthTip: 0.24,
       gait: {
-        stepDistance: 1.0,
-        stepDuration: 0.18,
-        overstep: 0.5,
+        stepDistance: 0.39,
+        stepDuration: 0.25,
+        overstep: 0.68,
         maxConcurrent: 2,
         partnerStride: 2,
       },

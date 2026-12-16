@@ -235,6 +235,7 @@ export class Host implements NetSession {
   private readonly hardcore: boolean;
   private readonly randomKits: boolean;
   private readonly chaosForge: boolean;
+  private departureTimer: ReturnType<typeof setTimeout> | undefined;
   private phase: 'lobby' | 'inFight' = 'lobby';
   private readonly lobby = new Map<string, PeerEntry>();
   /** Host-added AI band members (in roster order after real peers). */
@@ -510,6 +511,7 @@ export class Host implements NetSession {
       monsterId: this.monsterId,
       players: [host, ...peers, ...bots],
       phase: this.phase,
+      departing: this.departureTimer !== undefined || undefined,
       gauntlet: this.gauntlet,
       // Share the master seed from the lobby on, so every peer's procedural
       // content (rolled kits / monsters / boons) resolves before the first fight.
@@ -598,6 +600,17 @@ export class Host implements NetSession {
   /** Host's own input, keyed by its own id (consumed by the sim like any peer). */
   setLocalInput(cmd: InputCommand): void {
     this.latestInput.set(selfId, cmd);
+  }
+
+  /** Let the Muster Hall play its shared departure before beginning the run. */
+  departMuster(): void {
+    if (this.phase !== 'lobby' || this.departureTimer !== undefined || !this.canStart()) return;
+    this.departureTimer = setTimeout(() => {
+      this.departureTimer = undefined;
+      if (this.canStart()) this.startFight();
+      else this.broadcastLobby();
+    }, 1050);
+    this.broadcastLobby();
   }
 
   /** Begin a run from the lobby (single boss, or a full multi-boss run). */
@@ -769,6 +782,7 @@ export class Host implements NetSession {
       monsterId,
       seed,
       players: roster,
+      entrance: true,
       cycle: this.cycle,
       runIndex: this.runIndex,
       runTotal: this.runOrder.length,
@@ -1247,6 +1261,8 @@ export class Host implements NetSession {
   }
 
   returnToLobby(): void {
+    clearTimeout(this.departureTimer);
+    this.departureTimer = undefined;
     this.stopLoop();
     this.clearResultLap();
     this.clearResumeCountdown();
@@ -1286,6 +1302,8 @@ export class Host implements NetSession {
   }
 
   leave(): void {
+    clearTimeout(this.departureTimer);
+    this.departureTimer = undefined;
     netLog('host', 'leaving room (host)');
     this.byeAction.send({ reason: 'hostLeft' });
     this.stopLoop();
@@ -1338,7 +1356,7 @@ export class Host implements NetSession {
     this.lastTime = now;
 
     while (this.acc >= SIM_DT && !world.finished) {
-      this.applyBotInputs(world);
+      if (!world.entering) this.applyBotInputs(world);
       world.step(SIM_DT, this.latestInput);
       this.pendingEvents.push(...world.events);
       // Snapshots stream at the sim rate — log only that the stream started, so

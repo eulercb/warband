@@ -55,6 +55,7 @@ export interface LobbyPlayer {
 }
 
 export interface LobbyMsg {
+  departing?: boolean;
   monsterId: MonsterId;
   players: LobbyPlayer[];
   phase: 'lobby' | 'inFight';

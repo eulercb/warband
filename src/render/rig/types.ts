@@ -163,6 +163,7 @@ export interface RigDriveCtx {
   flash: number; // 0..1 hit-flash toward white
   enraged: boolean;
   // Boss
+  dragonPose?: { elevation: number; landing: boolean; spreading: boolean };
   action?: BossActionKind;
   telegraphT?: number; // 0..1 windup progress (from the telegraph fill)
   // Player

@@ -18,6 +18,7 @@ import {
   type BotPersonality,
 } from '../src/engine/ai/bot';
 import { World } from '../src/engine/world/world';
+import { makeBuff } from '../src/engine/combat/combat';
 import type {
   ClassId,
   InputCommand,
@@ -1283,4 +1284,28 @@ describe('bot: weightedPick fallthrough', () => {
     expect(pick.generic).not.toBeNull(); // still a real generic boon id
     expect(UPGRADE_IDS).toContain(pick.generic);
   });
+});
+
+it('routes a melee bot around ice without treating it as a damaging field', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  faceOff(w, 300);
+  const straight = computeBotInput(w, bot, 0, persona());
+  w.terrain = [
+    {
+      id: 7000,
+      kind: 'ice',
+      pos: { x: bot.pos.x + straight.move.x * 72, y: bot.pos.y + straight.move.y * 72 },
+      radius: 26,
+      damagePerTick: 0,
+      slowMult: 0.5,
+      slowDuration: 0.6,
+      tickAccum: 0,
+    },
+  ];
+  const detour = computeBotInput(w, bot, 0, persona());
+  expect(detour.move).not.toEqual(straight.move);
+  expect(detour.buttons).toEqual(straight.buttons);
+  bot.buffs.push(makeBuff('flight', 1, 3, 'test'));
+  expect(computeBotInput(w, bot, 0, persona()).move).toEqual(straight.move);
 });

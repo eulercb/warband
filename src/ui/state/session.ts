@@ -179,7 +179,9 @@ export async function hostGame(): Promise<void> {
     name: nameOrDefault(),
     classId: st.localClass,
     onLobby: (msg) =>
-      useStore.getState().setLobby(msg.players, msg.monsterId, msg.phase, msg.gauntlet),
+      useStore
+        .getState()
+        .setLobby(msg.players, msg.monsterId, msg.phase, msg.gauntlet, msg.departing),
     onGrandState: (state, credit) => useStore.getState().setGrandState(state, credit),
     onStart: (info) => {
       const s = useStore.getState();
@@ -256,7 +258,7 @@ export async function joinGame(code: string): Promise<void> {
     name: nameOrDefault(),
     onLobby: (msg) => {
       const s = useStore.getState();
-      s.setLobby(msg.players, msg.monsterId, msg.phase, msg.gauntlet);
+      s.setLobby(msg.players, msg.monsterId, msg.phase, msg.gauntlet, msg.departing);
       // The host shares its master seed with the lobby: activate the run's
       // procedural content now so class previews already show the rolled kits.
       if (msg.runSeed != null) s.setActiveRunSeed(msg.runSeed);
@@ -388,7 +390,7 @@ export function startFight(): void {
   if (s.isHost && s.session instanceof Host) {
     // Host's onStart callback drives the phase/run transition (also covers
     // retry + gauntlet auto-advance), so just kick it off here.
-    s.session.startFight();
+    s.session.departMuster();
   }
 }
 

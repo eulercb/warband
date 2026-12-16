@@ -126,6 +126,7 @@ export class Client implements NetSession {
 
   // Client-side prediction of the local player's position.
   private predicted: Vec2 | null = null;
+  private entering = false;
   private flowingTravel = false;
   private lastPredictMs = 0;
 
@@ -277,6 +278,7 @@ export class Client implements NetSession {
 
   private resetPrediction(): void {
     this.predicted = null;
+    this.entering = false;
     this.flowingTravel = false;
     this.lastPredictMs = 0;
     this.latestInput = null;
@@ -297,7 +299,8 @@ export class Client implements NetSession {
 
     const authPos: Vec2 = { x: own.pos.x, y: own.pos.y };
     const gliding = !!own.palmSweep?.active;
-    if (this.predicted == null || gliding || this.flowingTravel) {
+    this.entering = snap.entering === true;
+    if (this.predicted == null || gliding || this.flowingTravel || this.entering) {
       this.predicted = authPos;
     } else {
       // Reconcile toward the server truth the short way across the torus seam.
@@ -387,7 +390,13 @@ export class Client implements NetSession {
     // Advance the predicted local position by the held input this frame.
     const dt = clamp((nowMs - this.lastPredictMs) / 1000, 0, 0.05);
     this.lastPredictMs = nowMs;
-    if (this.predicted && this.latestInput && this.localPlayerId != null && !this.flowingTravel) {
+    if (
+      this.predicted &&
+      this.latestInput &&
+      this.localPlayerId != null &&
+      !this.flowingTravel &&
+      !this.entering
+    ) {
       // Predict with the AUTHORITATIVE speed (class + upgrades like swift), not
       // the base class speed, so an upgraded hero doesn't trail its own snapshots.
       const speed = this.ownMoveSpeed;

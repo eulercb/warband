@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright-core';
 import { loadDefenseSmokeCases, defenseViewports } from './defense-smoke-cases.mjs';
-import { armDefenseCastProbe, advanceDefenseUntil } from './defense-cast-probe.mjs';
+import {
+  armDefenseCastProbe,
+  advanceDefenseUntil,
+  finishDefenseEntrance,
+} from './defense-cast-probe.mjs';
 const { tests, defaultHeroName } = await loadDefenseSmokeCases(
   'remaining',
   process.env.SMOKE_RECOVERY_NAME,
@@ -66,8 +70,7 @@ try {
       // Freeze before combat starts: slow browser setup must not kill the hero.
       await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
       await click(button('Start Fight'));
-      await page.locator('.game-root .game-canvas canvas').waitFor({ state: 'attached' });
-      await page.clock.runFor(150);
+      await finishDefenseEntrance(page);
       const touchButton = () =>
         test.slot
           ? page.locator(`.wb-touch-btn-${test.slot}`)

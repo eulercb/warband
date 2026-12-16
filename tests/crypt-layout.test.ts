@@ -83,7 +83,8 @@ describe('Lich crypt', () => {
     expect(abyss.lethalRadius).toBeGreaterThan(0);
     expect(abyss.aspect).toBe(1);
     const dragon = fight('dragon', ['lich']);
-    expect(dragon.obstacles.every((obstacle) => !obstacle.coverArt)).toBe(true);
+    expect(dragon.obstacles.some((obstacle) => obstacle.coverArt === 'basalt')).toBe(true);
+    expect(dragon.obstacles.some((obstacle) => obstacle.coverArt === 'sarcophagus')).toBe(false);
     expect(dragon.terrain.every((patch) => !patch.aspect)).toBe(true);
   });
 

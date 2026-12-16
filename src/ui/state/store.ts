@@ -190,6 +190,7 @@ export interface AppState {
   localName: string;
   localClass: ClassId;
   localReady: boolean;
+  departing: boolean;
 
   // fight / run
   /** Shared sim frozen (any player may pause; host is authoritative). */
@@ -273,6 +274,7 @@ export interface AppState {
     monsterId: MonsterId,
     lobbyPhase: 'lobby' | 'inFight',
     gauntlet: boolean,
+    departing?: boolean,
   ) => void;
   setLocalName: (n: string) => void;
   setLocalClass: (c: ClassId) => void;
@@ -346,6 +348,7 @@ export const useStore = create<AppState>((set, get) => ({
   localName: loadName(),
   localClass: DEFAULT_CLASS,
   localReady: false,
+  departing: false,
 
   paused: false,
   pausedBy: null,
@@ -412,8 +415,8 @@ export const useStore = create<AppState>((set, get) => ({
     set({ activeChaosForge });
   },
   setActiveDraftedClass: (activeDraftedClass) => set({ activeDraftedClass }),
-  setLobby: (players, monsterId, lobbyPhase, gauntlet) =>
-    set({ players, monsterId, lobbyPhase, gauntlet }),
+  setLobby: (players, monsterId, lobbyPhase, gauntlet, departing = false) =>
+    set({ players, monsterId, lobbyPhase, gauntlet, departing }),
   setLocalName: (localName) => {
     persistName(localName);
     set({ localName });
@@ -558,6 +561,7 @@ export const useStore = create<AppState>((set, get) => ({
       players: [],
       lobbyPhase: 'lobby',
       localReady: false,
+      departing: false,
       activeRunSeed: null,
       activeChaosForge: false,
       paused: false,

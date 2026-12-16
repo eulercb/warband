@@ -20,7 +20,7 @@ function makeSpies(): Record<string, ReturnType<typeof vi.fn>> {
   const names = [
     'setSelection',
     'setReady',
-    'startFight',
+    'departMuster',
     'retryFight',
     'advanceGauntlet',
     'returnToLobby',
@@ -319,7 +319,7 @@ describe('session lobby + host actions delegate to the session', () => {
     session.continueEndless();
     session.endRun();
     const s = hosts[0].spies;
-    expect(s.startFight).toHaveBeenCalled();
+    expect(s.departMuster).toHaveBeenCalled();
     expect(s.retryFight).toHaveBeenCalled();
     expect(s.advanceGauntlet).toHaveBeenCalled();
     expect(s.setMonster).toHaveBeenCalledWith('troll');

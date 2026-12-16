@@ -159,6 +159,7 @@ describe('ranged range cap', () => {
       seed: 4,
       players: [{ peerId: 'a', name: 'A', classId: 'ranger' }],
     });
+    w.obstacles = [];
     w.players[0].pos = { x: 200, y: 800 };
     w.boss!.pos = { x: 1400, y: 200 };
     w.step(DT, new Map([['a', inp({ aim: { x: 0, y: -1 }, buttons: buttons({ basic: true }) })]]));

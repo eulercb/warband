@@ -1,3 +1,5 @@
+import { dist } from '../src/engine/core/torus';
+import { coverClearance } from '../src/engine/world/coverGeometry';
 import { expect, it } from 'vitest';
 import { ARENA_W } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
@@ -41,13 +43,50 @@ it('announces the Dragon landing after flight, then leaves a stationary melee op
   expect(boss.dragonLandingPending).toBe(false);
 });
 
-it('provides tall shelter in the extra southern ground', () => {
+it('seeds irregular basalt cover in different regions while keeping spawn lanes clear', () => {
+  const build = (seed: number) =>
+    new World({
+      monsterId: 'dragon',
+      seed,
+      players: [{ peerId: 'a', classId: 'knight', name: 'Knight' }],
+    });
+  const layouts = [];
+  for (const seed of [34, 75, 101, 222, 435]) {
+    const world = build(seed);
+    const cover = world.obstacles.filter((o) => o.coverArt === 'basalt');
+    expect(cover.length).toBeGreaterThanOrEqual(2);
+    expect(cover.length).toBeLessThanOrEqual(4);
+    expect(cover).toEqual(build(seed).obstacles.filter((o) => o.coverArt === 'basalt'));
+    for (const rock of cover) {
+      for (const actor of [...world.players, ...world.bosses]) {
+        expect(dist(rock.pos, actor.pos)).toBeGreaterThan(rock.radius + actor.radius + 74);
+      }
+      expect(coverClearance(rock, rock.pos)).toBeLessThan(0);
+    }
+    layouts.push(cover);
+  }
+  expect(new Set(layouts.map((cover) => JSON.stringify(cover))).size).toBe(layouts.length);
+  expect(layouts.flat().some((rock) => rock.pos.y < 700)).toBe(true);
+  expect(layouts.flat().some((rock) => rock.pos.y > 900)).toBe(true);
+});
+
+it('walks the roster into the arena before advancing combat time', () => {
   const world = new World({
     monsterId: 'dragon',
     seed: 34,
+    entrance: true,
     players: [{ peerId: 'a', classId: 'knight', name: 'Knight' }],
   });
-  expect(
-    world.obstacles.some((o) => o.pos.y >= 1010 && o.radius === 64 && o.kind === 'pillar'),
-  ).toBe(true);
+  const player = world.players[0];
+  const originalY = player.pos.y;
+  world.step(0.05, new Map());
+  expect(world.serialize().entering).toBe(true);
+  expect(world.events.map((event) => event.t)).toEqual(['fightStart']);
+  expect(player.pos.y).toBeLessThan(originalY);
+  while (world.entering) world.step(0.05, new Map());
+  expect(player.pos.y).toBeCloseTo(originalY - 76);
+  expect(world.elapsed).toBe(0);
+  expect(world.serialize().entering).toBeUndefined();
+  world.step(0.05, new Map());
+  expect(world.elapsed).toBeCloseTo(0.05);
 });

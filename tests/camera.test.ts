@@ -425,3 +425,24 @@ it('uses a room framing reference without moving the wider arena seam', () => {
   camera.fit(1280, 800);
   expect(camera.scale).toBeCloseTo((1280 / 1800) * 1.5);
 });
+
+it.each([
+  [1280, 800],
+  [390, 720],
+  [1920, 480],
+])('limits the combat viewport and keeps the local hero visible at %sx%s', (width, height) => {
+  const cam = new Camera(1800, 1600);
+  cam.fit(width, height, undefined, undefined, true);
+  cam.frameGroup(Infinity);
+  runUpdates(cam, 160, 100);
+  expect(width / cam.scale).toBeLessThan(1800 * 0.83);
+  expect(height / cam.scale).toBeLessThan(1600 * 0.83);
+  cam.follow({ x: 1700, y: 100 }, 16);
+  const hero = { x: 740, y: 810 };
+  cam.keepVisible(hero, 38);
+  const point = cam.worldToScreen(hero);
+  expect(point.x).toBeGreaterThanOrEqual(37.999);
+  expect(point.x).toBeLessThanOrEqual(width - 37.999);
+  expect(point.y).toBeGreaterThanOrEqual(37.999);
+  expect(point.y).toBeLessThanOrEqual(height - 37.999);
+});

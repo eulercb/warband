@@ -50,6 +50,8 @@ const SHAKE_DECAY = 7;
 const ZOOM_MAX = 1.5;
 /** Loosest cover-relative zoom floor for an arena-aspect viewport. */
 const ZOOM_MIN = 1.0;
+/** Combat shows at most 82% of the tighter world period. */
+const COMBAT_ZOOM_MIN = 1.22;
 /** Max arena multiples the loose viewport axis may show at full zoom-out. */
 const OVERSCAN_MAX = 2.5;
 /** Camera follow smoothing (higher = snappier); per second. */
@@ -98,7 +100,13 @@ export class Camera {
    * flips a visible entity to the wrong side — which a portrait / ultrawide
    * viewport would otherwise do, since only the tiled ground layers repeat.
    */
-  fit(viewW: number, viewH: number, frameW = this.arenaW, frameH = this.arenaH): void {
+  fit(
+    viewW: number,
+    viewH: number,
+    frameW = this.arenaW,
+    frameH = this.arenaH,
+    combat = false,
+  ): void {
     this.viewW = viewW;
     this.viewH = viewH;
     const rw = viewW / frameW;
@@ -112,6 +120,11 @@ export class Camera {
     // cover (1.0), so we only ever ADD headroom on non-square viewports.
     const containOverCover = Math.min(rw, rh) / this.coverScale;
     this.minZoom = Math.min(ZOOM_MIN, Math.max(containOverCover, 1 / OVERSCAN_MAX));
+    if (combat) {
+      // Leave space between the viewport and either repeated arena period.
+      this.minZoom = COMBAT_ZOOM_MIN;
+      this.zoom = Math.max(this.minZoom, this.zoom);
+    }
     this.scale = this.coverScale * this.zoom;
     this.screenCenter = { x: viewW / 2, y: viewH / 2 };
   }
@@ -131,6 +144,10 @@ export class Camera {
     this.targetZoom = Math.max(this.minZoom, Math.min(ZOOM_MAX, desired));
   }
 
+  get widestScale(): number {
+    return this.coverScale * this.minZoom;
+  }
+
   /** Smoothly follow a world target (the party average) across the torus. */
   follow(target: Vec2, dtMs: number): void {
     if (!this.seeded) {
@@ -144,6 +161,24 @@ export class Camera {
       {
         x: lerp(this.center.x, near.x, k),
         y: lerp(this.center.y, near.y, k),
+      },
+      this.arenaW,
+      this.arenaH,
+    );
+  }
+
+  keepVisible(pos: Vec2, margin: number): void {
+    const projected = this.worldToScreen(pos);
+    const x = Math.min(this.viewW / 2, margin);
+    const y = Math.min(this.viewH / 2, margin);
+    this.center = wrapPos(
+      {
+        x:
+          this.center.x +
+          (projected.x - Math.max(x, Math.min(this.viewW - x, projected.x))) / this.scale,
+        y:
+          this.center.y +
+          (projected.y - Math.max(y, Math.min(this.viewH - y, projected.y))) / this.scale,
       },
       this.arenaW,
       this.arenaH,

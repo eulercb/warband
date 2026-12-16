@@ -1439,7 +1439,7 @@ export interface Obstacle {
 
 /** Wire/render view of a cover obstacle (static; carried verbatim). */
 export interface ObstacleView {
-  coverArt?: 'sarcophagus' | 'pier';
+  coverArt?: 'sarcophagus' | 'pier' | 'basalt';
   id: EntityId;
   pos: Vec2;
   radius: number;
@@ -1568,7 +1568,7 @@ export interface StationView {
   /** Local hall actor displayed at a recruit or roster station. */
   actor?: {
     classId: ClassId;
-    activity: 'sparring' | 'remedies' | 'scouting' | 'observatory' | 'prepare';
+    activity: 'sparring' | 'remedies' | 'scouting' | 'observatory' | 'prepare' | 'depart';
     facing: number;
   };
   /** Caption drawn under/over the station. */
@@ -2406,6 +2406,7 @@ export interface DoorPassageView {
 }
 
 export interface Snapshot {
+  entering?: boolean;
   doorPassages?: DoorPassageView[];
 
   refuges?: RefugeView[];
@@ -2440,6 +2441,7 @@ export interface Snapshot {
  * `Snapshot` with local context.
  */
 export interface RenderState {
+  entering?: boolean;
   /** Local walk-up selection cue, anchored to the camp object or changed hero. */
   campSelection?: { pos: Vec2; color: number; age: number };
   doorPassages?: DoorPassageView[];

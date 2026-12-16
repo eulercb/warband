@@ -75,7 +75,7 @@ import {
   ROOM_FRAME_H,
 } from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
-import { getMonster } from '../../engine/content/monsters';
+import { abilityById, getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
 import { themeFor } from '../../engine/world/terrain';
 import { Camera } from './camera';
@@ -144,6 +144,8 @@ export class Renderer {
 
   private readonly fx: Fx;
   private readonly balloons: Balloons;
+  private readonly edgeLayer = new Graphics();
+  private separated = false;
   private readonly sprites: SpriteLayer;
   private readonly rigs: RigLayer;
   private readonly particles: Particles;
@@ -223,6 +225,7 @@ export class Renderer {
       this.balloons.container, // ability speech balloons, above everything
     );
 
+    app.stage.addChild(this.edgeLayer);
     this.camera.fit(app.screen.width, app.screen.height);
   }
 
@@ -295,20 +298,38 @@ export class Renderer {
     const dtMs = this.lastRenderMs === 0 ? 16 : Math.min(100, now - this.lastRenderMs);
     this.lastRenderMs = now;
 
-    // Keep the camera fit to the current canvas size, then follow the centre of
-    // the action (party + boss) across the wrap-around arena, zooming out when
-    // they spread apart so nobody drops off the edge into "nowhere".
+    // Frame the party and bosses until their spread exceeds the combat view.
+    // Keep the local player in frame and use edge markers for remaining targets.
     const roomFraming = presentation.fixedRoomFraming || presentation.musterHall;
+    const combat = !roomFraming && !state.loot && !state.vortex && state.bosses.length > 0;
     this.camera.fit(
       this.app.screen.width,
       this.app.screen.height,
       roomFraming ? ROOM_FRAME_W : undefined,
       roomFraming ? ROOM_FRAME_H : undefined,
+      combat,
     );
     const frame = frameOf(state);
-    this.camera.follow(frame.center, dtMs);
-    this.camera.frameGroup(frame.halfSpan);
+    const local = state.players.find((p) => p.id === state.localPlayerId && p.state !== 'dead');
+    const { x: width, y: height } = this.camera.viewSize;
+    const scale = this.camera.widestScale;
+    const padding = this.separated ? 65 : 42;
+    this.separated = !!(
+      combat &&
+      local &&
+      frame.points.some((point) => {
+        const offset = sub(point, frame.center);
+        return (
+          Math.abs(offset.x) * scale > width / 2 - padding ||
+          Math.abs(offset.y) * scale > height / 2 - padding
+        );
+      })
+    );
+    this.camera.follow(this.separated && local ? local.pos : frame.center, dtMs);
+    this.camera.frameGroup(this.separated ? Infinity : frame.halfSpan);
     this.camera.update(dtMs);
+    if (combat && local) this.camera.keepVisible(local.pos, 38);
+    this.drawEdgeIndicators(state, combat);
     // Bake screen shake into the root container so world<->screen stays camera-only.
     this.root.position.set(this.camera.shakeOffset.x, this.camera.shakeOffset.y);
 
@@ -1194,6 +1215,64 @@ export class Renderer {
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
   }
 
+  private drawEdgeIndicators(state: RenderState, combat: boolean): void {
+    const g = this.edgeLayer;
+    g.clear();
+    if (!combat) return;
+    const { x: width, y: height } = this.camera.viewSize;
+    const insetX = Math.min(26, width * 0.12);
+    const insetY = Math.min(64, height * 0.16);
+    const bottomInset = width < 640 ? Math.min(120, height * 0.24) : insetY;
+    const markers = [
+      ...state.bosses
+        .filter((b) => b.hp > 0)
+        .map((b) => ({ pos: b.pos, color: 0xffa261, boss: true, downed: false })),
+      ...state.players
+        .filter((p) => p.state !== 'dead' && p.id !== state.localPlayerId)
+        .map((p) => ({
+          pos: p.pos,
+          color: p.state === 'downed' ? 0xff7589 : CLASS_COLORS[p.classId],
+          boss: false,
+          downed: p.state === 'downed',
+        })),
+    ];
+    const occupied: Vec2[] = [];
+    for (const marker of markers) {
+      const point = this.camera.worldToScreen(marker.pos);
+      if (point.x >= 0 && point.y >= 0 && point.x <= width && point.y <= height) continue;
+      const dx = point.x - width / 2;
+      const dy = point.y - height / 2;
+      const fraction = Math.min(
+        (width / 2 - insetX) / Math.abs(dx),
+        (height / 2 - (dy > 0 ? bottomInset : insetY)) / Math.abs(dy),
+      );
+      const angle = Math.atan2(dy, dx);
+      const anchor = { x: width / 2 + dx * fraction, y: height / 2 + dy * fraction };
+      let { x, y } = anchor;
+      for (let row = 0; occupied.some((p) => Math.hypot(x - p.x, y - p.y) < 24); row++) {
+        x = anchor.x - Math.cos(angle) * 26 * (row + 1);
+        y = anchor.y - Math.sin(angle) * 26 * (row + 1);
+      }
+      occupied.push({ x, y });
+      const tip = (a: number, radius: number) => ({
+        x: x + Math.cos(a) * radius,
+        y: y + Math.sin(a) * radius,
+      });
+      g.circle(x, y, 11)
+        .fill({ color: 0x131624, alpha: 0.92 })
+        .stroke({ width: 2, color: marker.color });
+      g.poly([tip(angle, 17), tip(angle - 0.54, 10), tip(angle + 0.54, 10)]).fill(marker.color);
+      if (marker.boss) g.poly([x, y - 6, x + 5, y, x, y + 6, x - 5, y]).fill(marker.color);
+      else if (marker.downed) {
+        g.rect(x - 5, y - 1.5, 10, 3).fill(marker.color);
+        g.rect(x - 1.5, y - 5, 3, 10).fill(marker.color);
+      } else {
+        g.circle(x, y - 3, 2.5).fill(marker.color);
+        g.roundRect(x - 4, y + 1, 8, 4, 2).fill(marker.color);
+      }
+    }
+  }
+
   private drawObstacles(state: RenderState, nowMs: number, musterHall = false): void {
     const g = this.obstaclesLayer;
     g.clear();
@@ -1218,7 +1297,7 @@ export class Renderer {
         );
     }
     for (const o of state.obstacles) {
-      this.drawTiled(o.pos, o.radius, (s) => drawObstacle(g, o, s, this.camera.scale));
+      drawObstacle(g, o, this.camera.worldToScreen(o.pos), this.camera.scale);
     }
     const timeSec = nowMs / 1000;
     for (const t of totems) {
@@ -1773,7 +1852,12 @@ export class Renderer {
     for (const boss of state.bosses) {
       const def = getMonster(boss.monsterId);
       const t = this.labels[i++];
-      if (this.balloons.isActive(boss.id)) {
+      const warning =
+        boss.action === 'windup' && boss.abilityId
+          ? abilityById(def, boss.abilityId)?.name
+          : undefined;
+      const grounded = boss.action === 'recover' && boss.abilityId === 'dragonLanding';
+      if (!warning && !grounded && this.balloons.isActive(boss.id)) {
         t.visible = false;
         continue;
       }
@@ -1783,8 +1867,13 @@ export class Renderer {
       // surface its permanent airborne state as a no-countdown 🕊️ on the nameplate.
       const badges = buffLabel(boss.buffs, 4, def.flying === true);
       const intent = forethoughtLabel(boss.monsterId, boss.forethought, boss.revealed);
-      const grounded = boss.action === 'recover' && boss.abilityId === 'dragonLanding';
-      t.text = [name, badges, grounded ? 'Grounded' : intent].filter(Boolean).join('\n');
+      t.text = [
+        warning ? 'Incoming · ' + warning : name,
+        badges,
+        grounded ? 'Grounded' : warning ? undefined : intent,
+      ]
+        .filter(Boolean)
+        .join('\n');
       const s = this.camera.worldToScreen(boss.pos);
       t.position.set(s.x, s.y - def.radius * scale - 10);
       t.alpha = boss.hp > 0 ? 1 : 0.4; // a felled twin's corpse label fades
@@ -2047,7 +2136,7 @@ const GROUND_TINTS: Record<TerrainKind, number> = {
  * jump across the wrap seam. `halfSpan` is the farthest framed point from that
  * centre, which drives the dynamic zoom-out.
  */
-function frameOf(state: RenderState): { center: Vec2; halfSpan: number } {
+function frameOf(state: RenderState): { center: Vec2; halfSpan: number; points: Vec2[] } {
   const alive = state.players.filter((p) => p.state !== 'dead');
   const pts: Vec2[] = (alive.length > 0 ? alive : state.players).map((p) => p.pos);
   for (const boss of state.bosses) if (boss.hp > 0) pts.push(boss.pos);
@@ -2057,7 +2146,8 @@ function frameOf(state: RenderState): { center: Vec2; halfSpan: number } {
   if (state.vortex) pts.push(state.vortex.pos);
   // Menu camp: keep the diegetic stations (class effigies…) in frame too.
   if (state.stations) for (const st of state.stations) pts.push(st.pos);
-  if (pts.length === 0) return { center: { x: ARENA_W / 2, y: ARENA_H / 2 }, halfSpan: 0 };
+  if (pts.length === 0)
+    return { center: { x: ARENA_W / 2, y: ARENA_H / 2 }, halfSpan: 0, points: pts };
 
   const base = pts[0];
   let sx = 0;
@@ -2074,5 +2164,5 @@ function frameOf(state: RenderState): { center: Vec2; halfSpan: number } {
     const d = Math.hypot(c.x - avg.x, c.y - avg.y);
     if (d > halfSpan) halfSpan = d;
   }
-  return { center: wrapPos(avg), halfSpan };
+  return { center: wrapPos(avg), halfSpan, points: pts };
 }

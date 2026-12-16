@@ -29,7 +29,7 @@ function makeSpies(): Record<string, ReturnType<typeof vi.fn>> {
   const names = [
     'setSelection',
     'setReady',
-    'startFight',
+    'departMuster',
     'retryFight',
     'advanceGauntlet',
     'returnToLobby',
@@ -623,7 +623,7 @@ describe('host-only actions with an active Host', () => {
     session.continueEndless();
     session.endRun();
     const s = hosts[0].spies;
-    expect(s.startFight).toHaveBeenCalled();
+    expect(s.departMuster).toHaveBeenCalled();
     expect(s.retryFight).toHaveBeenCalled();
     expect(s.advanceGauntlet).toHaveBeenCalled();
     expect(s.continueEndless).toHaveBeenCalled();
@@ -674,7 +674,7 @@ describe('host-only actions are inert for a client (non-host) session', () => {
     session.continueEndless();
     session.endRun();
     const c = clients[0].spies;
-    expect(c.startFight).not.toHaveBeenCalled();
+    expect(c.departMuster).not.toHaveBeenCalled();
     expect(c.retryFight).not.toHaveBeenCalled();
     expect(c.advanceGauntlet).not.toHaveBeenCalled();
     expect(c.continueEndless).not.toHaveBeenCalled();

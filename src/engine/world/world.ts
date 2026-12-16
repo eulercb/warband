@@ -478,6 +478,7 @@ export interface WorldInit {
   monsterId: MonsterId;
   seed: number;
   players: WorldPlayerInit[];
+  entrance?: boolean;
   /** Endless cycle (0 = first run) — scales boss HP/damage (scaling.ts). */
   cycle?: number;
   /**
@@ -613,6 +614,11 @@ export class World {
   private critRng: Rng;
   arena = { w: ARENA_W, h: ARENA_H };
   tick = 0;
+  private entranceRemaining = 0;
+
+  get entering(): boolean {
+    return this.entranceRemaining > 0;
+  }
   elapsed = 0; // seconds
   seed: number;
 
@@ -698,6 +704,13 @@ export class World {
     this.corruptionEnabled = (init.corruption ?? false) && !this.practice && this.scene === null;
     this.corruptionTimer = this.corruptionEnabled ? firstCorruptionDelay(this) : 0;
     this.spawnPlayers(init.players);
+    if (init.entrance) {
+      this.entranceRemaining = 0.9;
+      for (const p of this.players) {
+        p.pos.y += 76;
+        p.aim = { x: 0, y: -1 };
+      }
+    }
     // MATCH BALANCE (adaptive difficulty): only a real hosted fight feeds a
     // pace signal. Measure the band as it actually spawned — every reward is
     // applied by now — and turn this encounter's pressure knobs (bounded) so
@@ -738,7 +751,13 @@ export class World {
               this.terrain.map((t) => ({ pos: t.pos, radius: t.radius })),
             );
       if (!this.practice && init.monsterId === 'dragon')
-        addDragonRefuges(this.obstacles, this.terrain, () => this.allocId());
+        addDragonRefuges(
+          init.seed,
+          this.obstacles,
+          this.terrain,
+          [...this.players, ...this.bosses].map(({ pos, radius }) => ({ pos, radius })),
+          () => this.allocId(),
+        );
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -1308,6 +1327,15 @@ export class World {
     }
     this.events = [];
     this.huntWalks.clear();
+    if (this.entering) {
+      const step = Math.min(dt, this.entranceRemaining);
+      for (const p of this.players) p.pos.y -= (76 / 0.9) * step;
+      if (this.tick === 0 && this.bosses[0])
+        this.events.push({ t: 'fightStart', pos: { ...this.bosses[0].pos } });
+      this.entranceRemaining = Math.max(0, this.entranceRemaining - dt - 1e-10);
+      this.tick++;
+      return;
+    }
     this.elapsed += dt;
 
     // item: fight-start transition — on the very first step of a REAL boss fight (not
@@ -4754,6 +4782,7 @@ export class World {
     const waveCover = this.waveCoverByPlayer();
     return {
       tick: this.tick,
+      entering: this.entering || undefined,
       seed: this.seed,
       players: this.players.map((p) => this.playerView(p, waveCover.get(p) ?? [])),
       bosses: this.bosses.map((b) => this.bossView(b)),
