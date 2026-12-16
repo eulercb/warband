@@ -1890,6 +1890,7 @@ export class Renderer {
       t.alpha = boss.hp > 0 ? 1 : 0.4; // a felled twin's corpse label fades
       if (boss.monsterId === 'dragon' && boss.hp > 0) {
         const statuses = boss.buffs
+          .filter((buff) => buff.remaining > 0)
           .flatMap((buff) => buffBadges([buff], 1).map((badge) => ({ buff, ...badge })))
           .slice(0, 4);
         const y = t.y + 14;
