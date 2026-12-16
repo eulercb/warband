@@ -351,11 +351,12 @@ jobs:
           if-no-files-found: ignore
 
   defensive-identity-smoke:
-    name: Defense and recovery (${{ matrix.cohort }})
+    name: Defense and recovery (${{ matrix.cohort }}, ${{ matrix.viewport }})
     strategy:
       fail-fast: false
       matrix:
         cohort: [first, remaining]
+        viewport: [desktop, touch]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -372,8 +373,11 @@ jobs:
         run: npx playwright-core install --with-deps chromium
       - name: Build
         run: npm run build
-      - name: Defensive identity keyboard and touch casting
-        timeout-minutes: 12
+      - name: Defensive identity casting
+        # Desktop can use most of the old combined budget by itself on a busy runner.
+        timeout-minutes: 18
+        env:
+          SMOKE_DEFENSE_VIEWPORT: ${{ matrix.viewport }}
         run: |
           export SHOT_DIR="$RUNNER_TEMP/defense-shots"
           mkdir -p "$SHOT_DIR"
@@ -389,6 +393,23 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: defensive-identity-${{ matrix.cohort }}-screenshots
+          name: defensive-identity-${{ matrix.cohort }}-${{ matrix.viewport }}-screenshots
           path: ${{ runner.temp }}/defense-shots
           if-no-files-found: ignore
+
+  defense-recovery-check:
+    # Keep the established check names while reporting on the split browser jobs.
+    name: Defense and recovery (${{ matrix.cohort }})
+    if: always()
+    needs: defensive-identity-smoke
+    strategy:
+      fail-fast: false
+      matrix:
+        cohort: [first, remaining]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every defense browser job to pass
+        env:
+          DEFENSE_RESULT: ${{ needs.defensive-identity-smoke.result }}
+        run: test "$DEFENSE_RESULT" = success
