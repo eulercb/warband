@@ -140,6 +140,7 @@ describe("Assassin: Death's Opening", () => {
 describe('Trickster: Spellblade', () => {
   it('a base utility action empowers exactly one connecting melee hit; misses preserve it', () => {
     const w = world('rogue', ['ro_trickster_shield']);
+    w.boss!.pos.x = 750; // Keep the Dragon's snout in front of the rogue.
     const p = w.players[0];
     resolvePlayerAbility(w, p, 'a3', ZERO);
     expect(p.buffs.some((b) => b.kind === 'spellblade')).toBe(true);

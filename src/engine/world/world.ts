@@ -1,3 +1,6 @@
+import { bossHurtVolumes, bossOverlapsCircle } from '../combat/bossHurtVolumes';
+import { clamp } from '../core/math';
+import { ARENA_ENTRY_WALK_S, ARENA_ENTRY_READY_S } from '../core/constants';
 import { coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
@@ -705,7 +708,7 @@ export class World {
     this.corruptionTimer = this.corruptionEnabled ? firstCorruptionDelay(this) : 0;
     this.spawnPlayers(init.players);
     if (init.entrance) {
-      this.entranceRemaining = 0.9;
+      this.entranceRemaining = ARENA_ENTRY_WALK_S + ARENA_ENTRY_READY_S;
       for (const p of this.players) {
         p.pos.y += 76;
         p.aim = { x: 0, y: -1 };
@@ -1328,8 +1331,15 @@ export class World {
     this.events = [];
     this.huntWalks.clear();
     if (this.entering) {
-      const step = Math.min(dt, this.entranceRemaining);
-      for (const p of this.players) p.pos.y -= (76 / 0.9) * step;
+      const step = Math.min(dt, Math.max(0, this.entranceRemaining - ARENA_ENTRY_READY_S));
+      for (const p of this.players) {
+        p.pos.y -= (76 / ARENA_ENTRY_WALK_S) * step;
+        const boss = this.bosses[0];
+        if (boss && this.entranceRemaining <= ARENA_ENTRY_READY_S) {
+          p.aim = normalize(sub(boss.pos, p.pos));
+          boss.facing = Math.atan2(-p.aim.y, -p.aim.x);
+        }
+      }
       if (this.tick === 0 && this.bosses[0])
         this.events.push({ t: 'fightStart', pos: { ...this.bosses[0].pos } });
       this.entranceRemaining = Math.max(0, this.entranceRemaining - dt - 1e-10);
@@ -1986,7 +1996,11 @@ export class World {
     let stop = Math.min(1, blocked);
     const struck: NonNullable<import('../core/types').SkillArea['contacts']> = [];
     const contacts = [
-      ...this.aliveBosses().map((boss) => ({ boss, add: null, time: entry(boss) })),
+      ...this.aliveBosses().map((boss) => ({
+        boss,
+        add: null,
+        time: Math.min(...bossHurtVolumes(boss).map(entry)),
+      })),
       ...this.adds.filter(hostileAdd).map((add) => ({ boss: null, add, time: entry(add) })),
     ].sort((a, b) => a.time - b.time);
     for (const { boss, add, time } of contacts) {
@@ -2028,7 +2042,7 @@ export class World {
     let hitBoss: Boss | null = null;
     for (const b of this.aliveBosses()) {
       if (proj.hitIds?.includes(b.id)) continue;
-      if (dist(proj.pos, b.pos) <= proj.hitRadius + b.radius) {
+      if (bossOverlapsCircle(b, proj.pos, proj.hitRadius)) {
         hitBoss = b;
         break;
       }
@@ -2076,7 +2090,7 @@ export class World {
       // AoE on impact
       const center = proj.pos;
       for (const b of this.aliveBosses()) {
-        if (dist(center, b.pos) <= proj.impactRadius + b.radius) {
+        if (bossOverlapsCircle(b, center, proj.impactRadius)) {
           // item 5: ranged impacts can crit (per target); no backstab on a shot.
           dealt += Math.min(
             b.hp,
@@ -2665,7 +2679,7 @@ export class World {
     });
     let dealt = 0;
     for (const boss of this.aliveBosses()) {
-      if (dist(center, boss.pos) <= ward.retaliation.radius + boss.radius) {
+      if (bossOverlapsCircle(boss, center, ward.retaliation.radius)) {
         if (ward.retaliation.curseBonus)
           applyBuff(
             boss,
@@ -2818,7 +2832,7 @@ export class World {
     const castSlowDur = castSlows ? Math.max(z.slowDuration, ZONE_TICK_INTERVAL * 1.5) : 0;
     if (z.damagePerTick > 0 || slows || z.roots || castSlows || z.curseBonus) {
       for (const b of this.aliveBosses()) {
-        if (dist(z.pos, b.pos) > z.radius + b.radius) continue;
+        if (!bossOverlapsCircle(b, z.pos, z.radius)) continue;
         // item 7/8: a FLYING boss (constant OR timed) hovers above GROUND zones — no
         // damage, slow, root or cast-slow reaches it. An AIRBORNE zone (Rain of
         // Arrows, Otiluke Bind) still catches it; direct attacks always connect.
@@ -4769,7 +4783,7 @@ export class World {
         b.action.abilityId
           ? this.foresightPreview(b, b.action)
           : undefined,
-      buffs: b.buffs.map(buffView),
+      buffs: b.buffs.map((buff) => ({ ...buffView(buff), duration: buff.duration })),
       action: b.action.kind,
       abilityId: b.action.abilityId,
       modName: this.modifier?.prefix,
@@ -4783,6 +4797,9 @@ export class World {
     return {
       tick: this.tick,
       entering: this.entering || undefined,
+      entryReady: this.entering
+        ? clamp(1 - this.entranceRemaining / ARENA_ENTRY_READY_S, 0, 1)
+        : undefined,
       seed: this.seed,
       players: this.players.map((p) => this.playerView(p, waveCover.get(p) ?? [])),
       bosses: this.bosses.map((b) => this.bossView(b)),

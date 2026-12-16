@@ -28,9 +28,8 @@ seams. Match the material edge to the area that affects combat.
 
 The first Ancient Dragon pass adds Heavy Landing after Take Flight. The impact
 has a circular warning and a stationary grounded recovery window for melee.
-Tall refuge stones in the southern approaches give the party cover choices and
-leave the center lane open. Try moving between those stones while keeping an
-approach back to the Dragon. The next pass can develop Fire Breath and fault
+Seeded basalt refuges give the party cover and leave approach lanes open. Try
+moving between the refuges while keeping a route back to the Dragon. The next pass can develop Fire Breath and fault
 vents around those routes.
 
 - **Fault vents.** Pressure builds along rock seams before selected vents
@@ -146,3 +145,18 @@ to the needs of Warband's wrapping arena.
 
 [Group framing](https://github.com/Unity-Technologies/com.unity.cinemachine/blob/main/com.unity.cinemachine/Documentation~/CinemachineGroupFraming.md)
 · [Position Composer and screen zones](https://github.com/Unity-Technologies/com.unity.cinemachine/blob/main/com.unity.cinemachine/Documentation~/CinemachinePositionComposer.md)
+
+### Dragon lair work after the rig and entrance
+
+The gate now forms a spaced queue, fades each arrival into the doorway and holds
+the dark transition briefly. Arena entrances fade in over the approach and give
+the band and boss a preparation beat before encounter timers start.
+
+The **next lair pass** pairs Fire Breath with the cover and hazard geometry it
+needs. Replace leftover round-based cover with seeded volcanic structures whose
+footprints match the art, and replace circular lava patches with irregular
+channels or pools with readable edges. Verify multiple seeds, cover shadows and
+dry routes together. Then add the first lair event and its landmarks, filling
+empty stretches with volcanic debris and other themed dressing while leaving
+approach and retreat corridors open. Keep dominant terrain tied to the lead boss
+in mixed encounters.

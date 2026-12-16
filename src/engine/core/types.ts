@@ -276,6 +276,7 @@ export type RogueBuffArt =
   'rogueCunning' | 'rogueSleightSpeed' | 'rogueWeb' | 'rogueSmokeSpeed' | 'rogueWebSpeed';
 
 export interface Buff {
+  duration?: number;
   rogueVisual?: RogueBuffArt;
   /** Keeps independent damage contributions separate while refreshing the same origin. */
   damageOrigin?: string;
@@ -387,6 +388,7 @@ export interface StunDr {
  * vulnerability, and pick the matching glow color per effect (§ visual-cues).
  */
 export interface BuffView {
+  duration?: number;
   /** Host-confirmed exposure to an armed, applicable silence zone. */
   sustainedSilence?: boolean;
   projectedGuard?: { reach: number; halfWidth: number };
@@ -1568,6 +1570,7 @@ export interface StationView {
   /** Local hall actor displayed at a recruit or roster station. */
   actor?: {
     classId: ClassId;
+    departureAlpha?: number;
     activity: 'sparring' | 'remedies' | 'scouting' | 'observatory' | 'prepare' | 'depart';
     facing: number;
   };
@@ -2032,6 +2035,7 @@ export type GameEvent =
   | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId; bardReceipt?: boolean }
   | {
       t: 'cast';
+      silentAnnouncement?: boolean;
       ability: string;
       visualStyle?: import('../content/classes').PlayerAbilityDef['visualStyle'];
       echoOrigin?: { pos: Vec2; angle: number };
@@ -2170,6 +2174,7 @@ export interface ShadowCommitCast {
 }
 
 export interface PlayerView {
+  departureAlpha?: number;
   weaponWindup?: WeaponWindupView;
   faithProtected?: boolean;
   faithWound?: { amount: number; remaining: number };
@@ -2407,6 +2412,7 @@ export interface DoorPassageView {
 
 export interface Snapshot {
   entering?: boolean;
+  entryReady?: number;
   doorPassages?: DoorPassageView[];
 
   refuges?: RefugeView[];
@@ -2442,6 +2448,8 @@ export interface Snapshot {
  */
 export interface RenderState {
   entering?: boolean;
+  entryReady?: number;
+  transitionShade?: number;
   /** Local walk-up selection cue, anchored to the camp object or changed hero. */
   campSelection?: { pos: Vec2; color: number; age: number };
   doorPassages?: DoorPassageView[];

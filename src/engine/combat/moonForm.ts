@@ -1,3 +1,4 @@
+import { bossHurtVolumes } from './bossHurtVolumes';
 /** Moon's temporary combat shape. Spell tables, health pools and input bindings never change. */
 import type { Player, Buff, Vec2 } from '../core/types';
 import type { PlayerAbilityDef } from '../content/classes';
@@ -128,7 +129,11 @@ function resolveMoonClaw(world: World, p: Player, angle: number, range: number):
   });
   let dealt = 0;
   for (const boss of world.bosses) {
-    if (boss.hp <= 0 || !pointInCone(boss.pos, p.pos, angle, range, half, boss.radius)) continue;
+    if (
+      boss.hp <= 0 ||
+      !bossHurtVolumes(boss).some((v) => pointInCone(v.pos, p.pos, angle, range, half, v.radius))
+    )
+      continue;
     const before = boss.hp;
     damageBoss(world, p, boss, MOON_CLAW_DAMAGE);
     dealt += Math.max(0, before - Math.max(0, boss.hp));

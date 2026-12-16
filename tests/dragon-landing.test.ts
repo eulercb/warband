@@ -1,3 +1,4 @@
+import { bossOverlapsCircle } from '../src/engine/combat/bossHurtVolumes';
 import { dist } from '../src/engine/core/torus';
 import { coverClearance } from '../src/engine/world/coverGeometry';
 import { expect, it } from 'vitest';
@@ -27,9 +28,13 @@ it('announces the Dragon landing after flight, then leaves a stationary melee op
   expect(boss.action.kind).toBe('windup');
   expect(world.serialize().bosses[0].telegraph?.radius).toBe(140);
   expect(world.serialize().bosses[0].abilityId).toBe('dragonLanding');
+  expect(world.events.some((e) => e.t === 'cast' && e.ability === 'Heavy Landing')).toBe(false);
   const hp = player.hp;
   while (boss.action.kind === 'windup') world.step(0.05, new Map());
   expect(player.hp).toBeLessThan(hp);
+  expect(world.events).toContainEqual(
+    expect.objectContaining({ t: 'cast', ability: 'Heavy Landing', silentAnnouncement: true }),
+  );
   expect(world.events.some((e) => e.t === 'skillArea' && e.area.style === 'dragonLanding')).toBe(
     true,
   );
@@ -83,10 +88,30 @@ it('walks the roster into the arena before advancing combat time', () => {
   expect(world.serialize().entering).toBe(true);
   expect(world.events.map((event) => event.t)).toEqual(['fightStart']);
   expect(player.pos.y).toBeLessThan(originalY);
+  while (world.serialize().entryReady === 0) world.step(0.05, new Map());
+  expect(world.entering).toBe(true);
+  expect(world.serialize().entryReady).toBeGreaterThan(0);
+  expect(player.pos.y).toBeCloseTo(originalY - 76);
   while (world.entering) world.step(0.05, new Map());
   expect(player.pos.y).toBeCloseTo(originalY - 76);
   expect(world.elapsed).toBe(0);
   expect(world.serialize().entering).toBeUndefined();
   world.step(0.05, new Map());
   expect(world.elapsed).toBeCloseTo(0.05);
+});
+
+it('resolves the Dragon core lengthwise instead of hitting the empty sides', () => {
+  const world = new World({
+    monsterId: 'dragon',
+    seed: 34,
+    players: [{ peerId: 'a', classId: 'knight', name: 'Knight' }],
+  });
+  const dragon = world.boss!;
+  dragon.pos = { x: 1790, y: 500 };
+  dragon.facing = 0;
+  expect(bossOverlapsCircle(dragon, { x: 105, y: 500 }, 2)).toBe(true);
+  expect(bossOverlapsCircle(dragon, { x: 1790, y: 567 }, 2)).toBe(false);
+  dragon.facing = Math.PI / 2;
+  expect(bossOverlapsCircle(dragon, { x: 1790, y: 615 }, 2)).toBe(true);
+  expect(bossOverlapsCircle(dragon, { x: 105, y: 500 }, 2)).toBe(false);
 });

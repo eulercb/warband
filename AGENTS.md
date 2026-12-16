@@ -391,3 +391,10 @@ layouts seed-driven, with authored placement rules for safe spawns and usable
 routes. Reproduce a seed and compare several others. For new cover, use one
 footprint for collision, line of sight and rendered footing, with no old circular
 ring under the prop. Check all these gates before expanding the encounter kit.
+
+For creature rigs, verify front, side, and rear poses at the combat camera's
+scale. Check that roots attach to the body and that near and far appendages
+occlude correctly throughout movement, takeoff, and touchdown. A combat
+footprint should follow the creature's readable core. Keep incidental extremity
+motion cosmetic. Render the cast announcement in its own lane during the
+wind-up, and keep names and status timers readable under it.

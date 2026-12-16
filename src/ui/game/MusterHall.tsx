@@ -1,3 +1,4 @@
+import { selfId } from '../../net/transport/room';
 /**
  * Warband — the walkable MUSTER HALL (diegetic lobby). Wraps the classic lobby
  * panel (room code, share link, roster, class picker, bot + host controls — all
@@ -101,7 +102,12 @@ export default function MusterHall() {
           scene.setClass(store.localClass);
         }
 
-        const state = scene.frame(now, uiOpen, store.departing);
+        const state = scene.frame(
+          now,
+          uiOpen,
+          store.departing,
+          store.departing ? store.players.filter((p) => !p.isBot && p.peerId !== selfId) : [],
+        );
         const localId = state.localPlayerId;
         const lp = localId != null ? state.players.find((p) => p.id === localId) : null;
         const localScreen = lp

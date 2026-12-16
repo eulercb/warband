@@ -105,6 +105,7 @@ describe('Knight guarded counter', () => {
   it('misses, invulnerability, zero outgoing damage, and ranged hits preserve readiness; adds consume it', () => {
     const w = world('knight');
     const p = w.players[0];
+    w.boss!.pos.x = 750;
     resolvePlayerAbility(w, p, 'a2', ZERO);
     damagePlayer(w, p, 10, w.boss!.pos);
     p.aim = { x: -1, y: 0 };
@@ -174,7 +175,7 @@ describe('Ranger firing lanes', () => {
   it("Hunter's Mark passes two extra enemies and supports add-first and ownerless hits", () => {
     const w = world('ranger');
     const p = w.players[0];
-    w.boss!.pos.x = 800;
+    w.boss!.pos.x = 870;
     sub(w, 'rg_hunter_mark');
     resolvePlayerAbility(w, p, 'sub1', ZERO);
     const proj = w.projectiles[0];
@@ -267,6 +268,7 @@ describe('Barbarian momentum', () => {
     damageBoss(w, p, w.boss!, 0, { melee: true });
     expect(p.buffs.find((b) => b.kind === 'momentum')!.mult).toBe(1);
     w.adds = [];
+    w.boss!.pos.x = 750;
     p.aim = { x: -1, y: 0 };
     resolvePlayerAbility(w, p, 'basic', ZERO);
     p.aim = { x: 1, y: 0 };

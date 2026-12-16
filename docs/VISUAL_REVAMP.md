@@ -2482,3 +2482,22 @@ their fixed framing.
 [Heavy Landing on a phone](images/ancient-dragon-warning.png) ·
 [Dragon landing poses](images/ancient-dragon-motion.png) ·
 [Offscreen boss and downed ally markers](images/combat-offscreen-markers.png)
+
+### Dragon anatomy and readiness
+
+The Dragon and heroes use 2D articulated rigs. The Dragon now places wing roots
+on the back and sorts near and far limbs by depth for its three-quarter view.
+Moving wings can cover foreground limbs, and far paws recede behind the body.
+The ground hit regions follow the skull, neck, body and tail base for direct
+attacks and area contact. Wing tips and tail-tip motion are visual. Navigation
+still uses the stable body radius.
+
+Boss speech uses the live wind-up and reads the move's name. It keeps its own
+position above the nameplate, with a side position near the edge. Dragon status
+glyphs and timed strips replace torso rings. Affixes and enrage remain readable
+on the nameplate.
+
+[Dragon from multiple angles](images/ancient-dragon-depth.png) ·
+[Touchdown sequence](images/ancient-dragon-touchdown.png)
+
+[Heavy Landing speech and status readout at phone scale](images/ancient-dragon-landing-speech.png)

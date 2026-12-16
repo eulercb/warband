@@ -198,6 +198,7 @@ describe('returning Hunter flight', () => {
   it('routes the returning leg toward the live body into a different firing lane', () => {
     const { w, p, b } = setup();
     b.pos = { x: 1000, y: 320 };
+    b.facing = 0; // Keep the long Dragon axis parallel to the outward shot.
     const shot = fire(w);
     untilReturn(w);
     expect(b.hp).toBe(10000);

@@ -1,3 +1,4 @@
+import { MUSTER_DEPARTURE_MS } from '../../engine/core/constants';
 import {
   changeGrand,
   normalizeGrandLoadout,
@@ -609,7 +610,7 @@ export class Host implements NetSession {
       this.departureTimer = undefined;
       if (this.canStart()) this.startFight();
       else this.broadcastLobby();
-    }, 1050);
+    }, MUSTER_DEPARTURE_MS);
     this.broadcastLobby();
   }
 

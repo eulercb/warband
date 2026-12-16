@@ -297,6 +297,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.kind = buff.kind;
     existing.mult = buff.mult;
     existing.remaining = buff.remaining;
+    existing.duration = buff.remaining;
     existing.retaliation = buff.retaliation;
     existing.closeBurst = buff.closeBurst;
     existing.whisperRefrainState = buff.whisperRefrainState;
@@ -314,7 +315,7 @@ export function applyBuff(entity: { buffs: Buff[] }, buff: Buff, controlAdjusted
     existing.openingCast = buff.openingCast;
     existing.weaveSlot = buff.weaveSlot;
   } else {
-    entity.buffs.push({ ...buff });
+    entity.buffs.push({ ...buff, duration: buff.remaining });
   }
 }
 
