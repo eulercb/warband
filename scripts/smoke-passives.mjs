@@ -2,6 +2,11 @@
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright-core';
+import {
+  advanceDefenseUntil,
+  armDefenseCastProbe,
+  finishDefenseEntrance,
+} from './defense-cast-probe.mjs';
 import { loadPassiveRegistry, resolvePassiveSmokeCases } from './passive-smoke-cases.mjs';
 const registry = await loadPassiveRegistry();
 const activeCases = new Map([
@@ -50,6 +55,8 @@ try {
         else await locator.click();
       };
       const button = (name) => page.getByRole('button', { name, exact: true });
+      const testClaim = skillId === 'wa_fiend_rebuke';
+      if (testClaim) await page.clock.install();
       await page.goto(process.env.SMOKE_URL || 'http://localhost:4173/');
       await click(button(mobile ? 'Menu' : 'Show menu'));
       await click(button(`Hero: ${registry.defaultHeroName}`));
@@ -61,7 +68,9 @@ try {
       await click(button(mobile ? 'Lobby menu' : 'Show menu'));
       await click(page.locator('.wb-sf-loadout-toggle'));
       await click(page.getByRole('button', { name: skill }));
+      if (testClaim) await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
       await click(button('Start Fight'));
+      if (testClaim) await finishDefenseEntrance(page);
       const icon = page.getByLabel(`Subclass passive: ${passive}`, { exact: true });
       await icon.waitFor();
       assert.equal(await icon.count(), 1);
@@ -166,14 +175,10 @@ try {
         } else if (skillId === 'wa_fiend_rebuke') {
           // Claim now pays off an owned curse rather than arming a counterburst.
           if (!mobile) await page.mouse.move(640, 200);
-          await hold('a1', 'KeyQ', () =>
-            page
-              .locator('.hud-selfhp')
-              .getByTitle(/Absorption:/)
-              .waitFor(),
-          );
+          const waitForEmber = await armDefenseCastProbe(page, { name: 'Hex', bubble: true });
+          await hold('a1', 'KeyQ', waitForEmber);
           await hold('sub1', 'KeyZ', () =>
-            page.waitForFunction(() => {
+            advanceDefenseUntil(page, () => {
               const tile = document.querySelector('.hud-ability[aria-label*="Infernal Claim —"]');
               return tile && !tile.classList.contains('ready');
             }),
@@ -218,6 +223,7 @@ try {
         assert.ok(await page.getByRole('group', { name: 'Touch controls' }).isVisible());
         await click(button('Pause'));
       } else await page.keyboard.press('Escape');
+      if (testClaim) await page.clock.runFor(150);
       const description = page
         .locator('.wb-pause-skills')
         .getByLabel(`Subclass passive: ${passive}`);
