@@ -123,3 +123,26 @@ The follow-up replaces the recruit line with a sparring floor, star chart,
 scouting table and remedy station. Selected bots appear in their own class rigs
 with travel gear. Keep those rigs and their peer identity available to animate
 the assembled party toward the gate when the shared departure sequence lands.
+
+## Shared departures and encounter presentation
+
+The muster departure now starts from a host-confirmed lobby state. Heroes and
+recruited bots move toward the gate. The host then starts the fight with a short
+entrance walk published through ordinary snapshots. During the walk combat time,
+boss AI and input stay on hold, and clients use authoritative positions. Each new
+fight uses the same entrance, including retries and gauntlet advances.
+
+The next Dragon pass is Fire Breath and the first lair event. First review the
+new body, grounded walk, air pose and Heavy Landing at gameplay zoom. The lair
+now generates two to four irregular basalt refuges from a separate seeded roll
+that checks obstacles, hazards and spawn clearances. These have shared polygonal
+collision and visual footings. Their layouts and distribution vary across runs.
+
+For camera design, the group composition stays within a bounded world extent,
+then prioritizes the local subject when the group outgrows that extent. This
+uses the same framing concepts as Cinemachine's target-group framing, zoom
+limits, and composition zones. The local fallback and edge markers are specific
+to the needs of Warband's wrapping arena.
+
+[Group framing](https://github.com/Unity-Technologies/com.unity.cinemachine/blob/main/com.unity.cinemachine/Documentation~/CinemachineGroupFraming.md)
+· [Position Composer and screen zones](https://github.com/Unity-Technologies/com.unity.cinemachine/blob/main/com.unity.cinemachine/Documentation~/CinemachinePositionComposer.md)

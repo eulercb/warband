@@ -79,6 +79,10 @@ export class Balloons {
         this.retire(id, a);
         continue;
       }
+      const boss = state.bosses.find((b) => b.id === id);
+      a.node.container.visible =
+        boss?.action !== 'windup' &&
+        !(boss?.action === 'recover' && boss.abilityId === 'dragonLanding');
       const loc = this.locate(state, camera, a);
       const t = clamp(a.age / TTL, 0, 1);
       const fadeAlpha = a.age > TTL - FADE ? clamp((TTL - a.age) / FADE, 0, 1) : 1;

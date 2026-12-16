@@ -157,7 +157,7 @@ export default function GameView() {
 
         // Freeze input while the shared sim is paused OR counting down to resume,
         // so nobody walks a predicted hero around a frozen arena.
-        const frozen = isFrozen();
+        const frozen = isFrozen() || state.entering === true;
 
         // --- Multiclass class-radial (item 14): tap-vs-hold on the swap button ---
         // Owned classes / active class / swap gate come from the local player's

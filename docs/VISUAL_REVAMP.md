@@ -2463,3 +2463,22 @@ offer alternative approaches through the added space.
 
 [Muster Hall clearing](images/muster-aligned-clearing.png) ·
 [Heavy Landing warning](images/dragon-heavy-landing.png)
+
+### Ancient Dragon rig and combat camera
+
+The Ancient Dragon now has an articulated skull, armored body, legs, jointed
+wing membranes and a tapering tail. Review its walk, airborne silhouette and
+Heavy Landing as a sequence. Every readable boss wind-up names the incoming
+ability from the current attack state, including snapshots received mid-cast.
+Heavy Landing still signals its footprint and the grounded recovery window.
+
+The combat camera maintains a local-hero safety margin and shows up to about
+82% of either wrap period. When group framing reaches that limit, it follows
+the local hero and shows directions to living bosses, allies and downed allies
+at the edge. A regroup margin prevents flicker between camera modes. Static
+cover renders once using the nearest torus copy. The pre-fight rooms retain
+their fixed framing.
+
+[Heavy Landing on a phone](images/ancient-dragon-warning.png) ·
+[Dragon landing poses](images/ancient-dragon-motion.png) ·
+[Offscreen boss and downed ally markers](images/combat-offscreen-markers.png)

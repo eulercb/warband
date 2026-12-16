@@ -1,0 +1,295 @@
+import type { Graphics } from 'pixi.js';
+import type { Vec2 } from './math/vec';
+import type { RigDriveCtx, RigSpec } from './types';
+import { mixColor } from './shading';
+
+type Project = (forward: number, across: number, lift?: number) => Vec2;
+const ink = 0x36182a;
+const ivory = 0xffdf9c;
+const lerp = (a: Vec2, b: Vec2, t: number) => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
+
+function plate(g: Graphics, color: number, width: number, ...points: Vec2[]) {
+  g.poly(points).fill(color);
+  if (width) g.stroke({ color: ink, width, join: 'round' });
+}
+
+/** Flight is authoritative. Only the follow-through after touchdown is timed locally. */
+export class DragonMotion {
+  private wasLanding = false;
+  private sinceContact = Infinity;
+  private spread = 0;
+  private turn = 0;
+  private heading?: number;
+
+  update(ctx: RigDriveCtx, facing: number, dt: number) {
+    const { landing, elevation, spreading } = ctx.dragonPose ?? {};
+    if (this.wasLanding && !landing && !elevation) this.sinceContact = 0;
+    this.wasLanding = !!landing;
+    this.sinceContact += dt;
+    const target = landing || elevation ? 1 : spreading ? (ctx.telegraphT ?? 0) : 0;
+    this.spread += (target - this.spread) * (1 - Math.exp(-dt * (target ? 12 : 6)));
+    const delta = (this.heading ?? facing) - facing;
+    this.turn =
+      Math.max(-1, Math.min(1, this.turn + Math.atan2(Math.sin(delta), Math.cos(delta)))) *
+      Math.exp(-dt * 4);
+    this.heading = facing;
+  }
+
+  get compression() {
+    const t = Math.min(1, this.sinceContact / 0.36);
+    return Math.sin(t * Math.PI) * (1 - t) * 1.6;
+  }
+
+  drawBack(g: Graphics, p: Project, r: number, time: number, ctx: RigDriveCtx, spec: RigSpec) {
+    const down = ctx.state === 'downed';
+    const { elevation = 0, landing } = ctx.dragonPose ?? {};
+    const open = down ? -0.38 : this.spread;
+    const beat = down ? 0 : Math.sin(time * 6.7) * elevation;
+    const flare = landing ? Math.sin(Math.PI * (1 - elevation)) : 0;
+    const hot = ctx.enraged ? 0xff9539 : 0xe95433;
+    const bone = mixColor(ctx.color, ivory, ctx.flash * 0.55);
+    const w = 0.032 * r;
+    for (const wing of spec.tentacles!) {
+      const side = Math.sign(wing.baseAngleDeg);
+      // Foreshorten the span as the wing rises, even when the dragon is facing the camera.
+      const at = (x: number, y: number, h = 0) =>
+        p(x - Math.max(0, h) * 0.5, side * (y - Math.abs(h) * 0.6), h * 0.7);
+      // Wrist leads the downstroke. Long fingers trail it and fan out under tension.
+      const flex = down ? 0 : Math.sin(time * 6.7 - 0.82) * elevation;
+      const breath = down ? 0 : Math.sin(time * wing.sinFreq) * 0.06;
+      const root = at(0.39, 0.42);
+      const elbow = at(-0.36, 1.02 + 0.29 * open, 0.13 * beat);
+      const wrist = at(0.18 + 0.44 * open, 1.54 + open * 0.69 + breath, 0.47 * beat + 0.22 * flare);
+      const tips = [
+        at(-1.28 + 1.2 * open, 2.06 + open * 1.17 + breath + 0.21 * flare, 0.67 * flex),
+        at(-1.87 + 0.49 * open, 1.91 + open * 0.92 + breath, 0.56 * flex),
+        at(-2.08 + 0.15 * open, 1.5 + open * 0.58, 0.4 * flex),
+        at(-1.89, 1.03 + open * 0.3, 0.21 * flex),
+        at(-0.62, 0.41),
+      ];
+      plate(g, 0x782335, w, root, elbow, wrist, tips[4]);
+      for (let i = 0; i < tips.length - 1; i++) {
+        const a = tips[i],
+          b = tips[i + 1];
+        const scallop = lerp(lerp(a, b, 0.5), wrist, 0.25 + 0.06 * open);
+        g.moveTo(wrist.x, wrist.y)
+          .lineTo(a.x, a.y)
+          .quadraticCurveTo(scallop.x, scallop.y, b.x, b.y)
+          .closePath()
+          .fill({ color: i % 2 ? 0x902438 : 0xa52c39, alpha: 0.93 })
+          .stroke({ color: ink, width: w * 1.5, join: 'round' });
+        const edge = lerp(lerp(a, b, 0.5), scallop, 0.64);
+        plate(
+          g,
+          mixColor(hot, ink, 0.14 + 0.05 * i),
+          0,
+          lerp(wrist, a, 0.28),
+          lerp(a, wrist, 0.09),
+          edge,
+          lerp(b, wrist, 0.13),
+        );
+        const rib = lerp(wrist, a, 0.96);
+        if (i > 0) {
+          // Secondary creases radiate from the knuckle through each panel.
+          const fold = lerp(lerp(a, b, 0.5), wrist, 0.38);
+          plate(g, hot, 0, lerp(wrist, a, 0.32), lerp(a, edge, 0.45), fold);
+        }
+        g.moveTo(wrist.x, wrist.y)
+          .lineTo(rib.x, rib.y)
+          .stroke({ color: bone, width: w * 0.75 });
+      }
+      for (const [color, width] of [
+        [ink, 0.21],
+        [bone, 0.14],
+        [0xff9954, 0.042],
+      ]) {
+        g.moveTo(root.x, root.y)
+          .lineTo(elbow.x, elbow.y)
+          .lineTo(wrist.x, wrist.y)
+          .lineTo(tips[0].x, tips[0].y)
+          .stroke({ color, width: r * width, join: 'round', cap: 'round' });
+      }
+      const tip = tips[0];
+      plate(g, ivory, w, lerp(tip, wrist, 0.14), lerp(tip, wrist, -0.16), lerp(tip, tips[1], 0.19));
+      plate(
+        g,
+        ivory,
+        w,
+        lerp(wrist, elbow, 0.16),
+        at(0.46 + open * 0.51, 1.69 + open * 0.72 + breath, 0.47 * beat + 0.22 * flare),
+        lerp(wrist, tips[0], 0.13),
+      );
+    }
+    // Connected, overlapping tail plates. Propagate yaw toward the tip, so a
+    // sudden about-face cannot leave the previous chain hanging over the face.
+    const spine = spec.spine!;
+    let x = -0.14,
+      y = 0;
+    for (let i = 0; i < spine.segments; i++) {
+      const t = (i + 1) / spine.segments;
+      const a = down
+        ? t * 0.6
+        : this.turn * t + Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
+      const width = spine.ry * (1 - t * (1 - spine.taper));
+      const nextX = x - spine.spacing * Math.cos(a),
+        nextY = y - spine.spacing * Math.sin(a);
+      const at = (u: number, v: number) =>
+        p(x + (nextX - x) * u - v * Math.sin(a), y + (nextY - y) * u + v * Math.cos(a));
+      plate(
+        g,
+        0x94263a,
+        w,
+        at(-0.3, -width * 1.17),
+        at(1, -width),
+        at(1.2, 0),
+        at(1, width),
+        at(-0.3, width * 1.17),
+        at(-0.05, 0),
+      );
+      plate(g, bone, 0, at(0, -width), at(0.89, -width * 0.8), at(1.14, 0), at(0, 0.52 * width));
+      plate(g, hot, w * 0.65, at(0, -width * 0.41), at(1.19, 0), at(0, width * 0.41));
+      if (i === spine.segments - 1)
+        plate(g, ivory, w, at(0.7, 0), at(0.45, -0.16), at(1.68, 0), at(0.45, 0.16));
+      x = nextX;
+      y = nextY;
+    }
+  }
+}
+
+export function drawTalons(
+  g: Graphics,
+  p: Project,
+  r: number,
+  side: number,
+  color: number,
+  knee: Vec2,
+) {
+  const palm = p(0, 0);
+  const nx = (knee.y - palm.y) * 0.22,
+    ny = (palm.x - knee.x) * 0.22;
+  const left = { x: knee.x + nx, y: knee.y + ny },
+    right = { x: knee.x - nx, y: knee.y - ny };
+  g.circle(knee.x, knee.y, r * 0.18)
+    .fill(mixColor(color, ink, 0.45))
+    .stroke({ color: ink, width: r * 0.035 });
+  plate(g, color, r * 0.025, left, lerp(knee, palm, -0.22), right, lerp(knee, palm, 0.78));
+  plate(g, mixColor(color, ivory, 0.34), 0, left, knee, lerp(knee, palm, 0.62));
+  g.circle(palm.x, palm.y, r * 0.19)
+    .fill(color)
+    .stroke({ color: ink, width: r * 0.03 });
+  for (const i of [-1, 0, 1]) {
+    const y = side * i * 0.105;
+    plate(
+      g,
+      ivory,
+      r * 0.022,
+      p(0.04, y - 0.064),
+      p(i === 0 ? 0.39 : 0.31, y * 1.7 + side * 0.06),
+      p(0.04, y + 0.064),
+    );
+  }
+}
+
+export function drawDragonCrown(
+  g: Graphics,
+  p: Project,
+  r: number,
+  ctx: RigDriveCtx,
+  windup: number,
+) {
+  const w = r * 0.032;
+  const scale = mixColor(ctx.color, ivory, ctx.flash * 0.62);
+  const ridge = mixColor(scale, 0xffb564, 0.51);
+  const shadow = mixColor(scale, ink, 0.58);
+  // Shoulder mantle and overlapping vertebral scutes.
+  for (let i = 0; i < 5; i++) {
+    const x = -0.57 + i * 0.36;
+    const width = 0.44 + 0.24 * Math.sin(i * 0.9);
+    plate(
+      g,
+      shadow,
+      w,
+      p(x + 0.21, 0),
+      p(x, width),
+      p(x - 0.54, width * 1.02),
+      p(x - 0.29, 0),
+      p(x - 0.54, -width * 1.02),
+      p(x, -width),
+    );
+    plate(
+      g,
+      scale,
+      0,
+      p(x + 0.17, 0),
+      p(x, width * 0.83),
+      p(x - 0.39, width * 0.89),
+      p(x - 0.19, 0),
+      p(x - 0.39, -width * 0.89),
+      p(x, -width * 0.83),
+    );
+    plate(g, ridge, w, p(x + 0.18, 0), p(x, 0.17), p(x - 0.42, 0), p(x, -0.17));
+  }
+  // Wedge-shaped skull, swept horns, cheek spines and inset ember eyes.
+  plate(
+    g,
+    shadow,
+    w,
+    p(0.92, 0),
+    p(1.3, -0.48),
+    p(2.19, -0.25),
+    p(2.28, 0),
+    p(2.19, 0.25),
+    p(1.3, 0.48),
+  );
+  for (const sign of [-1, 1]) {
+    const at = (x: number, y: number) => p(x, y * sign);
+    plate(
+      g,
+      ivory,
+      w,
+      at(1.44, 0.31),
+      at(0.99, 0.68),
+      at(0.36, 0.89),
+      at(0.9, 0.45),
+      at(1.12, 0.14),
+    );
+    plate(g, 0xbe7344, 0, at(1.34, 0.32), at(0.95, 0.64), at(0.54, 0.8), at(1.12, 0.36));
+    plate(
+      g,
+      scale,
+      w,
+      at(1.69, 0.26),
+      at(1.14, 0.63),
+      at(1.19, 0.42),
+      at(0.83, 0.44),
+      at(1.18, 0.07),
+    );
+    plate(g, ink, 0, at(1.22, 0.35), at(1.61, 0.39), at(1.79, 0.13), at(1.46, 0.12));
+    plate(g, 0xff941b, 0, at(1.33, 0.33), at(1.59, 0.34), at(1.72, 0.17));
+    const eye = at(1.56, 0.278);
+    g.circle(eye.x, eye.y, r * (0.049 + 0.025 * windup)).fill(0xfff7ad);
+    plate(g, ridge, 0, at(1.01, 0.36), at(1.37, 0.13), at(1.8, 0.12), at(1.45, 0.25));
+    plate(g, ivory, w * 0.6, at(1.89, 0.22), at(2.04, 0.32), at(2.04, 0.18));
+  }
+  plate(
+    g,
+    scale,
+    w,
+    p(1.05, 0),
+    p(1.36, -0.22),
+    p(1.89, -0.13),
+    p(2.12, -0.26),
+    p(2.25, 0),
+    p(2.12, 0.26),
+    p(1.89, 0.13),
+    p(1.36, 0.22),
+  );
+  plate(g, ridge, 0, p(1.11, 0), p(1.43, -0.14), p(1.98, 0), p(1.43, 0.14));
+  for (const side of [-1, 1]) {
+    const nostril = p(2.11, side * 0.115);
+    g.circle(nostril.x, nostril.y, r * 0.052).fill(ink);
+  }
+}

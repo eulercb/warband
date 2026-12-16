@@ -286,7 +286,27 @@ export class RigLayer {
       const landing = !dead && b.abilityId === 'dragonLanding' && b.action === 'windup';
       const elevation = landing ? 1 - (telegraphProgress(b.telegraph) ?? 0) : Number(flying);
       const bodyScr = { x: scr.x, y: scr.y - def.radius * scale * 0.45 * elevation };
+      if (spec.id === 'dragon') {
+        if (node.ground) {
+          node.rig.reprojectFeet(
+            node.ground.screen,
+            camera.worldToScreen(node.ground.world),
+            scale / node.ground.scale,
+          );
+        }
+        node.ground = { world: { ...b.pos }, screen: scr, scale };
+      }
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
+        dragonPose:
+          spec.id === 'dragon'
+            ? {
+                elevation,
+                landing,
+                spreading:
+                  b.action === 'windup' &&
+                  (b.abilityId === 'takeFlight' || b.abilityId === 'wingGust'),
+              }
+            : undefined,
         color: def.color,
         flash: this.fx.flashAmount(b.id),
         enraged: !dead && b.phase === 'enraged',
@@ -415,7 +435,7 @@ export class RigLayer {
       const node = this.ensure(key, spec, PLAYER_RADIUS);
       const activity = station.actor?.activity;
       const clock = nowMs / 1000 + station.id * 0.81;
-      const shift = activity ? Math.sin(clock * 1.4) : 0;
+      const shift = activity && activity !== 'depart' ? Math.sin(clock * 1.4) : 0;
       const world = { x: station.pos.x + shift * 8, y: station.pos.y };
       const point = camera.worldToScreen(world);
       const angle = (station.actor?.facing ?? Math.PI / 2) + shift * 0.27;
@@ -430,7 +450,7 @@ export class RigLayer {
             id === 'monk' ? (beat % 2 === 0 ? 0 : 1) : undefined,
             0.55,
           );
-        } else if (activity !== 'prepare') {
+        } else if (activity !== 'prepare' && activity !== 'depart') {
           const gesture = {
             ranger: 'mindBlast',
             rogue: 'mindBlast',

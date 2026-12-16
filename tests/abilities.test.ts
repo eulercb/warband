@@ -1566,6 +1566,7 @@ describe('boss line', () => {
     const w = mkWorld('knight', 'dragon');
     const boss = w.boss!;
     const p = w.players[0];
+    w.obstacles = [];
     boss.pos = { x: 200, y: 500 };
     p.pos = { x: 600, y: 500 }; // on the +x path, perp 0
     const ab: BossAbilityDef = {

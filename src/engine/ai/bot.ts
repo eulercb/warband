@@ -1,5 +1,6 @@
+import { isFlying } from '../combat/combat';
 import { coverClearance } from '../world/coverGeometry';
-import { terrainEscape } from '../world/terrain';
+import { terrainEscape, terrainOverlaps } from '../world/terrain';
 import { meleeMomentumTime } from '../content/martialRules';
 /**
  * Warband — bot AI. PURE TS, host-only.
@@ -262,11 +263,11 @@ export function computeBotInput(
   // --- Movement: flee danger, else position for the class role. ---
   let move: Vec2;
   if (inDanger) {
-    move = clampMove(danger);
+    move = clampMove(avoidSlowingTerrain(world, bot, danger));
   } else {
     let desired = positioning(bot, boss ? boss.pos : focus, personality);
     desired = vadd(desired, wanderDrift(personality, seq));
-    move = clampMove(avoidObstacles(world, bot, desired));
+    move = clampMove(avoidObstacles(world, bot, avoidSlowingTerrain(world, bot, desired)));
   }
 
   // --- Ability desires per class (gated later by cooldown-aware edge). ---
@@ -372,6 +373,37 @@ function avoidObstacles(world: World, bot: Player, move: Vec2): Vec2 {
 // Danger avoidance (terrain, boss ground zones, boss telegraphs)
 // ---------------------------------------------------------------------------
 
+/** Prefer a nearby dry route without suppressing attacks or forcing escape skills. */
+function avoidSlowingTerrain(world: World, bot: Player, intended: Vec2): Vec2 {
+  if (len(intended) < 0.01 || isFlying(bot)) return intended;
+  const patches = world.terrain.filter((t) => t.damagePerTick <= 0 && t.slowMult < 1);
+  if (patches.length === 0) return intended;
+
+  const dir = safeDir(intended, { x: 1, y: 0 });
+  const side = { x: -dir.y, y: dir.x };
+  const cost = (heading: Vec2, penalty: number) => {
+    for (const distance of [45, 95]) {
+      const projected = vadd(bot.pos, vscale(heading, distance));
+      for (const patch of patches) {
+        if (terrainOverlaps(patch, projected, bot.radius * 0.65))
+          penalty += (1 - patch.slowMult) * (distance === 45 ? 1 : 0.7);
+      }
+    }
+    return penalty;
+  };
+  let steer = dir;
+  let best = cost(dir, 0);
+  if (best === 0) return intended;
+  for (const turn of [-0.95, 0.95, -1.4, 1.4]) {
+    const candidate = vadd(vscale(dir, Math.cos(turn)), vscale(side, Math.sin(turn)));
+    const alternative = cost(candidate, Math.abs(turn) * 0.29);
+    if (alternative >= best) continue;
+    best = alternative;
+    steer = candidate;
+  }
+  return vscale(steer, len(intended));
+}
+
 /**
  * If the bot is inside (or right at the edge of) something that will hurt it,
  * return a strong flee direction; otherwise null. Covers damaging terrain,
@@ -382,7 +414,7 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
   let found = false;
 
   for (const t of world.terrain) {
-    if (t.damagePerTick <= 0) continue;
+    if (t.damagePerTick <= 0 || isFlying(bot)) continue;
     const escape = terrainEscape(t, bot.pos, bot.radius + 24);
     if (escape) {
       flee = vadd(flee, escape);

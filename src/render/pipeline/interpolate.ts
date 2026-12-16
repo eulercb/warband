@@ -193,7 +193,7 @@ export class SnapshotInterpolator {
       }
     }
     // Client-side prediction override for the local player.
-    if (opts.predictedLocalPos && opts.localPlayerId != null) {
+    if (!carry.entering && opts.predictedLocalPos && opts.localPlayerId != null) {
       for (const p of players) {
         if (p.id === opts.localPlayerId) {
           // Walking prediction has no knowledge of a fixed-direction ability glide.
@@ -216,6 +216,7 @@ export class SnapshotInterpolator {
 
     return {
       tick: carry.tick,
+      entering: carry.entering,
       seed: carry.seed,
       players,
       bosses,

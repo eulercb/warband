@@ -487,3 +487,22 @@ describe('MusterScene: station selection internals', () => {
     expect(view?.label).toBe('CUSTOM LABEL'); // neither muster nor start → label kept
   });
 });
+
+it('marches the local hero and recruited bots through the gate on the host and guest', () => {
+  for (const isHost of [true, false]) {
+    const scene = new MusterScene('Aria', 'knight', isHost);
+    scene.setCanStart(true);
+    scene.setBots([{ peerId: 'bot:1', classId: 'mage' }], true);
+    const start = scene.frame(1000, true, true);
+    const end = scene.frame(2000, true, true);
+    const gate = end.stations?.find((station) => station.kind === 'start')!;
+    const bot = end.stations?.find((station) => station.kind === 'removebot')!;
+    expect(gate.label).toBe('DEPARTURE GATE');
+    expect(bot.actor?.activity).toBe('depart');
+    expect(bot.pos.y).toBe(gate.pos.y + 20);
+    expect(heroPos(start)).not.toEqual(heroPos(end));
+    expect(heroPos(end)).toEqual({ x: gate.pos.x, y: gate.pos.y + 20 });
+    expect(scene.takeTriggers()).toEqual([]);
+    scene.frame(2100, true, false);
+  }
+});

@@ -2174,6 +2174,27 @@ export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: 
     const base = MASONRY_BASE[o.coverArt];
     g.poly(base.map((p) => ({ x: x + p.x * r, y: y + p.y * r }))).fill(0x151821);
     g.poly(base.map((p) => ({ x: x + p.x * r * 0.9, y: y + p.y * r * 0.9 }))).fill(0x586274);
+    if (o.coverArt === 'basalt') {
+      const face = (coords: number[], color: number) =>
+        g.poly(coords.map((v, index) => v * r + (index % 2 ? y : x))).fill(color);
+      face(
+        [
+          -0.84, -0.3, -0.62, -0.92, -0.09, -1.19, 0.62, -0.8, 0.86, -0.19, 0.68, 0.63, -0.35, 0.74,
+          -0.81, 0.38,
+        ],
+        0x2c2327,
+      );
+      face([-0.62, -0.92, -0.09, -1.19, 0.62, -0.8, 0.14, -0.56, -0.36, -0.62], 0x6a4f4b);
+      face([-0.62, -0.92, -0.36, -0.62, -0.35, 0.74, -0.81, 0.38], 0x493436);
+      face([0.14, -0.56, 0.62, -0.8, 0.86, -0.19, 0.68, 0.63, 0.23, 0.37], 0x3c292d);
+      face([-0.36, -0.62, 0.14, -0.56, 0.23, 0.37, -0.35, 0.74], 0x57403e);
+      g.moveTo(x - r * 0.23, y - r * 0.59)
+        .lineTo(x - r * 0.1, y - r * 0.24)
+        .lineTo(x - r * 0.18, y + r * 0.07)
+        .lineTo(x - r * 0.09, y + r * 0.34)
+        .stroke({ width: Math.max(1, r * 0.022), color: 0xc78553, alpha: 0.64 });
+      return;
+    }
     if (o.coverArt === 'sarcophagus') {
       drawSarcophagus(g, screen, r * 0.72);
       return;
