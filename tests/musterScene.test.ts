@@ -495,8 +495,8 @@ it('marches the local hero and recruited bots through the gate on the host and g
     scene.setBots([{ peerId: 'bot:1', classId: 'mage' }], true);
     const start = scene.frame(1000, true, true);
     const end = scene.frame(2000, true, true);
-    const gate = end.stations?.find((station) => station.kind === 'start')!;
-    const bot = end.stations?.find((station) => station.kind === 'removebot')!;
+    const gate = end.stations!.find((station) => station.kind === 'start')!;
+    const bot = end.stations!.find((station) => station.kind === 'removebot')!;
     expect(gate.label).toBe('DEPARTURE GATE');
     expect(bot.actor?.activity).toBe('depart');
     expect(bot.pos.y).toBe(gate.pos.y + 20);
