@@ -98,11 +98,11 @@ export class Camera {
    * flips a visible entity to the wrong side — which a portrait / ultrawide
    * viewport would otherwise do, since only the tiled ground layers repeat.
    */
-  fit(viewW: number, viewH: number): void {
+  fit(viewW: number, viewH: number, frameW = this.arenaW, frameH = this.arenaH): void {
     this.viewW = viewW;
     this.viewH = viewH;
-    const rw = viewW / this.arenaW;
-    const rh = viewH / this.arenaH;
+    const rw = viewW / frameW;
+    const rh = viewH / frameH;
     this.coverScale = Math.max(rw, rh);
     // Per-viewport zoom-out floor. `contain / cover` (= min ratio / max ratio) is
     // the zoom at which the arena just fills the TIGHT axis — 1.0 for an arena-

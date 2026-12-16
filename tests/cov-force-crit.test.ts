@@ -223,6 +223,7 @@ describe('forced-move slide over time (item 2)', () => {
 
   it('the world sim loop advances an in-flight shove each tick, and freezes the boss walk', () => {
     const w = mkWorld('knight');
+    w.obstacles = [];
     const boss = w.boss!;
     w.players[0].pos = { x: 100, y: 100 }; // tuck the hero away — no separation nudges
     boss.pos = { x: 800, y: 500 };

@@ -6,7 +6,7 @@ import {
   type WarTrigger,
 } from '../src/ui/state/warScene';
 import { MONSTERS, MONSTER_IDS } from '../src/engine/content/monsters';
-import { ARENA_W } from '../src/engine/core/constants';
+import { ROOM_FRAME_W } from '../src/engine/core/constants';
 import type { InputCommand, RenderState, Vec2, MonsterId } from '../src/engine/core/types';
 
 function inp(over: Partial<InputCommand> = {}): InputCommand {
@@ -212,7 +212,7 @@ describe('WarScene: constructor fallbacks', () => {
       const bosses = (s.stations ?? []).filter((x) => x.kind === 'boss');
       expect(bosses).toHaveLength(1);
       expect(bosses[0].refId).toBe(easyOne);
-      expect(bosses[0].pos.x).toBeCloseTo(ARENA_W / 2, 3); // n === 1 → x = ARENA_W / 2
+      expect(bosses[0].pos.x).toBeCloseTo(ROOM_FRAME_W / 2, 3); // n === 1 → x = ROOM_FRAME_W / 2
     } finally {
       MONSTER_IDS.length = 0;
       MONSTER_IDS.push(...saved);

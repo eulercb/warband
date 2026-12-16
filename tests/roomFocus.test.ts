@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { describe, expect, it } from 'vitest';
 import { nearbyRoomChoice } from '../src/ui/game/roomFocus';
 import { menuMarker } from '../src/render/pipeline/labelLayout';
@@ -35,7 +36,7 @@ describe('nearby menu information', () => {
   it('includes disabled and removal choices and reads wrapped locations', () => {
     const s = state();
     s.players[0].pos = { x: 5, y: 780 };
-    s.stations = [station('removebot', 1595, { label: 'Send Mage home', disabled: true })];
+    s.stations = [station('removebot', ARENA_W - 5, { label: 'Send Mage home', disabled: true })];
     expect(nearbyRoomChoice(s)).toMatchObject({
       marker: '−1',
       disabled: true,

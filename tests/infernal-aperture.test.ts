@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { World } from '../src/engine/world/world';
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
@@ -448,9 +449,9 @@ describe('Swept entry, real conduit travel and outgoing collision', () => {
   );
   it('wraps fixed endpoints and routes across the torus seam', () => {
     const { w, p } = setup();
-    p.pos.x = 1500;
+    p.pos.x = ARENA_W - 100;
     use(w, p, 'a3');
-    expect(p.infernalAperture!.entry.x).toBe(1580);
+    expect(p.infernalAperture!.entry.x).toBe(ARENA_W - 20);
     expect(p.infernalAperture!.exit.x).toBe(220);
     const s = fire(w, p);
     shots(w, 0.6);

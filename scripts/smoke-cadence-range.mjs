@@ -56,7 +56,7 @@ try {
       w.obstacles = [];
       w.terrain = [];
       const p = w.players[0];
-      p.pos = { x: 1550, y: 400 };
+      p.pos = { x: w.arena.w - 50, y: 400 };
       p.aim = { x: 1, y: 0 };
       w.boss.pos = { x: 800, y: 800 };
       w.boss.decisionTimer = 1000;

@@ -4,7 +4,7 @@ import { computeBotInput } from '../src/engine/ai/bot';
 import type { MonsterId, TerrainPatch } from '../src/engine/core/types';
 import { ARENA_H, ARENA_W } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
-import { moveCryptFog, terrainOverlaps } from '../src/engine/world/terrain';
+import { moveCryptFog, terrainEscape, terrainOverlaps } from '../src/engine/world/terrain';
 import { tickManeuvers } from '../src/engine/combat/battleManeuvers';
 import { blockBossPulse } from '../src/engine/combat/projectedGuard';
 import {
@@ -165,8 +165,12 @@ describe('Lich crypt', () => {
     drawObstacle(graphics, tomb, tomb.pos, 1);
     expect(graphics.getLocalBounds().width).toBeCloseTo(1.85 * tomb.radius);
     tomb.pos = { x: 10, y: 500 };
-    expect(segmentHitsCover(tomb, { x: 1550, y: 500 }, { x: 1620, y: 500 })).toBe(true);
-    expect(masonryEntry(tomb, { x: 750, y: 500 }, { x: 1630, y: 500 })).not.toBeNull();
+    expect(segmentHitsCover(tomb, { x: ARENA_W - 50, y: 500 }, { x: ARENA_W + 20, y: 500 })).toBe(
+      true,
+    );
+    expect(
+      masonryEntry(tomb, { x: ARENA_W / 2 - 50, y: 500 }, { x: ARENA_W + 30, y: 500 }),
+    ).not.toBeNull();
     expect(masonryEntry(tomb, { x: 10, y: 1 }, { x: 10, y: 560 })).not.toBeNull();
   });
 
@@ -226,6 +230,8 @@ describe('Lich crypt', () => {
     const gap = { x: 61, y: 400 };
     expect(terrainOverlaps(patch, gap, 11)).toBe(false);
     expect(terrainOverlaps(patch, gap, 12)).toBe(true);
+    expect(terrainEscape(patch, gap, 11)).toBeNull();
+    expect(terrainEscape({ ...patch, contour: undefined }, patch.pos, 0)).toEqual({ x: 0, y: 0 });
     expect(terrainOverlaps(patch, { x: ARENA_W - 45, y: 400 }, 0)).toBe(true);
     expect(terrainOverlaps(patch, { x: ARENA_W - 85, y: 400 }, 9)).toBe(false);
     world.terrain = [patch];

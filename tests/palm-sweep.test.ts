@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { afterEach, describe, it, expect } from 'vitest';
 import { Graphics } from 'pixi.js';
 import { World } from '../src/engine/world/world';
@@ -245,7 +246,9 @@ describe('copy and ownership contracts', () => {
     expect(resolvedPalmSweep({ ...ab, ancestralRelay: { range: 360 } })).toBeUndefined();
   });
   it('computes continuous first contact across the arena seam and misses safely', () => {
-    expect(palmContact({ x: 1590, y: 400 }, { x: 100, y: 400 }, { x: 40, y: 400 }, 10)).toEqual({
+    expect(
+      palmContact({ x: ARENA_W - 10, y: 400 }, { x: 100, y: 400 }, { x: 40, y: 400 }, 10),
+    ).toEqual({
       x: 30,
       y: 400,
     });
@@ -774,8 +777,15 @@ describe('continuous aimed cone geometry', () => {
       40,
     );
     expect(
-      sweptConeContact({ x: 1590, y: 400 }, { x: 100, y: 400 }, { x: 40, y: 400 }, 0, 10, 0.2, 0)
-        ?.x,
+      sweptConeContact(
+        { x: ARENA_W - 10, y: 400 },
+        { x: 100, y: 400 },
+        { x: 40, y: 400 },
+        0,
+        10,
+        0.2,
+        0,
+      )?.x,
     ).toBeCloseTo(30);
   });
   it('matches dense independent ordinary cone samples for varied aim, radii and travel', () => {

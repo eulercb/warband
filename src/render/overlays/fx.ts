@@ -92,6 +92,8 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return 0.52;
     case 'leapTakeoff':
       return 0.27;
+    case 'dragonLanding':
+      return 0.72;
     case 'barbarianLeap':
     case 'thunderousLeap':
     case 'barbarianWhirlwind':
@@ -2190,6 +2192,21 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'dragonLanding') {
+      const reach = area.radius * s;
+      this.drawMaterial(
+        'grit-wave',
+        from,
+        reach * (0.72 + t * 0.28),
+        0,
+        t,
+        undefined,
+        color,
+        reach,
+        fade,
+      );
+      return;
+    }
     if (area.style === 'soulInsultContact') {
       const reach = area.radius * s * (0.55 + t * 0.65);
       if (

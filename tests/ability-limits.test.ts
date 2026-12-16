@@ -1,3 +1,4 @@
+import { ARENA_W } from '../src/engine/core/constants';
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from '../src/engine/world/world';
 import {
@@ -275,7 +276,7 @@ describe('toroidal geometry is bounded consistently', () => {
   });
   it('a rolled dash cannot lap the arena or land behind the intended direction', () => {
     const { w, p } = setup('ranger');
-    p.pos = { x: 1550, y: 500 };
+    p.pos = { x: ARENA_W - 50, y: 500 };
     p.abilities!.a3 = { ...p.abilities!.a3, range: 10000 };
     resolvePlayerAbility(w, p, 'a3', { x: 1, y: 0 });
     expect(p.glide!.remaining).toBe(420);

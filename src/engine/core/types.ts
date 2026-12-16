@@ -935,6 +935,8 @@ export interface BossAction {
 }
 
 export interface Boss {
+  /** Take Flight has resolved and the dragon owes a landing. */
+  dragonLandingPending?: boolean;
   maneuverMotion?: ManeuverMotion;
   maneuverRecovery?: number;
   /** Host-only next intention and its reserved targeting. */
@@ -1823,6 +1825,7 @@ export interface SkillArea {
     | 'graviticTides'
     | 'dragonBreath'
     | 'drivingBreath'
+    | 'dragonLanding'
     | 'draconicScales'
     | 'fiendSiphon'
     | 'deepTentacle'

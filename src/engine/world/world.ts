@@ -194,6 +194,7 @@ import {
   ARENA_W,
   ARENA_H,
   PLAYER_SPAWN_Y,
+  ROOM_FRAME_W,
   BACKSTAB_MULT,
   BACKSTAB_REAR_ARC_DEG,
   CRIT_CHANCE_BASE,
@@ -282,7 +283,7 @@ import {
 } from '../core/constants';
 import { generateCryptTerrain, generateTerrain, moveCryptFog, terrainOverlaps } from './terrain';
 import { cryptLayout } from './cryptLayout';
-import { generateCryptCover, generateObstacles } from './obstacles';
+import { addDragonRefuges, generateCryptCover, generateObstacles } from './obstacles';
 import {
   Rng,
   mixSeed,
@@ -736,6 +737,8 @@ export class World {
               () => this.allocId(),
               this.terrain.map((t) => ({ pos: t.pos, radius: t.radius })),
             );
+      if (!this.practice && init.monsterId === 'dragon')
+        addDragonRefuges(this.obstacles, this.terrain, () => this.allocId());
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -922,7 +925,8 @@ export class World {
   private spawnPlayers(inits: WorldPlayerInit[]): void {
     const n = inits.length;
     const spacing = 90;
-    const startX = this.arena.w / 2 - ((n - 1) * spacing) / 2;
+    const centerX = this.practice || this.scene !== null ? ROOM_FRAME_W / 2 : this.arena.w / 2;
+    const startX = centerX - ((n - 1) * spacing) / 2;
     const y = PLAYER_SPAWN_Y;
     inits.forEach((pi, i) => {
       const cls = getClass(pi.classId);
@@ -1147,7 +1151,8 @@ export class World {
       const cooldowns: Record<string, number> = {};
       for (const ab of def.abilities) cooldowns[ab.id] = 0;
       // Spread a duo along the top of the arena so they don't spawn stacked.
-      const x = (this.arena.w * (i + 1)) / (ids.length + 1);
+      const width = this.practice ? ROOM_FRAME_W : this.arena.w;
+      const x = (width * (i + 1)) / (ids.length + 1);
       const affixes = bossAffixes?.[i]?.length ? bossAffixes[i] : undefined;
       // A Teleporting boss that can't normally blink gets a synthetic blink cd so
       // it starts on cooldown like a real blinker rather than vanishing on tick 1.
@@ -1249,7 +1254,7 @@ export class World {
 
   /** Playground interaction pillars: Host / Join / Class / Controls totems. */
   private spawnTotems(): void {
-    const w = this.arena.w;
+    const w = ROOM_FRAME_W;
     const mk = (kind: Totem['kind'], x: number, y: number): Totem => ({
       id: this.allocId(),
       kind,
@@ -3191,8 +3196,11 @@ export class World {
       }
       case 'recover': {
         boss.action.remaining -= dt;
-        this.bossMove(dt, boss, def, target);
-        if (boss.action.remaining <= 0) boss.action.kind = 'idle';
+        if (boss.action.abilityId !== 'dragonLanding') this.bossMove(dt, boss, def, target);
+        if (boss.action.remaining <= 0) {
+          boss.action.kind = 'idle';
+          boss.action.abilityId = null;
+        }
         break;
       }
     }
@@ -3917,9 +3925,31 @@ export class World {
     // Overcharged swells the resolved hit to match the (already-swelled) telegraph.
     const ab = this.affixAbility(boss, raw);
     this.resolveBossAndReact(boss, ab, boss.action);
+    if (id === 'takeFlight') boss.dragonLandingPending = true;
     boss.cooldowns[ab.id] = this.bossCooldown(boss, def, ab.cooldown);
     // beam ability switches action to 'channel'; otherwise recover
     if (boss.action.kind === 'windup') this.enterRecover(boss);
+    if (id === 'dragonLanding') {
+      boss.dragonLandingPending = false;
+      boss.buffs = boss.buffs.filter((buff) => buff.kind !== 'flight');
+      this.events.push({
+        t: 'skillArea',
+        side: 'boss',
+        sourceId: boss.id,
+        color: 0xd9a37b,
+        area: {
+          style: 'dragonLanding',
+          kind: 'circle',
+          origin: { ...boss.pos },
+          radius: ab.radius ?? 140,
+          angle: 0,
+          range: 0,
+          halfAngle: 0,
+        },
+      });
+      boss.action.abilityId = id;
+      boss.action.remaining = boss.action.total = 1.65;
+    }
   }
 
   // -------------------------------------------------------------------------

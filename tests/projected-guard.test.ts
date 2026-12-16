@@ -1,4 +1,4 @@
-import { ARENA_H } from '../src/engine/core/constants';
+import { ARENA_H, ARENA_W } from '../src/engine/core/constants';
 import { emptyGrandLoadout, changeGrand } from '../src/engine/content/grandSelections';
 import type { Camera } from '../src/render/pipeline/camera';
 import { drawProjectedCover } from '../src/render/pipeline/projectedCover';
@@ -234,7 +234,7 @@ describe('Unbroken Champion projected shield', () => {
     ally.pos = { x: 900, y: 700 };
     use(w, p);
     if (axis === 'x') {
-      p.pos = { x: 1580, y: 400 };
+      p.pos = { x: ARENA_W - 20, y: 400 };
       shot(w, { pos: { x: 100, y: 440 }, vel: { x: -200, y: 0 } });
     } else {
       p.pos = { x: 500, y: ARENA_H - 20 };
@@ -657,7 +657,7 @@ describe('projected cover telegraph', () => {
   it('draws across a wrap seam and skips inactive or misaligned shields', () => {
     const { w, p, ally, b } = setup();
     use(w, p);
-    p.pos = { x: 1540, y: 400 };
+    p.pos = { x: ARENA_W - 60, y: 400 };
     const views = w.serialize().players;
     const g = { poly: vi.fn(), fill: vi.fn(), stroke: vi.fn() };
     g.poly.mockReturnValue(g);
