@@ -303,15 +303,20 @@ export class RigLayer {
                 elevation,
                 landing,
                 spreading:
-                  b.action === 'windup' &&
-                  (b.abilityId === 'takeFlight' || b.abilityId === 'wingGust'),
+                  Boolean(state.entryReady) ||
+                  (b.action === 'windup' &&
+                    (b.abilityId === 'takeFlight' || b.abilityId === 'wingGust')),
               }
             : undefined,
         color: def.color,
         flash: this.fx.flashAmount(b.id),
         enraged: !dead && b.phase === 'enraged',
-        action: dead ? 'idle' : b.action,
-        telegraphT: dead ? 0 : telegraphProgress(b.telegraph),
+        action: dead ? 'idle' : state.entryReady ? 'windup' : b.action,
+        telegraphT: dead
+          ? 0
+          : state.entryReady
+            ? Math.sin(state.entryReady * Math.PI)
+            : telegraphProgress(b.telegraph),
         state: dead ? 'downed' : undefined,
       });
       node.rig.view.zIndex = Z_BIAS.boss + scr.y;
@@ -359,11 +364,13 @@ export class RigLayer {
           ? sweep.angle + (sweep.halfAngle ?? Math.PI) * (2 * maulProgress - 1)
           : Math.atan2(p.aim.y, p.aim.x) + (pose?.turn ?? 0);
       node.rig.view.visible = !wolfForms?.has(p.id);
-      node.rig.view.alpha = p.buffs.some(
-        (b) => (b.visual === 'phaseShift' || b.visual === 'infernalPhase') && b.remaining > 0,
-      )
-        ? 0.48
-        : 1;
+      node.rig.view.alpha =
+        (p.departureAlpha ?? 1) *
+        (p.buffs.some(
+          (b) => (b.visual === 'phaseShift' || b.visual === 'infernalPhase') && b.remaining > 0,
+        )
+          ? 0.48
+          : 1);
       node.rig.presentWeaponWindup(cheer == null ? p.weaponWindup : undefined, dtMs / 1000);
       node.rig.update(bodyScr, facing, scale, dtMs, timeSec, {
         celestialWings:
@@ -405,8 +412,12 @@ export class RigLayer {
         rogueVenom: p.buffs.some((b) => b.kind === 'venomReady' && b.remaining > 0),
         // A charged cast drives the cast pose. Sub slots have no dedicated pose, so they
         // fall back to the a1 cast pose; the cast bar over the head carries the progress.
-        castSlot: p.echoWindup ? undefined : castPoseSlot(p.castSlot),
-        castT: p.echoWindup ? undefined : castProgress(p),
+        castSlot: state.entryReady ? 'a1' : p.echoWindup ? undefined : castPoseSlot(p.castSlot),
+        castT: state.entryReady
+          ? 0.55 * Math.sin(state.entryReady * Math.PI)
+          : p.echoWindup
+            ? undefined
+            : castProgress(p),
         sculpting: p.sculpting,
         drawingProjectile: p.drawingProjectile,
         drawProjectileCount: p.drawProjectileCount,
@@ -477,7 +488,7 @@ export class RigLayer {
           scale / node.ground.scale,
         );
       node.ground = { world, screen: point, scale };
-      node.rig.view.alpha = station.disabled ? 0.55 : 1;
+      node.rig.view.alpha = station.actor?.departureAlpha ?? (station.disabled ? 0.55 : 1);
       node.rig.update(point, angle, scale, dtMs, nowMs / 1000, {
         color: CLASS_COLORS[id],
         flash: station.active ? 0.12 : 0,

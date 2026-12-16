@@ -11,7 +11,7 @@ import { playerVisualHeadroom } from '../rig/mageGarment';
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { GameEvent, RenderState } from '../../engine/core/types';
 import type { Camera } from '../pipeline/camera';
-import { getMonster } from '../../engine/content/monsters';
+import { abilityById, getMonster } from '../../engine/content/monsters';
 import { PLAYER_RADIUS, ADD_RADIUS } from '../../engine/core/constants';
 import { clamp } from '../../engine/core/math';
 
@@ -34,6 +34,7 @@ interface Active {
   node: BalloonNode;
   lastX: number;
   lastY: number;
+  windup?: string;
 }
 
 export class Balloons {
@@ -54,7 +55,7 @@ export class Balloons {
   /** Spawn/refresh balloons from this frame's `cast` events. */
   ingest(events: GameEvent[]): void {
     for (const e of events) {
-      if (e.t !== 'cast') continue;
+      if (e.t !== 'cast' || e.silentAnnouncement) continue;
       // Players: only announce real abilities (Q/E/R), not the spammy basic.
       if (e.side === 'player' && (e.slot == null || e.slot === 'basic')) continue;
       const label = e.ability.endsWith(CAST_SUFFIX)
@@ -73,16 +74,30 @@ export class Balloons {
   /** Position/fade balloons over their source each frame; retire expired ones. */
   update(state: RenderState, camera: Camera, dtMs: number): void {
     const dt = dtMs / 1000;
+    for (const boss of state.bosses) {
+      if (boss.action !== 'windup' || !boss.abilityId || boss.hp <= 0) continue;
+      const ability = abilityById(getMonster(boss.monsterId), boss.abilityId);
+      if (!ability) continue;
+      const current = this.active.get(boss.id);
+      if (current?.windup === ability.id) continue;
+      this.spawn(boss.id, 'boss', ability.name);
+      const announced = this.active.get(boss.id);
+      if (announced) announced.windup = ability.id;
+    }
     for (const [id, a] of this.active) {
+      const boss = state.bosses.find((b) => b.id === id);
+      if (a.windup) {
+        if (boss?.action !== 'windup' || boss.abilityId !== a.windup || boss.hp <= 0) {
+          this.retire(id, a);
+          continue;
+        }
+        a.age = 0;
+      }
       a.age += dt;
       if (a.age >= TTL) {
         this.retire(id, a);
         continue;
       }
-      const boss = state.bosses.find((b) => b.id === id);
-      a.node.container.visible =
-        boss?.action !== 'windup' &&
-        !(boss?.action === 'recover' && boss.abilityId === 'dragonLanding');
       const loc = this.locate(state, camera, a);
       const t = clamp(a.age / TTL, 0, 1);
       const fadeAlpha = a.age > TTL - FADE ? clamp((TTL - a.age) / FADE, 0, 1) : 1;
@@ -112,6 +127,7 @@ export class Balloons {
     }
     a.side = side;
     a.age = 0;
+    a.windup = undefined;
     this.setText(a.node, label, side);
   }
 
@@ -145,7 +161,16 @@ export class Balloons {
       }
     }
     if (worldY !== null) {
-      y = worldY - radius * camera.scale - 30;
+      y = worldY - radius * camera.scale - (srcBoss ? 60 : 30);
+      // If the nameplate is near the upper edge, place speech beside the boss.
+      if (srcBoss && y < 30) {
+        x = clamp(
+          x + (x < camera.screenCenter.x ? 1 : -1) * (radius * camera.scale + 38),
+          55,
+          camera.viewSize.x - 55,
+        );
+        y = Math.max(30, worldY - radius * camera.scale + 22);
+      }
       a.lastX = x;
       a.lastY = y;
     }

@@ -112,8 +112,9 @@ describe('immediate multi-enemy steering', () => {
     {
       b.action.kind = 'idle';
       b.pos = { x: 700, y: 400 };
-      const a = add(s, { x: 700, y: 330 }),
-        other = add(s, { x: 700, y: 470 });
+      b.facing = 0;
+      const a = add(s, { x: 700, y: 290 }),
+        other = add(s, { x: 700, y: 510 });
       resolvePlayerAbility(w, p, 'sub1', down);
       const shots = w.projectiles.slice();
       expect(shots).toHaveLength(3);

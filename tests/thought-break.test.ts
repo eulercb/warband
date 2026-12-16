@@ -529,7 +529,8 @@ describe('Thought Break copy, Forge and public feedback', () => {
     windup(w);
     hit(w, p);
     const view = w.serialize().bosses[0].buffs.find((x) => x.kind === 'thoughtBreakRecovery')!;
-    expect(view).toEqual(buffView(b.buffs.find((x) => x.kind === 'thoughtBreakRecovery')!));
+    const buff = b.buffs.find((x) => x.kind === 'thoughtBreakRecovery')!;
+    expect(view).toEqual({ ...buffView(buff), duration: buff.duration });
     expect(JSON.stringify(view)).not.toContain('ownerClass');
     expect(buffBadges([view])[0].label).toContain('Thought Break recovery');
     expect(enemyDebuffs([view], p.id)[0].kind).toBe('thoughtBreakRecovery');

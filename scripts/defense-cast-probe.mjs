@@ -75,5 +75,5 @@ export async function finishDefenseEntrance(page) {
     5000,
   );
   // Let the authoritative entrance release input before a single-press cast.
-  await page.clock.runFor(1100);
+  await page.clock.runFor(1800);
 }

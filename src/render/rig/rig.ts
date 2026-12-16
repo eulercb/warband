@@ -851,16 +851,17 @@ export class CreatureRig {
           .fill({ color: 0xd2ae80, alpha: 0.52 - i * 0.09 });
       }
     }
+    if (this.spec.tentacles && !this.dragon) this.drawTentacles(R, timeSec, ctx);
+    if (this.spec.legs) this.drawLegs(R, windupT, ctx, downed);
     if (this.dragon) {
       const projectDragon = (x: number, y: number, lift = 0) => {
         const pt = this.bodyPoint({ x, y }, R);
         pt.y += (this.dragon!.compression * 0.14 - lift) * R;
         return pt;
       };
-      this.dragon.drawBack(this.gGround, projectDragon, R, timeSec, ctx, this.spec);
+      this.dragon.drawBack(this.gBehind, projectDragon, R, timeSec, ctx, this.spec, this.gDecor);
       drawDragonCrown(this.gDecor, projectDragon, R, ctx, windupT);
-    } else if (this.spec.tentacles) this.drawTentacles(R, timeSec, ctx);
-    if (this.spec.legs) this.drawLegs(R, windupT, ctx, downed);
+    }
     if (this.spec.spine && !this.dragon) this.drawSpine(R, timeSec, bodyScale, ctx);
 
     this.drawBodyParts(R, bodyScale, downed, ctx);
@@ -1085,11 +1086,17 @@ export class CreatureRig {
                 : leg.foot;
       const air = ctx.dragonPose?.elevation ?? 0;
       if (this.dragon && air > 0) {
-        const tucked = this.bodyPoint({ x: i < 2 ? 0.04 : -1.29, y: side * 0.86 }, R);
+        const tucked = this.bodyPoint({ x: i < 2 ? 0.04 : -0.94, y: side * 0.82 }, R);
         pivot = {
           x: pivot.x + (tucked.x - pivot.x) * air,
           y: pivot.y + (tucked.y - pivot.y) * air,
         };
+      }
+      // Sort at the shoulder so a stepping paw never changes depth mid-stride.
+      const near = this.dragon && shoulder.y > anchor.y;
+      if (this.dragon) {
+        shoulder.y += this.dragon.compression * 0.14 * R;
+        pivot = { x: pivot.x, y: pivot.y + R * (0.29 - air * 0.13) };
       }
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.
@@ -1115,24 +1122,29 @@ export class CreatureRig {
           : bipedRef;
       if (this.spec.garment && !downed) shoulder.y -= 0.48 * R;
       const knee = solveTwoBone(shoulder, foot, lg.l1 * R, lg.l2 * R, bendRef);
+      const layer = near ? this.gFront : this.gBehind;
       if (this.lit) {
         // Quad-strip along shoulder → knee → foot, half-widths tapering root → tip.
         const m = this.legMeshes[i];
+        if (this.dragon) {
+          const parent = near ? this.frontLimbC : this.behindLimbC;
+          if (m.parent !== parent) parent.addChild(m);
+        }
         m.setStrip([shoulder, knee, foot], [wRoot * 0.5, (wRoot + wTip) * 0.25, wTip * 0.5]);
         m.setMaterial(legColor, 0, ctx.flash);
       } else {
-        drawLimb(this.gBehind, shoulder, knee, foot, wRoot, wTip, legColor);
+        drawLimb(layer, shoulder, knee, foot, wRoot, wTip, legColor);
       }
       if (this.dragon) {
         drawTalons(
-          this.gBehind,
+          layer,
           (x, y) => ({
             x: foot.x + R * (x * this.cos - y * this.sin),
             y: foot.y + R * (x * this.sin + y * this.cos),
           }),
           R,
           side,
-          this.partColor('base', ctx),
+          near ? this.partColor('base', ctx) : legColor,
           knee,
         );
       }

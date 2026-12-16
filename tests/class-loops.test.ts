@@ -74,6 +74,7 @@ describe('Rogue preparation', () => {
   });
   it('a miss and an invulnerable boss preserve preparation', () => {
     const w = world();
+    w.boss!.pos.x = 750;
     const p = w.players[0];
     prepare(w);
     p.aim = { x: -1, y: 0 };

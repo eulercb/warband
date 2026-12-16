@@ -1,3 +1,4 @@
+import { foeOverlapsCircle } from './bossHurtVolumes';
 import { reflectiveWard } from '../content/reflectionRules';
 /** Recipient-bound, one-contact reflection; returned damage is borrowed, never a direct cast. */
 import type { World } from '../world/world';
@@ -6,7 +7,7 @@ import type { PlayerAbilityDef } from '../content/classes';
 import { abilityForSlot } from './abilities';
 import { damageAdd, damageBoss, hasBuff } from './combat';
 import { hostileAdd } from './whispers';
-import { dist, sub } from '../core/torus';
+import { sub } from '../core/torus';
 import { supportCue } from './visualCues';
 export function reflectionView(w: World, target: Player) {
   const r = target.reflectionWard;
@@ -118,14 +119,14 @@ function returnProjectile(
 export function resolveReflected(w: World, shot: Projectile): boolean {
   const owner = w.players.find((p) => p.id === shot.ownerId);
   if (!owner) return true;
-  const target = [...w.aliveBosses(), ...w.adds.filter(hostileAdd)].find(
-    (e) => dist(e.pos, shot.pos) <= e.radius + shot.hitRadius,
+  const target = [...w.aliveBosses(), ...w.adds.filter(hostileAdd)].find((e) =>
+    foeOverlapsCircle(e, shot.pos, shot.hitRadius),
   );
   if (!target) return false;
   const targets =
     shot.impactRadius > 0
-      ? [...w.aliveBosses(), ...w.adds.filter(hostileAdd)].filter(
-          (e) => dist(e.pos, shot.pos) <= shot.impactRadius + e.radius,
+      ? [...w.aliveBosses(), ...w.adds.filter(hostileAdd)].filter((e) =>
+          foeOverlapsCircle(e, shot.pos, shot.impactRadius),
         )
       : [target];
   for (const foe of targets) {

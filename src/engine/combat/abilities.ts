@@ -1,3 +1,4 @@
+import { bossHurtVolumes, bossOverlapsCircle, foeOverlapsCircle } from './bossHurtVolumes';
 import { masonryEntry } from '../world/coverGeometry';
 import { damageOrigin } from './damageBonuses';
 import { weaponStyle, weaponWindup } from '../content/weaponTiming';
@@ -263,7 +264,7 @@ function applyDashLanding(world: World, p: Player, ab: PlayerAbilityDef, dir: Ve
   });
   for (const b of world.bosses) {
     if (b.hp <= 0) continue;
-    if (pointInCircle(b.pos, p.pos, radius, b.radius)) {
+    if (bossOverlapsCircle(b, p.pos, radius)) {
       damageBoss(world, p, b, ab.landingDamage, world.critRoll(p, ab));
       applyStrikeRiders(world, p.pos, b, ab, contacts);
     }
@@ -1683,7 +1684,9 @@ function resolveConeAt(
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;
-    const contact = contactAt(b.pos, b.radius);
+    const contact = bossHurtVolumes(b)
+      .map((v) => contactAt(v.pos, v.radius))
+      .find(Boolean);
     if (contact) {
       hitIds?.push(b.id);
       // item 5: a directional cone strike can crit AND backstab (rear arc).
@@ -1819,7 +1822,9 @@ export function resolveBurstAt(
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;
-    const contact = palmContact(from, origin, b.pos, radius + b.radius);
+    const contact = bossHurtVolumes(b)
+      .map((v) => palmContact(from, origin, v.pos, radius + v.radius))
+      .find(Boolean);
     if (contact) {
       hitIds?.push(b.id);
       const before = b.hp;
@@ -1912,7 +1917,7 @@ function resolveInfernalClaim(world: World, p: Player, ab: PlayerAbilityDef): vo
   });
   let primaryEffective = 0;
   for (const foe of [...world.aliveBosses(), ...world.adds.filter((a) => a.hp > 0 && !a.charm)]) {
-    if (dist(center, foe.pos) > radius + foe.radius) continue;
+    if (!foeOverlapsCircle(foe, center, radius)) continue;
     const before = foe.hp;
     if (world.bosses.includes(foe as Boss))
       damageBoss(world, p, foe as Boss, ab.damage, world.critRoll(p, ab));
@@ -3056,6 +3061,7 @@ export function resolveBossAbility(
     sourceId: boss.id,
     pos: { ...boss.pos },
     side: 'boss',
+    silentAnnouncement: ab.windup > 0,
     // item 63: carry the telegraph shape + damage so the FX layer can weigh the
     // cast-shake from data (any heavy expansion windup shakes, no fx.ts edit).
     shape: ab.shape,

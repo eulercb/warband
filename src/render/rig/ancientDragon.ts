@@ -43,7 +43,15 @@ export class DragonMotion {
     return Math.sin(t * Math.PI) * (1 - t) * 1.6;
   }
 
-  drawBack(g: Graphics, p: Project, r: number, time: number, ctx: RigDriveCtx, spec: RigSpec) {
+  drawBack(
+    tail: Graphics,
+    p: Project,
+    r: number,
+    time: number,
+    ctx: RigDriveCtx,
+    spec: RigSpec,
+    back: Graphics = tail,
+  ) {
     const down = ctx.state === 'downed';
     const { elevation = 0, landing } = ctx.dragonPose ?? {};
     const open = down ? -0.38 : this.spread;
@@ -52,77 +60,6 @@ export class DragonMotion {
     const hot = ctx.enraged ? 0xff9539 : 0xe95433;
     const bone = mixColor(ctx.color, ivory, ctx.flash * 0.55);
     const w = 0.032 * r;
-    for (const wing of spec.tentacles!) {
-      const side = Math.sign(wing.baseAngleDeg);
-      // Foreshorten the span as the wing rises, even when the dragon is facing the camera.
-      const at = (x: number, y: number, h = 0) =>
-        p(x - Math.max(0, h) * 0.5, side * (y - Math.abs(h) * 0.6), h * 0.7);
-      // Wrist leads the downstroke. Long fingers trail it and fan out under tension.
-      const flex = down ? 0 : Math.sin(time * 6.7 - 0.82) * elevation;
-      const breath = down ? 0 : Math.sin(time * wing.sinFreq) * 0.06;
-      const root = at(0.39, 0.42);
-      const elbow = at(-0.36, 1.02 + 0.29 * open, 0.13 * beat);
-      const wrist = at(0.18 + 0.44 * open, 1.54 + open * 0.69 + breath, 0.47 * beat + 0.22 * flare);
-      const tips = [
-        at(-1.28 + 1.2 * open, 2.06 + open * 1.17 + breath + 0.21 * flare, 0.67 * flex),
-        at(-1.87 + 0.49 * open, 1.91 + open * 0.92 + breath, 0.56 * flex),
-        at(-2.08 + 0.15 * open, 1.5 + open * 0.58, 0.4 * flex),
-        at(-1.89, 1.03 + open * 0.3, 0.21 * flex),
-        at(-0.62, 0.41),
-      ];
-      plate(g, 0x782335, w, root, elbow, wrist, tips[4]);
-      for (let i = 0; i < tips.length - 1; i++) {
-        const a = tips[i],
-          b = tips[i + 1];
-        const scallop = lerp(lerp(a, b, 0.5), wrist, 0.25 + 0.06 * open);
-        g.moveTo(wrist.x, wrist.y)
-          .lineTo(a.x, a.y)
-          .quadraticCurveTo(scallop.x, scallop.y, b.x, b.y)
-          .closePath()
-          .fill({ color: i % 2 ? 0x902438 : 0xa52c39, alpha: 0.93 })
-          .stroke({ color: ink, width: w * 1.5, join: 'round' });
-        const edge = lerp(lerp(a, b, 0.5), scallop, 0.64);
-        plate(
-          g,
-          mixColor(hot, ink, 0.14 + 0.05 * i),
-          0,
-          lerp(wrist, a, 0.28),
-          lerp(a, wrist, 0.09),
-          edge,
-          lerp(b, wrist, 0.13),
-        );
-        const rib = lerp(wrist, a, 0.96);
-        if (i > 0) {
-          // Secondary creases radiate from the knuckle through each panel.
-          const fold = lerp(lerp(a, b, 0.5), wrist, 0.38);
-          plate(g, hot, 0, lerp(wrist, a, 0.32), lerp(a, edge, 0.45), fold);
-        }
-        g.moveTo(wrist.x, wrist.y)
-          .lineTo(rib.x, rib.y)
-          .stroke({ color: bone, width: w * 0.75 });
-      }
-      for (const [color, width] of [
-        [ink, 0.21],
-        [bone, 0.14],
-        [0xff9954, 0.042],
-      ]) {
-        g.moveTo(root.x, root.y)
-          .lineTo(elbow.x, elbow.y)
-          .lineTo(wrist.x, wrist.y)
-          .lineTo(tips[0].x, tips[0].y)
-          .stroke({ color, width: r * width, join: 'round', cap: 'round' });
-      }
-      const tip = tips[0];
-      plate(g, ivory, w, lerp(tip, wrist, 0.14), lerp(tip, wrist, -0.16), lerp(tip, tips[1], 0.19));
-      plate(
-        g,
-        ivory,
-        w,
-        lerp(wrist, elbow, 0.16),
-        at(0.46 + open * 0.51, 1.69 + open * 0.72 + breath, 0.47 * beat + 0.22 * flare),
-        lerp(wrist, tips[0], 0.13),
-      );
-    }
     // Connected, overlapping tail plates. Propagate yaw toward the tip, so a
     // sudden about-face cannot leave the previous chain hanging over the face.
     const spine = spec.spine!;
@@ -139,7 +76,7 @@ export class DragonMotion {
       const at = (u: number, v: number) =>
         p(x + (nextX - x) * u - v * Math.sin(a), y + (nextY - y) * u + v * Math.cos(a));
       plate(
-        g,
+        tail,
         0x94263a,
         w,
         at(-0.3, -width * 1.17),
@@ -149,12 +86,153 @@ export class DragonMotion {
         at(-0.3, width * 1.17),
         at(-0.05, 0),
       );
-      plate(g, bone, 0, at(0, -width), at(0.89, -width * 0.8), at(1.14, 0), at(0, 0.52 * width));
-      plate(g, hot, w * 0.65, at(0, -width * 0.41), at(1.19, 0), at(0, width * 0.41));
+      plate(tail, bone, 0, at(0, -width), at(0.89, -width * 0.8), at(1.14, 0), at(0, 0.52 * width));
+      plate(tail, hot, w * 0.65, at(0, -width * 0.41), at(1.19, 0), at(0, width * 0.41));
       if (i === spine.segments - 1)
-        plate(g, ivory, w, at(0.7, 0), at(0.45, -0.16), at(1.68, 0), at(0.45, 0.16));
+        plate(tail, ivory, w, at(0.7, 0), at(0.45, -0.16), at(1.68, 0), at(0.45, 0.16));
       x = nextX;
       y = nextY;
+    }
+    const scale = mixColor(ctx.color, ivory, ctx.flash * 0.62);
+    const ridge = mixColor(scale, 0xffb564, 0.51);
+    const shadow = mixColor(scale, ink, 0.58);
+    // Shoulder mantle and overlapping vertebral scutes.
+    for (let i = 0; i < 5; i++) {
+      const x = -0.57 + i * 0.36;
+      const width = 0.44 + 0.24 * Math.sin(i * 0.9);
+      plate(
+        back,
+        shadow,
+        w,
+        p(x + 0.21, 0),
+        p(x, width),
+        p(x - 0.54, width * 1.02),
+        p(x - 0.29, 0),
+        p(x - 0.54, -width * 1.02),
+        p(x, -width),
+      );
+      plate(
+        back,
+        scale,
+        0,
+        p(x + 0.17, 0),
+        p(x, width * 0.83),
+        p(x - 0.39, width * 0.89),
+        p(x - 0.19, 0),
+        p(x - 0.39, -width * 0.89),
+        p(x, -width * 0.83),
+      );
+      plate(back, ridge, w, p(x + 0.18, 0), p(x, 0.17), p(x - 0.42, 0), p(x, -0.17));
+    }
+    for (const wing of spec.tentacles!) {
+      const side = Math.sign(wing.baseAngleDeg);
+      // Foreshorten the span as the wing rises, even when the dragon is facing the camera.
+      const arch = down ? 0 : 0.25 * (1 - open);
+      const at = (x: number, y: number, h = 0) =>
+        p(x - Math.max(0, h) * 0.5, side * (y - h * h * 0.87), h * 0.7 + arch * (y - 0.41));
+      // Wrist leads the downstroke. Long fingers trail it and fan out under tension.
+      const flex = down ? 0 : Math.sin(time * 6.7 - 0.82) * elevation;
+      const breath = down ? 0 : Math.sin(time * wing.sinFreq) * 0.06;
+      const root = p(0.34, side * 0.31);
+      const elbow = at(-0.39 + open * 0.21, 0.89 + 0.43 * open, 0.19 * beat);
+      const wristX = 0.09 + 0.53 * open + 0.13 * beat;
+      const wristY = 1.3 + open * 0.93 + breath;
+      const wristLift = 0.47 * beat + 0.22 * flare;
+      const wrist = at(wristX, wristY, wristLift);
+      const tips = [
+        at(-1.28 + 1.2 * open, 1.77 + open * 1.46 + breath + 0.21 * flare, 0.67 * flex),
+        at(-1.87 + 0.49 * open, 1.54 + open * 1.29 + breath, 0.56 * flex),
+        at(-2.08 + 0.15 * open, 1.24 + open * 0.84, 0.4 * flex),
+        at(-1.89, 0.84 + open * 0.49, 0.21 * flex),
+        at(-0.62, 0.41),
+      ];
+      plate(back, 0x782335, w, root, elbow, wrist, tips[4]);
+      for (let i = 0; i < tips.length - 1; i++) {
+        const a = tips[i],
+          b = tips[i + 1];
+        const scallop = lerp(lerp(a, b, 0.5), wrist, 0.25 + 0.06 * open);
+        back
+          .moveTo(wrist.x, wrist.y)
+          .lineTo(a.x, a.y)
+          .quadraticCurveTo(scallop.x, scallop.y, b.x, b.y)
+          .closePath()
+          .fill({ color: i % 2 ? 0x902438 : 0xa52c39, alpha: 0.93 })
+          .stroke({ color: ink, width: w * 1.5, join: 'round' });
+        const edge = lerp(lerp(a, b, 0.5), scallop, 0.64);
+        plate(
+          back,
+          mixColor(hot, ink, 0.14 + 0.05 * i),
+          0,
+          lerp(wrist, a, 0.28),
+          lerp(a, wrist, 0.09),
+          edge,
+          lerp(b, wrist, 0.13),
+        );
+        const rib = lerp(wrist, a, 0.96);
+        if (i > 0) {
+          // Secondary creases radiate from the knuckle through each panel.
+          const fold = lerp(lerp(a, b, 0.5), wrist, 0.38);
+          plate(back, hot, 0, lerp(wrist, a, 0.32), lerp(a, edge, 0.45), fold);
+        }
+        back
+          .moveTo(wrist.x, wrist.y)
+          .lineTo(rib.x, rib.y)
+          .stroke({ color: bone, width: w * 0.75 });
+      }
+      for (const [color, width] of [
+        [ink, 0.21],
+        [bone, 0.14],
+        [0xff9954, 0.042],
+      ]) {
+        back
+          .moveTo(root.x, root.y)
+          .lineTo(elbow.x, elbow.y)
+          .lineTo(wrist.x, wrist.y)
+          .lineTo(tips[0].x, tips[0].y)
+          .stroke({ color, width: r * width, join: 'round', cap: 'round' });
+      }
+      // The shoulder scale straddles the dorsal scutes and follows the upper arm.
+      const shoulder = lerp(root, elbow, 0.65);
+      plate(
+        back,
+        shadow,
+        w,
+        p(0.49, side * 0.27),
+        p(0.28, side * 0.57),
+        shoulder,
+        p(-0.15, side * 0.29),
+        p(0.16, side * 0.16),
+      );
+      plate(
+        back,
+        ridge,
+        0,
+        p(0.4, side * 0.29),
+        p(0.22, side * 0.46),
+        shoulder,
+        p(0.15, side * 0.26),
+      );
+      back
+        .circle(elbow.x, elbow.y, 0.12 * r)
+        .fill(bone)
+        .stroke({ color: ink, width: w });
+      const tip = tips[0];
+      plate(
+        back,
+        ivory,
+        w,
+        lerp(tip, wrist, 0.14),
+        lerp(tip, wrist, -0.16),
+        lerp(tip, tips[1], 0.19),
+      );
+      plate(
+        back,
+        ivory,
+        w,
+        lerp(wrist, elbow, 0.16),
+        at(wristX + 0.28 + 0.09 * open, wristY + 0.15 + 0.03 * open, wristLift),
+        lerp(wrist, tips[0], 0.13),
+      );
     }
   }
 }
@@ -204,34 +282,6 @@ export function drawDragonCrown(
   const scale = mixColor(ctx.color, ivory, ctx.flash * 0.62);
   const ridge = mixColor(scale, 0xffb564, 0.51);
   const shadow = mixColor(scale, ink, 0.58);
-  // Shoulder mantle and overlapping vertebral scutes.
-  for (let i = 0; i < 5; i++) {
-    const x = -0.57 + i * 0.36;
-    const width = 0.44 + 0.24 * Math.sin(i * 0.9);
-    plate(
-      g,
-      shadow,
-      w,
-      p(x + 0.21, 0),
-      p(x, width),
-      p(x - 0.54, width * 1.02),
-      p(x - 0.29, 0),
-      p(x - 0.54, -width * 1.02),
-      p(x, -width),
-    );
-    plate(
-      g,
-      scale,
-      0,
-      p(x + 0.17, 0),
-      p(x, width * 0.83),
-      p(x - 0.39, width * 0.89),
-      p(x - 0.19, 0),
-      p(x - 0.39, -width * 0.89),
-      p(x, -width * 0.83),
-    );
-    plate(g, ridge, w, p(x + 0.18, 0), p(x, 0.17), p(x - 0.42, 0), p(x, -0.17));
-  }
   // Wedge-shaped skull, swept horns, cheek spines and inset ember eyes.
   plate(
     g,

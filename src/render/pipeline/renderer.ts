@@ -1,3 +1,4 @@
+import { affixPrefix } from '../../engine/content/affixes';
 import { MUSTER_FACILITIES, MUSTER_SIGN } from '../../ui/state/musterLayout';
 import { drawMusterFacility, drawMusterSign } from './campVisuals';
 import { drawProjectedCover } from './projectedCover';
@@ -75,7 +76,7 @@ import {
   ROOM_FRAME_H,
 } from '../../engine/core/constants';
 import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
-import { abilityById, getMonster } from '../../engine/content/monsters';
+import { getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
 import { themeFor } from '../../engine/world/terrain';
 import { Camera } from './camera';
@@ -105,7 +106,7 @@ import { Particles } from '../sprites/particles';
 import { SPRITE_FLAGS, SPRITE_ATLAS_URL } from '../sprites/manifest';
 import { RigLayer } from '../rig/rigLayer';
 import { bossUsesRig, playerUsesRig, addUsesRig } from '../rig/registry';
-import { buffLabel } from '../overlays/buffGlyphs';
+import { buffBadges, buffLabel } from '../overlays/buffGlyphs';
 import { LightManager } from '../lighting/light';
 import { LIGHTING, AMBIENT_BY_THEME } from '../lighting/presets';
 import { pickMaxLights, probeDeviceCaps } from '../lighting/deviceTier';
@@ -145,6 +146,7 @@ export class Renderer {
   private readonly fx: Fx;
   private readonly balloons: Balloons;
   private readonly edgeLayer = new Graphics();
+  private readonly transitionLayer = new Graphics();
   private separated = false;
   private readonly sprites: SpriteLayer;
   private readonly rigs: RigLayer;
@@ -225,7 +227,7 @@ export class Renderer {
       this.balloons.container, // ability speech balloons, above everything
     );
 
-    app.stage.addChild(this.edgeLayer);
+    app.stage.addChild(this.edgeLayer, this.transitionLayer);
     this.camera.fit(app.screen.width, app.screen.height);
   }
 
@@ -330,6 +332,11 @@ export class Renderer {
     this.camera.update(dtMs);
     if (combat && local) this.camera.keepVisible(local.pos, 38);
     this.drawEdgeIndicators(state, combat);
+    this.transitionLayer.clear();
+    const shade = state.transitionShade ?? (state.entering ? this.entryShade(dtMs) : 0);
+    if (!state.entering) this.entryFadeMs = 0;
+    if (shade > 0)
+      this.transitionLayer.rect(0, 0, width, height).fill({ color: 0x09080d, alpha: shade });
     // Bake screen shake into the root container so world<->screen stays camera-only.
     this.root.position.set(this.camera.shakeOffset.x, this.camera.shakeOffset.y);
 
@@ -1215,6 +1222,12 @@ export class Renderer {
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
   }
 
+  private entryFadeMs = 0;
+  private entryShade(dtMs: number): number {
+    this.entryFadeMs += dtMs;
+    return Math.max(0, 1 - this.entryFadeMs / 420);
+  }
+
   private drawEdgeIndicators(state: RenderState, combat: boolean): void {
     const g = this.edgeLayer;
     g.clear();
@@ -1812,6 +1825,7 @@ export class Renderer {
         quarryLabels.size +
         rallyingBeats.length +
         (state.refuges?.length ?? 0) +
+        state.bosses.length * 4 +
         state.players.filter((p) => p.fontRecovery).length +
         state.players.filter((p) => p.faithWound || p.faithProtected).length +
         state.groundZones.filter((z) => z.revivalFont || z.rally).length +
@@ -1846,37 +1860,52 @@ export class Renderer {
         s.x,
         s.y - playerVisualHeadroom(p, p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale - 14,
       );
-      t.alpha = p.state === 'dead' ? 0.4 : 1;
+      t.alpha = p.departureAlpha ?? (p.state === 'dead' ? 0.4 : 1);
     }
 
     for (const boss of state.bosses) {
       const def = getMonster(boss.monsterId);
       const t = this.labels[i++];
-      const warning =
-        boss.action === 'windup' && boss.abilityId
-          ? abilityById(def, boss.abilityId)?.name
-          : undefined;
       const grounded = boss.action === 'recover' && boss.abilityId === 'dragonLanding';
-      if (!warning && !grounded && this.balloons.isActive(boss.id)) {
-        t.visible = false;
-        continue;
-      }
       t.visible = true;
       const name = boss.modName ? `${boss.modName} ${def.name}` : def.name;
       // item 1 — a constant flyer (def.flying) carries no timed 'flight' buff, so
       // surface its permanent airborne state as a no-countdown 🕊️ on the nameplate.
-      const badges = buffLabel(boss.buffs, 4, def.flying === true);
+      const badges =
+        boss.monsterId === 'dragon' ? '' : buffLabel(boss.buffs, 4, def.flying === true);
       const intent = forethoughtLabel(boss.monsterId, boss.forethought, boss.revealed);
       t.text = [
-        warning ? 'Incoming · ' + warning : name,
-        badges,
-        grounded ? 'Grounded' : warning ? undefined : intent,
+        name,
+        boss.monsterId === 'dragon'
+          ? [boss.phase === 'enraged' ? 'Enraged' : '', affixPrefix(boss.affixes)]
+              .filter(Boolean)
+              .join(' · ')
+          : badges,
+        grounded ? 'Grounded' : intent,
       ]
         .filter(Boolean)
         .join('\n');
       const s = this.camera.worldToScreen(boss.pos);
       t.position.set(s.x, s.y - def.radius * scale - 10);
       t.alpha = boss.hp > 0 ? 1 : 0.4; // a felled twin's corpse label fades
+      if (boss.monsterId === 'dragon' && boss.hp > 0) {
+        const statuses = boss.buffs
+          .filter((buff) => buff.remaining > 0)
+          .flatMap((buff) => buffBadges([buff], 1).map((badge) => ({ buff, ...badge })))
+          .slice(0, 4);
+        const y = t.y + 14;
+        for (const [index, status] of statuses.entries()) {
+          const x = s.x + (index - (statuses.length - 1) / 2) * 30;
+          const label = this.labels[i++];
+          label.visible = true;
+          label.alpha = 1;
+          label.text = status.glyph + status.secs;
+          label.position.set(x, y);
+          const f = Math.min(1, status.buff.remaining / (status.buff.duration ?? 5));
+          this.enemyStatusLayer.roundRect(x - 11, y + 2, 22, 3, 1).fill(0x25222b);
+          this.enemyStatusLayer.roundRect(x - 11, y + 2, 22 * f, 3, 1).fill(status.color);
+        }
+      }
     }
 
     for (const tot of totems) {

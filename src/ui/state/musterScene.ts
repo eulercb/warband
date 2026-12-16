@@ -9,7 +9,7 @@
  * standing on the rune can't flip-flop readiness.
  */
 import { World } from '../../engine/world/world';
-import { SIM_DT, CLASS_COLORS } from '../../engine/core/constants';
+import { SIM_DT, CLASS_COLORS, MUSTER_DEPARTURE_MS } from '../../engine/core/constants';
 import { getClass } from '../../engine/content/classes';
 import { dist } from '../../engine/core/torus';
 import type {
@@ -272,7 +272,12 @@ export class MusterScene {
   private departureAt: number | undefined;
   private departureFrom: Vec2 | undefined;
 
-  frame(nowMs: number, frozen = false, departing = false): RenderState {
+  frame(
+    nowMs: number,
+    frozen = false,
+    departing = false,
+    guests: readonly { classId: ClassId }[] = [],
+  ): RenderState {
     if (this.lastMs === 0) this.lastMs = nowMs;
     const dt = Math.min((nowMs - this.lastMs) / 1000, 0.25);
     this.acc += dt;
@@ -292,8 +297,12 @@ export class MusterScene {
       this.departureAt ??= nowMs;
       const hero = state.players[0];
       this.departureFrom ??= hero.pos;
-      const progress = Math.min(1, (nowMs - this.departureAt) / 950);
-      const gate = { x: HORN_POS.x, y: HORN_POS.y + 20 };
+      const elapsed = nowMs - this.departureAt;
+      const gate = { x: HORN_POS.x, y: HORN_POS.y - 18 };
+      state.transitionShade = Math.max(
+        0,
+        Math.min(1, (elapsed - (MUSTER_DEPARTURE_MS - 350)) / 230),
+      );
       if (!this.isHost) {
         state.stations.push({
           id: 2,
@@ -307,22 +316,41 @@ export class MusterScene {
           active: true,
         });
       }
-      const march = (from: Vec2, delay: number, lane: number) => {
-        const t = Math.max(0, (progress - delay) / (1 - delay));
+      const march = (from: Vec2, index: number) => {
+        const queue = { x: gate.x, y: gate.y + 100 + 39 * index };
+        const approach = Math.min(1, elapsed / 1050);
+        const t = approach * approach * (3 - 2 * approach);
+        const through = Math.max(0, elapsed - 1050);
+        const y = queue.y - Math.min(queue.y - gate.y, through * 0.174);
+        const fade = Math.min(1, Math.max(0, (gate.y + 41 - y) / 41));
+        const heading =
+          approach < 1 ? Math.atan2(queue.y - from.y, queue.x - from.x) : -Math.PI / 2;
         return {
-          pos: { x: from.x + (gate.x + lane - from.x) * t, y: from.y + (gate.y - from.y) * t },
-          aim: { x: gate.x + lane - from.x, y: gate.y - from.y },
+          pos: { x: from.x + (queue.x - from.x) * t, y: from.y + (y - from.y) * t },
+          aim: { x: Math.cos(heading), y: Math.sin(heading) },
+          departureAlpha: 1 - fade,
         };
       };
-      Object.assign(hero, march(this.departureFrom, 0, 0));
+      Object.assign(hero, march(this.departureFrom, 0));
+      guests.forEach(({ classId }, index) => {
+        state.stations!.push({
+          id: 900 + index,
+          kind: 'removebot',
+          pos: { x: RUNE_POS.x + 62 * (index - 1), y: RUNE_POS.y + 64 },
+          radius: 24,
+          triggerRadius: 0,
+          actor: { classId, facing: 0, activity: 'depart' },
+        });
+      });
       let follower = 0;
       for (const station of state.stations) {
         if (station.kind !== 'removebot' || !station.actor) continue;
-        const step = march(station.pos, 0.08 * ++follower, (follower - 2) * 22);
+        const step = march(station.pos, ++follower);
         station.pos = step.pos;
         station.actor = {
           ...station.actor,
           activity: 'depart',
+          departureAlpha: step.departureAlpha,
           facing: Math.atan2(step.aim.y, step.aim.x),
         };
         station.label = '';

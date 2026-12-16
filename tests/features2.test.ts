@@ -103,6 +103,7 @@ describe('obstacles block ranged attacks', () => {
   it('wraps an arrow at the new vertical seam with its travel budget intact', () => {
     const w = ranger();
     w.boss!.pos = { x: 800, y: 100 };
+    w.boss!.facing = 0; // Keep the tail base clear of the seam during the wrap assertion.
     w.boss!.decisionTimer = 999;
     const shot = { ...arrow(w), pos: { x: 800, y: ARENA_H - 18 }, vel: { x: 0, y: 700 } };
     w.projectiles = [shot];

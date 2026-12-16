@@ -531,6 +531,7 @@ export function drawBossOverlay(
   const def = getMonster(b.monsterId);
   const r = def.radius * scale;
   const { x, y } = screen;
+  if (b.monsterId === 'dragon') return;
 
   drawBuffGlows(g, x, y, r, b.buffs, timeSec, def.flying === true);
 
