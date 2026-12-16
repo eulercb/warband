@@ -218,6 +218,8 @@ export class SnapshotInterpolator {
       tick: carry.tick,
       entering: carry.entering,
       entryReady: carry.entryReady,
+      entryReveal: carry.entryReveal,
+      entryGreeting: carry.entryGreeting,
       seed: carry.seed,
       players,
       bosses,

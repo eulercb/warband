@@ -295,7 +295,6 @@ export const MATERIAL_TEXTURE_NAMES = [
   'fireball-burst',
   'meteor-impact',
   'frost-nova',
-  'body-frost',
   'wind-gust',
   'wind-vortex',
   'volcanic-eruption',
@@ -983,9 +982,7 @@ export class Fx {
         case 'victory': {
           // The fight is won — kick off a procedural fireworks celebration that
           // update() keeps feeding for a couple of seconds (the victory lap).
-          this.celebration = { age: 0, dur: 2.6, sinceLast: 0, center: { ...e.pos } };
-          camera.addShake(12);
-          this.spawnFloater(e.pos, 'VICTORY!', 0xffe066);
+          this.celebration = { age: -(e.delay ?? 0), dur: 2.6, sinceLast: 0, center: { ...e.pos } };
           break;
         }
         case 'defeat': {
@@ -1088,7 +1085,10 @@ export class Fx {
   private updateCelebration(dt: number): void {
     const c = this.celebration;
     if (!c) return;
+    const announced = c.age > 0;
     c.age += dt;
+    if (c.age <= 0) return;
+    if (!announced) this.spawnFloater(c.center, 'VICTORY!', 0xffe066);
     c.sinceLast += dt;
     if (c.age >= c.dur) {
       this.celebration = null;
@@ -2080,37 +2080,6 @@ export class Fx {
       radius * 1.48,
       Math.min(1, remaining * 3) * (pending ? 0.4 : 0.92),
     );
-  }
-
-  drawBodyFrost(center: Vec2, rx: number, ry: number, seconds: number, remaining: number): void {
-    const frameCount = MATERIAL_COLS * MATERIAL_ROWS;
-    const age = (seconds * 8) % frameCount;
-    const mix = age % 1;
-    const frame = Math.floor(age);
-    const alpha = Math.min(1, remaining * 8);
-    this.drawMaterial(
-      'body-frost',
-      center,
-      rx,
-      0,
-      (frame + 0.1) / frameCount,
-      undefined,
-      0xffffff,
-      ry,
-      alpha * (1 - mix),
-    );
-    if (mix > 0.01)
-      this.drawMaterial(
-        'body-frost',
-        center,
-        rx,
-        0,
-        (((frame + 1) % frameCount) + 0.1) / frameCount,
-        undefined,
-        0xffffff,
-        ry,
-        alpha * mix,
-      );
   }
 
   /** Draw one ability area cue (cone / circle / line) fading over its life. */
@@ -4276,26 +4245,5 @@ function drawMoltenRupture(
         Math.max(1.4, size * (0.28 - spark * 0.07)),
       ).fill({ color: spark === 1 ? 0xfff0a4 : 0xff953e, alpha: fade * 0.9 });
     }
-  }
-}
-
-export function drawFrozenBody(
-  g: Graphics,
-  c: Vec2,
-  rx: number,
-  ry: number,
-  time: number,
-  remaining: number,
-): void {
-  const alpha = Math.min(1, remaining * 8);
-  for (let i = 0; i < 7; i++) {
-    const phase = (time * 0.53 + i / 7) % 1;
-    const drift = Math.sin(i * 2.4 + phase * 2);
-    const x = c.x + drift * rx * 0.65;
-    const y = c.y + (1 - phase * 1.9) * ry;
-    g.ellipse(x, y, rx * (0.28 + phase * 0.26), ry * 0.17).fill({
-      color: i % 2 ? 0x8ec8ee : 0xd6f5ff,
-      alpha: Math.sin(phase * Math.PI) * alpha * 0.12,
-    });
   }
 }

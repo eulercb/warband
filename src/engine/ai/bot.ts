@@ -1,5 +1,5 @@
 import { isFlying } from '../combat/combat';
-import { coverClearance } from '../world/coverGeometry';
+import { coverClearance, segmentHitsCover } from '../world/coverGeometry';
 import { terrainEscape, terrainOverlaps } from '../world/terrain';
 import { meleeMomentumTime } from '../content/martialRules';
 /**
@@ -252,7 +252,7 @@ export function computeBotInput(
     const toAlly = sub(downed.pos, bot.pos);
     const d = len(toAlly);
     const inReviveRange = d <= 55 + bot.radius + downed.radius; // ~REVIVE_RANGE
-    const move = inReviveRange ? { x: 0, y: 0 } : clampMove(toAlly);
+    const move = inReviveRange ? { x: 0, y: 0 } : steerRoute(world, bot, toAlly);
     const want: ButtonState = { ...NO_BUTTONS, revive: true };
     return { seq, move, aim, buttons: edge(want, bot.prevButtons) };
   }
@@ -263,11 +263,11 @@ export function computeBotInput(
   // --- Movement: flee danger, else position for the class role. ---
   let move: Vec2;
   if (inDanger) {
-    move = clampMove(avoidSlowingTerrain(world, bot, danger));
+    move = steerRoute(world, bot, danger, true);
   } else {
     let desired = positioning(bot, boss ? boss.pos : focus, personality);
     desired = vadd(desired, wanderDrift(personality, seq));
-    move = clampMove(avoidObstacles(world, bot, avoidSlowingTerrain(world, bot, desired)));
+    move = steerRoute(world, bot, desired);
   }
 
   // --- Ability desires per class (gated later by cooldown-aware edge). ---
@@ -347,62 +347,71 @@ function positioning(bot: Player, focus: Vec2 | null, p: BotPersonality): Vec2 {
   return vscale({ x: -dir.y, y: dir.x }, 0.4);
 }
 
-/**
- * Nudge a desired move so the bot slides around solid cover instead of grinding
- * into it (obstacles now block movement — see world.separateAndClamp). Adds a
- * perpendicular component when heading into a nearby obstacle.
- */
-function avoidObstacles(world: World, bot: Player, move: Vec2): Vec2 {
-  if (world.obstacles.length === 0) return move;
-  let out = move;
-  for (const o of world.obstacles) {
-    const toObs = sub(o.pos, bot.pos);
-    const d = len(toObs);
-    if (coverClearance(o, bot.pos) > bot.radius + 40 || d < 1e-3) continue;
-    const dir = safeDir(toObs, { x: 1, y: 0 });
-    // Only steer if we're actually heading toward it.
-    if (dir.x * out.x + dir.y * out.y <= 0) continue;
-    const perp = { x: -dir.y, y: dir.x };
-    // Push away + sideways so we round the obstacle.
-    out = vadd(out, vadd(vscale(dir, -0.8), vscale(perp, 0.8)));
+/** Remember a detour until the direct lane has been clear for several updates. */
+const detours = new WeakMap<Player, { angle: number; clear: number }>();
+const turns = [0, 0.52, -0.52, 1.04, -1.04, 1.57, -1.57, 2.09, -2.09];
+
+function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false): Vec2 {
+  const move = clampMove(movement);
+  const magnitude = len(move);
+  if (magnitude < 0.01) {
+    detours.delete(bot);
+    return move;
   }
-  return out;
+  const intended = Math.atan2(move.y, move.x);
+  const terrain = isFlying(bot)
+    ? []
+    : world.terrain.filter(
+        (patch) =>
+          !escaping || patch.damagePerTick <= 0 || !terrainEscape(patch, bot.pos, bot.radius + 24),
+      );
+  if (terrain.length === 0 && world.obstacles.length === 0) {
+    detours.delete(bot);
+    return move;
+  }
+  const previous = escaping ? undefined : detours.get(bot);
+  const obstruction = (angle: number) => {
+    const heading = { x: Math.cos(angle), y: Math.sin(angle) };
+    const near = vadd(bot.pos, vscale(heading, 44));
+    const far = vadd(bot.pos, vscale(heading, 100));
+    let cost = 0;
+    for (const cover of world.obstacles) {
+      const start = coverClearance(cover, bot.pos);
+      const margin = bot.radius + 3;
+      if (start <= margin && coverClearance(cover, near) > start + 2) continue;
+      if (segmentHitsCover(cover, bot.pos, near, margin)) cost += 18;
+      else if (segmentHitsCover(cover, near, far, margin)) cost += 5;
+    }
+    for (const patch of terrain) {
+      const slow = 1 - patch.slowMult;
+      const damage = patch.damagePerTick > 0 ? 3.4 : 0;
+      if (terrainOverlaps(patch, near, bot.radius * 0.6)) cost += slow + damage;
+      if (terrainOverlaps(patch, far, bot.radius * 0.6)) cost += 0.65 * (slow + damage);
+    }
+    return cost;
+  };
+  const direct = obstruction(intended);
+  if (direct === 0 && (!previous || ++previous.clear >= 8)) {
+    detours.delete(bot);
+    return move;
+  }
+  const momentum = (angle: number) => (previous ? 1.5 * (1 - Math.cos(angle - previous.angle)) : 0);
+  let angle = intended;
+  let best = direct + momentum(intended);
+  for (const turn of turns.slice(1)) {
+    const candidate = intended + turn;
+    const score = obstruction(candidate) + 0.37 * Math.abs(turn) + momentum(candidate);
+    if (score >= best) continue;
+    angle = candidate;
+    best = score;
+  }
+  if (!escaping) detours.set(bot, { angle, clear: direct === 0 ? (previous?.clear ?? 0) : 0 });
+  return { x: Math.cos(angle) * magnitude, y: Math.sin(angle) * magnitude };
 }
 
 // ---------------------------------------------------------------------------
 // Danger avoidance (terrain, boss ground zones, boss telegraphs)
 // ---------------------------------------------------------------------------
-
-/** Prefer a nearby dry route without suppressing attacks or forcing escape skills. */
-function avoidSlowingTerrain(world: World, bot: Player, intended: Vec2): Vec2 {
-  if (len(intended) < 0.01 || isFlying(bot)) return intended;
-  const patches = world.terrain.filter((t) => t.damagePerTick <= 0 && t.slowMult < 1);
-  if (patches.length === 0) return intended;
-
-  const dir = safeDir(intended, { x: 1, y: 0 });
-  const side = { x: -dir.y, y: dir.x };
-  const cost = (heading: Vec2, penalty: number) => {
-    for (const distance of [45, 95]) {
-      const projected = vadd(bot.pos, vscale(heading, distance));
-      for (const patch of patches) {
-        if (terrainOverlaps(patch, projected, bot.radius * 0.65))
-          penalty += (1 - patch.slowMult) * (distance === 45 ? 1 : 0.7);
-      }
-    }
-    return penalty;
-  };
-  let steer = dir;
-  let best = cost(dir, 0);
-  if (best === 0) return intended;
-  for (const turn of [-0.95, 0.95, -1.4, 1.4]) {
-    const candidate = vadd(vscale(dir, Math.cos(turn)), vscale(side, Math.sin(turn)));
-    const alternative = cost(candidate, Math.abs(turn) * 0.29);
-    if (alternative >= best) continue;
-    best = alternative;
-    steer = candidate;
-  }
-  return vscale(steer, len(intended));
-}
 
 /**
  * If the bot is inside (or right at the edge of) something that will hurt it,

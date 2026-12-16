@@ -2,7 +2,7 @@ import { bossOverlapsCircle } from '../src/engine/combat/bossHurtVolumes';
 import { dist } from '../src/engine/core/torus';
 import { coverClearance } from '../src/engine/world/coverGeometry';
 import { expect, it } from 'vitest';
-import { ARENA_W } from '../src/engine/core/constants';
+import { ARENA_W, DRAGON_COLLAPSE_S } from '../src/engine/core/constants';
 import { World } from '../src/engine/world/world';
 
 it('announces the Dragon landing after flight, then leaves a stationary melee opening', () => {
@@ -92,6 +92,12 @@ it('walks the roster into the arena before advancing combat time', () => {
   expect(world.entering).toBe(true);
   expect(world.serialize().entryReady).toBeGreaterThan(0);
   expect(player.pos.y).toBeCloseTo(originalY - 76);
+  expect(world.serialize().entryReveal).toBe(0);
+  while ((world.serialize().entryGreeting ?? 0) === 0) world.step(0.05, new Map());
+  const ready = world.serialize();
+  expect(ready.entryReady).toBe(1);
+  expect(ready.entryReveal).toBe(1);
+  expect(ready.entryGreeting).toBeGreaterThan(0);
   while (world.entering) world.step(0.05, new Map());
   expect(player.pos.y).toBeCloseTo(originalY - 76);
   expect(world.elapsed).toBe(0);
@@ -114,4 +120,23 @@ it('resolves the Dragon core lengthwise instead of hitting the empty sides', () 
   dragon.facing = Math.PI / 2;
   expect(bossOverlapsCircle(dragon, { x: 1790, y: 615 }, 2)).toBe(true);
   expect(bossOverlapsCircle(dragon, { x: 105, y: 500 }, 2)).toBe(false);
+});
+
+it('holds only the presentation after the last Dragon dies', () => {
+  const world = new World({
+    monsterId: 'dragon',
+    seed: 34,
+    players: [{ peerId: 'a', classId: 'knight', name: 'Knight' }],
+  });
+  world.boss!.hp = 0;
+  world.step(0.05, new Map());
+  expect(world.finished).toBe(true);
+  expect(world.victoryDelay).toBe(DRAGON_COLLAPSE_S);
+  expect(world.events).toContainEqual(expect.objectContaining({ t: 'death', dragon: true }));
+  expect(world.events).toContainEqual(
+    expect.objectContaining({ t: 'victory', delay: DRAGON_COLLAPSE_S }),
+  );
+  const elapsed = world.elapsed;
+  world.step(0.05, new Map());
+  expect(world.elapsed).toBe(elapsed);
 });

@@ -73,6 +73,8 @@ const ENRAGE_TINT = 0xff3b30;
 
 export class CreatureRig {
   readonly view = new Container();
+  /** Visible creature only. Material filters must leave the contact shadow untouched. */
+  readonly bodyView = new Container();
 
   private readonly gGround = new Graphics();
   private readonly behindLimbC = new Container();
@@ -175,8 +177,8 @@ export class CreatureRig {
     private readonly baseRadius: number,
     lights: LightManager | null = null,
   ) {
-    this.view.addChild(
-      this.gGround,
+    this.view.addChild(this.gGround, this.bodyView);
+    this.bodyView.addChild(
       this.behindLimbC,
       this.gBehind,
       this.behindC,
@@ -818,7 +820,7 @@ export class CreatureRig {
       }
     }
     if (ctx.scaleArmor && !downed) drawScaleArmor(this.gDecor, project, R, ctx.scaleArmor);
-    const windupT = this.windupAmount(ctx);
+    const windupT = this.dragon && ctx.dragonGreeting != null ? 0 : this.windupAmount(ctx);
     const breathe = this.spec.idle
       ? 1 + this.spec.idle.breatheAmp * Math.sin(timeSec * this.spec.idle.breatheFreq)
       : 1;
@@ -853,14 +855,24 @@ export class CreatureRig {
     }
     if (this.spec.tentacles && !this.dragon) this.drawTentacles(R, timeSec, ctx);
     if (this.spec.legs) this.drawLegs(R, windupT, ctx, downed);
-    if (this.dragon) {
+    const dragon = this.dragon;
+    if (dragon) {
       const projectDragon = (x: number, y: number, lift = 0) => {
         const pt = this.bodyPoint({ x, y }, R);
-        pt.y += (this.dragon!.compression * 0.14 - lift) * R;
+        pt.y -= (dragon.bodyLift + lift) * R;
         return pt;
       };
-      this.dragon.drawBack(this.gBehind, projectDragon, R, timeSec, ctx, this.spec, this.gDecor);
-      drawDragonCrown(this.gDecor, projectDragon, R, ctx, windupT);
+      dragon.drawBack(this.gBehind, projectDragon, R, timeSec, ctx, this.spec, this.gDecor);
+      drawDragonCrown(
+        this.gDecor,
+        (x, y) => {
+          const head = dragon.headPoint(x, y);
+          return projectDragon(head.x, head.y, head.lift);
+        },
+        R,
+        ctx,
+        windupT,
+      );
     }
     if (this.spec.spine && !this.dragon) this.drawSpine(R, timeSec, bodyScale, ctx);
 
@@ -998,14 +1010,20 @@ export class CreatureRig {
 
   private drawBodyParts(R: number, bodyScale: number, downed: boolean, ctx: RigDriveCtx): void {
     for (const part of this.spec.parts) {
-      const p = this.bodyPoint(this.effLocal(part), R);
+      const local = this.effLocal(part);
+      const head =
+        this.dragon && (part.id === 'brow' || part.id === 'snout')
+          ? this.dragon.headPoint(local.x, local.y)
+          : undefined;
+      const p = this.bodyPoint(head ?? local, R);
       if (this.spec.garment && !downed) {
         p.y -= R * (part.id === 'head' || part.parent === 'head' ? 1.46 : 0.64);
       }
-      if (this.dragon) p.y += this.dragon.compression * 0.14 * R;
+      if (this.dragon) p.y -= (this.dragon.bodyLift + (head?.lift ?? 0)) * R;
+      const slump = this.dragon?.buckle ?? Number(downed);
       const rx = part.rx * R * bodyScale;
-      const ry = part.ry * R * bodyScale * (downed ? 0.72 : 1);
-      const alpha = downed ? 0.85 : 1;
+      const ry = part.ry * R * bodyScale * (1 - 0.28 * slump);
+      const alpha = 1 - 0.15 * slump;
       if (this.lit) {
         // Lit path: base colour excludes the flash (that rides the shader's white
         // pop instead), and the sphere imposter is drawn axis-aligned like the
@@ -1095,8 +1113,12 @@ export class CreatureRig {
       // Sort at the shoulder so a stepping paw never changes depth mid-stride.
       const near = this.dragon && shoulder.y > anchor.y;
       if (this.dragon) {
-        shoulder.y += this.dragon.compression * 0.14 * R;
-        pivot = { x: pivot.x, y: pivot.y + R * (0.29 - air * 0.13) };
+        shoulder.y -= this.dragon.bodyLift * R;
+        const slide = this.dragon.buckle * R * (i < 2 ? 0.46 : -0.29);
+        pivot = {
+          x: pivot.x + slide * this.cos,
+          y: pivot.y + slide * this.sin + R * (0.29 - air * 0.13),
+        };
       }
       const planted = clampToReach(pivot, shoulder, maxReach);
       // Front-leg raise telegraph: legs pointing forward lift during a windup.

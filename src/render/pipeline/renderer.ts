@@ -1,3 +1,5 @@
+import { arenaTextScale } from './arenaTextSize';
+import { FrostCoat } from './frostCoat';
 import { affixPrefix } from '../../engine/content/affixes';
 import { MUSTER_FACILITIES, MUSTER_SIGN } from '../../ui/state/musterLayout';
 import { drawMusterFacility, drawMusterSign } from './campVisuals';
@@ -82,7 +84,7 @@ import { themeFor } from '../../engine/world/terrain';
 import { Camera } from './camera';
 import { topBandFade, staggerOffset, rewardMarker, menuMarker } from './labelLayout';
 import { METEOR_LANE_SPACING } from '../../engine/combat/spellCombos';
-import { drawFrozenBody, Fx, MATERIAL_TEXTURE_NAMES, type MaterialTextures } from '../overlays/fx';
+import { Fx, MATERIAL_TEXTURE_NAMES, type MaterialTextures } from '../overlays/fx';
 import { drawRogueBindingWeb } from '../overlays/rogueVisuals';
 import { Balloons } from '../overlays/balloons';
 import {
@@ -153,6 +155,8 @@ export class Renderer {
   private readonly particles: Particles;
   private readonly lights: LightManager;
   private readonly labels: Text[] = [];
+  private readonly frost = new FrostCoat();
+  private readonly frozenGeometry = new Graphics();
   private rangerBites = new Map<number, AnimalStrike>();
   private wolfForms = new Set<number>();
   private moonForms = new Set<number>();
@@ -209,7 +213,8 @@ export class Renderer {
       this.zonesLayer,
       this.telegraphLayer,
       this.aimLayer, // local player's subtle aim/attack-area preview
-      this.entitiesLayer, // geometry bodies (flag-off actors)
+      this.entitiesLayer,
+      this.frozenGeometry, // geometry bodies (flag-off actors)
       this.sprites.container, // retained sprite bodies (flag-on actors)
       this.rigs.container, // retained articulated rig bodies (rig-opted actors)
       this.enemyConditionLayer, // body-bound conditions sit below labels and damage numbers
@@ -312,6 +317,14 @@ export class Renderer {
       combat,
     );
     const frame = frameOf(state);
+    const nearby = state.entering ? frameOf({ ...state, bosses: [] }) : frame;
+    const introduce = state.entryReveal ?? 0;
+    const eased = introduce * introduce * (3 - 2 * introduce);
+    const shift = sub(frame.center, nearby.center);
+    const entranceCenter = {
+      x: nearby.center.x + eased * shift.x,
+      y: nearby.center.y + eased * shift.y,
+    };
     const local = state.players.find((p) => p.id === state.localPlayerId && p.state !== 'dead');
     const { x: width, y: height } = this.camera.viewSize;
     const scale = this.camera.widestScale;
@@ -327,11 +340,20 @@ export class Renderer {
         );
       })
     );
-    this.camera.follow(this.separated && local ? local.pos : frame.center, dtMs);
-    this.camera.frameGroup(this.separated ? Infinity : frame.halfSpan);
+    this.camera.follow(
+      state.entering ? entranceCenter : this.separated && local ? local.pos : frame.center,
+      dtMs,
+    );
+    this.camera.frameGroup(
+      state.entering
+        ? nearby.halfSpan + eased * (frame.halfSpan - nearby.halfSpan)
+        : this.separated
+          ? Infinity
+          : frame.halfSpan,
+    );
     this.camera.update(dtMs);
     if (combat && local) this.camera.keepVisible(local.pos, 38);
-    this.drawEdgeIndicators(state, combat);
+    this.drawEdgeIndicators(state, combat && !state.entering);
     this.transitionLayer.clear();
     const shade = state.transitionShade ?? (state.entering ? this.entryShade(dtMs) : 0);
     if (!state.entering) this.entryFadeMs = 0;
@@ -427,15 +449,21 @@ export class Renderer {
     this.drawApparitions(state, now / 1000);
     this.drawTelegraph(state);
     this.drawAimPreview(state);
+    this.frost.begin(now / 1000);
     this.drawEntities(state, now); // geometry for flag-off, non-rig actors
     this.sprites.update(state, this.camera, now, dtMs); // sprites for flag-on actors
     this.rigs.update(state, this.camera, now, dtMs, this.wolfForms, this.druidGestures); // articulated rigs for rig-opted actors
     this.updateLights(dtMs); // cull + project the shared light set (after rig glows settle)
     this.drawOverlays(state, now); // vector bars/rings for sprite- and rig-driven actors
+    if (this.frozenGeometry.context.instructions.length > 0) this.frost.apply(this.frozenGeometry);
     this.drawProjectiles(state, now / 1000); // geometry for flag-off projectiles
     this.enemyStatusLayer.clear();
     this.enemyConditionLayer.clear();
-    const frost: { center: Vec2; rx: number; ry: number; remaining: number }[] = [];
+
+    for (const player of state.players) {
+      const rig = this.rigs.frostBody(player.id) ?? this.sprites.frostBody(player.id);
+      if (rig && player.buffs.some(hasBodyFrost)) this.frost.apply(rig);
+    }
     for (const target of [...state.bosses, ...state.adds]) {
       if (target.hp <= 0) continue;
       const at = this.camera.worldToScreen(target.pos);
@@ -477,25 +505,9 @@ export class Renderer {
         this.enemyStatusLayer.circle(x, y, 1.8).fill(0xffead0);
       }
       const bodyR = Math.max(9, radius * this.camera.scale);
-      const freeze = target.buffs.find((buff) => buff.visual === 'ice' && buff.remaining > 0);
-      if (freeze) {
-        const bounds = this.rigs.bodyBounds(target.id) ?? this.sprites.bodyBounds(target.id);
-        const center = bounds
-          ? {
-              x: (bounds.minX + bounds.maxX) / 2 - this.root.x,
-              y: (bounds.minY + bounds.maxY) / 2 - this.root.y,
-            }
-          : at;
-        const fitted =
-          bounds?.isPositive &&
-          Math.hypot(center.x - at.x, center.y - at.y) <= bodyR * 0.85 &&
-          bounds.width < bodyR * 4.5 &&
-          bounds.height < bodyR * 3.5;
-        const rx = fitted ? Math.max(bodyR * 0.89, bounds.width * 0.55) : bodyR;
-        const ry = fitted ? Math.max(bodyR, bounds.height * 0.58) : bodyR * 1.16;
-        const focus = fitted ? center : { x: at.x, y: at.y - bodyR * 0.19 };
-        frost.push({ center: focus, rx, ry, remaining: freeze.remaining });
-        drawFrozenBody(this.enemyConditionLayer, focus, rx, ry, now / 1000, freeze.remaining);
+      if (target.buffs.some(hasBodyFrost)) {
+        const body = this.rigs.frostBody(target.id) ?? this.sprites.frostBody(target.id);
+        if (body) this.frost.apply(body);
       }
       const web = target.buffs.find((buff) => buff.visual === 'rogueWeb' && buff.remaining > 0);
       if (web) drawRogueBindingWeb(this.enemyConditionLayer, at, bodyR, now / 1000, web.remaining);
@@ -993,8 +1005,6 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
-    for (const ice of frost)
-      this.fx.drawBodyFrost(ice.center, ice.rx, ice.ry, now / 1000, ice.remaining);
     const falseQuarries = new Map<string, NonNullable<RenderState['apparitions']>[number]>();
     const directedOrigins = new Set<string>();
     for (const apparition of state.apparitions ?? []) {
@@ -1112,6 +1122,7 @@ export class Renderer {
     this.rigs.destroy();
     this.particles.destroy();
     this.balloons.destroy();
+    this.frost.destroy();
     this.app.destroy(true);
   }
 
@@ -1579,13 +1590,21 @@ export class Renderer {
   private drawEntities(state: RenderState, nowMs: number): void {
     const g = this.entitiesLayer;
     g.clear();
+    this.frozenGeometry.clear();
     const scale = this.camera.scale;
     const timeSec = nowMs / 1000;
 
     if (!SPRITE_FLAGS.add) {
       for (const a of state.adds) {
         if (addUsesRig(a)) continue;
-        drawAdd(g, a, this.camera.worldToScreen(a.pos), scale, this.fx.flashAmount(a.id), timeSec);
+        drawAdd(
+          a.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
+          a,
+          this.camera.worldToScreen(a.pos),
+          scale,
+          this.fx.flashAmount(a.id),
+          timeSec,
+        );
       }
     }
     // Bosses below players so downed/standing players stay readable on top.
@@ -1593,7 +1612,7 @@ export class Renderer {
       for (const boss of state.bosses) {
         if (bossUsesRig(boss)) continue;
         drawBoss(
-          g,
+          boss.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
           boss,
           this.camera.worldToScreen(boss.pos),
           scale,
@@ -1606,7 +1625,7 @@ export class Renderer {
       for (const p of state.players) {
         if (p.form || playerUsesRig(p) || this.wolfForms.has(p.id)) continue; // rig draws the body (dead → geometry ghost here)
         drawPlayer(
-          g,
+          p.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
           p,
           this.camera.worldToScreen(p.pos),
           scale,
@@ -1684,7 +1703,7 @@ export class Renderer {
           p.weaponWindup?.angle ??
           Math.atan2(p.aim.y, p.aim.x);
         drawCompanion(
-          g,
+          p.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
           { pos: p.pos, facing: aim, attacking: false, bondReady: false },
           p.rangerPounce
             ? {
@@ -1708,7 +1727,7 @@ export class Renderer {
       if (p.form === 'moonBear' && p.state === 'alive') {
         const pose = this.druidGestures.get(p.id);
         drawMoonBear(
-          g,
+          p.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
           p,
           body,
           scale,
@@ -1810,6 +1829,7 @@ export class Renderer {
     const loot = state.loot ?? [];
     const vortex = state.vortex ?? null;
     const stations = state.stations ?? [];
+    const textScale = arenaTextScale();
     const guided = state.players.find((p) => p.id === state.localPlayerId && p.guidance);
     const nightmares = (state.apparitions ?? []).filter((a) => a.mode === 'fear');
     const quarryLabels = new Map<string, Vec2>();
@@ -1840,6 +1860,26 @@ export class Renderer {
         Number(musterHall),
     );
     const scale = this.camera.scale;
+    for (const label of this.labels) label.scale.set(textScale);
+    const nameplates: { x: number; y: number; width: number; height: number }[] = [];
+    const placeHeroLabel = (text: Text, center: Vec2) => {
+      const width = text.width + 4;
+      const height = text.height + 3;
+      const x = Math.max(width / 2, Math.min(this.camera.viewSize.x - width / 2, center.x));
+      let y = center.y;
+      for (let pass = 0; pass < nameplates.length + 1; pass++) {
+        const overlap = nameplates.find(
+          (plate) =>
+            Math.abs(plate.x - x) < (plate.width + width) / 2 &&
+            y > plate.y - plate.height &&
+            y - height < plate.y,
+        );
+        if (!overlap) break;
+        y = overlap.y - overlap.height;
+      }
+      nameplates.push({ x, y, width, height });
+      text.position.set(x, y);
+    };
     let i = 0;
 
     for (const p of state.players) {
@@ -1856,10 +1896,10 @@ export class Renderer {
         p.state === 'alive' ? buffLabel(p.buffs.filter((b) => b.kind !== 'silence')) : '';
       t.text = badges ? `${p.name}\n${badges}` : p.name;
       const s = this.camera.worldToScreen(p.pos);
-      t.position.set(
-        s.x,
-        s.y - playerVisualHeadroom(p, p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale - 14,
-      );
+      placeHeroLabel(t, {
+        x: s.x,
+        y: s.y - playerVisualHeadroom(p, p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale - 14,
+      });
       t.alpha = p.departureAlpha ?? (p.state === 'dead' ? 0.4 : 1);
     }
 
@@ -1893,17 +1933,21 @@ export class Renderer {
           .filter((buff) => buff.remaining > 0)
           .flatMap((buff) => buffBadges([buff], 1).map((badge) => ({ buff, ...badge })))
           .slice(0, 4);
-        const y = t.y + 14;
+        const y = t.y + 14 * textScale;
         for (const [index, status] of statuses.entries()) {
-          const x = s.x + (index - (statuses.length - 1) / 2) * 30;
+          const x = s.x + (index - (statuses.length - 1) / 2) * 30 * textScale;
           const label = this.labels[i++];
           label.visible = true;
           label.alpha = 1;
           label.text = status.glyph + status.secs;
           label.position.set(x, y);
           const f = Math.min(1, status.buff.remaining / (status.buff.duration ?? 5));
-          this.enemyStatusLayer.roundRect(x - 11, y + 2, 22, 3, 1).fill(0x25222b);
-          this.enemyStatusLayer.roundRect(x - 11, y + 2, 22 * f, 3, 1).fill(status.color);
+          this.enemyStatusLayer
+            .roundRect(x - 11 * textScale, y + 2, 22 * textScale, 3 * textScale, 1)
+            .fill(0x25222b);
+          this.enemyStatusLayer
+            .roundRect(x - 11 * textScale, y + 2, 22 * f * textScale, 3 * textScale, 1)
+            .fill(status.color);
         }
       }
     }
@@ -2194,4 +2238,8 @@ function frameOf(state: RenderState): { center: Vec2; halfSpan: number; points: 
     if (d > halfSpan) halfSpan = d;
   }
   return { center: wrapPos(avg), halfSpan, points: pts };
+}
+
+function hasBodyFrost(buff: { visual?: string; remaining: number }): boolean {
+  return buff.visual === 'ice' && buff.remaining > 0;
 }

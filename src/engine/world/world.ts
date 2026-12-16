@@ -1,6 +1,13 @@
 import { bossHurtVolumes, bossOverlapsCircle } from '../combat/bossHurtVolumes';
 import { clamp } from '../core/math';
-import { ARENA_ENTRY_WALK_S, ARENA_ENTRY_READY_S } from '../core/constants';
+import {
+  ARENA_ENTRY_WALK_S,
+  ARENA_ENTRY_READY_S,
+  ARENA_ENTRY_HOLD_S,
+  ARENA_ENTRY_GREETING_S,
+  ARENA_ENTRY_REFRAME_S,
+  DRAGON_COLLAPSE_S,
+} from '../core/constants';
 import { coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
@@ -618,6 +625,7 @@ export class World {
   arena = { w: ARENA_W, h: ARENA_H };
   tick = 0;
   private entranceRemaining = 0;
+  victoryDelay = 0;
 
   get entering(): boolean {
     return this.entranceRemaining > 0;
@@ -708,7 +716,7 @@ export class World {
     this.corruptionTimer = this.corruptionEnabled ? firstCorruptionDelay(this) : 0;
     this.spawnPlayers(init.players);
     if (init.entrance) {
-      this.entranceRemaining = ARENA_ENTRY_WALK_S + ARENA_ENTRY_READY_S;
+      this.entranceRemaining = ARENA_ENTRY_WALK_S + ARENA_ENTRY_HOLD_S;
       for (const p of this.players) {
         p.pos.y += 76;
         p.aim = { x: 0, y: -1 };
@@ -1331,11 +1339,11 @@ export class World {
     this.events = [];
     this.huntWalks.clear();
     if (this.entering) {
-      const step = Math.min(dt, Math.max(0, this.entranceRemaining - ARENA_ENTRY_READY_S));
+      const step = Math.min(dt, Math.max(0, this.entranceRemaining - ARENA_ENTRY_HOLD_S));
       for (const p of this.players) {
         p.pos.y -= (76 / ARENA_ENTRY_WALK_S) * step;
         const boss = this.bosses[0];
-        if (boss && this.entranceRemaining <= ARENA_ENTRY_READY_S) {
+        if (boss && this.entranceRemaining <= ARENA_ENTRY_HOLD_S) {
           p.aim = normalize(sub(boss.pos, p.pos));
           boss.facing = Math.atan2(-p.aim.y, -p.aim.x);
         }
@@ -4269,7 +4277,13 @@ export class World {
       // "wins" or "loses" the menu.
       for (const b of this.bosses) {
         if (b.hp <= 0) {
-          this.events.push({ t: 'death', id: b.id, kind: 'boss', pos: { ...b.pos } });
+          this.events.push({
+            t: 'death',
+            id: b.id,
+            kind: 'boss',
+            pos: { ...b.pos },
+            ...(b.monsterId === 'dragon' && { dragon: true }),
+          });
           b.hp = b.maxHp;
           b.phase = 'normal';
           this.events.push({ t: 'dummyReset', id: b.id, pos: { ...b.pos } });
@@ -4291,7 +4305,13 @@ export class World {
           b.action.kind = 'idle';
           b.action.abilityId = null;
           b.action.remaining = 0;
-          this.events.push({ t: 'death', id: b.id, kind: 'boss', pos: { ...b.pos } });
+          this.events.push({
+            t: 'death',
+            id: b.id,
+            kind: 'boss',
+            pos: { ...b.pos },
+            ...(b.monsterId === 'dragon' && { dragon: true }),
+          });
         }
       } else {
         anyBossAlive = true;
@@ -4302,7 +4322,17 @@ export class World {
       this.outcome = 'victory';
       this.endMs = this.elapsed * 1000;
       const center = this.bosses[0] ? { ...this.bosses[0].pos } : { x: 0, y: 0 };
-      this.events.push({ t: 'victory', pos: center });
+      const fallenDragon = this.bosses.find(
+        (boss) =>
+          boss.monsterId === 'dragon' &&
+          this.events.some((event) => event.t === 'death' && event.id === boss.id),
+      );
+      this.victoryDelay = fallenDragon ? DRAGON_COLLAPSE_S : 0;
+      this.events.push({
+        t: 'victory',
+        pos: center,
+        ...(this.victoryDelay > 0 && { delay: this.victoryDelay }),
+      });
       return;
     }
     // Hardcore kill-DEADLINE (items 11/21/24/27): past the deadline the band is no
@@ -4798,7 +4828,18 @@ export class World {
       tick: this.tick,
       entering: this.entering || undefined,
       entryReady: this.entering
-        ? clamp(1 - this.entranceRemaining / ARENA_ENTRY_READY_S, 0, 1)
+        ? clamp((ARENA_ENTRY_HOLD_S - this.entranceRemaining) / ARENA_ENTRY_READY_S, 0, 1)
+        : undefined,
+      entryReveal: this.entering
+        ? clamp(
+            (ARENA_ENTRY_REFRAME_S + ARENA_ENTRY_GREETING_S - this.entranceRemaining) /
+              ARENA_ENTRY_REFRAME_S,
+            0,
+            1,
+          )
+        : undefined,
+      entryGreeting: this.entering
+        ? clamp(1 - this.entranceRemaining / ARENA_ENTRY_GREETING_S, 0, 1)
         : undefined,
       seed: this.seed,
       players: this.players.map((p) => this.playerView(p, waveCover.get(p) ?? [])),

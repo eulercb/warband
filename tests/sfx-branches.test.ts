@@ -269,6 +269,12 @@ describe('Sfx: throttle guards collapse a repeated event to one voice set', () =
     { name: 'hit (player)', ev: hit('player'), osc: 1, noise: 0 },
     { name: 'heal', ev: heal(), osc: 2, noise: 0 },
     { name: 'death (boss)', ev: death('boss'), osc: 1, noise: 1 },
+    {
+      name: 'death (Dragon)',
+      ev: { t: 'death', kind: 'boss', id: 1, pos: P, dragon: true },
+      osc: 1,
+      noise: 1,
+    },
     { name: 'death (add)', ev: death('add'), osc: 1, noise: 0 },
     { name: 'death (player)', ev: death('player'), osc: 1, noise: 0 },
     { name: 'downed', ev: downed(), osc: 2, noise: 0 },

@@ -1,3 +1,4 @@
+import { setArenaTextSize, type ArenaTextSize } from '../../render/pipeline/arenaTextSize';
 import { normalizeGrandLoadout, type GrandLoadout } from '../../engine/content/grandSelections';
 /**
  * Warband — Zustand app/UI store. Holds app phase, room + lobby state, local
@@ -43,6 +44,18 @@ export const EMPTY_SF_LOADOUT: SfLoadout = {
 const NAME_KEY = 'warband.heroName.v1';
 const VOLUME_KEY = 'warband.volume.v1';
 const AUTOFIRE_KEY = 'warband.autofire.v1';
+const ARENA_TEXT_KEY = 'warband.arenaTextSize.v1';
+
+function loadArenaTextSize(): ArenaTextSize {
+  try {
+    const stored = localStorage.getItem(ARENA_TEXT_KEY);
+    if (stored === 'large' || stored === 'extraLarge') return stored;
+  } catch {
+    // Storage may be unavailable.
+  }
+  return 'standard';
+}
+
 const SHAKE_KEY = 'warband.screenShake.v1';
 
 /** Load the last hero name the player used (empty string if none / unavailable). */
@@ -245,6 +258,7 @@ export interface AppState {
   autofire: boolean;
   /** Accessibility: allow the camera to shake on heavy hits/casts (persisted). */
   screenShake: boolean;
+  arenaTextSize: ArenaTextSize;
   /** Whether the Controls (rebinding) overlay is open. */
   showControls: boolean;
 
@@ -313,6 +327,7 @@ export interface AppState {
   setVolume: (v: number) => void;
   setAutofire: (on: boolean) => void;
   setScreenShake: (on: boolean) => void;
+  setArenaTextSize: (size: ArenaTextSize) => void;
   setShowControls: (v: boolean) => void;
   /** Tear the session down and return to the main menu. */
   reset: () => void;
@@ -377,6 +392,7 @@ export const useStore = create<AppState>((set, get) => ({
   volume: loadVolume(),
   autofire: loadAutofire(),
   screenShake: loadScreenShake(),
+  arenaTextSize: loadArenaTextSize(),
   showControls: false,
 
   // Navigating always dismisses the transient Controls modal so it can't get
@@ -536,6 +552,15 @@ export const useStore = create<AppState>((set, get) => ({
     setShakeEnabled(screenShake);
     set({ screenShake });
   },
+  setArenaTextSize: (arenaTextSize) => {
+    try {
+      localStorage.setItem(ARENA_TEXT_KEY, arenaTextSize);
+    } catch {
+      // Apply for this session even if storage is unavailable.
+    }
+    setArenaTextSize(arenaTextSize);
+    set({ arenaTextSize });
+  },
   setShowControls: (showControls) => set({ showControls }),
 
   reset: () => {
@@ -593,3 +618,5 @@ export const useStore = create<AppState>((set, get) => ({
 // Sync the render-layer shake flag with the persisted preference at startup so a
 // player who turned screen shake off stays shake-free before touching any toggle.
 setShakeEnabled(useStore.getState().screenShake);
+
+setArenaTextSize(useStore.getState().arenaTextSize);

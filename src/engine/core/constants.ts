@@ -97,6 +97,11 @@ export const ROOM_FRAME_H = 1000;
 export const MUSTER_DEPARTURE_MS = 2700;
 export const ARENA_ENTRY_WALK_S = 0.9;
 export const ARENA_ENTRY_READY_S = 0.7;
+export const ARENA_ENTRY_REFRAME_S = 0.55;
+export const ARENA_ENTRY_GREETING_S = 0.95;
+export const ARENA_ENTRY_HOLD_S =
+  ARENA_ENTRY_READY_S + ARENA_ENTRY_REFRAME_S + ARENA_ENTRY_GREETING_S;
+export const DRAGON_COLLAPSE_S = 1.35;
 
 export const PLAYER_SPAWN_Y = 780;
 export const PLAYER_RADIUS = 16;

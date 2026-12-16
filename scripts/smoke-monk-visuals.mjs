@@ -148,17 +148,9 @@ try {
       function read() {
         const p = world.serialize().players[0];
         const frozen = foe.buffs.some((b) => b.source === 'freeze');
-        const bounds = frozen ? renderer.enemyConditionLayer.getLocalBounds() : null;
-        const center = frozen ? renderer.camera.worldToScreen(foe.pos) : null;
-        const iceTextured =
-          frozen &&
-          renderer.materialLayer.children.some(
-            (mesh) =>
-              mesh.visible &&
-              String(mesh.texture.source.resource?.src ?? mesh.texture.label).includes(
-                'body-frost',
-              ),
-          );
+        const frostedBody = renderer.rigs.frostBody(foe.id) ?? renderer.sprites.frostBody(foe.id);
+        const bounds = frozen ? frostedBody?.getBounds() : null;
+        const iceTextured = frozen && frostedBody?.filters?.includes(renderer.frost.filter);
         return {
           hp: foe.hp,
           moved: !!foe.shove,
@@ -170,16 +162,7 @@ try {
           sweep: p.palmSweep,
           frozen,
           iceTextured,
-          iceExtent:
-            bounds && center
-              ? Math.max(
-                  center.x - bounds.minX,
-                  bounds.maxX - center.x,
-                  center.y - bounds.minY,
-                  bounds.maxY - center.y,
-                ) /
-                (foe.radius * renderer.camera.scale)
-              : null,
+          iceBodyVisible: (bounds?.width ?? 0) > 0 && (bounds?.height ?? 0) > 0,
           areas: world.events.flatMap((e) => (e.t === 'skillArea' ? [e.area] : [])),
         };
       }
@@ -292,8 +275,11 @@ try {
         assert.ok(!contact.areas.some((a) => a.style === spec.style));
         if (spec.grand) {
           assert.ok(contact.frozen);
-          assert.ok(contact.iceExtent > 0.6 && contact.iceExtent < 4);
-          assert.ok(contact.iceTextured, 'The body-frost atlas must be visible during freeze');
+          assert.ok(contact.iceBodyVisible, 'The frozen creature must have a visible body');
+          assert.ok(
+            contact.iceTextured,
+            'The frost material must coat the rendered creature during freeze',
+          );
         }
         if (!capturedContact) await shot('contact');
         await page.evaluate(() => {

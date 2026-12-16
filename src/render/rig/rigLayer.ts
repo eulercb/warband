@@ -1,3 +1,4 @@
+import { DRAGON_COLLAPSE_S } from '../../engine/core/constants';
 import { whisperAfterimage } from '../pipeline/whisperVisuals';
 import { drawCompanion } from '../pipeline/companionVisuals';
 import { nearestWhisperTarget } from '../../engine/core/whisperTarget';
@@ -48,6 +49,7 @@ interface Node {
   spec: RigSpec;
   baseRadius: number;
   roomBeat?: number;
+  lastLivingElevation?: number;
   roomEnteredAt?: number;
   ground?: { world: Vec2; screen: Vec2; scale: number };
 }
@@ -126,8 +128,8 @@ export class RigLayer {
     return this.nodes.get(id)?.rig.freeHandScreen();
   }
 
-  bodyBounds(id: EntityId) {
-    return this.nodes.get(id)?.rig.view.getBounds();
+  frostBody(id: EntityId) {
+    return this.nodes.get(id)?.rig.bodyView;
   }
 
   readonly container = new Container();
@@ -153,6 +155,7 @@ export class RigLayer {
   }
 
   /** ms timestamp the current victory celebration started at, or null. */
+  private readonly dragonDeaths = new Map<EntityId, number>();
   private victoryAtMs: number | null = null;
 
   /** Trigger a weapon/attack swing on the caster's rig for each cast event;
@@ -160,9 +163,12 @@ export class RigLayer {
   ingestEvents(events: GameEvent[]): void {
     this.illusionEvents = events;
     for (const e of events) {
-      if (e.t === 'fightStart') this.victoryAtMs = null;
+      if (e.t === 'fightStart') {
+        this.victoryAtMs = null;
+        this.dragonDeaths.clear();
+      }
       if (e.t === 'victory') {
-        this.victoryAtMs = performance.now();
+        this.victoryAtMs = performance.now() + (e.delay ?? 0) * 1000;
       }
       // Hit-flash light (§7.1): a brief bright pop at each impact. The single
       // largest perceived-quality jump — every hit briefly lights its surroundings.
@@ -249,7 +255,9 @@ export class RigLayer {
   }
 
   celebrationTime(nowMs: number): number | undefined {
-    return this.victoryAtMs == null ? undefined : Math.max(0, nowMs - this.victoryAtMs) / 1000;
+    return this.victoryAtMs == null || nowMs < this.victoryAtMs
+      ? undefined
+      : (nowMs - this.victoryAtMs) / 1000;
   }
 
   /** Reconcile + drive one frame. Call after `ingestEvents`, before the overlay pass. */
@@ -279,12 +287,25 @@ export class RigLayer {
       const node = this.ensure(b.id, spec, def.radius);
       const scr = camera.worldToScreen(b.pos);
       const dead = b.hp <= 0;
+      if (dead && spec.id === 'dragon' && !this.dragonDeaths.has(b.id))
+        this.dragonDeaths.set(b.id, nowMs);
+      const collapseAt = this.dragonDeaths.get(b.id);
+      const collapse =
+        collapseAt === undefined
+          ? undefined
+          : Math.min(1, (nowMs - collapseAt) / (1000 * DRAGON_COLLAPSE_S));
       // item 7 — a FLYING boss (constant flyer OR a live flight buff) lifts off the
       // ground so its airborne state reads at a glance; z-order keeps the ground pos.
       const flying =
         !dead && (def.flying === true || (b.buffs?.some((bf) => bf.kind === 'flight') ?? false));
       const landing = !dead && b.abilityId === 'dragonLanding' && b.action === 'windup';
-      const elevation = landing ? 1 - (telegraphProgress(b.telegraph) ?? 0) : Number(flying);
+      const elevation =
+        collapse === undefined
+          ? landing
+            ? 1 - (telegraphProgress(b.telegraph) ?? 0)
+            : Number(flying)
+          : (node.lastLivingElevation ?? 0) * (1 - Math.min(1, collapse / 0.46));
+      if (!dead) node.lastLivingElevation = elevation;
       const bodyScr = { x: scr.x, y: scr.y - def.radius * scale * 0.45 * elevation };
       if (spec.id === 'dragon') {
         if (node.ground) {
@@ -297,25 +318,26 @@ export class RigLayer {
         node.ground = { world: { ...b.pos }, screen: scr, scale };
       }
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
+        dragonGreeting: state.entryGreeting,
+        dragonCollapse: collapse,
         dragonPose:
           spec.id === 'dragon'
             ? {
                 elevation,
                 landing,
                 spreading:
-                  Boolean(state.entryReady) ||
-                  (b.action === 'windup' &&
-                    (b.abilityId === 'takeFlight' || b.abilityId === 'wingGust')),
+                  b.action === 'windup' &&
+                  (b.abilityId === 'takeFlight' || b.abilityId === 'wingGust'),
               }
             : undefined,
         color: def.color,
         flash: this.fx.flashAmount(b.id),
         enraged: !dead && b.phase === 'enraged',
-        action: dead ? 'idle' : state.entryReady ? 'windup' : b.action,
+        action: dead ? 'idle' : state.entryGreeting ? 'windup' : b.action,
         telegraphT: dead
           ? 0
-          : state.entryReady
-            ? Math.sin(state.entryReady * Math.PI)
+          : state.entryGreeting && spec.id !== 'dragon'
+            ? Math.sin(state.entryGreeting * Math.PI)
             : telegraphProgress(b.telegraph),
         state: dead ? 'downed' : undefined,
       });
