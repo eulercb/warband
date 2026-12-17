@@ -1402,3 +1402,14 @@ it('keeps moving out of a boss field when already caught inside it', () => {
   }
   expect(bot.pos.x).toBeLessThan(z.pos.x - z.radius);
 });
+
+it('lets a bot already overlapping cover steer out instead of trapping it', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  bot.pos = { x: 500, y: 500 };
+  w.boss!.pos = { x: 820, y: 500 };
+  w.obstacles = [{ id: 500, pos: { x: 490, y: 500 }, radius: 32, coverArt: 'basalt' }];
+  busyCds(bot);
+  const { move } = computeBotInput(w, bot, 0, persona());
+  expect(move.x).toBeGreaterThan(0.95);
+});
