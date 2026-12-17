@@ -776,6 +776,8 @@ describe('persistence resilience', () => {
         useStore.getState().setAutofire(true);
       }).not.toThrow();
       expect(useStore.getState().autofire).toBe(true);
+      useStore.getState().setArenaTextSize('large');
+      expect(useStore.getState().arenaTextSize).toBe('large');
     } finally {
       spy.mockRestore();
     }
@@ -818,6 +820,14 @@ describe('persistence resilience', () => {
 });
 
 describe('persisted preference loading (fresh module init)', () => {
+  it('applies and persists larger arena text across reloads', async () => {
+    useStore.getState().setArenaTextSize('extraLarge');
+    const store = await freshStore();
+    expect(store.getState().arenaTextSize).toBe('extraLarge');
+    store.getState().setArenaTextSize('standard');
+    expect(localStorage.getItem('warband.arenaTextSize.v1')).toBe('standard');
+  });
+
   it('loads a persisted hero name, capping it at 16 chars', async () => {
     localStorage.setItem(NAME_KEY, 'x'.repeat(40));
     const store = await freshStore();

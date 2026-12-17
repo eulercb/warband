@@ -2061,7 +2061,7 @@ export type GameEvent =
       color: number; // packed 0xRRGGBB (class color / boss red)
       area: SkillArea;
     }
-  | { t: 'death'; id: EntityId; kind: 'player' | 'add' | 'boss'; pos: Vec2 }
+  | { t: 'death'; id: EntityId; kind: 'player' | 'add' | 'boss'; pos: Vec2; dragon?: boolean }
   | { t: 'spawn'; id: EntityId; kind: 'add'; pos: Vec2 }
   | { t: 'revive'; id: EntityId; pos: Vec2 }
   | { t: 'downed'; id: EntityId; pos: Vec2 }
@@ -2102,7 +2102,7 @@ export type GameEvent =
   // boss-name "Get ready" banner + a camera beat so a fight opens with intent.
   | { t: 'fightStart'; pos: Vec2 }
   // The fight was just won — heroes cheer and fireworks fly (victory lap).
-  | { t: 'victory'; pos: Vec2 }
+  | { t: 'victory'; pos: Vec2; delay?: number }
   // The party just WIPED (item: party-wipe transition) — the boss won. Drives a somber
   // collapse + a "The warband falls" banner, mirroring the victory lap. Distinct from
   // the hardcore `deadline` cue (which still fires for a closing-chasm timeout too).
@@ -2413,6 +2413,8 @@ export interface DoorPassageView {
 export interface Snapshot {
   entering?: boolean;
   entryReady?: number;
+  entryReveal?: number;
+  entryGreeting?: number;
   doorPassages?: DoorPassageView[];
 
   refuges?: RefugeView[];
@@ -2449,6 +2451,8 @@ export interface Snapshot {
 export interface RenderState {
   entering?: boolean;
   entryReady?: number;
+  entryReveal?: number;
+  entryGreeting?: number;
   transitionShade?: number;
   /** Local walk-up selection cue, anchored to the camp object or changed hero. */
   campSelection?: { pos: Vec2; color: number; age: number };

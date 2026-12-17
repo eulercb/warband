@@ -160,3 +160,14 @@ dry routes together. Then add the first lair event and its landmarks, filling
 empty stretches with volcanic debris and other themed dressing while leaving
 approach and retreat corridors open. Keep dominant terrain tied to the lead boss
 in mixed encounters.
+
+The introduction and result presentation now have separate camera and action
+beats. Reuse these beats for later boss-specific greetings and defeats. Bots
+keep their previous detour heading as a preference while a route is blocked
+and require a short run of clear probes before straightening. Movement probes
+share the real cover footprints and distinguish harmful terrain from slows.
+Immediate escape and revive decisions retain priority.
+
+The next pass remains Fire Breath paired with legacy cover and lava hazard
+footprints. Keeping this pass focused on the encounter transitions makes the
+camera, controls, and defeat timing possible to test in isolation.

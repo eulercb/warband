@@ -14,7 +14,7 @@ import { drawDragonWings, drawScaleArmor } from '../src/render/rig/draconicArmor
  */
 import { describe, it, expect } from 'vitest';
 import { Container, Graphics, Text } from 'pixi.js';
-import { drawFrozenBody, Fx } from '../src/render/overlays/fx';
+import { Fx } from '../src/render/overlays/fx';
 import { drawBlinkEndpoint } from '../src/render/overlays/blinkVisual';
 import {
   advanceAnimalMotion,
@@ -96,25 +96,6 @@ it('keeps three poison ticks and a direct hit in separate lanes across event bat
   expect(text[1].style.fill).toBe(0xcbe87b);
   const positions = text.map((number) => number.x).sort((a, b) => a - b);
   expect(positions.slice(1).every((x, index) => x - positions[index] >= 32)).toBe(true);
-});
-
-it('animates fading frost vapor across a wide creature', () => {
-  const g = new Graphics();
-  const center = { x: 150, y: 100 };
-  const frame = (time: number, remaining: number) => {
-    g.clear();
-    drawFrozenBody(g, center, 44, 18, time, remaining);
-    return JSON.stringify(
-      g.context.instructions.flatMap(({ action, data }) =>
-        'path' in data ? [[action, data.path.instructions, data.style.alpha]] : [],
-      ),
-    );
-  };
-  const first = frame(0.23, 1);
-  expect(g.getLocalBounds().width).toBeGreaterThan(60);
-  expect(g.getLocalBounds().minY).toBeLessThan(92);
-  expect(frame(0.47, 1)).not.toBe(first);
-  expect(frame(0.23, 0.1)).not.toBe(first);
 });
 
 describe('Fx: attack bursts do not accumulate on the ground', () => {

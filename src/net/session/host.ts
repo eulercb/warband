@@ -1373,7 +1373,8 @@ export class Host implements NetSession {
       // collapse on a wipe (item: party-wipe transition). The matching `victory`/`defeat`
       // event already shipped in the final snapshot. A timer backstops the rAF-driven
       // loop so a hidden host tab (rAF suspended) can't stall the result for every client.
-      const lapMs = world.outcome === 'victory' ? VICTORY_LAP_MS : DEFEAT_LAP_MS;
+      const lapMs =
+        world.outcome === 'victory' ? VICTORY_LAP_MS + world.victoryDelay * 1000 : DEFEAT_LAP_MS;
       if (this.resultLapUntil === 0) {
         this.resultLapUntil = now + lapMs;
         this.resultLapTimer = setTimeout(() => this.finishFight(), lapMs + 150);

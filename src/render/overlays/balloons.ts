@@ -1,3 +1,4 @@
+import { arenaTextScale } from '../pipeline/arenaTextSize';
 import { playerVisualHeadroom } from '../rig/mageGarment';
 /**
  * Warband — speech balloons.
@@ -103,6 +104,7 @@ export class Balloons {
       const fadeAlpha = a.age > TTL - FADE ? clamp((TTL - a.age) / FADE, 0, 1) : 1;
       a.node.container.position.set(loc.x, loc.y - RISE_PX * t);
       a.node.container.alpha = fadeAlpha;
+      a.node.container.scale.set(arenaTextScale());
     }
   }
 
@@ -161,9 +163,9 @@ export class Balloons {
       }
     }
     if (worldY !== null) {
-      y = worldY - radius * camera.scale - (srcBoss ? 60 : 30);
+      y = worldY - radius * camera.scale - (srcBoss ? 60 : 30) * arenaTextScale();
       // If the nameplate is near the upper edge, place speech beside the boss.
-      if (srcBoss && y < 30) {
+      if (srcBoss && y < 30 * arenaTextScale()) {
         x = clamp(
           x + (x < camera.screenCenter.x ? 1 : -1) * (radius * camera.scale + 38),
           55,

@@ -1309,3 +1309,32 @@ it('routes a melee bot around ice without treating it as a damaging field', () =
   bot.buffs.push(makeBuff('flight', 1, 3, 'test'));
   expect(computeBotInput(w, bot, 0, persona()).move).toEqual(straight.move);
 });
+
+it('makes progress around a basalt refuge with a slowing patch beside it', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  bot.pos = { x: 300, y: 500 };
+  w.boss!.pos = { x: 700, y: 500 };
+  w.obstacles = [{ id: 500, pos: { x: 450, y: 500 }, radius: 55, coverArt: 'basalt' }];
+  w.terrain = [
+    {
+      id: 501,
+      pos: { x: 455, y: 567 },
+      radius: 63,
+      kind: 'ice',
+      damagePerTick: 0,
+      slowMult: 0.5,
+      slowDuration: 0.6,
+      tickAccum: 0,
+    },
+  ];
+  busyCds(bot);
+  const positions = [bot.pos];
+  for (let tick = 0; tick < 55; tick++) {
+    const { move } = computeBotInput(w, bot, tick, persona());
+    bot.pos = { x: bot.pos.x + move.x * 9, y: bot.pos.y + move.y * 9 };
+    positions.push(bot.pos);
+  }
+  expect(bot.pos.x).toBeGreaterThan(540);
+  expect(Math.min(...positions.map((pos) => pos.y))).toBeLessThan(445);
+});

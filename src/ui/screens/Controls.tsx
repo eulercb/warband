@@ -48,6 +48,8 @@ export default function Controls() {
   const autofire = useStore((s) => s.autofire);
   const setAutofire = useStore((s) => s.setAutofire);
   const screenShake = useStore((s) => s.screenShake);
+  const arenaTextSize = useStore((s) => s.arenaTextSize);
+  const setArenaTextSize = useStore((s) => s.setArenaTextSize);
   const setScreenShake = useStore((s) => s.setScreenShake);
   const [capture, setCapture] = useState<Capture>(null);
   // Tabbed panel (item: the controls menu grew too big). One list at a time —
@@ -313,6 +315,28 @@ export default function Controls() {
                 </span>
               </span>
             </button>
+            <div role="group" aria-label="Arena text and symbols" className="wb-gauntlet-text">
+              <span className="wb-gauntlet-title">Arena text and symbols</span>
+              <div className="wb-row">
+                {(
+                  [
+                    ['standard', 'Standard'],
+                    ['large', 'Large'],
+                    ['extraLarge', 'Extra large'],
+                  ] as const
+                ).map(([size, label]) => (
+                  <button
+                    key={size}
+                    type="button"
+                    className={`wb-btn ${arenaTextSize === size ? 'wb-btn-primary' : 'wb-btn-ghost'}`}
+                    aria-pressed={arenaTextSize === size}
+                    onClick={() => setArenaTextSize(size)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
         ) : null}
 

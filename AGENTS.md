@@ -398,3 +398,9 @@ occlude correctly throughout movement, takeoff, and touchdown. A combat
 footprint should follow the creature's readable core. Keep incidental extremity
 motion cosmetic. Render the cast announcement in its own lane during the
 wind-up, and keep names and status timers readable under it.
+
+For reusable encounter cinematics, verify the camera frames the actors before
+the gesture starts and play the defeat follow-through before the shared toast,
+fireworks and celebration. Test the whole sequence with a real renderer at
+phone size. Persistent body conditions should coat the actual visible silhouette
+so rig updates do not require a new condition outline.

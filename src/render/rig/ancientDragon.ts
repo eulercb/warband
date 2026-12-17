@@ -16,6 +16,15 @@ function plate(g: Graphics, color: number, width: number, ...points: Vec2[]) {
   if (width) g.stroke({ color: ink, width, join: 'round' });
 }
 
+function ease(progress: number, start: number, end: number) {
+  const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+function collapseProgress(ctx: RigDriveCtx) {
+  return ctx.dragonCollapse ?? (ctx.state === 'downed' ? 1 : 0);
+}
+
 /** Flight is authoritative. Only the follow-through after touchdown is timed locally. */
 export class DragonMotion {
   private wasLanding = false;
@@ -23,6 +32,12 @@ export class DragonMotion {
   private spread = 0;
   private turn = 0;
   private heading?: number;
+  private salute = 0;
+  private recoil = 0;
+  private headLift = 0;
+  private headTurn = 0;
+  private chestLift = 0;
+  buckle = 0;
 
   update(ctx: RigDriveCtx, facing: number, dt: number) {
     const { landing, elevation, spreading } = ctx.dragonPose ?? {};
@@ -31,6 +46,20 @@ export class DragonMotion {
     this.sinceContact += dt;
     const target = landing || elevation ? 1 : spreading ? (ctx.telegraphT ?? 0) : 0;
     this.spread += (target - this.spread) * (1 - Math.exp(-dt * (target ? 12 : 6)));
+    const fall = collapseProgress(ctx);
+    const greet = fall ? 0 : (ctx.dragonGreeting ?? 0);
+    // Raise the chest, hold the fan open through a deliberate nod, then fold.
+    this.salute = ease(greet, 0, 0.36) - ease(greet, 0.65, 1);
+    const nod = ease(greet, 0.39, 0.58) - ease(greet, 0.58, 0.85);
+    // Forelegs give first. The jaw follows the chest and rebounds on contact.
+    this.recoil = ease(fall, 0, 0.16) - ease(fall, 0.16, 0.39);
+    this.buckle = ease(fall, 0.19, 0.46);
+    const drop = ease(fall, 0.33, 0.56);
+    const bounce = ease(fall, 0.56, 0.63) - ease(fall, 0.63, 0.73);
+    this.chestLift = 0.15 * this.salute + 0.14 * this.recoil - 0.28 * this.buckle;
+    this.headLift =
+      0.35 * this.salute - 0.69 * nod + 0.33 * this.recoil - 0.23 * drop + 0.12 * bounce;
+    this.headTurn = 0.36 * drop;
     const delta = (this.heading ?? facing) - facing;
     this.turn =
       Math.max(-1, Math.min(1, this.turn + Math.atan2(Math.sin(delta), Math.cos(delta)))) *
@@ -43,6 +72,21 @@ export class DragonMotion {
     return Math.sin(t * Math.PI) * (1 - t) * 1.6;
   }
 
+  get bodyLift() {
+    return this.chestLift - this.compression * 0.14;
+  }
+
+  // Rotate about the neck, keeping both the lit skull and its painted plates attached.
+  headPoint(x: number, y: number) {
+    const c = Math.cos(this.headTurn);
+    const s = Math.sin(this.headTurn);
+    return {
+      x: 0.9 + (x - 0.9) * c - y * s - 0.19 * this.recoil,
+      y: (x - 0.9) * s + y * c,
+      lift: this.headLift,
+    };
+  }
+
   drawBack(
     tail: Graphics,
     p: Project,
@@ -52,10 +96,9 @@ export class DragonMotion {
     spec: RigSpec,
     back: Graphics = tail,
   ) {
-    const down = ctx.state === 'downed';
+    const fall = collapseProgress(ctx);
     const { elevation = 0, landing } = ctx.dragonPose ?? {};
-    const open = down ? -0.38 : this.spread;
-    const beat = down ? 0 : Math.sin(time * 6.7) * elevation;
+    const beat = Math.sin(time * 6.7) * elevation + 0.75 * this.salute + 0.58 * this.recoil;
     const flare = landing ? Math.sin(Math.PI * (1 - elevation)) : 0;
     const hot = ctx.enraged ? 0xff9539 : 0xe95433;
     const bone = mixColor(ctx.color, ivory, ctx.flash * 0.55);
@@ -67,9 +110,10 @@ export class DragonMotion {
       y = 0;
     for (let i = 0; i < spine.segments; i++) {
       const t = (i + 1) / spine.segments;
-      const a = down
-        ? t * 0.6
-        : this.turn * t + Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
+      const settle = ease(fall, 0.32 + t * 0.38, 0.61 + t * 0.39);
+      const sway =
+        this.turn * t + Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
+      const a = sway * (1 - settle) + t * 0.74 * settle;
       const width = spine.ry * (1 - t * (1 - spine.taper));
       const nextX = x - spine.spacing * Math.cos(a),
         nextY = y - spine.spacing * Math.sin(a);
@@ -127,12 +171,17 @@ export class DragonMotion {
     for (const wing of spec.tentacles!) {
       const side = Math.sign(wing.baseAngleDeg);
       // Foreshorten the span as the wing rises, even when the dragon is facing the camera.
-      const arch = down ? 0 : 0.25 * (1 - open);
+      const delay = side < 0 ? 0.13 : 0;
+      const fold = ease(fall, 0.24 + delay, 0.67 + delay);
+      const spread = Math.max(this.spread, this.salute, this.recoil * 0.56);
+      const open = spread * (1 - fold) - 0.38 * fold;
+      const arch = 0.25 * (1 - open) * (1 - fold);
       const at = (x: number, y: number, h = 0) =>
         p(x - Math.max(0, h) * 0.5, side * (y - h * h * 0.87), h * 0.7 + arch * (y - 0.41));
       // Wrist leads the downstroke. Long fingers trail it and fan out under tension.
-      const flex = down ? 0 : Math.sin(time * 6.7 - 0.82) * elevation;
-      const breath = down ? 0 : Math.sin(time * wing.sinFreq) * 0.06;
+      const flex =
+        Math.sin(time * 6.7 - 0.82) * elevation + 0.83 * this.salute + 0.63 * this.recoil;
+      const breath = Math.sin(time * wing.sinFreq) * 0.06 * (1 - fold);
       const root = p(0.34, side * 0.31);
       const elbow = at(-0.39 + open * 0.21, 0.89 + 0.43 * open, 0.19 * beat);
       const wristX = 0.09 + 0.53 * open + 0.13 * beat;
@@ -318,9 +367,10 @@ export function drawDragonCrown(
       at(1.18, 0.07),
     );
     plate(g, ink, 0, at(1.22, 0.35), at(1.61, 0.39), at(1.79, 0.13), at(1.46, 0.12));
-    plate(g, 0xff941b, 0, at(1.33, 0.33), at(1.59, 0.34), at(1.72, 0.17));
+    const light = 1 - ease(collapseProgress(ctx), 0.46, 0.72);
+    plate(g, mixColor(ink, 0xff941b, light), 0, at(1.33, 0.33), at(1.59, 0.34), at(1.72, 0.17));
     const eye = at(1.56, 0.278);
-    g.circle(eye.x, eye.y, r * (0.049 + 0.025 * windup)).fill(0xfff7ad);
+    if (light > 0) g.circle(eye.x, eye.y, r * light * (0.049 + 0.025 * windup)).fill(0xfff7ad);
     plate(g, ridge, 0, at(1.01, 0.36), at(1.37, 0.13), at(1.8, 0.12), at(1.45, 0.25));
     plate(g, ivory, w * 0.6, at(1.89, 0.22), at(2.04, 0.32), at(2.04, 0.18));
   }

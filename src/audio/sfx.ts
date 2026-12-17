@@ -264,6 +264,18 @@ export class Sfx {
         if (ev.kind === 'boss') {
           // Big descending boom (< 400ms) with a low noise rumble.
           if (this.throttle('death:boss', DEFAULT_THROTTLE)) {
+            if (ev.dragon) {
+              this.voice({
+                type: 'sawtooth',
+                freq: 91,
+                freqEnd: 32,
+                dur: 0.92,
+                peak: 0.13,
+                attack: 0.055,
+              });
+              this.noiseVoice({ dur: 0.85, peak: 0.12, filterType: 'lowpass', filterFreq: 190 });
+              break;
+            }
             this.voice({
               type: 'triangle',
               freq: 180,

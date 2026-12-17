@@ -1,3 +1,4 @@
+import { arenaTextScale } from './arenaTextSize';
 import type { Graphics } from 'pixi.js';
 import type { BuffView, Vec2 } from '../../engine/core/types';
 import { isBurstControl } from '../../engine/core/control';
@@ -198,23 +199,27 @@ export function drawEnemyDebuffs(
     }
   }
   const shown = states;
+  const text = arenaTextScale();
   const columnLimit = compact ? 4 : 3;
   const columns = Math.min(columnLimit, shown.length),
     rows = Math.ceil(shown.length / columnLimit);
   const anchorX = viewport
-    ? Math.max(11, Math.min(x + Math.min(r * 0.5, 30), viewport.x - 11 - (columns - 1) * 21))
+    ? Math.max(
+        11,
+        Math.min(x + Math.min(r * 0.5, 30), viewport.x - text * (11 + (columns - 1) * 21)),
+      )
     : x + Math.min(r * 0.5, 30);
   const anchorY = viewport
-    ? Math.max(11, Math.min(y + r * 0.7 + 17, viewport.y - 11 - (rows - 1) * 22))
+    ? Math.max(11, Math.min(y + r * 0.7 + 17, viewport.y - text * (11 + (rows - 1) * 22)))
     : y + r * 0.7 + 17;
   shown.forEach((s, i) => {
-    const bx = anchorX + (i % columnLimit) * 21,
-      by = anchorY + Math.floor(i / columnLimit) * 22;
+    const bx = anchorX + (i % columnLimit) * 21 * text,
+      by = anchorY + Math.floor(i / columnLimit) * 22 * text;
     const alpha = 0.55 + 0.45 * Math.min(1, s.remaining);
-    g.roundRect(bx - 10, by - 10, 20, 20, 4)
+    g.roundRect(bx - 10 * text, by - 10 * text, 20 * text, 20 * text, 4 * text)
       .fill({ color: 0x090d18, alpha: 0.95 })
       .stroke({ color: ENEMY_DEBUFF_COLORS[s.kind], width: 1, alpha });
-    drawEnemyDebuffSymbol(g, s.kind, bx, by - 1, 5.5, ENEMY_DEBUFF_COLORS[s.kind]);
-    if (s.own) g.circle(bx + 6, by - 6, 2).fill({ color: 0xffffff, alpha: 1 });
+    drawEnemyDebuffSymbol(g, s.kind, bx, by - text, 5.5 * text, ENEMY_DEBUFF_COLORS[s.kind]);
+    if (s.own) g.circle(bx + 6 * text, by - 6 * text, 2 * text).fill({ color: 0xffffff, alpha: 1 });
   });
 }

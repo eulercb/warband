@@ -32,6 +32,14 @@ it('draws grounded, airborne, landing, and fallen Dragon poses with touchdown fo
   expect(dragon.compression).toBeLessThan(1e-5);
   dragon.drawBack(g, project, 32, 0.4, { ...context, state: 'downed' }, spec);
   drawDragonCrown(g, project, 32, context, 0.8);
+  dragon.update({ ...context, dragonGreeting: 0.38 }, 0.3, 0.1);
+  expect(dragon.bodyLift).toBeGreaterThan(0);
+  const greeting = dragon.headPoint(2, 0);
+  const collapsed = { ...context, state: 'downed', dragonCollapse: 1 } as const;
+  dragon.update(collapsed, 0.3, 0.1);
+  expect(dragon.bodyLift).toBeLessThan(0);
+  expect(dragon.headPoint(2, 0).lift).toBeLessThan(greeting.lift);
+  drawDragonCrown(g, project, 32, collapsed, 0);
   drawTalons(g, project, 32, 1, context.color, { x: 3, y: 4 });
   expect(g.context.instructions.length).toBeGreaterThan(100);
   g.destroy();

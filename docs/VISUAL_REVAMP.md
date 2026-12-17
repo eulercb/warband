@@ -2501,3 +2501,23 @@ on the nameplate.
 [Touchdown sequence](images/ancient-dragon-touchdown.png)
 
 [Heavy Landing speech and status readout at phone scale](images/ancient-dragon-landing-speech.png)
+
+### Dragon introduction, collapse and readability
+
+The party walks in and readies weapons, then the camera eases from the group
+to a group-and-boss composition before the Dragon raises its wings and
+acknowledges the intruders. The last hit ends combat immediately. A final
+Dragon death gives its collapse and groan a beat before the band celebrates.
+
+Freeze is a crystalline surface effect clipped to the live pixels of the
+rendered body. It follows the original silhouette through posing, turning
+and camera movement. The filter is shared by articulated rigs, sprites and
+geometry bodies. The ground shadow of a rig stays separate.
+
+The Controls Options menu includes **Arena text and symbols** with Standard,
+Large and Extra large sizes. The preference is saved per browser and applied
+to the visible scene immediately.
+
+[Camera framing at the Dragon's greeting](images/dragon-arena-greeting.png) ·
+[Frost following the live Dragon silhouette](images/dragon-silhouette-frost.png) ·
+[Greeting and collapse poses](images/dragon-greeting-collapse-poses.png)

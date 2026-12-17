@@ -1,3 +1,4 @@
+import { arenaTextScale } from './arenaTextSize';
 import type { Graphics } from 'pixi.js';
 import type { PlayerView, Vec2 } from '../../engine/core/types';
 import { drawTotemGuard, drawTotemSpiritState } from '../overlays/totemVisual';
@@ -289,10 +290,11 @@ export function drawProjectedShield(g: Graphics, p: PlayerView, center: Vec2, sc
 
 /** Screen-space lane beside/below the body, away from name, buff rows and HP. */
 export function silenceAnchor(center: Vec2, radius: number, view: Vec2): Vec2 {
+  const size = arenaTextScale();
   const side = center.x > view.x / 2 ? -1 : 1;
   return {
-    x: Math.max(17, Math.min(view.x - 17, center.x + side * (radius + 25))),
-    y: Math.max(17, Math.min(view.y - 17, center.y + radius + 12)),
+    x: Math.max(17 * size, Math.min(view.x - 17 * size, center.x + side * (radius + 25 * size))),
+    y: Math.max(17 * size, Math.min(view.y - 17 * size, center.y + radius + 12 * size)),
   };
 }
 /** Dedicated foreground mute badge: never buried under body/name/status glyphs. */
@@ -319,17 +321,20 @@ export function drawSilenceMarker(
   g.moveTo(center.x + (dx / length) * (radius + 3), center.y + (dy / length) * (radius + 3))
     .lineTo(x, y)
     .stroke({ color: 0xf3b2ff, width: 2, alpha: 0.85 });
-  g.roundRect(x - 15, y - 15, 30, 30, 7)
+  const size = arenaTextScale();
+  g.roundRect(x - 15 * size, y - 15 * size, 30 * size, 30 * size, 7 * size)
     .fill({ color: 0x180d24, alpha: 1 })
     .stroke({ color: 0xf3b2ff, width: 2 });
-  g.roundRect(x - 8, y - 8, 16, 12, 3)
+  g.roundRect(x - 8 * size, y - 8 * size, 16 * size, 12 * size, 3 * size)
     .fill({ color: 0x32153c, alpha: 1 })
     .stroke({ color: 0xf3b2ff, width: 2 });
-  g.poly([x - 4, y + 4, x - 4, y + 8, x + 1, y + 4]).fill(0xf3b2ff);
-  g.moveTo(x - 10, y + 10)
-    .lineTo(x + 10, y - 10)
+  g.poly([x - 4 * size, y + 4 * size, x - 4 * size, y + 8 * size, x + size, y + 4 * size]).fill(
+    0xf3b2ff,
+  );
+  g.moveTo(x - 10 * size, y + 10 * size)
+    .lineTo(x + 10 * size, y - 10 * size)
     .stroke({ color: 0x180d24, width: 6 });
-  g.moveTo(x - 10, y + 10)
-    .lineTo(x + 10, y - 10)
+  g.moveTo(x - 10 * size, y + 10 * size)
+    .lineTo(x + 10 * size, y - 10 * size)
     .stroke({ color: 0xffffff, width: 3 });
 }
