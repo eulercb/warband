@@ -53,11 +53,8 @@ jobs:
       - name: CI completion automation contracts
         run: node scripts/ci-completion.test.mjs
 
-      - name: Upgrade inventory replay
-        run: node scripts/audit-upgrade-catalogue.mjs --check
-
-      - name: Recharge and range audit
-        run: node scripts/audit-recharge.mjs --check
+      - name: Upgrade inventory replay and recharge and range audit
+        run: npm run audit:check
 
       - name: Test + coverage (Vitest)
         # Runs the unit suite and enforces the coverage thresholds configured in
