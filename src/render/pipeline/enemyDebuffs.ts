@@ -6,6 +6,7 @@ export type EnemyDebuffKind =
   | 'forethoughtRecovery'
   | 'thoughtBreakRecovery'
   | 'stun'
+  | 'freeze'
   | 'root'
   | 'slow'
   | 'castSlow'
@@ -23,6 +24,7 @@ export const ENEMY_DEBUFF_COLORS: Record<EnemyDebuffKind, number> = {
   thoughtBreakRecovery: 0xa7bacd,
   forethoughtRecovery: 0xaa91c0,
   stun: 0xffe274,
+  freeze: 0xa8e9ff,
   root: 0x98e6ba,
   slow: 0x8de4ff,
   castSlow: 0xffbe75,
@@ -37,6 +39,7 @@ export function enemyDebuffs(buffs: readonly BuffView[], localId: number | null)
   const active = buffs.filter((b) => b.remaining > 0);
   const result: EnemyDebuff[] = [];
   for (const kind of [
+    'freeze',
     'stun',
     'root',
     'slow',
@@ -51,6 +54,10 @@ export function enemyDebuffs(buffs: readonly BuffView[], localId: number | null)
   ] as const) {
     const matching = active.filter((b) => {
       switch (kind) {
+        case 'freeze':
+          return b.kind === 'stun' && b.visual === 'ice';
+        case 'stun':
+          return b.kind === 'stun' && b.visual !== 'ice';
         case 'slow':
           return b.kind === 'moveSpeed' && b.mult < 1;
         case 'castSlow':
@@ -77,7 +84,7 @@ export function enemyDebuffs(buffs: readonly BuffView[], localId: number | null)
   // Control windows first, then personal curse access, then the remaining team state.
   // Stable ordering within each group; priority affects position, never membership.
   const priority = (s: EnemyDebuff) =>
-    ['stun', 'root', 'slow'].includes(s.kind) ? 0 : s.own ? 1 : 2;
+    ['freeze', 'stun', 'root', 'slow'].includes(s.kind) ? 0 : s.own ? 1 : 2;
   return result.sort((a, b) => priority(a) - priority(b));
 }
 export function drawEnemyDebuffSymbol(
@@ -116,6 +123,12 @@ export function drawEnemyDebuffSymbol(
       .lineTo(x + r, y + r)
       .moveTo(x - r, y - r * 0.3)
       .lineTo(x + r, y - r * 0.3);
+  } else if (kind === 'freeze') {
+    for (let i = 0; i < 3; i++) {
+      const dx = Math.cos((i * Math.PI) / 3) * r;
+      const dy = Math.sin((i * Math.PI) / 3) * r;
+      g.moveTo(x - dx, y - dy).lineTo(x + dx, y + dy);
+    }
   } else if (kind === 'stun') {
     g.poly([
       x,

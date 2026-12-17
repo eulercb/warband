@@ -202,7 +202,7 @@ describe('subclass martial identities', () => {
         expect(out.castTime).toBe(0);
         expect(p.buffs.some((b) => b.kind === 'flow')).toBe(false);
         expect(out.damage).toBe(ab.damage);
-        if (id === 'mo_shadow_dart') expect(out.freeze).toBeGreaterThanOrEqual(0.6);
+        if (id === 'mo_shadow_dart') expect(out.stun).toBeGreaterThanOrEqual(0.6);
         else {
           expect(out.radius).toBe((ab.radius ?? 130) + 35);
           expect(out.slowMult).toBe(0.6);

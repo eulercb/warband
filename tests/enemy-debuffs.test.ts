@@ -27,6 +27,15 @@ const all = [
   b('damageTaken', 1.2),
 ];
 describe('enemy debuff semantics', () => {
+  it('draws an ice symbol separately from the ordinary stun symbol', () => {
+    const g = new Graphics();
+    const badges = enemyDebuffs([{ ...b('stun'), visual: 'ice' }, b('stun')], 1);
+    expect(badges.map((badge) => badge.kind)).toEqual(['freeze', 'stun']);
+    drawEnemyDebuffSymbol(g, 'freeze', 10, 10, 5, ENEMY_DEBUFF_COLORS.freeze);
+    expect(g.context.instructions.length).toBeGreaterThan(0);
+    g.destroy();
+  });
+
   it('shows every live detrimental category, deduplicates refreshes and prioritizes control', () => {
     expect(
       enemyDebuffs([b('root'), b('stun'), ...all, b('moveSpeed', 0.2, 5)], 1).map((x) => x.kind),

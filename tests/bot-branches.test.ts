@@ -1338,3 +1338,78 @@ it('makes progress around a basalt refuge with a slowing patch beside it', () =>
   expect(bot.pos.x).toBeGreaterThan(540);
   expect(Math.min(...positions.map((pos) => pos.y))).toBeLessThan(445);
 });
+
+it('commits to a route around a boss field before reaching its edge', () => {
+  const w = mkWorld(['knight'], { monsterId: 'lich' });
+  const bot = w.players[0];
+  bot.pos = { x: 300, y: 500 };
+  w.boss!.pos = { x: 920, y: 500 };
+  const z = bossZone({ x: 570, y: 500 });
+  z.radius = 95;
+  w.groundZones = [z];
+  busyCds(bot);
+  for (let tick = 0; tick < 68; tick++) {
+    const { move } = computeBotInput(w, bot, tick, persona());
+    bot.pos = { x: bot.pos.x + move.x * 10, y: bot.pos.y + move.y * 10 };
+    expect(Math.hypot(bot.pos.x - z.pos.x, bot.pos.y - z.pos.y)).toBeGreaterThan(z.radius);
+  }
+  expect(bot.pos.x).toBeGreaterThan(760);
+});
+
+it('ignores ground-only boss fields while flying but routes around airborne fields', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  faceOff(w, 300);
+  busyCds(bot);
+  const straight = computeBotInput(w, bot, 0, persona()).move;
+  const z = bossZone({ x: bot.pos.x, y: bot.pos.y - 120 });
+  z.radius = 43;
+  bot.buffs.push(makeBuff('flight', 1, 3, 'test'));
+  w.groundZones = [z];
+  expect(computeBotInput(w, bot, 1, persona()).move).toEqual(straight);
+  z.airborne = true;
+  expect(computeBotInput(w, bot, 2, persona()).move).not.toEqual(straight);
+});
+
+it('plans around a nearly armed field, leaving friendly and expired fields alone', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  faceOff(w, 300);
+  const direct = computeBotInput(w, bot, 0, persona()).move;
+  const z = bossZone({ x: bot.pos.x, y: bot.pos.y - 100 });
+  Object.assign(z, { radius: 35, armRemaining: 1 });
+  w.groundZones = [{ ...z, side: 'player' }, { ...z, remaining: 0 }, z];
+  expect(computeBotInput(w, bot, 1, persona()).move).toEqual(direct);
+  z.armRemaining = 0.2;
+  z.damagePerTick = 0;
+  z.slowMult = 0.3;
+  expect(computeBotInput(w, bot, 2, persona()).move).not.toEqual(direct);
+});
+
+it('keeps moving out of a boss field when already caught inside it', () => {
+  const w = mkWorld(['knight'], { monsterId: 'lich' });
+  const bot = w.players[0];
+  bot.pos = { x: 500, y: 500 };
+  w.boss!.pos = { x: 820, y: 500 };
+  const z = bossZone({ x: 520, y: 500 });
+  z.radius = 75;
+  w.groundZones = [z, bossZone({ x: 900, y: 800 })];
+  busyCds(bot);
+  for (let tick = 0; tick < 7; tick++) {
+    const { move } = computeBotInput(w, bot, tick, persona());
+    expect(move.x).toBeLessThan(0);
+    bot.pos = { x: bot.pos.x + move.x * 10, y: bot.pos.y + move.y * 10 };
+  }
+  expect(bot.pos.x).toBeLessThan(z.pos.x - z.radius);
+});
+
+it('lets a bot already overlapping cover steer out instead of trapping it', () => {
+  const w = mkWorld(['knight']);
+  const bot = w.players[0];
+  bot.pos = { x: 500, y: 500 };
+  w.boss!.pos = { x: 820, y: 500 };
+  w.obstacles = [{ id: 500, pos: { x: 490, y: 500 }, radius: 32, coverArt: 'basalt' }];
+  busyCds(bot);
+  const { move } = computeBotInput(w, bot, 0, persona());
+  expect(move.x).toBeGreaterThan(0.95);
+});

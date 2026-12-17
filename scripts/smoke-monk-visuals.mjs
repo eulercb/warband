@@ -147,10 +147,9 @@ try {
       }
       function read() {
         const p = world.serialize().players[0];
-        const frozen = foe.buffs.some((b) => b.source === 'freeze');
+        const stunned = foe.buffs.some((b) => b.source === 'stun');
         const frostedBody = renderer.rigs.frostBody(foe.id) ?? renderer.sprites.frostBody(foe.id);
-        const bounds = frozen ? frostedBody?.getBounds() : null;
-        const iceTextured = frozen && frostedBody?.filters?.includes(renderer.frost.filter);
+        const iceTextured = !!frostedBody?.filters?.includes(renderer.frost.filter);
         return {
           hp: foe.hp,
           moved: !!foe.shove,
@@ -160,9 +159,8 @@ try {
           windup: p.monkBurstWindup,
           strikePrep: p.mobileRelease === 'monkStrike',
           sweep: p.palmSweep,
-          frozen,
+          stunned,
           iceTextured,
-          iceBodyVisible: (bounds?.width ?? 0) > 0 && (bounds?.height ?? 0) > 0,
           areas: world.events.flatMap((e) => (e.t === 'skillArea' ? [e.area] : [])),
         };
       }
@@ -274,11 +272,11 @@ try {
         assert.ok(contact.sweep.progress >= early.sweep.progress);
         assert.ok(!contact.areas.some((a) => a.style === spec.style));
         if (spec.grand) {
-          assert.ok(contact.frozen);
-          assert.ok(contact.iceBodyVisible, 'The frozen creature must have a visible body');
-          assert.ok(
+          assert.ok(contact.stunned);
+          assert.equal(
             contact.iceTextured,
-            'The frost material must coat the rendered creature during freeze',
+            false,
+            'Death Touch should daze without coating the body in ice',
           );
         }
         if (!capturedContact) await shot('contact');

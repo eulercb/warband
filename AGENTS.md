@@ -163,8 +163,11 @@ matched camera, viewport, inputs and effect age wherever practical.
 When the review supports a coherent plan and remaining choices are routine, the
 owner authorizes proceeding to implementation, validation and a reviewable result.
 
-Run ESLint and the TypeScript check after the final code and test edits, including
-coverage follow-ups. Passing Vitest does not establish lint or TypeScript validity.
+Run `npm run preflight` on Node 22 after final edits and before pushing. It runs
+the local equivalents of the GitHub quality job, starting with the generated
+content audits. When the authored ability or upgrade data changes, run
+`npm run audit:refresh`, review the generated diffs and commit the updates.
+Verify coverage from a single completed run on the final tree.
 
 After pushing a fix, stop once local verification is complete and only GitHub
 checks remain. Do not poll/watch CI or hold the conversation open unless the
@@ -404,3 +407,8 @@ the gesture starts and play the defeat follow-through before the shared toast,
 fireworks and celebration. Test the whole sequence with a real renderer at
 phone size. Persistent body conditions should coat the actual visible silhouette
 so rig updates do not require a new condition outline.
+
+When adding hard control, choose its presentation from the attack source.
+Reserve frozen poses and ice material for cold. Physical impacts, pressure and
+non-cold magic use the stun presentation, including projectiles and grafts.
+Include boss-generated fields in bot route tests alongside permanent terrain.

@@ -2295,9 +2295,12 @@ export class World {
     if (proj.slowMult != null && proj.slowMult < 1) {
       applyBuff(target, makeBuff('moveSpeed', proj.slowMult, proj.slowDuration ?? 2, 'slow'));
     }
-    if (proj.freeze != null && proj.freeze > 0 && !proj.meteorSalvo?.freeze.has(target.id)) {
+    const frost = proj.freeze ?? 0;
+    const stun = proj.stun ?? 0;
+    const hardControl = Math.max(frost, stun);
+    if (hardControl && !proj.meteorSalvo?.freeze.has(target.id)) {
       proj.meteorSalvo?.freeze.add(target.id);
-      applyStun(this, target, proj.freeze, 'freeze');
+      applyStun(this, target, hardControl, frost >= stun ? 'freeze' : 'stun');
     }
     // item 9 — a forged cursed bolt stretches the target's wind-up on hit.
     if (proj.castSlow != null && proj.castSlow > 1) {

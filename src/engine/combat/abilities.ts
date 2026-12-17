@@ -681,7 +681,11 @@ function applyStrikeRiders(
   contacts?: SkillArea['contacts'],
 ): void {
   if ('charm' in target && target.charm) return;
-  if (ab.stun) applyStun(world, target, ab.stun, 'stun');
+  if (ab.stun) {
+    const stunned = applyStun(world, target, ab.stun, 'stun');
+    if (stunned > 0 && ab.visualStyle === 'monkBurst' && !isSteadfast(target))
+      monkControlContact(world, target, 0, false);
+  }
   if (ab.freeze) {
     const frozen = applyStun(world, target, ab.freeze, 'freeze');
     if (frozen > 0 && ab.visualStyle === 'monkBurst' && !isSteadfast(target))
@@ -1052,6 +1056,7 @@ export function resolvePlayerAbility(
           slowMult: ab.slowMult,
           slowDuration: ab.slowDuration,
           freeze: ab.freeze,
+          stun: ab.stun,
           castSlow: ab.castSlow,
           castSlowDuration: ab.castSlowDuration,
           critChanceBonus: ab.critChanceBonus, // item 13 — a deadly/aimed shot
@@ -2200,6 +2205,7 @@ function resolveComposedAbility(
           slowMult: ab.slowMult,
           slowDuration: ab.slowDuration,
           freeze: ab.freeze,
+          stun: ab.stun,
           castSlow: ab.castSlow, // item 9
           castSlowDuration: ab.castSlowDuration,
           critChanceBonus: ab.critChanceBonus, // item 13
@@ -2547,6 +2553,7 @@ interface SpawnProjOpts {
   slowMult?: number;
   slowDuration?: number;
   freeze?: number;
+  stun?: number;
   /** item 9 — wind-up-slow factor (≥ 1) applied on hit (a forged cursed bolt). */
   castSlow?: number;
   castSlowDuration?: number;
@@ -2699,7 +2706,7 @@ function spawnPlayerProjectile(
                 ? 'mageSupernova'
                 : 'fireball'
               : o.returningSource?.visualStyle === 'sorcererMeteor'
-                ? o.freeze
+                ? o.stun || o.freeze
                   ? 'sorcererExtinction'
                   : 'sorcererMeteor'
                 : o.returningSource?.visualStyle === 'hurlFlame'
@@ -2724,6 +2731,7 @@ function spawnPlayerProjectile(
     slowMult: o.slowMult,
     slowDuration: o.slowDuration,
     freeze: o.freeze,
+    stun: o.stun,
     castSlow: o.castSlow, // item 9
     castSlowDuration: o.castSlowDuration,
     critChanceBonus: o.critChanceBonus, // item 13

@@ -376,7 +376,8 @@ try {
   };
   for (const [path, content] of Object.entries(outputs))
     if (process.argv.includes('--check')) {
-      if (readFileSync(path, 'utf8') !== content) throw new Error(`Stale ${path}`);
+      if (readFileSync(path, 'utf8') !== content)
+        throw new Error(`Stale ${path}. Run npm run audit:refresh, review and commit the updates.`);
     } else writeFileSync(path, content);
   console.log(
     JSON.stringify(

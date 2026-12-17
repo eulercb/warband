@@ -1,3 +1,4 @@
+import { hasBodyFrost, projectHeldPose, type BodyProjection } from '../pipeline/frozenPose';
 import { DRAGON_COLLAPSE_S } from '../../engine/core/constants';
 import { whisperAfterimage } from '../pipeline/whisperVisuals';
 import { drawCompanion } from '../pipeline/companionVisuals';
@@ -50,6 +51,7 @@ interface Node {
   baseRadius: number;
   roomBeat?: number;
   lastLivingElevation?: number;
+  heldPose?: BodyProjection;
   roomEnteredAt?: number;
   ground?: { world: Vec2; screen: Vec2; scale: number };
 }
@@ -260,6 +262,32 @@ export class RigLayer {
       : (nowMs - this.victoryAtMs) / 1000;
   }
 
+  private holdFrozenRig(
+    node: Node,
+    frozen: boolean,
+    screen: Vec2,
+    scale: number,
+    zBias: number,
+  ): boolean {
+    if (!frozen) {
+      node.heldPose = undefined;
+      return false;
+    }
+    if (!node.ground) return false;
+    const view = node.rig.view;
+    node.heldPose ??= {
+      ground: node.ground.screen,
+      position: { x: view.x, y: view.y },
+      scale: { x: view.scale.x, y: view.scale.y },
+      zoom: node.ground.scale,
+    };
+    const projected = projectHeldPose(node.heldPose, screen, scale);
+    view.position.set(projected.position.x, projected.position.y);
+    view.scale.set(projected.scale.x, projected.scale.y);
+    view.zIndex = zBias + screen.y;
+    return true;
+  }
+
   /** Reconcile + drive one frame. Call after `ingestEvents`, before the overlay pass. */
   update(
     state: RenderState,
@@ -287,6 +315,10 @@ export class RigLayer {
       const node = this.ensure(b.id, spec, def.radius);
       const scr = camera.worldToScreen(b.pos);
       const dead = b.hp <= 0;
+      if (this.holdFrozenRig(node, !dead && b.buffs.some(hasBodyFrost), scr, scale, Z_BIAS.boss)) {
+        this.seen.add(b.id);
+        continue;
+      }
       if (dead && spec.id === 'dragon' && !this.dragonDeaths.has(b.id))
         this.dragonDeaths.set(b.id, nowMs);
       const collapseAt = this.dragonDeaths.get(b.id);
@@ -307,16 +339,14 @@ export class RigLayer {
           : (node.lastLivingElevation ?? 0) * (1 - Math.min(1, collapse / 0.46));
       if (!dead) node.lastLivingElevation = elevation;
       const bodyScr = { x: scr.x, y: scr.y - def.radius * scale * 0.45 * elevation };
-      if (spec.id === 'dragon') {
-        if (node.ground) {
-          node.rig.reprojectFeet(
-            node.ground.screen,
-            camera.worldToScreen(node.ground.world),
-            scale / node.ground.scale,
-          );
-        }
-        node.ground = { world: { ...b.pos }, screen: scr, scale };
+      if (node.ground && spec.id === 'dragon') {
+        node.rig.reprojectFeet(
+          node.ground.screen,
+          camera.worldToScreen(node.ground.world),
+          scale / node.ground.scale,
+        );
       }
+      node.ground = { world: { ...b.pos }, screen: scr, scale };
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
         dragonGreeting: state.entryGreeting,
         dragonCollapse: collapse,
@@ -364,6 +394,18 @@ export class RigLayer {
       if (!spec) continue;
       const node = this.ensure(p.id, spec, PLAYER_RADIUS);
       const scr = camera.worldToScreen(p.pos);
+      if (
+        this.holdFrozenRig(
+          node,
+          p.state === 'alive' && p.buffs.some(hasBodyFrost),
+          scr,
+          scale,
+          Z_BIAS.player,
+        )
+      ) {
+        this.seen.add(p.id);
+        continue;
+      }
       if (node.ground) {
         node.rig.reprojectFeet(
           node.ground.screen,

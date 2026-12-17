@@ -217,6 +217,7 @@ it('every authored Flow spender retains an attack payoff through Honed and its i
     a.range ?? 0,
     a.radius ?? 0,
     a.freeze ?? 0,
+    a.stun ?? 0,
     a.slowMult ?? 1,
     a.slowDuration ?? 0,
     a.knockback ?? 0,

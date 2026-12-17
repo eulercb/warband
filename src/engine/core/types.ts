@@ -1183,6 +1183,7 @@ export interface GuidanceCast {
 }
 export interface Projectile {
   unboundThread?: boolean;
+  stun?: number;
   meteorSalvo?: { control: Map<EntityId, number>; freeze: Set<EntityId> };
   impactStyle?:
     | 'fireball'

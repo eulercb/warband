@@ -105,14 +105,13 @@
           "liveDiff": [
             { "path": "a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "a2.cooldown", "before": 14, "after": 7 },
-            { "path": "a2.freeze", "before": null, "after": 0.9 }
+            { "path": "a2.stun", "before": null, "after": 0.9 }
           ],
           "reclaimChanges": [
             "a2.castTime",
             "a2.controlDamageBonus",
             "a2.cooldown",
             "a2.damage",
-            "a2.freeze",
             "a2.frontGuard",
             "a2.impactRadius",
             "a2.kind",
@@ -120,6 +119,7 @@
             "a2.projCount",
             "a2.projSpeed",
             "a2.rechargeBase",
+            "a2.stun",
             "a2.visualStyle"
           ],
           "reseatPreserves": true
@@ -1280,11 +1280,11 @@
           "prefix": [],
           "once": [
             { "path": "abilities.basic.damage", "before": 16, "after": 24 },
-            { "path": "abilities.basic.freeze", "before": null, "after": 0.5 }
+            { "path": "abilities.basic.stun", "before": null, "after": 0.5 }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 16, "after": 56 },
-            { "path": "abilities.basic.freeze", "before": null, "after": 2.5 }
+            { "path": "abilities.basic.stun", "before": null, "after": 2.5 }
           ]
         }
       ]
@@ -1803,13 +1803,13 @@
           "prefix": [],
           "once": [
             { "path": "abilities.basic.damage", "before": 23, "after": 29 },
-            { "path": "abilities.basic.freeze", "before": null, "after": 0.4 },
-            { "path": "abilities.basic.lifestealFrac", "before": null, "after": 0.1 }
+            { "path": "abilities.basic.lifestealFrac", "before": null, "after": 0.1 },
+            { "path": "abilities.basic.stun", "before": null, "after": 0.4 }
           ],
           "atCap": [
             { "path": "abilities.basic.damage", "before": 23, "after": 53 },
-            { "path": "abilities.basic.freeze", "before": null, "after": 0.4 },
-            { "path": "abilities.basic.lifestealFrac", "before": null, "after": 0.5 }
+            { "path": "abilities.basic.lifestealFrac", "before": null, "after": 0.5 },
+            { "path": "abilities.basic.stun", "before": null, "after": 0.4 }
           ]
         }
       ]
@@ -2310,13 +2310,13 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a3.damage", "before": 36, "after": 46 },
-            { "path": "abilities.a3.freeze", "before": null, "after": 0.6 },
-            { "path": "abilities.a3.radius", "before": 130, "after": 155 }
+            { "path": "abilities.a3.radius", "before": 130, "after": 155 },
+            { "path": "abilities.a3.stun", "before": null, "after": 0.6 }
           ],
           "atCap": [
             { "path": "abilities.a3.damage", "before": 36, "after": 86 },
-            { "path": "abilities.a3.freeze", "before": null, "after": 3 },
-            { "path": "abilities.a3.radius", "before": 130, "after": 240 }
+            { "path": "abilities.a3.radius", "before": 130, "after": 240 },
+            { "path": "abilities.a3.stun", "before": null, "after": 3 }
           ]
         }
       ]
@@ -7863,7 +7863,7 @@
       "graftId": null,
       "graftSource": null,
       "replaces": null,
-      "description": "Meteor gains +30 damage and +40u blast radius and freezes struck foes for 0.8s",
+      "description": "Meteor gains +30 damage and +40u blast radius and stuns struck foes for 0.8s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -7874,13 +7874,13 @@
           "prefix": [],
           "once": [
             { "path": "abilities.a1.damage", "before": 78, "after": 108 },
-            { "path": "abilities.a1.freeze", "before": null, "after": 0.8 },
-            { "path": "abilities.a1.impactRadius", "before": 110, "after": 150 }
+            { "path": "abilities.a1.impactRadius", "before": 110, "after": 150 },
+            { "path": "abilities.a1.stun", "before": null, "after": 0.8 }
           ],
           "atCap": [
             { "path": "abilities.a1.damage", "before": 78, "after": 108 },
-            { "path": "abilities.a1.freeze", "before": null, "after": 0.8 },
-            { "path": "abilities.a1.impactRadius", "before": 110, "after": 150 }
+            { "path": "abilities.a1.impactRadius", "before": 110, "after": 150 },
+            { "path": "abilities.a1.stun", "before": null, "after": 0.8 }
           ]
         }
       ]
@@ -16045,7 +16045,7 @@
       "graftId": "hy_pyromancer",
       "graftSource": null,
       "replaces": null,
-      "description": "Your grafted Fireball snaps out near-instantly (−65% charge), recharges twice as fast, and freezes what it engulfs (0.9s)",
+      "description": "Your grafted Fireball snaps out near-instantly (−65% charge), recharges twice as fast, and stuns foes caught in the blast for 0.9s",
       "disposition": "adjust",
       "rationale": "Review rare-choice role and stacking; a larger numeric bundle is not automatically a distinct route.",
       "pilotPriority": false,
@@ -16057,12 +16057,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16072,12 +16072,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16094,12 +16094,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16109,12 +16109,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16124,12 +16124,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16139,12 +16139,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16154,12 +16154,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16169,12 +16169,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16184,12 +16184,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         },
         {
@@ -16206,12 +16206,12 @@
           "once": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ],
           "atCap": [
             { "path": "abilities.a2.castTime", "before": 0.7, "after": 0.24499999999999997 },
             { "path": "abilities.a2.cooldown", "before": 14, "after": 7 },
-            { "path": "abilities.a2.freeze", "before": null, "after": 0.9 }
+            { "path": "abilities.a2.stun", "before": null, "after": 0.9 }
           ]
         }
       ]

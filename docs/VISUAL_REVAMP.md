@@ -2521,3 +2521,5 @@ to the visible scene immediately.
 [Camera framing at the Dragon's greeting](images/dragon-arena-greeting.png) ·
 [Frost following the live Dragon silhouette](images/dragon-silhouette-frost.png) ·
 [Greeting and collapse poses](images/dragon-greeting-collapse-poses.png)
+
+[Current freeze and stun source audit, with the held Dragon pose](FREEZE_AND_BOSS_FIELDS.md)
