@@ -171,3 +171,20 @@ Immediate escape and revive decisions retain priority.
 The next pass remains Fire Breath paired with legacy cover and lava hazard
 footprints. Keeping this pass focused on the encounter transitions makes the
 camera, controls, and defeat timing possible to test in isolation.
+
+### Fire Breath and refuge shadows
+
+Fire Breath uses one committed cone for the warning and impact. Tall cover and
+projected shields clip both the floor warning and the textured fire. The
+authoritative host captures the visible shadow at release before a shield charge
+is spent, so allies see the same interception in the impact as they did in the
+warning. Individual hits still use exact cover geometry and the existing shield
+rules. Low rubble still blocks projectiles only. The Dragon opens and heats its
+jaw during wind-up while the floor shows the areas currently exposed.
+
+The next pass is volcanic terrain. Replace legacy cover and round lava
+footprints with seeded formations and readable hazards. Follow that with the
+first lair event once cover, hazards, and dry routes work together across seeds.
+
+[Warning capture](images/dragon-breath-warning.webp) ·
+[Release capture](images/dragon-breath-impact.webp)

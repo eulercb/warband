@@ -95,7 +95,12 @@ import {
   maneuverView,
   invalidateManeuvers,
 } from '../combat/battleManeuvers';
-import { sweepProjectedGuard, blockBossPulse, bossPulseTargets } from '../combat/projectedGuard';
+import {
+  sweepProjectedGuard,
+  blockBossPulse,
+  bossPulseTargets,
+  waveConeReach,
+} from '../combat/projectedGuard';
 import {
   firstObstacleStop,
   bossChargeTarget,
@@ -4496,12 +4501,17 @@ export class World {
     const ab = this.affixAbility(boss, raw);
     const coverShape =
       ab.shape === 'cone' || ab.shape === 'pbaoe' || ab.shape === 'beam' ? ab.shape : undefined;
+    const waveReach =
+      ab.id === 'fireBreath'
+        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, (ab.halfAngleDeg! * Math.PI) / 180)
+        : undefined;
     if (a.forethought) {
       const preview = this.foresightPreview(boss, a);
       if (preview?.shape && (preview.mode === 'fixed' || preview.mode === 'self'))
         return {
           ...preview.shape,
           coverShape,
+          waveReach,
           remainingWindup: Math.max(0, a.remaining),
           totalWindup: a.total,
         };
@@ -4509,6 +4519,7 @@ export class World {
 
     const base: Telegraph = {
       coverShape,
+      waveReach,
       kind: 'circle',
       origin: { ...boss.pos },
       angle: a.aimAngle,

@@ -1813,6 +1813,8 @@ export type DruidDelivery = 'maul' | 'pounce' | 'roar' | 'earth' | 'gust';
 export type SkillAreaKind = 'cone' | 'circle' | 'line';
 
 export interface SkillArea {
+  /** Fractions of cone range visible between its two edges, including both endpoints. */
+  waveReach?: number[];
   /** Search reach, not an area-wide application. Draw an unfilled, subdued outline. */
   reach?: boolean;
   kind: SkillAreaKind;
@@ -2128,6 +2130,8 @@ export type GameEvent =
 export type TelegraphKind = 'cone' | 'circle' | 'line';
 
 export interface Telegraph {
+  /** Fractions of cone range visible between its two edges, including both endpoints. */
+  waveReach?: number[];
   /** Attack shape whose rays can be intercepted by a projected guard. */
   coverShape?: 'cone' | 'pbaoe' | 'beam';
   /** Which target coordinates move with the displayed caster or live victim. */

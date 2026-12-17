@@ -331,6 +331,30 @@ export function drawDragonCrown(
   const scale = mixColor(ctx.color, ivory, ctx.flash * 0.62);
   const ridge = mixColor(scale, 0xffb564, 0.51);
   const shadow = mixColor(scale, ink, 0.58);
+  const heat = ease(ctx.dragonBreathCharge ?? 0, 0.12, 0.95);
+  // Open the lower jaw under the skull as the throat heats during wind-up.
+  if (heat > 0) {
+    plate(
+      g,
+      ink,
+      w,
+      p(1.38, -0.26),
+      p(2.19, -0.27 - heat * 0.16),
+      p(2.36 + heat * 0.17, 0),
+      p(2.19, 0.27 + heat * 0.16),
+      p(1.38, 0.26),
+    );
+    plate(
+      g,
+      mixColor(0x771a14, 0xff9639, heat),
+      0,
+      p(1.8, -0.25),
+      p(2.19, -0.21 - heat * 0.08),
+      p(2.31 + heat * 0.13, 0),
+      p(2.19, 0.21 + heat * 0.08),
+      p(1.8, 0.25),
+    );
+  }
   // Wedge-shaped skull, swept horns, cheek spines and inset ember eyes.
   plate(
     g,
@@ -390,6 +414,6 @@ export function drawDragonCrown(
   plate(g, ridge, 0, p(1.11, 0), p(1.43, -0.14), p(1.98, 0), p(1.43, 0.14));
   for (const side of [-1, 1]) {
     const nostril = p(2.11, side * 0.115);
-    g.circle(nostril.x, nostril.y, r * 0.052).fill(ink);
+    g.circle(nostril.x, nostril.y, r * (0.052 + heat * 0.03)).fill(mixColor(ink, 0xffbf55, heat));
   }
 }
