@@ -452,7 +452,7 @@ const CLERIC: CharUpgradeDef[] = [
     'Smite hits for 20 (+8) and dazes (0.5s stun) what it strikes',
     ({ abilities: a }) => {
       addN(a.basic, 'damage', 8);
-      addN(a.basic, 'freeze', 0.5);
+      addN(a.basic, 'stun', 0.5);
     },
   ),
   u(
@@ -650,7 +650,7 @@ const PALADIN: CharUpgradeDef[] = [
     'Holy Strike gains +6 damage and +10% of damage dealt as healing per rank. The first rank adds a 0.4s daze',
     ({ abilities: a }) => {
       addN(a.basic, 'damage', 6);
-      a.basic.freeze = Math.max(a.basic.freeze ?? 0, 0.4);
+      a.basic.stun = Math.max(a.basic.stun ?? 0, 0.4);
       addN(a.basic, 'lifestealFrac', 0.1);
     },
   ),
@@ -839,7 +839,7 @@ const MONK: CharUpgradeDef[] = [
     ({ abilities: a }) => {
       addN(a.a3, 'radius', 25);
       addN(a.a3, 'damage', 10);
-      addN(a.a3, 'freeze', 0.6);
+      addN(a.a3, 'stun', 0.6);
     },
   ),
   u(
@@ -1353,7 +1353,7 @@ const GRAND: CharUpgradeDef[] = [
 // formulaic +X%. Keyed by the slot they touch via the `gk` builder, so the
 // offer roll can hide a slot whose native skill has been grafted over (item 19).
 // Effects only ever tug levers the sim honours for that ability's kind (see
-// combat/abilities.ts): projectiles freeze/chill/pierce but never stun; only a
+// combat/abilities.ts): projectiles can carry stun, freeze, chill or pierce; only a
 // dash lands an AoE (a blink can't); a taunt reads only its shield + duration.
 // ---------------------------------------------------------------------------
 
@@ -1992,13 +1992,13 @@ export const SKILL_GRANDS: CharUpgradeDef[] = [
     'so_gk_a1_a',
     'Extinction',
     '☄️',
-    'Meteor gains +30 damage and +40u blast radius and freezes struck foes for 0.8s',
+    'Meteor gains +30 damage and +40u blast radius and stuns struck foes for 0.8s',
     casterGrand(
       'projectile',
       (ab) => {
         addN(ab, 'damage', 30);
         addN(ab, 'impactRadius', 40);
-        addN(ab, 'freeze', 0.8);
+        addN(ab, 'stun', 0.8);
       },
       ['impactRadius'],
     ),
@@ -5340,7 +5340,7 @@ export const SUB_SKILL_UPGRADES: CharUpgradeDef[] = ALL_SUBCLASSES.flatMap((sub)
 // through the standard `abilities` path. To keep it welded to the graft (and never
 // bleed onto a native skill reclaimed into the slot), the replay routes it onto the
 // graft's own def, exactly like a `graftup` (see replayCharUpgrades). Each pulls
-// only levers the sim honours for that skill's kind: a Fireball bomb freezes/enlarges
+// only levers the sim honours for that skill's kind: a Fireball bomb stuns/enlarges
 // (projectile), a blink gains i-frames/reach/heal, a self-buff deepens its buffs, a
 // heal pours harder or faster.
 // ---------------------------------------------------------------------------
@@ -5444,11 +5444,11 @@ export const GRAFT_GRANDS: CharUpgradeDef[] = [
     'hy_pyromancer_g_b',
     'Chain Ignition',
     '🔥',
-    'Your grafted Fireball snaps out near-instantly (−65% charge), recharges twice as fast, and freezes what it engulfs (0.9s)',
+    'Your grafted Fireball snaps out near-instantly (−65% charge), recharges twice as fast, and stuns foes caught in the blast for 0.9s',
     (ab) => {
       mul(ab, 'castTime', 0.35);
       mul(ab, 'cooldown', 0.5);
-      addN(ab, 'freeze', 0.9);
+      addN(ab, 'stun', 0.9);
     },
   ),
 

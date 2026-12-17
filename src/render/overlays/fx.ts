@@ -2807,16 +2807,16 @@ export class Fx {
         return;
       }
       if (area.style === 'sorcererMeteor' || area.style === 'sorcererExtinction') {
-        const freezing = area.style === 'sorcererExtinction';
+        const extinction = area.style === 'sorcererExtinction';
         const material = this.drawMaterial(
           'meteor-impact',
           c,
           R,
           area.angle,
           t,
-          freezing ? 0xc8dcff : 0xffffff,
+          extinction ? 0xffd3a0 : 0xffffff,
         );
-        if (freezing) this.drawMaterial('frost-nova', c, R, area.angle, Math.min(1, t * 1.15));
+        if (extinction) this.drawMaterial('grit-wave', c, R, area.angle, t, undefined, 0xf7af78);
         for (let i = 0; i < (material ? 10 : 15); i++) {
           const heading = area.angle + i * 2.399963;
           const dx = Math.cos(heading),
@@ -2830,9 +2830,9 @@ export class Fx {
           const px = c.x + edge * dx,
             py = c.y + edge * dy - lift;
           const shard = R * (0.075 + (i % 3) * 0.019) * (1 - t * 0.65);
-          const ice = freezing && i % 3 !== 0;
-          const tint = ice ? 0xb5eaff : i % 2 ? 0xf8a77f : 0xc197e0;
-          const depth = ice ? 2.1 : 1.08 + (i % 3) * 0.22;
+          const cinder = extinction && i % 3 !== 0;
+          const tint = cinder ? 0xffc484 : i % 2 ? 0xf8a77f : 0xc197e0;
+          const depth = cinder ? 2.1 : 1.08 + (i % 3) * 0.22;
           const roll = heading + (material ? (i % 2 ? -1 : 1) * t * (2 + (i % 3)) : 0);
           const rx = Math.cos(roll),
             ry = Math.sin(roll);
@@ -2846,12 +2846,12 @@ export class Fx {
           g.moveTo(...at(-3.4, 0.27))
             .quadraticCurveTo(...at(-1.8, 0.5), ...base)
             .stroke({
-              color: ice ? 0xb5eaff : 0xb68186,
+              color: cinder ? 0xffc484 : 0xb68186,
               width: Math.max(1, shard * 0.35),
               alpha: fade * 0.47,
             });
           g.poly([...tip, ...at(0.48, 0.66), ...base, ...at(-1.12, 0.18), ...side])
-            .fill({ color: ice ? 0x5c9ccd : 0x493749, alpha: fade * 0.94 })
+            .fill({ color: cinder ? 0x874820 : 0x493749, alpha: fade * 0.94 })
             .stroke({ color: tint, width: 1.1, alpha: fade * 0.8 });
           g.poly([...tip, ...at(-0.25, 0.19), ...side]).fill({ color: tint, alpha: fade * 0.88 });
         }

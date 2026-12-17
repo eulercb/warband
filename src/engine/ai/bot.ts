@@ -1,4 +1,4 @@
-import { isFlying } from '../combat/combat';
+import { isFlying, zoneReachesAir } from '../combat/combat';
 import { coverClearance, segmentHitsCover } from '../world/coverGeometry';
 import { terrainEscape, terrainOverlaps } from '../world/terrain';
 import { meleeMomentumTime } from '../content/martialRules';
@@ -359,13 +359,22 @@ function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false)
     return move;
   }
   const intended = Math.atan2(move.y, move.x);
-  const terrain = isFlying(bot)
+  const airborne = isFlying(bot);
+  const terrain = airborne
     ? []
     : world.terrain.filter(
         (patch) =>
           !escaping || patch.damagePerTick <= 0 || !terrainEscape(patch, bot.pos, bot.radius + 24),
       );
-  if (terrain.length === 0 && world.obstacles.length === 0) {
+  const zones = world.groundZones.filter(
+    (zone) =>
+      zone.side === 'boss' &&
+      zone.remaining > 0 &&
+      (zone.armRemaining ?? 0) <= 0.45 &&
+      (!airborne || zoneReachesAir(zone)) &&
+      (!escaping || len(sub(bot.pos, zone.pos)) > zone.radius + bot.radius + 24),
+  );
+  if (terrain.length === 0 && zones.length === 0 && world.obstacles.length === 0) {
     detours.delete(bot);
     return move;
   }
@@ -387,6 +396,12 @@ function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false)
       const damage = patch.damagePerTick > 0 ? 3.4 : 0;
       if (terrainOverlaps(patch, near, bot.radius * 0.6)) cost += slow + damage;
       if (terrainOverlaps(patch, far, bot.radius * 0.6)) cost += 0.65 * (slow + damage);
+    }
+    for (const zone of zones) {
+      const reach = zone.radius + bot.radius + 24;
+      const hazard = (zone.damagePerTick > 0 ? 5 : 0) + (1 - zone.slowMult);
+      if (len(sub(near, zone.pos)) <= reach) cost += hazard;
+      if (len(sub(far, zone.pos)) <= reach) cost += hazard * 0.75;
     }
     return cost;
   };
@@ -432,7 +447,14 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
   }
 
   for (const z of world.groundZones) {
-    if (z.side !== 'boss' || z.damagePerTick <= 0) continue;
+    if (
+      z.side !== 'boss' ||
+      z.damagePerTick <= 0 ||
+      z.remaining <= 0 ||
+      (z.armRemaining ?? 0) > 0 ||
+      (isFlying(bot) && !zoneReachesAir(z))
+    )
+      continue;
     const margin = z.radius + bot.radius + 24;
     const away = sub(bot.pos, z.pos);
     if (len(away) <= margin) {

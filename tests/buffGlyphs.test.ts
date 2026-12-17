@@ -10,6 +10,12 @@ describe('buffBadges', () => {
     expect(buffBadges([])).toEqual([]);
   });
 
+  it('labels a solid freeze separately from a daze', () => {
+    const [frost, stun] = buffBadges([{ ...buff('stun', 2), visual: 'ice' }, buff('stun', 1)]);
+    expect(frost.label).toBe('Frozen solid');
+    expect(stun.label).toBe('Stunned');
+  });
+
   it('describes stun and invuln', () => {
     const [stun] = buffBadges([buff('stun', 2)]);
     expect(stun.glyph).toBe('💫');

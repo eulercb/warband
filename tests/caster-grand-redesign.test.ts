@@ -671,7 +671,7 @@ describe('Otiluke cage runtime', () => {
   });
 });
 
-it.each([false, true])('renders the actual Meteor impact and freeze outcome, grand=%s', (grand) => {
+it.each([false, true])('renders the actual Meteor impact and stun outcome, grand=%s', (grand) => {
   const { w, p } = setup('sorcerer', grand ? ['so_gk_a1_a'] : []);
   w.boss!.decisionTimer = 100;
   resolvePlayerAbility(w, p, 'a1', zero);
@@ -683,7 +683,8 @@ it.each([false, true])('renders the actual Meteor impact and freeze outcome, gra
         e.t === 'skillArea' && e.area.style === (grand ? 'sorcererExtinction' : 'sorcererMeteor'),
     ),
   ).toBe(true);
-  expect(w.serialize().bosses[0].buffs.some((b) => b.visual === 'ice')).toBe(grand);
+  expect(w.serialize().bosses[0].buffs.some((b) => b.kind === 'stun')).toBe(grand);
+  expect(w.serialize().bosses[0].buffs.some((b) => b.visual === 'ice')).toBe(false);
 });
 
 it('retains Sanctum Prison as a Forge projectile impact field', () => {

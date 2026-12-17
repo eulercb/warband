@@ -354,13 +354,13 @@ it('banks up to three Surge stacks and reserves the full bank for a parallel Met
   expect(p.buffs.find((b) => b.kind === 'spellSurge')?.mult).toBe(1);
 });
 
-it('uses one Extinction freeze per target and preserves the original control bonus across the salvo', () => {
+it('uses one Extinction stun per target and preserves the original control bonus across the salvo', () => {
   const w = world('sorcerer');
   const p = w.players[0];
   w.obstacles = [];
   w.boss!.pos.x = p.pos.x + 70;
   w.boss!.decisionTimer = 100;
-  p.abilities!.a1.freeze = 0.8;
+  p.abilities!.a1.stun = 0.8;
   p.abilities!.a1.controlDamageBonus = 0.3;
   p.abilities!.a1.impactRadius = 150;
   for (let i = 0; i < 3; i++) resolvePlayerAbility(w, p, 'a2', ZERO);

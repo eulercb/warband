@@ -1,3 +1,4 @@
+import { hasBodyFrost, projectHeldPose, type BodyProjection } from '../pipeline/frozenPose';
 /**
  * Warband — retained sprite layer.
  *
@@ -78,6 +79,8 @@ interface Node {
   clipKey: string; // last applied `${clip}|${dir}` — swap textures only on change
   frames: Texture[]; // current clip's frames (lit path selects among these)
   clipStartMs: number; // lit path: when the current clip began (frame timing)
+  heldPose?: BodyProjection;
+  renderedPose?: BodyProjection;
   lastX: number; // screen-space, for motion derivation (NaN until seeded)
   lastY: number;
   attack: { slot: AbilitySlot; startMs: number } | null;
@@ -141,6 +144,10 @@ export class SpriteLayer {
         const n = this.ensure(p.id, p.classId);
         if (n.attack && nowMs - n.attack.startMs >= ATTACK_CLIP_MS) n.attack = null;
         const scr = camera.worldToScreen(p.pos);
+        if (this.holdFrozenPose(n, p.hp > 0 && p.buffs.some(hasBodyFrost), scr, s, Z_BIAS.player)) {
+          this.seen.add(p.id);
+          continue;
+        }
         const moving = this.speed(n, scr, dtMs) > EPS_MOVE;
         // The cast's full duration crosses the wire (castTimerMax = castTime × castMult),
         // so the pose progress is accurate under Focus and works for any slot (base or a
@@ -164,6 +171,10 @@ export class SpriteLayer {
         const actor = b.monsterId as ActorKey;
         const n = this.ensure(b.id, actor);
         const scr = camera.worldToScreen(b.pos);
+        if (this.holdFrozenPose(n, b.hp > 0 && b.buffs.some(hasBodyFrost), scr, s, Z_BIAS.boss)) {
+          this.seen.add(b.id);
+          continue;
+        }
         this.speed(n, scr, dtMs); // keep lastX/Y fresh (unused: boss anim is action-driven)
         const sel = bossAnim(b, MANIFEST[actor].dirMode);
         this.apply(n, sel, scr, s, Z_BIAS.boss, nowMs);
@@ -176,6 +187,10 @@ export class SpriteLayer {
       for (const a of state.adds) {
         const n = this.ensure(a.id, 'skeleton');
         const scr = camera.worldToScreen(a.pos);
+        if (this.holdFrozenPose(n, a.hp > 0 && a.buffs.some(hasBodyFrost), scr, s, Z_BIAS.add)) {
+          this.seen.add(a.id);
+          continue;
+        }
         const moving = this.speed(n, scr, dtMs) > EPS_MOVE;
         this.apply(n, addAnim(a, moving), scr, s, Z_BIAS.add, nowMs);
         this.paint(n, this.fx.flashAmount(a.id), false);
@@ -292,6 +307,38 @@ export class SpriteLayer {
     const key = `${sel.clip}|${sel.dir ?? ''}`;
     if (n.lit) this.applyLit(n, sel, key, scr, camScale, zBias, nowMs, rotation);
     else this.applyFlat(n, sel, key, scr, camScale, zBias, rotation);
+    const body = n.sprite ?? n.lit!;
+    n.renderedPose = {
+      ground: scr,
+      position: { x: body.x, y: body.y },
+      scale: { x: body.scale.x, y: body.scale.y },
+      zoom: camScale,
+    };
+  }
+
+  private holdFrozenPose(
+    n: Node,
+    frozen: boolean,
+    scr: { x: number; y: number },
+    zoom: number,
+    zBias: number,
+  ): boolean {
+    if (!frozen) {
+      if (n.heldPose) n.clipKey = '';
+      n.heldPose = undefined;
+      return false;
+    }
+    const body = n.sprite ?? n.lit;
+    if (!body || !n.renderedPose) return false;
+    n.heldPose ??= n.renderedPose;
+    const pose = projectHeldPose(n.heldPose, scr, zoom);
+    n.sprite?.stop();
+    body.position.set(pose.position.x, pose.position.y);
+    body.scale.set(pose.scale.x, pose.scale.y);
+    body.zIndex = scr.y + zBias;
+    n.lastX = scr.x;
+    n.lastY = scr.y;
+    return true;
   }
 
   /** Flat `AnimatedSprite` backend (unchanged Phase-0 behaviour). */

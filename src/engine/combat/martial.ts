@@ -272,7 +272,7 @@ export function consumeMartialFinishers(p: Player, ab: PlayerAbilityDef): Player
   if (flow) {
     p.buffs.splice(p.buffs.indexOf(flow), 1);
     out = { ...out, castTime: 0, flowUsed: true };
-    if (out.kind === 'projectile') out.freeze = Math.max(out.freeze ?? 0, FLOW_STUN);
+    if (out.kind === 'projectile') out.stun = Math.max(out.stun ?? 0, FLOW_STUN);
     else if (out.kind === 'groundZone') {
       out.radius = (out.radius ?? 130) + FLOW_AREA;
       out.slowMult = Math.min(out.slowMult ?? 1, 0.6);

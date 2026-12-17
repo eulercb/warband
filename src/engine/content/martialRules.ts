@@ -54,7 +54,8 @@ export function flowPayoff(
     damage: 0,
   };
   if (kind === 'projectile') {
-    if ((geometry.freeze ?? 0) < FLOW_STUN) parts.push('at least 0.6s stun on hit');
+    if (Math.max(geometry.freeze ?? 0, geometry.stun ?? 0) < FLOW_STUN)
+      parts.push('at least 0.6s stun on hit');
   } else if (kind === 'meleeCone') {
     const before = boundedAbility({ ...base, range: geometry.range ?? 70 }).range;
     const effects = flowConeEffects(geometry);

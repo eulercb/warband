@@ -179,7 +179,7 @@ describe('Monk starting special contact', () => {
       expect(areas(style)[0]).toMatchObject({ origin: windup?.origin, radius: windup?.radius });
       expect(areas('monkPullContact')[0]?.angle).toBe(grand ? Math.PI : undefined);
       expect(!!foe.shove).toBe(grand);
-      expect(foe.buffs.some((b) => b.source === 'freeze')).toBe(grand);
+      expect(foe.buffs.some((b) => b.source === 'stun')).toBe(grand);
       expect(areas('monkControlContact')).toHaveLength(grand ? 1 : 0);
       interp.push(w.serialize());
       expect(sample()?.players[0].monkBurstWindup).toBeUndefined();

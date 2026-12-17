@@ -404,3 +404,8 @@ the gesture starts and play the defeat follow-through before the shared toast,
 fireworks and celebration. Test the whole sequence with a real renderer at
 phone size. Persistent body conditions should coat the actual visible silhouette
 so rig updates do not require a new condition outline.
+
+When adding hard control, choose its presentation from the attack source.
+Reserve frozen poses and ice material for cold. Physical impacts, pressure and
+non-cold magic use the stun presentation, including projectiles and grafts.
+Include boss-generated fields in bot route tests alongside permanent terrain.

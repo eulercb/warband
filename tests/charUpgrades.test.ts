@@ -444,7 +444,7 @@ describe('cleric upgrades', () => {
   it('cl_smite makes Smite hit + daze', () => {
     const a = apply('cleric', ['cl_smite']).abilities!;
     expect(a.basic.damage).toBe(24);
-    expect(a.basic.freeze!).toBeCloseTo(0.5, 5);
+    expect(a.basic.stun!).toBeCloseTo(0.5, 5);
   });
   it('cl_warpriest toughens the cleric (player-only)', () => {
     const p = apply('cleric', ['cl_warpriest']);
@@ -546,13 +546,13 @@ describe('paladin upgrades', () => {
   it('pa_radiant upgrades Holy Strike', () => {
     const a = apply('paladin', ['pa_radiant']).abilities!;
     expect(a.basic.damage).toBe(29);
-    expect(a.basic.freeze!).toBeCloseTo(0.4, 5);
+    expect(a.basic.stun!).toBeCloseTo(0.4, 5);
     expect(a.basic.lifestealFrac!).toBeCloseTo(0.1, 5);
     const repeated = apply(
       'paladin',
       Array.from({ length: 5 }, () => 'pa_radiant'),
     ).abilities!.basic;
-    expect(repeated.freeze).toBeCloseTo(0.4);
+    expect(repeated.stun).toBeCloseTo(0.4);
     expect(repeated.damage).toBe(53);
     expect(repeated.lifestealFrac).toBeCloseTo(0.5);
   });
@@ -764,12 +764,12 @@ describe('graft grands transform the grafted skill, and only with the graft held
     expect(a2.impactRadius).toBe((fb.impactRadius ?? 0) + 80);
   });
 
-  it('Chain Ignition makes the grafted Fireball fast and freezing', () => {
+  it('Chain Ignition makes the grafted Fireball fast and concussive', () => {
     const fb = CLASSES.mage.abilities.a1; // castTime 0.7, cooldown 7
     const a2 = apply('knight', ['hy_pyromancer', 'hy_pyromancer_g_b']).abilities!.a2;
     expect(a2.castTime!).toBeCloseTo((fb.castTime ?? 0) * 0.35, 5);
     expect(a2.cooldown).toBeCloseTo(fb.cooldown * 0.5, 5);
-    expect(a2.freeze!).toBeCloseTo(0.9, 5); // projectiles the sim can freeze
+    expect(a2.stun!).toBeCloseTo(0.9, 5);
   });
 
   it('Umbral Reservoir teaches the grafted Shadowstep to heal and reach', () => {

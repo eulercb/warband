@@ -1,3 +1,4 @@
+import { hasBodyFrost } from './frozenPose';
 import { arenaTextScale } from './arenaTextSize';
 import { FrostCoat } from './frostCoat';
 import { affixPrefix } from '../../engine/content/affixes';
@@ -157,6 +158,10 @@ export class Renderer {
   private readonly labels: Text[] = [];
   private readonly frost = new FrostCoat();
   private readonly frozenGeometry = new Graphics();
+  private frozenBodies = new Map<
+    number,
+    { time: number; flash: number; motion?: RenderState['adds'][number]['skeletonMotion'] }
+  >();
   private rangerBites = new Map<number, AnimalStrike>();
   private wolfForms = new Set<number>();
   private moonForms = new Set<number>();
@@ -450,6 +455,22 @@ export class Renderer {
     this.drawTelegraph(state);
     this.drawAimPreview(state);
     this.frost.begin(now / 1000);
+    const frozenBodies = new Map<
+      (typeof state.players)[number]['id'],
+      { time: number; flash: number; motion?: RenderState['adds'][number]['skeletonMotion'] }
+    >();
+    for (const actor of [...state.players, ...state.bosses, ...state.adds]) {
+      if (actor.hp > 0 && actor.buffs.some(hasBodyFrost))
+        frozenBodies.set(
+          actor.id,
+          this.frozenBodies.get(actor.id) ?? {
+            time: now,
+            flash: this.fx.flashAmount(actor.id),
+            motion: 'skeletonMotion' in actor ? actor.skeletonMotion : undefined,
+          },
+        );
+    }
+    this.frozenBodies = frozenBodies;
     this.drawEntities(state, now); // geometry for flag-off, non-rig actors
     this.sprites.update(state, this.camera, now, dtMs); // sprites for flag-on actors
     this.rigs.update(state, this.camera, now, dtMs, this.wolfForms, this.druidGestures); // articulated rigs for rig-opted actors
@@ -1597,13 +1618,14 @@ export class Renderer {
     if (!SPRITE_FLAGS.add) {
       for (const a of state.adds) {
         if (addUsesRig(a)) continue;
+        const held = this.frozenBodies.get(a.id);
         drawAdd(
-          a.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
-          a,
+          held ? this.frozenGeometry : g,
+          held ? { ...a, skeletonMotion: held.motion } : a,
           this.camera.worldToScreen(a.pos),
           scale,
-          this.fx.flashAmount(a.id),
-          timeSec,
+          held?.flash ?? this.fx.flashAmount(a.id),
+          held ? held.time / 1000 : timeSec,
         );
       }
     }
@@ -1616,8 +1638,8 @@ export class Renderer {
           boss,
           this.camera.worldToScreen(boss.pos),
           scale,
-          this.fx.flashAmount(boss.id),
-          timeSec,
+          this.frozenBodies.get(boss.id)?.flash ?? this.fx.flashAmount(boss.id),
+          (this.frozenBodies.get(boss.id)?.time ?? nowMs) / 1000,
         );
       }
     }
@@ -1630,8 +1652,8 @@ export class Renderer {
           this.camera.worldToScreen(p.pos),
           scale,
           p.id === state.localPlayerId,
-          this.fx.flashAmount(p.id),
-          timeSec,
+          this.frozenBodies.get(p.id)?.flash ?? this.fx.flashAmount(p.id),
+          (this.frozenBodies.get(p.id)?.time ?? nowMs) / 1000,
         );
       }
     }
@@ -1648,7 +1670,10 @@ export class Renderer {
     const previousAnimals = this.animalMotion;
     this.animalMotion = new Map();
     const track = (key: string, pos: Vec2, facing: number): AnimalMotion => {
-      const motion = advanceAnimalMotion(previousAnimals.get(key), pos, nowMs, facing);
+      const held = this.frozenBodies.get(Number(key.split(':', 1)[0]));
+      const prior = previousAnimals.get(key);
+      const motion =
+        held && prior ? prior : advanceAnimalMotion(prior, pos, held?.time ?? nowMs, facing);
       this.animalMotion.set(key, motion);
       return motion;
     };
@@ -1673,6 +1698,8 @@ export class Renderer {
               scale,
               p.id === state.localPlayerId,
             );
+      const held = this.frozenBodies.get(p.id);
+      const poseClock = held?.time ?? nowMs;
       const rally =
         p.state === 'alive' && p.buffs.some((b) => b.visual === 'rallyFlight' && b.remaining > 0);
       const flight =
@@ -1686,13 +1713,13 @@ export class Renderer {
         const r = (p.form === 'moonBear' ? 25 : PLAYER_RADIUS) * scale;
         const drawWings = flight ? drawDragonWings : drawRallyWings;
         drawWings(
-          g,
+          held ? this.frozenGeometry : g,
           (x, y, h) => ({
             x: body.x + (x * Math.cos(angle) - y * Math.sin(angle)) * r,
             y: body.y + ((x * Math.sin(angle) + y * Math.cos(angle)) * 0.63 - h) * r,
           }),
           r,
-          timeSec,
+          poseClock / 1000,
         );
       }
       if (this.wolfForms.has(p.id)) {
@@ -1716,7 +1743,7 @@ export class Renderer {
           (_, pos, facing) => track(`${p.id}:biteWolf`, pos, facing),
           0,
           () => bite,
-          nowMs,
+          poseClock,
           {
             hero: true,
             cheer: bite && nowMs - bite.started >= 580 ? cheer : undefined,
@@ -1725,13 +1752,13 @@ export class Renderer {
         );
       }
       if (p.form === 'moonBear' && p.state === 'alive') {
-        const pose = this.druidGestures.get(p.id);
+        const pose = held ? undefined : this.druidGestures.get(p.id);
         drawMoonBear(
           p.buffs.some(hasBodyFrost) ? this.frozenGeometry : g,
           p,
           body,
           scale,
-          timeSec,
+          poseClock / 1000,
           track(`${p.id}:bear`, p.pos, Math.atan2(p.aim.y, p.aim.x)),
           this.animalStrikes.get(`${p.id}:bear:0`),
           this.animalStrikes.get(`${p.id}:bear:1`),
@@ -2238,8 +2265,4 @@ function frameOf(state: RenderState): { center: Vec2; halfSpan: number; points: 
     if (d > halfSpan) halfSpan = d;
   }
   return { center: wrapPos(avg), halfSpan, points: pts };
-}
-
-function hasBodyFrost(buff: { visual?: string; remaining: number }): boolean {
-  return buff.visual === 'ice' && buff.remaining > 0;
 }
