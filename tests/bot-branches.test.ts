@@ -1385,3 +1385,20 @@ it('plans around a nearly armed field, leaving friendly and expired fields alone
   z.slowMult = 0.3;
   expect(computeBotInput(w, bot, 2, persona()).move).not.toEqual(direct);
 });
+
+it('keeps moving out of a boss field when already caught inside it', () => {
+  const w = mkWorld(['knight'], { monsterId: 'lich' });
+  const bot = w.players[0];
+  bot.pos = { x: 500, y: 500 };
+  w.boss!.pos = { x: 820, y: 500 };
+  const z = bossZone({ x: 520, y: 500 });
+  z.radius = 75;
+  w.groundZones = [z, bossZone({ x: 900, y: 800 })];
+  busyCds(bot);
+  for (let tick = 0; tick < 7; tick++) {
+    const { move } = computeBotInput(w, bot, tick, persona());
+    expect(move.x).toBeLessThan(0);
+    bot.pos = { x: bot.pos.x + move.x * 10, y: bot.pos.y + move.y * 10 };
+  }
+  expect(bot.pos.x).toBeLessThan(z.pos.x - z.radius);
+});
