@@ -114,7 +114,15 @@ import { LightManager } from '../lighting/light';
 import { LIGHTING, AMBIENT_BY_THEME } from '../lighting/presets';
 import { pickMaxLights, probeDeviceCaps } from '../lighting/deviceTier';
 
-const ARENA_ART = ['flagstones', 'expedition', 'earth', 'rime', 'death-fog'] as const;
+const ARENA_ART = [
+  'flagstones',
+  'expedition',
+  'earth',
+  'rime',
+  'death-fog',
+  'basalt-floor',
+  'molten-crust',
+] as const;
 type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 
 export class Renderer {
@@ -1167,7 +1175,9 @@ export class Renderer {
     const stone = crypt
       ? this.arenaArt.flagstones
       : boss
-        ? this.arenaArt.earth
+        ? boss === 'dragon'
+          ? (this.arenaArt['basalt-floor'] ?? this.arenaArt.earth)
+          : this.arenaArt.earth
         : this.arenaArt.expedition;
     floor.visible = !!stone;
     this.floorLayer.clear().rect(0, 0, width, height).fill(GROUND_PALETTES[theme]);
@@ -1179,7 +1189,9 @@ export class Renderer {
         ? musterHall
           ? 0xbbb4a7
           : 0xffffff
-        : GROUND_TINTS[theme];
+        : boss === 'dragon'
+          ? 0xffffff
+          : GROUND_TINTS[theme];
     floor.width = width;
     floor.height = height;
     // Use an integral number of tile periods on each wrapped axis.
@@ -1229,7 +1241,9 @@ export class Renderer {
           ? this.arenaArt.rime
           : t.kind === 'deathfog'
             ? this.arenaArt['death-fog']
-            : undefined;
+            : t.contour && (t.kind === 'magma' || t.kind === 'ember')
+              ? this.arenaArt['molten-crust']
+              : undefined;
       this.drawTiled(t.pos, t.radius * Math.max(1, t.aspect ?? 1), (screen) => {
         if (texture && !t.contour) {
           let sprite = this.terrainSprites[used];

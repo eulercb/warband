@@ -18,8 +18,8 @@ import type { CryptLayout } from './cryptLayout';
  * into a positioning puzzle.
  */
 import type { MonsterId, TerrainKind, TerrainPatch, Vec2 } from '../core/types';
-import { sub } from '../core/torus';
-import { clamp, Rng } from '../core/math';
+import { dist, sub } from '../core/torus';
+import { clamp, Rng, shuffled } from '../core/math';
 import {
   ARENA_W,
   ARENA_H,
@@ -261,6 +261,70 @@ export function generateCryptTerrain(
     // Each secondary boss adds its own patch. Keep a lethal core circular.
     place(kind, x, y, 78).aspect = 1;
   });
+  return patches;
+}
+
+/** Separate flows leave dry passages, even when a secondary boss adds a hazard. */
+export function generateDragonTerrain(
+  ids: MonsterId[],
+  seed: number,
+  spawns: readonly { pos: Vec2; radius: number }[],
+  allocId: () => number,
+): TerrainPatch[] {
+  const random = new Rng(seed ^ 0x6714b9a3);
+  const sites = shuffled(
+    random,
+    Array.from({ length: 20 }, (_, i) => ({
+      x: (ARENA_W * ((i % 5) + 0.5)) / 5 + random.range(-72, 72),
+      y: (ARENA_H * (Math.floor(i / 5) + 0.5)) / 4 + random.range(-77, 77),
+    })),
+  );
+  const magmaCount = random.int(2, 3);
+  const kinds: TerrainKind[] = [
+    ...Array<TerrainKind>(magmaCount).fill('magma'),
+    ...Array<TerrainKind>(random.int(1, 2)).fill('ember'),
+    ...ids.slice(1).map((id) => themeFor([id])[0]),
+  ];
+  const patches: TerrainPatch[] = [];
+  for (const kind of kinds) {
+    const volcanic = kind === 'magma' || kind === 'ember';
+    const radius = volcanic ? random.int(98, 152) : 75;
+    const index = sites.findIndex(
+      (pos) =>
+        spawns.every((actor) => dist(pos, actor.pos) > radius + actor.radius + 76) &&
+        patches.every((patch) => dist(pos, patch.pos) > radius + patch.radius + 100),
+    );
+    if (index < 0) continue;
+    const [pos] = sites.splice(index, 1);
+    const profile = PROFILES[kind];
+    const patch: TerrainPatch = {
+      id: allocId(),
+      kind,
+      pos,
+      radius,
+      tickAccum: 0,
+      damagePerTick: profile.damagePerTick,
+      slowMult: profile.slowMult,
+      slowDuration: profile.slowDuration,
+      variant: random.int(0, 0xffff),
+      lethalRadius: profile.lethalFrac && profile.lethalFrac * radius,
+    };
+    if (volcanic) {
+      const heading = random.range(0, Math.PI * 2);
+      const width = random.range(0.36, 0.67);
+      patch.contour = Array.from({ length: 19 }, (_, i) => {
+        const angle = (i / 19) * Math.PI * 2;
+        const reach = radius * random.range(0.69, 0.98);
+        const x = Math.cos(angle) * reach;
+        const y = Math.sin(angle) * reach * width;
+        return contourPoint(
+          x * Math.cos(heading) - y * Math.sin(heading),
+          x * Math.sin(heading) + y * Math.cos(heading),
+        );
+      });
+    }
+    patches.push(patch);
+  }
   return patches;
 }
 

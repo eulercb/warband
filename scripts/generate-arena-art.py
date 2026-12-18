@@ -122,3 +122,20 @@ dirt = np.array([72, 54, 38])
 distance = np.minimum(np.hypot(x, y) - .45, np.minimum(abs(x), abs(y)) - .12)
 track = np.clip(.5 - distance*4 + noise(shape, 8)*.18 + noise(shape, 80)*.08, 0, 1)
 save("expedition", grass + track[..., None]*(dirt-grass) + (earth-101)[..., None]*.56)
+
+# Cooled plates float above a vein network; the field renderer slides a second
+# layer of this material within the collision contour.
+coarse = noise(shape, 9)
+rough = noise(shape, 56)
+first = second = np.full(shape, np.inf)
+for a, b in rng.uniform(-1.36, 1.36, (58, 2)):
+    d = np.hypot(x - a + coarse * .068, y - b + turbulence * .11)
+    second = np.minimum(second, np.maximum(first, d))
+    first = np.minimum(first, d)
+heat = np.clip(.82 * np.exp(-(second - first) * 32) + .23 * coarse + .11 * rough, 0, 1)
+save("molten-crust", np.stack([40 + heat * 215, 15 + heat**1.95 * 208,
+                              17 + heat**4 * 104], axis=-1))
+
+# Ash sheets alternate with cooled black stone; these are floor details only.
+ash = np.clip(.46 + noise(shape, 6)*.19 + noise(shape, 24)*.11 + rough*.09, 0, 1)
+save("basalt-floor", np.stack([28 + ash*54, 23 + ash*32, 26 + ash*30], axis=-1))

@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                                     | Development work                                                                                                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                                       | Playtest the 1,800 × 1,600 arena, room framing, and Ancient Dragon landing and southern cover routes.                                                                                  |
-| Next                                      | Develop Ancient Dragon’s legacy cover and lava footprints, then the first lair event, using the [implementation sequence](ARENA_AND_CAMP_SEQUENCE.md).                                 |
+| Now                                       | Playtest the Ancient Dragon’s volcanic layout, cover choices and dry routes.                                                                                                           |
+| Next                                      | Develop Ancient Dragon’s first lair event using the [implementation sequence](ARENA_AND_CAMP_SEQUENCE.md).                                                                             |
 | Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
 | After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |
 | After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                          |

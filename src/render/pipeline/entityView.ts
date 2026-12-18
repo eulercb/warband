@@ -1985,6 +1985,18 @@ export function drawTerrain(
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 1.8 + phase);
 
   if (t.contour) {
+    if (t.kind === 'magma' || t.kind === 'ember') {
+      drawVolcanicContour(
+        g,
+        t.contour,
+        screen,
+        scale,
+        timeSec + phase,
+        t.kind === 'magma',
+        texture,
+      );
+      return;
+    }
     drawTerrainContour(
       g,
       t.contour,
@@ -2053,6 +2065,57 @@ export function drawTerrain(
     g.circle(x, y, lr).fill({ color: 0x05030a, alpha: 0.96 });
     g.circle(x, y, lr).stroke({ width: 2.5, color: 0xf7c5ff, alpha: 0.71 + 0.25 * pulse });
     g.circle(x, y, lr * 0.87).stroke({ width: 1, color: pal.edge, alpha: 0.62 });
+  }
+}
+
+function drawVolcanicContour(
+  g: Graphics,
+  contour: Vec2[],
+  at: Vec2,
+  scale: number,
+  time: number,
+  molten: boolean,
+  texture?: Texture,
+): void {
+  const point = (p: Vec2, depth: number) => ({
+    x: at.x + p.x * scale * depth,
+    y: at.y + p.y * scale * depth,
+  });
+  const edge = contour.map((p) => point(p, 1));
+  g.poly(edge).fill(molten ? 0x3c1d1c : 0x3b2b2a);
+  if (texture) {
+    const drift = Math.sin(time * 0.55) * 0.15;
+    g.poly(edge).fill({
+      texture,
+      matrix: new Matrix(1.32, 0, 0, 1.32, -0.16, -0.16),
+      color: molten ? 0xffffff : 0x8c7388,
+      alpha: molten ? 0.97 : 0.54,
+    });
+    g.poly(edge).fill({
+      texture,
+      matrix: new Matrix(1.7, 0, 0, 1.45, -0.35 + drift, -0.23),
+      color: molten ? 0xffad75 : 0x9d7475,
+      alpha: molten ? 0.28 : 0.13,
+    });
+  }
+  for (const [i, a] of contour.entries()) {
+    const b = contour[(i + 1) % contour.length];
+    const flicker = 0.5 + Math.sin(time * 2.7 - i * 1.7) * 0.5;
+    // Uneven crust shelves leave hot seams between them without an outline.
+    const depth = 0.84 + 0.12 * jitter(64, i);
+    g.poly([edge[i], edge[(i + 1) % edge.length], point(b, depth), point(a, depth)]).fill({
+      color: molten ? 0x261c22 : 0x514146,
+      alpha: 0.76,
+    });
+    const joint = point(a, depth);
+    const root = point(a, depth - 0.09 * flicker);
+    g.moveTo(joint.x, joint.y)
+      .lineTo(root.x, root.y)
+      .stroke({
+        color: molten ? 0xff9b41 : 0xb76a51,
+        width: Math.max(1, scale * 2),
+        alpha: 0.22 + flicker * (molten ? 0.62 : 0.3),
+      });
   }
 }
 
@@ -2194,6 +2257,24 @@ export function drawObstacle(g: Graphics, o: ObstacleView, screen: Vec2, scale: 
         .lineTo(x - r * 0.18, y + r * 0.07)
         .lineTo(x - r * 0.09, y + r * 0.34)
         .stroke({ width: Math.max(1, r * 0.022), color: 0xc78553, alpha: 0.64 });
+      return;
+    }
+    if (o.coverArt === 'basaltSlab') {
+      const lip = base.map((p) => ({ x: x + p.x * r * 0.85, y: y + (p.y * 0.87 - 0.23) * r }));
+      g.poly(lip).fill(0x625152);
+      for (let i = 2; i < 7; i++) {
+        const next = (i + 1) % base.length;
+        const foot = (point: Vec2) => ({ x: x + point.x * r, y: y + point.y * r });
+        g.poly([lip[i], lip[next], foot(base[next]), foot(base[i])]).fill(
+          i % 2 ? 0x372b30 : 0x49373a,
+        );
+      }
+      g.moveTo(x - 0.66 * r, y - 0.25 * r)
+        .lineTo(x - 0.25 * r, y - 0.34 * r)
+        .lineTo(x - 0.16 * r, y - 0.18 * r)
+        .lineTo(x + 0.21 * r, y - 0.29 * r)
+        .lineTo(x + 0.59 * r, y - 0.23 * r)
+        .stroke({ color: 0x2d2329, width: Math.max(1, r * 0.05) });
       return;
     }
     if (o.coverArt === 'sarcophagus') {

@@ -1442,7 +1442,7 @@ export interface Obstacle {
 
 /** Wire/render view of a cover obstacle (static; carried verbatim). */
 export interface ObstacleView {
-  coverArt?: 'sarcophagus' | 'pier' | 'basalt';
+  coverArt?: 'sarcophagus' | 'pier' | 'basalt' | 'basaltSlab';
   id: EntityId;
   pos: Vec2;
   radius: number;

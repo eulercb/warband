@@ -296,9 +296,15 @@ import {
   BRIMSTONE_SURGE_PULL,
   BRIMSTONE_SURGE_DAMAGE,
 } from '../core/constants';
-import { generateCryptTerrain, generateTerrain, moveCryptFog, terrainOverlaps } from './terrain';
+import {
+  generateCryptTerrain,
+  generateDragonTerrain,
+  generateTerrain,
+  moveCryptFog,
+  terrainOverlaps,
+} from './terrain';
 import { cryptLayout } from './cryptLayout';
-import { addDragonRefuges, generateCryptCover, generateObstacles } from './obstacles';
+import { generateDragonCover, generateCryptCover, generateObstacles } from './obstacles';
 import {
   Rng,
   mixSeed,
@@ -561,6 +567,8 @@ const MOD_AURA_INTERVAL = 3.5;
  * drag lethal, the Kraken's tide only hauls you deeper into the drowning water.
  * Terrain kinds absent from this table never surge. `color` tints the telegraph.
  */
+const ARENA_ENTRY_TRAVEL = 76;
+
 const TERRAIN_SURGE: Partial<
   Record<TerrainKind, { pull: number; surgeDamage: number; plunge: number; color: number }>
 > = {
@@ -723,7 +731,7 @@ export class World {
     if (init.entrance) {
       this.entranceRemaining = ARENA_ENTRY_WALK_S + ARENA_ENTRY_HOLD_S;
       for (const p of this.players) {
-        p.pos.y += 76;
+        p.pos.y += ARENA_ENTRY_TRAVEL;
         p.aim = { x: 0, y: -1 };
       }
     }
@@ -751,29 +759,28 @@ export class World {
       // 28): the first cross-boss bond can form once the fight has settled.
       if (this.bosses.length > 1) this.synergyTimer = SYNERGY_FIRST_DELAY;
       const crypt = init.monsterId === 'lich' ? cryptLayout(init.seed, ids.length - 1) : null;
+      const dragonLair = init.monsterId === 'dragon';
+      const spawns = [...this.players, ...this.bosses].map(({ pos, radius }) => ({ pos, radius }));
+      if (dragonLair && init.entrance) {
+        for (const { pos, radius } of this.players) {
+          spawns.push({ pos: { x: pos.x, y: pos.y - ARENA_ENTRY_TRAVEL }, radius });
+        }
+      }
       this.terrain = this.practice
         ? []
         : crypt
           ? generateCryptTerrain(crypt, ids, init.seed, () => this.allocId())
-          : generateTerrain(ids, init.seed, () => this.allocId());
+          : dragonLair
+            ? generateDragonTerrain(ids, init.seed, spawns, () => this.allocId())
+            : generateTerrain(ids, init.seed, () => this.allocId());
       // Cover obstacles avoid the terrain patches so cover stays readable.
       this.obstacles = this.practice
         ? []
         : crypt
           ? generateCryptCover(crypt.cover, () => this.allocId())
-          : generateObstacles(
-              init.seed,
-              () => this.allocId(),
-              this.terrain.map((t) => ({ pos: t.pos, radius: t.radius })),
-            );
-      if (!this.practice && init.monsterId === 'dragon')
-        addDragonRefuges(
-          init.seed,
-          this.obstacles,
-          this.terrain,
-          [...this.players, ...this.bosses].map(({ pos, radius }) => ({ pos, radius })),
-          () => this.allocId(),
-        );
+          : dragonLair
+            ? generateDragonCover(init.seed, this.terrain, spawns, () => this.allocId())
+            : generateObstacles(init.seed, () => this.allocId(), this.terrain);
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -1346,7 +1353,7 @@ export class World {
     if (this.entering) {
       const step = Math.min(dt, Math.max(0, this.entranceRemaining - ARENA_ENTRY_HOLD_S));
       for (const p of this.players) {
-        p.pos.y -= (76 / ARENA_ENTRY_WALK_S) * step;
+        p.pos.y -= (ARENA_ENTRY_TRAVEL / ARENA_ENTRY_WALK_S) * step;
         const boss = this.bosses[0];
         if (boss && this.entranceRemaining <= ARENA_ENTRY_HOLD_S) {
           p.aim = normalize(sub(boss.pos, p.pos));
