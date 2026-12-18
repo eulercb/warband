@@ -213,24 +213,38 @@ function near(a: Vec2, b: Vec2, within: number): boolean {
   return dx * dx + dy * dy < within * within;
 }
 
-/** Seeded basalt outcrops with room to reach them from the nearest approach. */
-export function addDragonRefuges(
+/** Place tall refuges first, then fallen slabs, leaving dry approaches to both. */
+export function generateDragonCover(
   seed: number,
-  obstacles: Obstacle[],
   terrain: KeepClear[],
   spawns: KeepClear[],
   allocId: () => number,
-): void {
+): Obstacle[] {
   const rng = new Rng(seed ^ 0x526566);
   const count = rng.int(2, 4);
-  const exclusion = [...terrain, ...obstacles, ...spawns];
-  for (let placed = 0, attempt = 0; placed < count && attempt < 96; attempt++) {
-    const radius = rng.int(57, 73);
-    const pos = { x: rng.range(90, ARENA_W - 90), y: rng.range(90, ARENA_H - 90) };
-    if (exclusion.some((item) => dist(pos, item.pos) < radius + item.radius + 75)) continue;
-    const rock: Obstacle = { id: allocId(), pos, radius, kind: 'pillar', coverArt: 'basalt' };
-    exclusion.push(rock);
-    obstacles.push(rock);
-    placed++;
+  const pieces = [
+    ...Array<NonNullable<Obstacle['coverArt']>>(count).fill('basalt'),
+    ...Array<NonNullable<Obstacle['coverArt']>>(rng.int(2, 4)).fill('basaltSlab'),
+  ];
+  const obstacles: Obstacle[] = [];
+  const exclusion = [...terrain, ...spawns];
+  for (const coverArt of pieces) {
+    const tall = coverArt === 'basalt';
+    const radius = tall ? rng.int(57, 73) : rng.int(38, 58);
+    for (let attempt = 0; attempt < 96; attempt++) {
+      const pos = { x: rng.range(90, ARENA_W - 90), y: rng.range(90, ARENA_H - 90) };
+      if (exclusion.some((item) => dist(pos, item.pos) < radius + item.radius + 90)) continue;
+      const rock: Obstacle = {
+        id: allocId(),
+        pos,
+        radius,
+        kind: tall ? 'pillar' : 'rock',
+        coverArt,
+      };
+      exclusion.push(rock);
+      obstacles.push(rock);
+      break;
+    }
   }
+  return obstacles;
 }

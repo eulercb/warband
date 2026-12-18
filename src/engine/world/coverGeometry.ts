@@ -26,6 +26,15 @@ export const MASONRY_BASE: Record<Masonry, readonly Vec2[]> = {
     { x: -0.35, y: 0.74 },
     { x: -0.81, y: 0.38 },
   ],
+  basaltSlab: [
+    { x: -0.94, y: -0.09 },
+    { x: -0.62, y: -0.41 },
+    { x: 0.3, y: -0.46 },
+    { x: 0.83, y: -0.25 },
+    { x: 0.94, y: 0.17 },
+    { x: 0.31, y: 0.43 },
+    { x: -0.64, y: 0.34 },
+  ],
   pier: [
     { x: -0.52, y: -0.79 },
     { x: 0.52, y: -0.79 },
@@ -52,6 +61,7 @@ const MASONRY_PLANES = {
   sarcophagus: planes(MASONRY_BASE.sarcophagus),
   pier: planes(MASONRY_BASE.pier),
   basalt: planes(MASONRY_BASE.basalt),
+  basaltSlab: planes(MASONRY_BASE.basaltSlab),
 };
 
 /** Signed distance to the nearest exit plane. Negative while inside. */

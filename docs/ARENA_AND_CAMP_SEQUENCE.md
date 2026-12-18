@@ -188,3 +188,24 @@ first lair event once cover, hazards, and dry routes work together across seeds.
 
 [Warning capture](images/dragon-breath-warning.webp) ·
 [Release capture](images/dragon-breath-impact.webp)
+
+### Volcanic terrain and dry routes
+
+A Dragon-led encounter now draws from a seeded set of candidate sites with
+jittered placement, variable counts, and separate clearances for hazards,
+cover, and the opening party walk. Molten flows and cooling crust use irregular,
+rotated footprints. The rendered banks follow the polygons used for movement
+slows, damage, and bot avoidance. Magma burns and slows. Cooling crust slows
+without dealing damage. The same seed reproduces the same layout.
+
+Tall basalt refuges block Fire Breath. Fallen slabs block movement and
+projectiles while leaving the party exposed to broad attacks. Mixed fights
+retain the Dragon's floor and cover, and add hazards from the other bosses.
+Route tests sample solo-boss and mixed layouts, including the approach to all
+starting positions.
+
+The first lair event comes next. Use the new landmarks and keep dry approaches
+readable before adding any further environmental pressure.
+
+[Desktop capture](images/volcanic-lair-desktop.webp) ·
+[Phone capture](images/volcanic-lair-phone.webp)
