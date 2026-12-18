@@ -9,9 +9,8 @@
  * through the World's existing primitives: pending strikes, ground zones, add
  * waves and boss buffs.
  *
- * Enabled only when the World is built with `corruption: true` (the host turns it
- * on for gauntlet slots past the opener and every endless cycle), so plain and
- * opening fights — and the whole existing test suite — are untouched.
+ * Normal hosted fights enable this scheduler, including the opener. Worlds
+ * constructed without `corruption: true` leave the scheduler off.
  */
 import type { World } from './world';
 import type { CorruptionKind, Vec2 } from '../core/types';

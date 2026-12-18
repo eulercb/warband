@@ -1600,6 +1600,7 @@ export interface StationView {
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
 export interface PendingStrike {
+  faultVent?: true;
   id: EntityId;
   pos: Vec2;
   radius: number;
@@ -1832,6 +1833,7 @@ export interface SkillArea {
     | 'dragonBreath'
     | 'drivingBreath'
     | 'dragonLanding'
+    | 'faultVent'
     | 'draconicScales'
     | 'fiendSiphon'
     | 'deepTentacle'
@@ -2119,6 +2121,7 @@ export type GameEvent =
   | { t: 'deadlineWarn'; pos: Vec2; text: string; good?: boolean }
   // A mid-fight corruption beat just fired (enrage surge, telegraph rain, a
   // healing rift…). Drives a center-screen banner + a world-anchored burst.
+  | { t: 'lairEvent'; name: string; pos: Vec2 }
   | { t: 'corruption'; kind: CorruptionKind; name: string; pos: Vec2; good?: boolean }
   // A practice dummy fell and respawned (menu playground only).
   | { t: 'dummyReset'; id: EntityId; pos: Vec2 };
@@ -2130,6 +2133,7 @@ export type GameEvent =
 export type TelegraphKind = 'cone' | 'circle' | 'line';
 
 export interface Telegraph {
+  faultVent?: true;
   /** Fractions of cone range visible between its two edges, including both endpoints. */
   waveReach?: number[];
   /** Attack shape whose rays can be intercepted by a projected guard. */

@@ -209,3 +209,18 @@ readable before adding any further environmental pressure.
 
 [Desktop capture](images/volcanic-lair-desktop.webp) ·
 [Phone capture](images/volcanic-lair-phone.webp)
+
+### Fault Vents
+
+The Ancient Dragon's first lair event draws from its seeded magma banks.
+During the first clear recovery after 12 seconds and at or below 60% health,
+two distinct banks crack and vent. Their separate fuses and spacing preserve
+a dry gap. The vent remains committed to its ground position and its warning
+matches the radius of the impact. Bots read the same pending strike geometry
+as the player-facing tell. Fault Vents uses the lair's health trigger, with
+separate scheduling from the shared Corruption roll.
+
+[Encounter event reference](ENCOUNTER_EVENTS.md)
+
+[Warning capture](images/fault-vents-warning.webp) ·
+[Impact capture](images/fault-vents-impact.webp)

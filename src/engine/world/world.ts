@@ -413,6 +413,7 @@ import {
 } from '../combat/abilities';
 import type { BossAbilityDef } from '../content/monsters';
 import { stepCorruption, firstCorruptionDelay } from './corruption';
+import { queueFaultVents } from './dragonLair';
 import { WALLING_SHAPES, overlapsActiveTelegraph } from './grammar';
 import { FAIR_TELEGRAPH_GAP } from '../core/constants';
 
@@ -530,9 +531,8 @@ export interface WorldInit {
    */
   bossAffixes?: AffixId[][];
   /**
-   * Enable mid-fight CORRUPTION events (world/corruption.ts). Off by default so
-   * single fights and a fresh party's opener stay clean; the host turns it on for
-   * gauntlet slots past the opener and every endless cycle.
+   * Enable mid-fight Corruption events (world/corruption.ts). The host opts in
+   * for normal fights, including single fights and the opener.
    */
   corruption?: boolean;
   /**
@@ -684,6 +684,7 @@ export class World {
   corruptionTimer = 0;
   /** How many corruption beats have fired (drives variety / anti-repeat). */
   corruptionCount = 0;
+  private faultVentsFired = false;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
   /** Deadline warning marks already announced (seconds-remaining) — each fires once. */
@@ -844,7 +845,7 @@ export class World {
         pos: { ...this.deadlineChasm.center },
         text: 'The Abyss opens — flee to the centre!',
       });
-      // Corruption redoubles from here on (item 27): force a tight cadence.
+      // Bring the next Corruption beat forward as the chasm opens.
       this.corruptionTimer = Math.min(this.corruptionTimer, DEADLINE_CORRUPTION_INTERVAL);
     }
     const chasm = this.deadlineChasm;
@@ -1427,6 +1428,8 @@ export class World {
     // Mid-fight corruption beats (host-gated) — may add pending strikes, zones,
     // adds or boss buffs that resolve on subsequent ticks.
     if (this.corruptionEnabled) stepCorruption(this, dt);
+    if (!this.faultVentsFired && this.monsterDef.id === 'dragon')
+      this.faultVentsFired = queueFaultVents(this);
     // Hardcore kill-deadline warnings + closing-chasm escalation (items 21/24/27).
     this.stepDeadline(dt);
     decayThreat(this.players, dt);
@@ -3611,6 +3614,7 @@ export class World {
 
   /** Queue a telegraphed delayed strike (used by world/corruption.ts). */
   addPendingStrike(opts: {
+    faultVent?: true;
     pos: Vec2;
     radius: number;
     fuse: number;
@@ -3622,6 +3626,7 @@ export class World {
     pull?: PendingStrike['pull'];
   }): void {
     this.pendingStrikes.push({
+      faultVent: opts.faultVent,
       id: this.allocId(),
       pos: { ...opts.pos },
       radius: opts.radius,
@@ -3640,6 +3645,7 @@ export class World {
     if (this.pendingStrikes.length === 0) return;
     const keep: PendingStrike[] = [];
     for (const s of this.pendingStrikes) {
+      if (s.faultVent && this.bosses[0].hp <= 0) continue;
       s.fuse -= dt;
       if (s.fuse > 0) {
         keep.push(s);
@@ -3687,6 +3693,23 @@ export class World {
     }
     // Flash the impact + optionally leave a lingering hazard (vent eruptions).
     this.events.push({ t: 'telegraph', pos: { ...s.pos }, shape: 'circle' });
+    if (s.faultVent) {
+      this.events.push({
+        t: 'skillArea',
+        sourceId: this.bosses[0].id,
+        side: 'boss',
+        color: 0xff913e,
+        area: {
+          kind: 'circle',
+          style: 'faultVent',
+          origin: { ...s.pos },
+          angle: 0,
+          range: 0,
+          radius: s.radius,
+          halfAngle: 0,
+        },
+      });
+    }
     if (s.leaveZone) {
       spawnZone(this, {
         kind: s.leaveZone.kind,
@@ -3708,6 +3731,7 @@ export class World {
    * clients can dodge the surge and read the incoming boss-vs-boss empower. */
   private worldTelegraphs(): Telegraph[] {
     const out: Telegraph[] = this.pendingStrikes.map((s) => ({
+      faultVent: s.faultVent,
       kind: 'circle',
       origin: { ...s.pos },
       angle: 0,
