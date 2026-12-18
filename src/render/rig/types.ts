@@ -166,6 +166,7 @@ export interface RigDriveCtx {
   // Normalized encounter beats, driven by the same timeline as the camera.
   dragonGreeting?: number;
   dragonCollapse?: number;
+  dragonBreathCharge?: number;
   dragonPose?: { elevation: number; landing: boolean; spreading: boolean };
   action?: BossActionKind;
   telegraphT?: number; // 0..1 windup progress (from the telegraph fill)

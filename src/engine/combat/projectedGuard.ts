@@ -163,6 +163,57 @@ export function bossPulseTargets(
   }
 }
 
+/** Broad waves need tall cover; low rubble only catches projectiles. */
+function waveObstacles(w: World) {
+  return [
+    ...w.obstacles.filter((o) =>
+      ['pillar', 'monolith', 'crystal', 'totem'].includes(o.kind ?? 'rock'),
+    ),
+    ...apertureBulwarks(w),
+  ];
+}
+
+function solidWaveEntry(solid: ReturnType<typeof waveObstacles>, source: Vec2, step: Vec2): number {
+  const end = { x: source.x + step.x, y: source.y + step.y };
+  let first = Infinity;
+  for (const obstacle of solid) {
+    const hit = coverEntry(
+      obstacle,
+      source,
+      end,
+      0,
+      () => circleTime(sub(source, obstacle.pos), step, obstacle.radius) ?? null,
+    );
+    if (hit !== null) first = Math.min(first, hit);
+  }
+  return first;
+}
+
+/** Sample the visible wave front in world space before damage spends any shields. */
+export function waveConeReach(
+  w: World,
+  source: Vec2,
+  angle: number,
+  range: number,
+  halfAngle: number,
+): number[] {
+  const solid = waveObstacles(w);
+  const guards = w.players.flatMap((p) => {
+    if (p.state !== 'alive' || p.hp <= 0) return [];
+    const guard = activeFrontGuard(p, true)?.projectedGuard;
+    return guard ? [{ p, guard }] : [];
+  });
+  return Array.from({ length: 37 }, (_, i) => {
+    const ray = angle + (i / 18 - 1) * halfAngle;
+    const step = { x: Math.cos(ray) * range, y: Math.sin(ray) * range };
+    let first = Math.min(1, solidWaveEntry(solid, source, step));
+    for (const { p, guard } of guards) {
+      first = Math.min(first, projectedRayContact(p, guard, source, step) ?? 1);
+    }
+    return first;
+  });
+}
+
 /** One emitted pulse: snapshot every recipient before spending any shared block. */
 export function blockBossPulse(
   w: World,
@@ -173,27 +224,10 @@ export function blockBossPulse(
   const covered = new Set<Player>();
   if (w.scene !== null) return covered;
   const reserved = new Map<Player, Buff>();
+  const solid = waveObstacles(w);
   for (const target of targets) {
     const step = sub(target.pos, source);
-    // Broad waves need tall cover; low rubble only catches projectiles.
-    const solid = [
-      ...w.obstacles.filter((o) =>
-        ['pillar', 'monolith', 'crystal', 'totem'].includes(o.kind ?? 'rock'),
-      ),
-      ...apertureBulwarks(w),
-    ];
-    if (
-      solid.some(
-        (o) =>
-          coverEntry(
-            o,
-            source,
-            { x: source.x + step.x, y: source.y + step.y },
-            0,
-            () => circleTime(sub(source, o.pos), step, o.radius) ?? null,
-          ) !== null,
-      )
-    ) {
+    if (solidWaveEntry(solid, source, step) <= 1) {
       covered.add(target);
       continue;
     }

@@ -401,3 +401,39 @@ it('keeps silence beside/below the hero and inside narrow viewports at either ed
     }
   }
 });
+
+it('shares Fire Breath reach between windup and impact, with a real refuge shadow', () => {
+  const { w, p, ally, other, b } = setup();
+  p.buffs = [];
+  p.state = 'downed';
+  ally.pos = { x: 450, y: 400 };
+  other.pos = { x: 480, y: 290 };
+  w.obstacles = [
+    { id: 800, pos: { x: 585, y: 400 }, radius: 30, kind: 'pillar', coverArt: 'basalt' },
+    { id: 801, pos: { x: 590, y: 345 }, radius: 22, kind: 'rock' },
+  ];
+  const warning = w.serialize().bosses[0].telegraph!.waveReach!;
+  expect(warning).toHaveLength(37);
+  expect(warning[18]).toBeLessThan(0.25);
+  expect(warning[27]).toBe(1);
+  const breath = MONSTERS.dragon.abilities.find((ability) => ability.id === 'fireBreath')!;
+  const [sheltered, exposed] = [ally.hp, other.hp];
+  resolveBossAbility(w, b, breath, b.action);
+  expect(ally.hp).toBe(sheltered);
+  expect(other.hp).toBeLessThan(exposed);
+  expect(w.events.find((event) => event.t === 'skillArea' && event.side === 'boss')).toMatchObject({
+    area: { style: 'dragonBreath', waveReach: warning },
+  });
+});
+
+it('captures the projected shield shadow at release before its last charge is consumed', () => {
+  const { w, p, b } = setup();
+  const before = w.serialize().bosses[0].telegraph!.waveReach!;
+  expect(before[18]).toBeCloseTo(140 / 400);
+  const breath = MONSTERS.dragon.abilities.find((ability) => ability.id === 'fireBreath')!;
+  resolveBossAbility(w, b, breath, b.action);
+  expect(guard(p)).toBeUndefined();
+  expect(w.serialize().bosses[0].telegraph!.waveReach![18]).toBe(1);
+  const release = w.events.find((event) => event.t === 'skillArea');
+  expect(release?.area.waveReach).toEqual(before);
+});

@@ -377,8 +377,9 @@ export class Fx {
     radial: [] as MeshSimple[],
     wedge: [] as MeshSimple[],
     field: [] as MeshSimple[],
+    fieldWedge: [] as MeshSimple[],
   };
-  private materialUsed = { radial: 0, wedge: 0, field: 0 };
+  private materialUsed = { radial: 0, wedge: 0, field: 0, fieldWedge: 0 };
 
   constructor(
     textLayer: Container,
@@ -1115,6 +1116,27 @@ export class Fx {
 
   // --- Telegraph ------------------------------------------------------------
 
+  private waveFan(
+    g: Graphics,
+    origin: Vec2,
+    angle: number,
+    halfAngle: number,
+    radius: number,
+    reach: number[],
+    progress: number,
+  ): Graphics {
+    g.moveTo(origin.x, origin.y);
+    for (const [i, limit] of reach.entries()) {
+      const direction = angle + ((2 * i) / (reach.length - 1) - 1) * halfAngle;
+      const distance = radius * Math.min(limit, progress);
+      g.lineTo(
+        origin.x + Math.cos(direction) * distance,
+        origin.y + Math.sin(direction) * distance,
+      );
+    }
+    return g.closePath();
+  }
+
   /**
    * Draw the boss telegraph in screen space. The inner "danger" region fills as
    * `remainingWindup -> 0`; the color lerps orange -> red as it fills. At impact
@@ -1136,6 +1158,16 @@ export class Fx {
     } else if (t.kind === 'cone') {
       const o = camera.worldToScreen(t.origin);
       const R = t.range * s;
+      if (t.waveReach) {
+        this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, 1)
+          .fill({ color, alpha: 0.12 })
+          .stroke({ width: 1.7, color, alpha: 0.86 });
+        this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, frac).fill({
+          color,
+          alpha: fillAlpha,
+        });
+        return;
+      }
       const a0 = t.angle - t.halfAngle;
       const a1 = t.angle + t.halfAngle;
       g.moveTo(o.x, o.y)
@@ -1223,7 +1255,8 @@ export class Fx {
     // frame's circles pile up forever and each attack leaves a permanent ring on
     // the ground (the fx layer, unlike the others, is only cleared here).
     g.clear();
-    this.materialUsed.radial = this.materialUsed.wedge = this.materialUsed.field = 0;
+    this.materialUsed.radial = this.materialUsed.wedge = 0;
+    this.materialUsed.field = this.materialUsed.fieldWedge = 0;
     for (const pool of Object.values(this.materialMeshes))
       for (const mesh of pool) mesh.visible = false;
 
@@ -2094,16 +2127,18 @@ export class Fx {
     height = size,
     opacity = 1,
     field = false,
+    waveReach?: number[],
   ): boolean {
     const texture = this.materialTextures[material];
-    const type = field ? 'field' : halfAngle === undefined ? 'radial' : 'wedge';
+    const wedge = halfAngle !== undefined;
+    const type = field ? (wedge ? 'fieldWedge' : 'field') : wedge ? 'wedge' : 'radial';
     const layer = field ? this.fieldMaterialLayer : this.materialLayer;
     const pool = this.materialMeshes[type];
     const index = this.materialUsed[type];
     if (!layer || !texture || index >= 20) return false;
     let mesh = pool[index];
     if (!mesh) {
-      mesh = materialMesh(texture, halfAngle !== undefined);
+      mesh = materialMesh(texture, wedge);
       layer.addChild(mesh);
       pool.push(mesh);
     }
@@ -2121,9 +2156,10 @@ export class Fx {
       const dx = Math.cos(direction),
         dy = Math.sin(direction);
       for (let j = 0; j <= along; j++) {
-        const u = j / along;
+        // Crop the source texture instead of squeezing the flame behind cover.
+        const u = (j / along) * (waveReach?.[i] ?? 1);
         const n = (i * (along + 1) + j) * 2;
-        const radius = 0.025 + 0.975 * u;
+        const radius = waveReach ? u : 0.025 + 0.975 * u;
         // Radial subdivisions keep the cone's UV interpolation local.
         mesh.vertices[n] = halfAngle === undefined ? 2 * u - 1 : radius * dx;
         mesh.vertices[n + 1] = halfAngle === undefined ? 2 * v - 1 : radius * dy;
@@ -3561,6 +3597,29 @@ export class Fx {
       const R = area.range * s;
       const a0 = area.angle - area.halfAngle;
       const a1 = area.angle + area.halfAngle;
+      if (area.waveReach) {
+        const fire = this.drawMaterial(
+          'dragon-breath',
+          o,
+          R,
+          area.angle,
+          t,
+          area.halfAngle,
+          0xffd59a,
+          R,
+          fade,
+          true,
+          area.waveReach,
+        );
+        if (!fire) {
+          const front = Math.min(1, 0.35 + t * 2);
+          this.waveFan(g, o, area.angle, area.halfAngle, R, area.waveReach, front).fill({
+            color,
+            alpha: fade * 0.42,
+          });
+        }
+        return;
+      }
       if (area.style === 'dragonBreath' || area.style === 'drivingBreath') {
         const driving = area.style === 'drivingBreath';
         if (this.drawMaterial('dragon-breath', o, R, area.angle, t, area.halfAngle)) {

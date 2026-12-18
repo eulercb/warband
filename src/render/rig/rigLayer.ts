@@ -350,6 +350,10 @@ export class RigLayer {
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
         dragonGreeting: state.entryGreeting,
         dragonCollapse: collapse,
+        dragonBreathCharge:
+          b.action === 'windup' && b.abilityId === 'fireBreath'
+            ? telegraphProgress(b.telegraph)
+            : undefined,
         dragonPose:
           spec.id === 'dragon'
             ? {

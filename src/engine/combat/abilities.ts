@@ -38,7 +38,7 @@ import {
   nativeRelayIdentity,
 } from './ancestralRelay';
 import { maneuverCast, onManeuverCast } from './battleManeuvers';
-import { blockBossPulse, bossPulseTargets } from './projectedGuard';
+import { blockBossPulse, bossPulseTargets, waveConeReach } from './projectedGuard';
 import { resolvedForethought } from '../content/classes';
 import { clipBulwarkStep } from './apertureMovement';
 import { whisperCast, spendSecret, hostileAdd } from './whispers';
@@ -3079,6 +3079,26 @@ export function resolveBossAbility(
   switch (ab.shape) {
     case 'cone': {
       const targets = bossPulseTargets(alivePlayers, boss, ab, action);
+      if (ab.id === 'fireBreath') {
+        const range = ab.range!;
+        const halfAngle = (ab.halfAngleDeg! * Math.PI) / 180;
+        world.events.push({
+          t: 'skillArea',
+          sourceId: boss.id,
+          side: 'boss',
+          color: 0xff7a37,
+          area: {
+            kind: 'cone',
+            style: 'dragonBreath',
+            radius: 0,
+            origin: { ...boss.pos },
+            angle: action.aimAngle,
+            range,
+            halfAngle,
+            waveReach: waveConeReach(world, boss.pos, action.aimAngle, range, halfAngle),
+          },
+        });
+      }
       const covered = blockBossPulse(world, boss.pos, targets);
       for (const p of targets) {
         if (!covered.has(p)) {
