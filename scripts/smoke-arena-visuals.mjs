@@ -38,8 +38,11 @@ try {
       world.scene = null;
       const renderer = await Renderer.create(document.querySelector('#fixture'), world.arena);
       const [mage] = world.players;
-      mage.pos = width === 320 ? { x: 480, y: 573 } : { x: 720, y: 650 };
-      world.boss.pos = width === 320 ? { x: 635, y: 350 } : { x: 880, y: 330 };
+      const { wrapPos } = await import('/src/engine/core/torus.ts');
+      const shelf = world.terrain.find((patch) => patch.kind === 'ice').pos;
+      // Frame a seeded shelf at both viewport sizes instead of a fixed world coordinate.
+      mage.pos = wrapPos({ x: shelf.x - 88, y: shelf.y + 79 });
+      world.boss.pos = wrapPos({ x: shelf.x + 95, y: shelf.y - 107 });
       const state = {
         ...world.serialize(),
         arena: world.arena,
