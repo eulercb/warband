@@ -12,6 +12,8 @@ import { dist, pointInCone, sub } from '../core/torus';
 import { clamp } from '../core/math';
 import {
   DRAGON_BREATH_SWEEP,
+  DRAGON_BREATH_DURATION,
+  DRAGON_BREATH_ADVANCE,
   DRAGON_LANDING_REACH,
   DRAGON_TAIL_TRAVEL,
   DRAGON_TAIL_EDGE,
@@ -72,13 +74,17 @@ export function startDragonWaves(
       wave(range, range * 1.73, 0.5, 0.35, 0.24),
     ];
   }
-  const duration = { breath: 0.91, gust: 0.57, tail: DRAGON_TAIL_TRAVEL };
+  const duration = { breath: DRAGON_BREATH_DURATION, gust: 0.57, tail: DRAGON_TAIL_TRAVEL };
   return [wave(0, range, duration[kind], 0, 1)];
 }
 
 function front(wave: DragonWave, age: number): number {
   if (wave.kind === 'tail') return wave.range;
-  const progress = clamp(age / (wave.duration * (wave.kind === 'breath' ? 0.57 : 1)), 0, 1);
+  const progress = clamp(
+    age / (wave.duration * (wave.kind === 'breath' ? DRAGON_BREATH_ADVANCE : 1)),
+    0,
+    1,
+  );
   return wave.start + (wave.range - wave.start) * progress;
 }
 

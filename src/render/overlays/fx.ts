@@ -1,3 +1,4 @@
+import { DRAGON_BREATH_SWEEP } from '../../engine/content/dragonAttacks';
 import { MOMENTUM_HOLD } from '../../engine/content/martialRules';
 import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martialResourceVisual';
 import { drawBerserkerChain, drawBerserkerCleave, drawBerserkerFault } from './berserkerVisual';
@@ -1241,13 +1242,21 @@ export class Fx {
         return;
       }
       if (t.waveReach) {
+        // Keep the whole sweep lit. The hotter leading sector previews where it starts.
         this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, 1)
-          .fill({ color, alpha: 0.12 })
-          .stroke({ width: 1.7, color, alpha: 0.86 });
-        this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, frac).fill({
-          color,
-          alpha: fillAlpha,
-        });
+          .fill({ color: 0xb83e21, alpha: 0.3 + frac * 0.09 })
+          .stroke({ width: 2.2, color: 0xffad67, alpha: 0.89 });
+        const firstHalf = t.halfAngle - DRAGON_BREATH_SWEEP;
+        const count = 1 + Math.round(((t.waveReach.length - 1) * firstHalf) / t.halfAngle);
+        this.waveFan(
+          g,
+          o,
+          t.angle - DRAGON_BREATH_SWEEP,
+          firstHalf,
+          R,
+          t.waveReach.slice(0, count),
+          1,
+        ).fill({ color: 0xff8545, alpha: 0.14 + frac * 0.13 });
         return;
       }
       const a0 = t.angle - t.halfAngle;
@@ -2130,7 +2139,7 @@ export class Fx {
     return oldest;
   }
 
-  drawDragonWave(g: Graphics, wave: DragonWaveView, camera: Camera): void {
+  drawDragonWave(g: Graphics, wave: DragonWaveView, camera: Camera, mouth?: Vec2): void {
     const at = camera.worldToScreen(wave.origin);
     const radius = wave.radius * camera.scale;
     const progress = Math.min(1, wave.progress);
@@ -2138,18 +2147,41 @@ export class Fx {
     if (radius < 1 || fade <= 0) return;
     const limits = wave.reach.map((distance) => Math.min(1, distance / wave.radius));
     if (wave.kind === 'breath') {
+      const dx = Math.cos(wave.angle),
+        dy = Math.sin(wave.angle);
+      const offset = mouth && { x: mouth.x - at.x, y: mouth.y - at.y };
+      const outlet = offset && {
+        x: (offset.x * dx + offset.y * dy) / radius,
+        y: (-offset.x * dy + offset.y * dx) / radius,
+      };
+      const phase = (progress * 2.34) % 0.58;
+      if (mouth) {
+        const heat = camera.scale * 13;
+        this.drawMaterial(
+          'fireball-burst',
+          mouth,
+          heat,
+          wave.angle,
+          phase,
+          undefined,
+          0xffc582,
+          heat * 0.78,
+          fade * 0.8,
+        );
+      }
       const material = this.drawMaterial(
         'dragon-breath',
         at,
         radius,
         wave.angle,
-        (progress * 2.34) % 0.58,
+        phase,
         wave.halfAngle,
         0xffd1a0,
         radius,
         fade,
         true,
         limits,
+        outlet,
       );
       if (!material)
         this.waveFan(g, at, wave.angle, wave.halfAngle, radius, limits, 1).fill({
@@ -2342,6 +2374,7 @@ export class Fx {
     opacity = 1,
     field = false,
     waveReach?: number[],
+    outlet?: Vec2,
   ): boolean {
     const texture = this.materialTextures[material];
     const wedge = halfAngle !== undefined;
@@ -2371,12 +2404,20 @@ export class Fx {
         dy = Math.sin(direction);
       for (let j = 0; j <= along; j++) {
         // Crop the source texture instead of squeezing the flame behind cover.
-        const u = (j / along) * (waveReach?.[i] ?? 1);
+        const cap = waveReach?.[i] ?? 1;
+        const u = (j / along) * cap;
+        // Start the near flame at the animated jaw, then blend into the clipped
+        // ground wave. At the ray endpoint the projection is always authoritative.
+        const buried = outlet && cap * dx < outlet.x;
+        const anchor = outlet && !buried ? 1 - u / Math.max(cap, 0.001) : 0;
+        const distance = buried ? cap : u;
         const n = (i * (along + 1) + j) * 2;
-        const radius = waveReach ? u : 0.025 + 0.975 * u;
+        const radius = waveReach ? distance : 0.025 + 0.975 * u;
         // Radial subdivisions keep the cone's UV interpolation local.
-        mesh.vertices[n] = halfAngle === undefined ? 2 * u - 1 : radius * dx;
-        mesh.vertices[n + 1] = halfAngle === undefined ? 2 * v - 1 : radius * dy;
+        mesh.vertices[n] =
+          halfAngle === undefined ? 2 * u - 1 : radius * dx + (outlet?.x ?? 0) * anchor;
+        mesh.vertices[n + 1] =
+          halfAngle === undefined ? 2 * v - 1 : radius * dy + (outlet?.y ?? 0) * anchor;
         uv.data[n] =
           ((frame % MATERIAL_COLS) + (0.5 + u * (MATERIAL_SIZE - 1)) / MATERIAL_SIZE) /
           MATERIAL_COLS;

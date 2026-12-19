@@ -78,7 +78,7 @@ import {
   ROOM_FRAME_W,
   ROOM_FRAME_H,
 } from '../../engine/core/constants';
-import { nearestCopy, wrapPos, sub } from '../../engine/core/torus';
+import { dist as arenaDistance, nearestCopy, wrapPos, sub } from '../../engine/core/torus';
 import { getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
 import { themeFor } from '../../engine/world/terrain';
@@ -1034,8 +1034,14 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
-    for (const wave of state.dragonWaves ?? [])
-      this.fx.drawDragonWave(this.fxLayer, wave, this.camera);
+    for (const wave of state.dragonWaves ?? []) {
+      const boss = state.bosses.find((actor) => actor.id === wave.sourceId);
+      const mouth =
+        wave.kind === 'breath' && boss && arenaDistance(boss.pos, wave.origin) < 28
+          ? this.rigs.dragonMouthScreen(boss.id)
+          : undefined;
+      this.fx.drawDragonWave(this.fxLayer, wave, this.camera, mouth);
+    }
     for (const shot of state.projectiles) {
       if (shot.loft === undefined) continue;
       const at = this.camera.worldToScreen(shot.pos);

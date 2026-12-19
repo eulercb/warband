@@ -1,5 +1,7 @@
 import {
   DRAGON_BREATH_SWEEP,
+  DRAGON_BREATH_DURATION,
+  DRAGON_BREATH_ADVANCE,
   DRAGON_LANDING_REACH,
   dragonAttackSector,
 } from '../content/dragonAttacks';
@@ -4686,7 +4688,20 @@ export class World {
     const halfAngle = ((ab.halfAngleDeg ?? 30) * Math.PI) / 180;
     const waveReach =
       ab.id === 'fireBreath'
-        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, halfAngle + DRAGON_BREATH_SWEEP)
+        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, halfAngle + DRAGON_BREATH_SWEEP).map(
+            (cover, i, samples) => {
+              const offset =
+                (halfAngle + DRAGON_BREATH_SWEEP) * ((2 * i) / (samples.length - 1) - 1);
+              // The early edge sweeps away before the flame reaches full range.
+              const last = (offset + halfAngle + DRAGON_BREATH_SWEEP) / (2 * DRAGON_BREATH_SWEEP);
+              const reach = clamp(
+                (last + SIM_DT / DRAGON_BREATH_DURATION) / DRAGON_BREATH_ADVANCE,
+                0,
+                1,
+              );
+              return Math.min(cover, reach);
+            },
+          )
         : undefined;
     if (a.forethought) {
       const preview = this.foresightPreview(boss, a);

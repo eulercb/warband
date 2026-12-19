@@ -375,6 +375,10 @@ export function drawTalons(
   }
 }
 
+export function dragonMouthTip(charge: number): number {
+  return 2.36 + ease(charge, 0.12, 0.95) * 0.17;
+}
+
 export function drawDragonCrown(
   g: Graphics,
   p: Project,
@@ -395,7 +399,7 @@ export function drawDragonCrown(
       w,
       p(1.38, -0.26),
       p(2.19, -0.27 - heat * 0.16),
-      p(2.36 + heat * 0.17, 0),
+      p(dragonMouthTip(ctx.dragonBreathCharge ?? 0), 0),
       p(2.19, 0.27 + heat * 0.16),
       p(1.38, 0.26),
     );
