@@ -26,7 +26,8 @@ it('announces the Dragon landing after flight, then leaves a stationary melee op
 
   expect(tookFlight).toBe(true);
   expect(boss.action.kind).toBe('windup');
-  expect(world.serialize().bosses[0].telegraph?.radius).toBe(140);
+  expect(world.serialize().bosses[0].telegraph).toMatchObject({ dragonLandingCore: 140 });
+  expect(world.serialize().bosses[0].telegraph?.radius).toBeCloseTo(290, 0);
   expect(world.serialize().bosses[0].abilityId).toBe('dragonLanding');
   expect(world.events.some((e) => e.t === 'cast' && e.ability === 'Heavy Landing')).toBe(false);
   const hp = player.hp;

@@ -1834,8 +1834,6 @@ export interface SkillArea {
     | 'dragonBreath'
     | 'drivingBreath'
     | 'dragonLanding'
-    | 'dragonTailSweep'
-    | 'dragonWingGust'
     | 'faultVent'
     | 'draconicScales'
     | 'fiendSiphon'
@@ -2135,7 +2133,22 @@ export type GameEvent =
 
 export type TelegraphKind = 'cone' | 'circle' | 'line';
 
+export interface DragonWaveView {
+  id: EntityId;
+  sourceId: EntityId;
+  kind: 'breath' | 'gust' | 'landing' | 'tail';
+  origin: Vec2;
+  angle: number;
+  halfAngle: number;
+  radius: number;
+  progress: number;
+  /** Maximum unobstructed distance for each angular sample. */
+  reach: number[];
+}
+
 export interface Telegraph {
+  dragonWarning?: 'tail' | 'landing' | 'gust';
+  dragonLandingCore?: number;
   dragonFireball?: boolean;
   faultVent?: true;
   /** Fractions of cone range visible between its two edges, including both endpoints. */
@@ -2454,6 +2467,7 @@ export interface Snapshot {
    * Absent / empty when nothing is pending.
    */
   telegraphs?: Telegraph[];
+  dragonWaves?: DragonWaveView[];
   events: GameEvent[];
   /** Run seed — drives the renderer's procedural ground tiling (visual only). */
   seed: number;
@@ -2487,6 +2501,7 @@ export interface RenderState {
   obstacles: ObstacleView[];
   /** World-level corruption telegraphs (see Snapshot.telegraphs). */
   telegraphs?: Telegraph[];
+  dragonWaves?: DragonWaveView[];
   events: GameEvent[];
   seed: number;
   localPlayerId: EntityId | null;

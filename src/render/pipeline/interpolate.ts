@@ -237,6 +237,16 @@ export class SnapshotInterpolator {
       terrain,
       obstacles,
       telegraphs,
+      dragonWaves: carry.dragonWaves?.map((wave) => {
+        const old = from?.dragonWaves?.find((previous) => previous.id === wave.id);
+        if (!old) return wave;
+        return {
+          ...wave,
+          radius: old.radius + (wave.radius - old.radius) * t,
+          angle: old.angle + (wave.angle - old.angle) * t,
+          progress: old.progress + (wave.progress - old.progress) * t,
+        };
+      }),
       events,
       localPlayerId: opts.localPlayerId,
       arena: opts.arena,

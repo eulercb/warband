@@ -986,9 +986,10 @@ describe('world-branches: telegraph serialization', () => {
     windup(w, 'fireball');
     expect(w.serialize().bosses[0].telegraph?.kind).toBe('circle');
     windup(w, 'tailSweep');
-    const pbaoe = w.serialize().bosses[0].telegraph!;
-    expect(pbaoe.kind).toBe('circle');
-    expect(pbaoe.target).toEqual({ ...b.pos }); // pbaoe recentres on the boss
+    const rear = w.serialize().bosses[0].telegraph!;
+    expect(rear.kind).toBe('cone');
+    expect(rear.origin).toEqual({ ...b.pos });
+    expect(rear.angle).toBeCloseTo(b.action.aimAngle + Math.PI);
   });
 
   it('line + summon telegraphs, and projectile/voidzone shapes have none', () => {
@@ -1589,7 +1590,9 @@ describe('world-branches: vampiric + volatile', () => {
     boss.hp = boss.maxHp * 0.5; // room to heal
     const hpBefore = boss.hp;
     const pHpBefore = p.hp;
-    execute(w, 'tailSweep', { ...p.pos }); // pbaoe
+    p.pos.y = boss.pos.y - 60;
+    execute(w, 'tailSweep', { ...p.pos }); // committed rear sweep
+    w.step(0.25, new Map([['a', inp()]]));
     expect(p.hp).toBeLessThan(pHpBefore); // it dealt damage
     expect(boss.hp).toBeGreaterThan(hpBefore); // vampiric heal
     expect(w.events.some((e) => e.t === 'heal' && e.targetId === boss.id)).toBe(true);
@@ -2414,7 +2417,7 @@ describe('world-branches: vampiric at full health', () => {
     const boss = w.boss!;
     const p = w.players[0];
     boss.pos = { x: 800, y: 400 };
-    p.pos = { x: 800, y: 460 };
+    p.pos = { x: 800, y: 340 };
     boss.hp = boss.maxHp; // no room to heal → healed === 0
     boss.action = {
       kind: 'windup',
@@ -2428,6 +2431,7 @@ describe('world-branches: vampiric at full health', () => {
     };
     const pBefore = p.hp;
     w.step(DT, new Map([['a', inp()]]));
+    w.step(0.25, new Map([['a', inp()]]));
     expect(p.hp).toBeLessThan(pBefore); // it dealt damage
     expect(boss.hp).toBe(boss.maxHp); // clamped at full
     expect(w.events.some((e) => e.t === 'heal' && e.targetId === boss.id)).toBe(false);

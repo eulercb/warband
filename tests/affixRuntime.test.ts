@@ -74,6 +74,8 @@ describe('vampiric', () => {
     w.players[0].pos = { x: boss.pos.x, y: boss.pos.y + 200 };
     boss.action = windup('fireBreath', Math.PI / 2, { x: boss.pos.x, y: boss.pos.y + 200 });
     w.step(DT, new Map());
+    expect(boss.hp).toBe(1000);
+    w.step(0.3, new Map());
     expect(boss.hp).toBeGreaterThan(1000);
     expect(w.players[0].hp).toBeLessThan(w.players[0].maxHp); // hero was hit
     expect(w.events.some((e) => e.t === 'heal' && e.targetId === boss.id)).toBe(true);
@@ -86,6 +88,8 @@ describe('vampiric', () => {
     w.players[0].pos = { x: boss.pos.x, y: boss.pos.y + 200 };
     boss.action = windup('fireBreath', Math.PI / 2, { x: boss.pos.x, y: boss.pos.y + 200 });
     w.step(DT, new Map());
+    w.step(0.3, new Map());
+    expect(w.players[0].hp).toBeLessThan(w.players[0].maxHp);
     expect(boss.hp).toBeLessThanOrEqual(1000);
   });
 });

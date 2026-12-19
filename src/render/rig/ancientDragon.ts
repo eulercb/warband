@@ -1,3 +1,8 @@
+import {
+  DRAGON_TAIL_HALF,
+  DRAGON_TAIL_EDGE,
+  DRAGON_TAIL_TRAVEL,
+} from '../../engine/content/dragonAttacks';
 import type { Graphics } from 'pixi.js';
 import type { Vec2 } from './math/vec';
 import type { RigDriveCtx, RigSpec } from './types';
@@ -67,7 +72,13 @@ export class DragonMotion {
     this.wingStroke = 0;
     if (move && !fall) {
       const { id, progress, releasing } = move;
-      if (id === 'takeFlight' || id === 'wingGust') {
+      if (id === 'wingGust') {
+        this.wingStroke = releasing
+          ? -2.13 * (1 - ease(progress, 0.04, 0.53)) + 0.48 * Math.sin(progress * Math.PI * 2)
+          : 1.63 * ease(progress, 0.04, 0.56) - 3.76 * ease(progress, 0.79, 1);
+        this.chestLift = (releasing ? -0.26 : -0.32) * Math.sin(progress * Math.PI);
+      }
+      if (id === 'takeFlight') {
         if (releasing) {
           this.wingStroke = -Math.sin(Math.PI * (0.31 + progress * 1.69)) * (1 - progress) * 1.15;
         } else {
@@ -77,11 +88,15 @@ export class DragonMotion {
         }
       }
       if (id === 'tailSweep') {
+        const span = DRAGON_TAIL_HALF - DRAGON_TAIL_EDGE;
+        const sweep = (progress * 0.59) / DRAGON_TAIL_TRAVEL;
         this.tailSnap = releasing
-          ? 1.35 * (1 - ease(progress, 0, 0.91))
-          : -0.74 * ease(progress, 0, 0.71) + 2.09 * ease(progress, 0.76, 1);
+          ? span * (1 - 2 * Math.min(1, sweep)) * (1 - ease(sweep, 1, 1.69))
+          : span * ease(progress, 0.1, 0.9);
         this.headTurn -= this.tailSnap * 0.16;
       }
+      if (id === 'fireBreath' && ctx.dragonBreathYaw !== undefined)
+        this.headTurn += ctx.dragonBreathYaw - facing;
       if (releasing && (id === 'fireBreath' || id === 'fireball')) {
         const kick = Math.sin(Math.PI * (0.28 + 0.72 * progress)) * (1 - progress);
         this.recoil += kick * 0.88;
@@ -143,7 +158,7 @@ export class DragonMotion {
       const settle = ease(fall, 0.32 + t * 0.38, 0.61 + t * 0.39);
       const sway =
         this.turn * t +
-        this.tailSnap * t +
+        this.tailSnap * (0.76 + t * 0.24) +
         Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
       const a = sway * (1 - settle) + t * 0.74 * settle;
       const width = spine.ry * (1 - t * (1 - spine.taper));
@@ -209,7 +224,7 @@ export class DragonMotion {
         this.spread,
         this.salute,
         this.recoil * 0.56,
-        Math.abs(this.wingStroke) * 0.73,
+        Math.min(1.12, Math.abs(this.wingStroke) * 0.73),
       );
       const open = spread * (1 - fold) - 0.38 * fold;
       const arch = 0.25 * (1 - open) * (1 - fold);

@@ -338,8 +338,8 @@ const DRAGON: MonsterDef = {
   abilities: [
     A.cone('fireBreath', 'Fire Breath', 1.2, 6, 55, 400, 30),
     A.circle('fireball', 'Fireball', 1.0, 4, 45, 700, 110),
-    A.nova('tailSweep', 'Tail Sweep', 0.9, 8, 40, 160, { knockback: 120 }),
-    A.nova('wingGust', 'Wing Gust', 1.5, 14, 15, 300, { knockback: 200, minHpFrac: 0.5 }),
+    A.nova('tailSweep', 'Tail Sweep', 1.04, 8, 40, 270, { knockback: 120 }),
+    A.nova('wingGust', 'Wing Gust', 1.5, 14, 15, 350, { knockback: 200, minHpFrac: 0.5 }),
     // item 7 — the wyrm beats its wings and takes to the air on a cadence: for the
     // window it soars above ground zones (Entangle / Poison / Consecration) and
     // moves a touch faster. A periodic, telegraphed take-off (not constant flight).

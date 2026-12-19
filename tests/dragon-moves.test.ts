@@ -1,7 +1,13 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { dist } from '../src/engine/core/torus';
+import { computeBotInput, defaultPersonality } from '../src/engine/ai/bot';
 import { World } from '../src/engine/world/world';
 
+import { applyBuff, makeBuff } from '../src/engine/combat/combat';
+import { grantFrontGuard } from '../src/engine/combat/defense';
+import { dragonWaveDanger } from '../src/engine/world/dragonWaves';
+import { INTERP_DELAY_MS } from '../src/engine/core/constants';
+import { SnapshotInterpolator } from '../src/render/pipeline/interpolate';
 function arena(coBosses = false) {
   const w = new World({
     seed: 34,
@@ -78,16 +84,155 @@ it('does not resolve a queued Fireball from a fallen Dragon in a mixed encounter
 });
 
 it.each([
-  ['tailSweep', 'dragonTailSweep'],
-  ['wingGust', 'dragonWingGust'],
-])('keeps %s animation in recovery and emits its effect on damage', (id, style) => {
+  ['tailSweep', 'tail', -1],
+  ['wingGust', 'gust', 1],
+] as const)('delivers %s damage when the moving effect reaches the player', (id, kind, side) => {
   const { w, b, a } = arena();
-  a.pos = { x: b.pos.x + 105, y: b.pos.y };
+  b.pos.x = 800;
+  a.pos = { x: b.pos.x + side * 166, y: b.pos.y };
   const hp = a.hp;
   Object.assign(b.action, { kind: 'windup', abilityId: id, total: 1, remaining: 0.1, aimAngle: 0 });
   expect(w.serialize().bosses[0].actionProgress).toBeCloseTo(0.9);
   w.step(0.11, new Map());
-  expect(a.hp).toBeLessThan(hp);
+  expect(a.hp).toBe(hp);
   expect(w.serialize().bosses[0]).toMatchObject({ action: 'recover', abilityId: id });
-  expect(w.events.find((event) => event.t === 'skillArea')).toMatchObject({ area: { style } });
+  expect(w.serialize().dragonWaves?.[0].kind).toBe(kind);
+  w.step(0.32, new Map());
+  expect(a.hp).toBeLessThan(hp);
+});
+
+function release(w: World, id: string) {
+  const boss = w.boss!;
+  Object.assign(boss.action, {
+    kind: 'windup',
+    abilityId: id,
+    total: 1,
+    remaining: 0.01,
+    aimAngle: 0,
+  });
+  w.step(0.05, new Map());
+}
+
+it('advances Fire Breath through a seam, hits near before far, and keeps the same front on a delayed peer', () => {
+  const { w, b, a, ally } = arena();
+  b.pos = { x: 1740, y: 500 };
+  a.pos = { x: 55, y: 500 };
+  ally.pos = { x: 300, y: 500 };
+  const hp = [a.hp, ally.hp];
+  release(w, 'fireBreath');
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  try {
+    const peer = new SnapshotInterpolator();
+    const launch = w.serialize();
+    const first = launch.dragonWaves![0];
+    expect(first.radius).toBe(0);
+    expect(first.angle).toBeLessThan(0);
+    expect(dragonWaveDanger(w, w.dragonWaves[0], a)).not.toBeNull();
+    peer.push(launch);
+    expect(
+      peer.sample(INTERP_DELAY_MS, { localPlayerId: a.id, arena: w.arena })?.dragonWaves,
+    ).toEqual(launch.dragonWaves);
+    expect([a.hp, ally.hp]).toEqual(hp);
+    w.step(0.2, new Map());
+    const advanced = w.serialize();
+    clock.mockReturnValue(80);
+    peer.push(advanced);
+    const between = peer.sample(INTERP_DELAY_MS + 40, { localPlayerId: a.id, arena: w.arena })!;
+    expect(between.dragonWaves![0].radius).toBeCloseTo(advanced.dragonWaves![0].radius / 2);
+    expect(between.dragonWaves![0].origin).toEqual(b.pos);
+    expect(a.hp).toBeLessThan(hp[0]);
+    expect(ally.hp).toBe(hp[1]);
+    const near = a.hp;
+    w.step(0.35, new Map());
+    expect(a.hp).toBe(near);
+    expect(ally.hp).toBeLessThan(hp[1]);
+    expect(w.serialize().dragonWaves![0].angle).toBeGreaterThan(0);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it('keeps the last projected guard’s fire shadow for allies reached later', () => {
+  const { w, b, a, ally } = arena();
+  a.pos = { x: b.pos.x + 176, y: b.pos.y };
+  ally.pos = { x: b.pos.x + 324, y: b.pos.y };
+  a.aim = { x: -1, y: 0 };
+  grantFrontGuard(a, 1, 5, undefined, { reach: 56, halfWidth: 62 });
+  const hp = [a.hp, ally.hp];
+  release(w, 'fireBreath');
+  w.step(
+    0.24,
+    new Map([
+      [
+        a.peerId,
+        {
+          seq: 1,
+          move: { x: 0, y: 0 },
+          aim: { x: -1, y: 0 },
+          buttons: { basic: false, a1: false, a2: false, a3: false, revive: false },
+        },
+      ],
+    ]),
+  );
+  expect(a.buffs.some((buff) => buff.kind === 'frontGuard')).toBe(false);
+  expect(w.dragonWaves[0].shields).toHaveLength(1);
+  expect(dragonWaveDanger(w, w.dragonWaves[0], ally)).toBeNull();
+  a.pos = { x: a.pos.x, y: a.pos.y + 140 };
+  w.step(0.33, new Map());
+  const wave = w.serialize().dragonWaves![0];
+  expect(wave.reach[18]).toBeLessThan(135);
+  expect([a.hp, ally.hp]).toEqual(hp);
+});
+
+it('reaches beyond Heavy Landing’s core in two paced ripples while airborne heroes clear them', () => {
+  const { w, b, a, ally } = arena();
+  a.pos = { x: b.pos.x + 229, y: b.pos.y };
+  ally.pos = { x: b.pos.x - 229, y: b.pos.y };
+  applyBuff(ally, makeBuff('flight', 1, 5, 'test'));
+  const hp = [a.hp, ally.hp];
+  release(w, 'dragonLanding');
+  expect(w.dragonWaves).toHaveLength(2);
+  expect([a.hp, ally.hp]).toEqual(hp);
+  w.step(0.34, new Map());
+  expect(a.hp).toBeLessThan(hp[0]);
+  const first = a.hp;
+  w.step(0.37, new Map());
+  expect(a.hp).toBeLessThan(first);
+  expect(ally.hp).toBe(hp[1]);
+});
+
+it('leaves the Dragon’s front clear during the tail lash and ends a wave when the boss dies', () => {
+  const { w, b, a, ally } = arena(true);
+  b.pos.x = 600;
+  a.pos = { x: 380, y: 500 };
+  ally.pos = { x: 770, y: 500 };
+  const hp = [a.hp, ally.hp];
+  release(w, 'tailSweep');
+  w.step(0.22, new Map());
+  expect(a.hp).toBeLessThan(hp[0]);
+  expect(ally.hp).toBe(hp[1]);
+  b.hp = 0;
+  w.step(0.05, new Map());
+  expect(w.serialize().dragonWaves).toHaveLength(0);
+});
+
+it('bots flee a live wind crest, use its cover, and stop reacting after contact or defeat', () => {
+  const { w, b, a } = arena(true);
+  a.pos = { x: b.pos.x + 96, y: b.pos.y };
+  release(w, 'wingGust');
+  const wave = w.dragonWaves[0];
+  expect(dragonWaveDanger(w, wave, a)).toEqual({ x: 96, y: 0 });
+  const personality = { ...defaultPersonality(), smart: 1 };
+  expect(computeBotInput(w, a, 1, personality).move.x).toBeGreaterThan(0);
+  w.obstacles = [{ id: -10, kind: 'pillar', pos: { x: b.pos.x + 53, y: b.pos.y }, radius: 19 }];
+  expect(dragonWaveDanger(w, wave, a)).toBeNull();
+  w.obstacles = [];
+  w.step(0.18, new Map());
+  expect(dragonWaveDanger(w, wave, a)).toBeNull();
+  wave.contacts.delete(a.id);
+  b.hp = 0;
+  expect(dragonWaveDanger(w, wave, a)).toBeNull();
+  b.hp = 1;
+  wave.age = wave.duration;
+  expect(dragonWaveDanger(w, wave, a)).toBeNull();
 });

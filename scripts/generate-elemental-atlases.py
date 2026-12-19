@@ -111,6 +111,27 @@ def gust(t):
     return image(.33 + threads*.47, edges * wave * (.22 + threads*.74) * n * (1-t)**1.35, WIND)
 
 
+def dragon_pressure_front(t, dust=False):
+    # The host moves the footprint. The atlas curls material behind its live edge.
+    theta = v * np.pi * 2
+    turn_x, turn_y = np.cos(theta), np.sin(theta)
+    bulk = field(9 + turn_x * 4 + u * 6 - 2 * t,
+                 22 + turn_y * 4 + u * 8 + 3 * t)
+    grain = field(29 + turn_x * 13 + u * 21 - t * 5,
+                  41 + turn_y * 13 - u * 13 + t * 4)
+    swirl = .076 * np.sin(theta * 5 + u * 8 - t * 6) + .13 * (bulk - .5)
+    edge = np.exp(-((u - .91 - swirl) / (.11 if dust else .077)) ** 2)
+    wake = np.exp(-((u - .73 - swirl * 1.8) / (.15 if dust else .18)) ** 2)
+    sheared = smooth((np.sin(theta * 13 + u * 10 + grain * 3 - t * 8) - .12) * 1.25)
+    flecks = smooth((grain - (.61 if dust else .57)) * 5)
+    alpha = (edge * (.25 + .72 * bulk) + wake * (.14 + .4 * sheared) * bulk
+             + flecks * (edge + wake) * .47) * smooth((1-u)*40)
+    if dust:
+        return image(.27 + bulk * .29 + edge * .24 + flecks * .27, alpha, DUST)
+    return image(.43 + bulk * .23 + edge * .26 + flecks * .12, alpha,
+                 [(36, 54, 65), (91, 133, 145), (166, 209, 213), (229, 251, 245)])
+
+
 def vortex(t):
     theta = np.arctan2(y, x)
     phase = theta * 3 - 12 * r + t * 9
@@ -504,6 +525,8 @@ for name, draw in [('bard-flourish', flourish), ('bard-sweeping-flourish', lambd
                    ('bard-courage', courage), ('valor-resonance', valor_resonance), ('terror-veil', terror_veil), ('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
                    ('whisper-mist', whisper_mist), ('dragon-breath', breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
+                   ('dragon-wind-front', dragon_pressure_front),
+                   ('dragon-impact-front', lambda t: dragon_pressure_front(t, True)),
                    ('wind-vortex', vortex), ('volcanic-eruption', eruption),
                    ('cold-cone', cold_cone), ('ion-trail', ion_trail),
                    ('grit-wave', grit_wave), ('arcane-refraction', arcane),

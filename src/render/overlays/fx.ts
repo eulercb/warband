@@ -51,6 +51,7 @@ import type { Container, Graphics } from 'pixi.js';
 import type {
   GameEvent,
   Telegraph,
+  DragonWaveView,
   SkillArea,
   Vec2,
   SupportCueKind,
@@ -184,8 +185,6 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'magePolarVortex':
     case 'chaosTides':
     case 'graviticTides':
-    case 'dragonTailSweep':
-    case 'dragonWingGust':
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
@@ -299,6 +298,8 @@ export const MATERIAL_TEXTURE_NAMES = [
   'meteor-impact',
   'frost-nova',
   'wind-gust',
+  'dragon-wind-front',
+  'dragon-impact-front',
   'wind-vortex',
   'volcanic-eruption',
   'cold-cone',
@@ -1159,6 +1160,29 @@ export class Fx {
     if (t.kind === 'circle') {
       const c = camera.worldToScreen(t.target);
       const R = t.radius * s;
+      if (t.dragonWarning === 'landing' || t.dragonWarning === 'gust') {
+        const landing = t.dragonWarning === 'landing';
+        const tint = landing ? 0xe6a069 : 0xc4dfdb;
+        const core = (t.dragonLandingCore ?? t.radius * 0.34) * s;
+        g.circle(c.x, c.y, R).fill({ color: tint, alpha: 0.08 + frac * 0.08 });
+        if (landing) g.circle(c.x, c.y, core).fill({ color: 0xd4723b, alpha: 0.15 + frac * 0.28 });
+        for (let i = 0; i < 36; i++) {
+          const angle = i * 2.399963;
+          const reach = core + (R - core) * ((frac + i * 0.618) % 1);
+          const length = (5 + (i % 7)) * s;
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+          g.moveTo(c.x + dx * (reach - length), c.y + dy * (reach - length))
+            .quadraticCurveTo(
+              c.x + dx * reach - dy * 3 * s,
+              c.y + dy * reach + dx * 3 * s,
+              c.x + dx * reach,
+              c.y + dy * reach,
+            )
+            .stroke({ color: tint, width: Math.max(1, s * 2), alpha: 0.19 + frac * 0.46 });
+        }
+        return;
+      }
       if (t.dragonFireball) {
         g.circle(c.x, c.y, R).fill({ color: 0xc64023, alpha: 0.14 + 0.15 * frac });
         for (let i = 0; i < 32; i++) {
@@ -1199,6 +1223,23 @@ export class Fx {
     } else if (t.kind === 'cone') {
       const o = camera.worldToScreen(t.origin);
       const R = t.range * s;
+      if (t.dragonWarning === 'tail') {
+        this.waveFan(g, o, t.angle, t.halfAngle, R, Array<number>(37).fill(1), 1).fill({
+          color: 0xd38255,
+          alpha: 0.18 + frac * 0.18,
+        });
+        const heading = t.angle + t.halfAngle - 2 * t.halfAngle * frac;
+        for (let i = 0; i < 18; i++) {
+          const angle = t.angle + t.halfAngle * (i / 8.5 - 1);
+          const distance = R * (0.77 + (i % 4) * 0.068);
+          g.circle(
+            o.x + Math.cos(angle) * distance,
+            o.y + Math.sin(angle) * distance,
+            (1.8 + (i % 3)) * s,
+          ).fill({ color: 0xffc482, alpha: Math.max(0.21, 0.8 - Math.abs(angle - heading)) });
+        }
+        return;
+      }
       if (t.waveReach) {
         this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, 1)
           .fill({ color, alpha: 0.12 })
@@ -2087,6 +2128,121 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawDragonWave(g: Graphics, wave: DragonWaveView, camera: Camera): void {
+    const at = camera.worldToScreen(wave.origin);
+    const radius = wave.radius * camera.scale;
+    const progress = Math.min(1, wave.progress);
+    const fade = Math.max(0, 1 - Math.max(0, wave.progress - 1) * 5);
+    if (radius < 1 || fade <= 0) return;
+    const limits = wave.reach.map((distance) => Math.min(1, distance / wave.radius));
+    if (wave.kind === 'breath') {
+      const material = this.drawMaterial(
+        'dragon-breath',
+        at,
+        radius,
+        wave.angle,
+        (progress * 2.34) % 0.58,
+        wave.halfAngle,
+        0xffd1a0,
+        radius,
+        fade,
+        true,
+        limits,
+      );
+      if (!material)
+        this.waveFan(g, at, wave.angle, wave.halfAngle, radius, limits, 1).fill({
+          color: 0xef682f,
+          alpha: fade * 0.62,
+        });
+      return;
+    }
+
+    const gust = wave.kind === 'gust';
+    const tail = wave.kind === 'tail';
+    const light = gust ? 0xc7e8ec : tail ? 0xffc18a : 0xf6b886;
+    const dark = gust ? 0x92b3b5 : 0x82553d;
+    const width = (gust ? 36 : tail ? 51 : 25) * camera.scale;
+    const textured = this.drawMaterial(
+      gust ? 'dragon-wind-front' : 'dragon-impact-front',
+      at,
+      radius,
+      wave.angle,
+      progress,
+      wave.halfAngle,
+      0xffffff,
+      radius,
+      fade,
+      true,
+      limits,
+    );
+    // Sparks and grit follow the crest. Use uneven, curved traces at its active edge.
+    for (let i = 0; i < limits.length - 1; i += textured ? 2 : 1) {
+      const ahead = radius * limits[i];
+      if (ahead < radius - width * 0.62) continue;
+      const a = wave.angle + wave.halfAngle * (i / 18 - 1);
+      const noise = 0.5 + 0.5 * Math.sin(i * 2.47 + progress * 7.5);
+      const dx = Math.cos(a),
+        dy = Math.sin(a);
+      const reach = ahead - width * noise * 0.41;
+      const x = at.x + dx * reach,
+        y = at.y + dy * reach;
+      const curl = width * (0.19 + noise * 0.57);
+      g.moveTo(x - dx * curl, y - dy * curl)
+        .quadraticCurveTo(
+          x - dx * curl * 0.37 + dy * curl * 0.37,
+          y - dy * curl * 0.37 - dx * curl * 0.37,
+          x,
+          y,
+        )
+        .stroke({
+          color: noise > 0.45 ? light : dark,
+          width: Math.max(1, width * (0.045 + 0.055 * noise)),
+          alpha: fade * (textured ? 0.17 : 0.53) * (0.5 + noise * 0.5),
+          cap: 'round',
+        });
+    }
+    if (tail) {
+      const line = Math.min(wave.reach[18], wave.radius) * camera.scale;
+      const dx = Math.cos(wave.angle),
+        dy = Math.sin(wave.angle);
+      for (let i = 0; i < 13; i++) {
+        const along = line * (0.29 + i * 0.055);
+        const drift = Math.sin(i * 2.39 + progress * 9) * width * 0.31;
+        const x = at.x + dx * along - dy * drift;
+        const y = at.y + dy * along + dx * drift;
+        g.circle(x, y, Math.max(1, width * (0.04 + (i % 4) * 0.014))).fill({
+          color: i % 3 === 0 ? light : dark,
+          alpha: fade * (0.38 + (i % 4) * 0.11),
+        });
+      }
+    }
+    if (gust) {
+      // The first two fans are rooted at the shoulders and peel away under the moving crest.
+      const opening = Math.max(0, 0.93 - progress);
+      for (const side of [-1, 1]) {
+        const aim = wave.angle + (side * Math.PI) / 2;
+        const shoulder = {
+          x: at.x + Math.cos(aim) * 29 * camera.scale,
+          y: at.y + Math.sin(aim) * 29 * camera.scale,
+        };
+        const reach = (radius - 29 * camera.scale) * 0.84;
+        if (reach > 0 && opening > 0)
+          this.drawMaterial(
+            'wind-gust',
+            shoulder,
+            reach,
+            aim,
+            progress * 0.53,
+            0.72,
+            0xc1e1e5,
+            reach,
+            opening * fade * 0.73,
+            true,
+          );
+      }
+    }
   }
 
   drawDragonFireball(at: Vec2, angle: number, scale: number, time: number): void {
@@ -3618,22 +3774,6 @@ export class Fx {
             c.y + core * 0.35,
           ]).fill({ color: 0xffe4a0, alpha: fade });
         }
-        return;
-      }
-      if (area.style === 'dragonWingGust' || area.style === 'dragonTailSweep') {
-        const gust = area.style === 'dragonWingGust';
-        const material = this.drawMaterial(
-          gust ? 'wind-gust' : 'grit-wave',
-          c,
-          R,
-          area.angle + (gust ? 0 : t * 1.7),
-          t,
-          undefined,
-          gust ? 0xcfe8ee : 0xffc899,
-          R,
-          gust ? 0.75 : 0.86,
-        );
-        drawWindMotes(g, c, R, t, false, false, material);
         return;
       }
       if (area.style === 'fireball' || area.style === 'frostNova') {

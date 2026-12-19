@@ -1,3 +1,9 @@
+import {
+  DRAGON_BREATH_SWEEP,
+  DRAGON_LANDING_REACH,
+  dragonAttackSector,
+} from '../content/dragonAttacks';
+import { startDragonWaves, stepDragonWave, dragonWaveView, type DragonWave } from './dragonWaves';
 import { bossHurtVolumes, bossOverlapsCircle } from '../combat/bossHurtVolumes';
 import { clamp } from '../core/math';
 import {
@@ -684,6 +690,7 @@ export class World {
   corruptionTimer = 0;
   /** How many corruption beats have fired (drives variety / anti-repeat). */
   corruptionCount = 0;
+  dragonWaves: DragonWave[] = [];
   private faultVentsFired = false;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
@@ -1420,6 +1427,10 @@ export class World {
     recordBoundEnemies(this, boundEnemies);
     tickManeuvers(this, dt);
     enforceBoundEnemies(this, boundEnemies);
+    this.dragonWaves = this.dragonWaves.filter((wave) => {
+      this.applyVampiric(wave.boss, stepDragonWave(this, wave, dt));
+      return wave.boss.hp > 0 && wave.age < wave.duration + 0.14;
+    });
     this.updateBosses(dt);
     // Boss-vs-boss synergy (twin/N-boss packs): a telegraphed bond that empowers
     // or wards a wounded partner. Inert for a lone boss (guards on pack size).
@@ -3264,7 +3275,12 @@ export class World {
       }
       case 'recover': {
         boss.action.remaining -= dt;
-        if (boss.action.abilityId !== 'dragonLanding') this.bossMove(dt, boss, def, target);
+        if (
+          !['dragonLanding', 'fireBreath', 'wingGust', 'tailSweep'].includes(
+            boss.action.abilityId ?? '',
+          )
+        )
+          this.bossMove(dt, boss, def, target);
         if (boss.action.remaining <= 0) {
           boss.action.kind = 'idle';
           boss.action.abilityId = null;
@@ -3989,6 +4005,8 @@ export class World {
       action.targetPos = { ...action.illusionPos };
       action.aimAngle = angleOf(sub(action.illusionPos, boss.pos));
     }
+    // Commit the hips away from the intended victim so the rear arc crosses their side.
+    if (ab.id === 'tailSweep' && tgt) action.aimAngle += Math.PI;
     if (ab.shape === 'line' && action.illusionPos) {
       const capped = Math.min(dist(boss.pos, action.illusionPos), ab.range ?? 600);
       action.targetPos = vadd(boss.pos, fromAngle(action.aimAngle, capped));
@@ -4058,6 +4076,43 @@ export class World {
         damage: ab.damage,
         dragonFireball: { sourceId: boss.id, origin, action: { ...action, targetPos: { ...pos } } },
       });
+    } else if (id === 'fireBreath' || id === 'wingGust' || id === 'tailSweep') {
+      const breath = id === 'fireBreath';
+      const tail = id === 'tailSweep';
+      const sector = dragonAttackSector(
+        id,
+        action.aimAngle,
+        breath ? (ab.halfAngleDeg! * Math.PI) / 180 : Math.PI,
+      );
+      const damage =
+        ab.damage *
+        this.bossDamageScalar() *
+        (boss.dmgScale ?? 1) *
+        buffMult(boss, 'damageDealt') *
+        prisonDamageFactor(this, boss);
+      this.dragonWaves.push(
+        ...startDragonWaves(
+          this,
+          boss,
+          breath ? 'breath' : tail ? 'tail' : 'gust',
+          sector.angle,
+          breath ? ab.range! : ab.radius!,
+          sector.halfAngle,
+          damage,
+          ab.knockback,
+        ),
+      );
+      this.events.push({
+        t: 'cast',
+        ability: ab.name,
+        sourceId: boss.id,
+        pos: { ...boss.pos },
+        side: 'boss',
+        silentAnnouncement: true,
+        shape: ab.shape,
+        damage: ab.damage,
+      });
+      this.applyVolatile(boss, ab, action);
     } else {
       this.resolveBossAndReact(boss, ab, action);
     }
@@ -4074,25 +4129,20 @@ export class World {
     ) {
       boss.action.abilityId = id;
     }
-    if (id === 'tailSweep' || id === 'wingGust') {
-      this.events.push({
-        t: 'skillArea',
-        sourceId: boss.id,
-        side: 'boss',
-        color: id === 'tailSweep' ? 0xe6bd90 : 0xdce7f1,
-        area: {
-          kind: 'circle',
-          style: id === 'tailSweep' ? 'dragonTailSweep' : 'dragonWingGust',
-          origin: { ...boss.pos },
-          radius: ab.radius!,
-          angle: action.aimAngle,
-          range: 0,
-          halfAngle: 0,
-        },
-      });
-    }
+    const waveRecovery = { fireBreath: 1.05, wingGust: 0.7, tailSweep: 0.59 } as const;
+    if (id === 'fireBreath' || id === 'wingGust' || id === 'tailSweep')
+      boss.action.remaining = boss.action.total = waveRecovery[id];
     if (id === 'dragonLanding') {
       boss.dragonLandingPending = false;
+      const damage =
+        ab.damage *
+        this.bossDamageScalar() *
+        (boss.dmgScale ?? 1) *
+        buffMult(boss, 'damageDealt') *
+        prisonDamageFactor(this, boss);
+      this.dragonWaves.push(
+        ...startDragonWaves(this, boss, 'landing', action.aimAngle, ab.radius!, Math.PI, damage),
+      );
       boss.buffs = boss.buffs.filter((buff) => buff.kind !== 'flight');
       this.events.push({
         t: 'skillArea',
@@ -4522,7 +4572,9 @@ export class World {
       angle: a.aimAngle,
       range: ab.range ?? 0,
       radius: ab.radius ?? 0,
-      halfAngle: ((ab.halfAngleDeg ?? 30) * Math.PI) / 180,
+      halfAngle:
+        ((ab.halfAngleDeg ?? 30) * Math.PI) / 180 +
+        (ab.id === 'fireBreath' ? DRAGON_BREATH_SWEEP : 0),
       width: ab.width ?? 0,
       remainingWindup: 1,
       totalWindup: 1,
@@ -4540,7 +4592,12 @@ export class World {
         return {
           ...base,
           mode: 'self',
-          shape: { ...shape, anchor: 'self', target: { ...b.pos }, radius: ab.radius ?? 160 },
+          shape: this.dragonAreaWarning(ab, a.aimAngle, {
+            ...shape,
+            anchor: 'self',
+            target: { ...b.pos },
+            radius: ab.radius ?? 160,
+          }),
         };
       case 'line': {
         const chargeEnd = bossChargeTarget(b, a, ab);
@@ -4593,6 +4650,27 @@ export class World {
     }
   }
 
+  private dragonAreaWarning(ab: BossAbilityDef, angle: number, base: Telegraph): Telegraph {
+    if (ab.id === 'tailSweep')
+      return {
+        ...base,
+        kind: 'cone',
+        coverShape: 'cone',
+        dragonWarning: 'tail',
+        ...dragonAttackSector(ab.id, angle, 0),
+        range: ab.radius!,
+      };
+    if (ab.id === 'dragonLanding')
+      return {
+        ...base,
+        dragonWarning: 'landing',
+        dragonLandingCore: ab.radius!,
+        radius: ab.radius! * DRAGON_LANDING_REACH,
+      };
+    if (ab.id === 'wingGust') return { ...base, dragonWarning: 'gust' };
+    return base;
+  }
+
   private buildTelegraph(boss: Boss): Telegraph | null {
     if (boss.hp <= 0) return null; // corpses telegraph nothing
     const a = boss.action;
@@ -4605,17 +4683,19 @@ export class World {
     const ab = this.affixAbility(boss, raw);
     const coverShape =
       ab.shape === 'cone' || ab.shape === 'pbaoe' || ab.shape === 'beam' ? ab.shape : undefined;
+    const halfAngle = ((ab.halfAngleDeg ?? 30) * Math.PI) / 180;
     const waveReach =
       ab.id === 'fireBreath'
-        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, (ab.halfAngleDeg! * Math.PI) / 180)
+        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, halfAngle + DRAGON_BREATH_SWEEP)
         : undefined;
     if (a.forethought) {
       const preview = this.foresightPreview(boss, a);
       if (preview?.shape && (preview.mode === 'fixed' || preview.mode === 'self'))
         return {
           ...preview.shape,
-          coverShape,
+          coverShape: preview.shape.coverShape ?? coverShape,
           waveReach,
+          halfAngle: waveReach ? halfAngle + DRAGON_BREATH_SWEEP : preview.shape.halfAngle,
           dragonFireball: ab.id === 'fireball',
           remainingWindup: Math.max(0, a.remaining),
           totalWindup: a.total,
@@ -4631,7 +4711,7 @@ export class World {
       angle: a.aimAngle,
       range: ab.range ?? 0,
       radius: ab.radius ?? 0,
-      halfAngle: ((ab.halfAngleDeg ?? 30) * Math.PI) / 180,
+      halfAngle: waveReach ? halfAngle + DRAGON_BREATH_SWEEP : halfAngle,
       width: ab.width ?? 0,
       target: a.targetPos ? { ...a.targetPos } : { ...boss.pos },
       remainingWindup: Math.max(0, a.remaining),
@@ -4644,13 +4724,13 @@ export class World {
       case 'circleAtTarget':
         return { ...base, kind: 'circle', radius: ab.radius ?? 110 };
       case 'pbaoe':
-        return {
+        return this.dragonAreaWarning(ab, a.aimAngle, {
           ...base,
           kind: 'circle',
           anchor: 'self',
           radius: ab.radius ?? 160,
           target: { ...boss.pos },
-        };
+        });
       case 'line': {
         const shape = this.foresightPreview(boss, a)!.shape!;
         return { ...shape, remainingWindup: base.remainingWindup, totalWindup: base.totalWindup };
@@ -4691,7 +4771,15 @@ export class World {
       if (b.hp <= 0 || (a.kind !== 'windup' && a.kind !== 'channel') || !a.abilityId) continue;
       const raw = abilityById(this.defOf(b), a.abilityId);
       if (!raw) continue;
-      const targets = bossPulseTargets(alive, b, this.affixAbility(b, raw), a);
+      const ability = this.affixAbility(b, raw);
+      const preview =
+        ability.id === 'fireBreath'
+          ? {
+              ...ability,
+              halfAngleDeg: ability.halfAngleDeg! + (DRAGON_BREATH_SWEEP * 180) / Math.PI,
+            }
+          : ability;
+      const targets = bossPulseTargets(alive, b, preview, a);
       for (const p of blockBossPulse(this, b.pos, targets, false)) {
         const threats = cover.get(p);
         if (threats) threats.push(b.id);
@@ -5083,6 +5171,9 @@ export class World {
         variant: o.variant,
         ...(o.coverArt && { coverArt: o.coverArt }),
       })),
+      dragonWaves: this.dragonWaves
+        .filter((wave) => wave.age >= 0 && wave.boss.hp > 0)
+        .map((wave) => dragonWaveView(this, wave)),
       telegraphs: this.pendingStrikes.length > 0 || this.bond ? this.worldTelegraphs() : undefined,
       events: this.events.slice(),
     };
