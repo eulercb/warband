@@ -617,7 +617,7 @@ describe('bot: telegraph dodging by shape', () => {
 
   it('cone (Fire Breath): flees when caught in the swept arc', () => {
     const t = probe();
-    t.bot.pos = { x: 800, y: 450 }; // straight below the boss, d=150 < range 400
+    t.bot.pos = { x: 800, y: 520 }; // straight beyond the jaw
     setWindup(t.boss, 'fireBreath', { total: 1, remaining: 0, aimAngle: Math.PI / 2 }); // aimed down
     expect(computeBotInput(t.w, t.bot, 0, persona({ smart: 1 })).buttons.a3).toBe(true);
 

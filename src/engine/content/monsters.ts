@@ -336,7 +336,7 @@ const DRAGON: MonsterDef = {
   enrageCooldownMult: 0.7,
   enrageRegenMult: 1,
   abilities: [
-    A.cone('fireBreath', 'Fire Breath', 1.2, 6, 55, 400, 30),
+    A.cone('fireBreath', 'Fire Breath', 1.2, 6, 55, 390, 23),
     A.circle('fireball', 'Fireball', 1.0, 4, 45, 700, 110),
     A.nova('tailSweep', 'Tail Sweep', 1.04, 8, 40, 270, { knockback: 120 }),
     A.nova('wingGust', 'Wing Gust', 1.5, 14, 15, 350, { knockback: 200, minHpFrac: 0.5 }),
@@ -355,7 +355,7 @@ const DRAGON: MonsterDef = {
     if (usable('takeFlight')) return 'takeFlight';
     if (hpFrac <= 0.5 && usable('wingGust') && rng.next() < 0.5) return 'wingGust';
     if (anyInMelee && usable('tailSweep')) return 'tailSweep';
-    if (usable('fireBreath') && distToTarget <= 420) return 'fireBreath';
+    if (usable('fireBreath') && distToTarget <= 535) return 'fireBreath';
     if (usable('fireball')) return 'fireball';
     return null;
   },

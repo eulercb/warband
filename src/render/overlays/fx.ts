@@ -94,6 +94,7 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return 0.52;
     case 'leapTakeoff':
       return 0.27;
+    case 'hoardBreak':
     case 'dragonLanding':
       return 0.72;
     case 'barbarianLeap':
@@ -295,6 +296,7 @@ interface SupportFlash {
 
 export const MATERIAL_TEXTURE_NAMES = [
   'dragon-breath',
+  'ancient-dragon-breath',
   'fireball-burst',
   'meteor-impact',
   'frost-nova',
@@ -1242,21 +1244,41 @@ export class Fx {
         return;
       }
       if (t.waveReach) {
-        // Keep the whole sweep lit. The hotter leading sector previews where it starts.
+        // Give the live sweep a heat stain and let streaks mark its starting side.
         this.waveFan(g, o, t.angle, t.halfAngle, R, t.waveReach, 1)
-          .fill({ color: 0xb83e21, alpha: 0.3 + frac * 0.09 })
-          .stroke({ width: 2.2, color: 0xffad67, alpha: 0.89 });
-        const firstHalf = t.halfAngle - DRAGON_BREATH_SWEEP;
-        const count = 1 + Math.round(((t.waveReach.length - 1) * firstHalf) / t.halfAngle);
-        this.waveFan(
-          g,
-          o,
-          t.angle - DRAGON_BREATH_SWEEP,
-          firstHalf,
-          R,
-          t.waveReach.slice(0, count),
-          1,
-        ).fill({ color: 0xff8545, alpha: 0.14 + frac * 0.13 });
+          .fill({ color: 0xb64022, alpha: 0.23 + frac * 0.13 })
+          .stroke({ width: 1.5, color: 0xf19e61, alpha: 0.7 });
+        const start = t.angle - DRAGON_BREATH_SWEEP;
+        const span = t.halfAngle - DRAGON_BREATH_SWEEP;
+        for (const [i, limit] of t.waveReach.entries()) {
+          const angle = t.angle + t.halfAngle * ((2 * i) / (t.waveReach.length - 1) - 1);
+          const dx = Math.cos(angle),
+            dy = Math.sin(angle);
+          const warm = Math.abs(angle - start) <= span;
+          const push = (frac * 1.7 + i * 0.618) % 1;
+          const edge = limit * R;
+          if (edge < 18 * s) continue;
+          const x = o.x + dx * edge,
+            y = o.y + dy * edge;
+          const end = edge * (0.35 + push * 0.64);
+          const length = (9 + (i % 5) * 4) * s;
+          g.moveTo(o.x + dx * Math.max(0, end - length), o.y + dy * Math.max(0, end - length))
+            .quadraticCurveTo(
+              o.x + dx * (end - length * 0.22) - dy * 3 * s,
+              o.y + dy * (end - length * 0.22) + dx * 3 * s,
+              o.x + dx * end,
+              o.y + dy * end,
+            )
+            .stroke({
+              color: warm ? 0xffb362 : 0xe78251,
+              width: 1.4 + push * 2,
+              alpha: warm ? 0.68 : 0.42,
+            });
+          g.circle(x, y, (1.3 + (i % 3) * 0.5) * s).fill({
+            color: warm ? 0xffd395 : 0xff955a,
+            alpha: 0.42 + 0.33 * push,
+          });
+        }
         return;
       }
       const a0 = t.angle - t.halfAngle;
@@ -2170,7 +2192,7 @@ export class Fx {
         );
       }
       const material = this.drawMaterial(
-        'dragon-breath',
+        'ancient-dragon-breath',
         at,
         radius,
         wave.angle,
@@ -2181,7 +2203,7 @@ export class Fx {
         fade,
         true,
         limits,
-        outlet,
+        outlet && { ...outlet, blend: (94 * camera.scale) / radius },
       );
       if (!material)
         this.waveFan(g, at, wave.angle, wave.halfAngle, radius, limits, 1).fill({
@@ -2374,7 +2396,7 @@ export class Fx {
     opacity = 1,
     field = false,
     waveReach?: number[],
-    outlet?: Vec2,
+    outlet?: Vec2 & { blend: number },
   ): boolean {
     const texture = this.materialTextures[material];
     const wedge = halfAngle !== undefined;
@@ -2409,7 +2431,10 @@ export class Fx {
         // Start the near flame at the animated jaw, then blend into the clipped
         // ground wave. At the ray endpoint the projection is always authoritative.
         const buried = outlet && cap * dx < outlet.x;
-        const anchor = outlet && !buried ? 1 - u / Math.max(cap, 0.001) : 0;
+        const anchor =
+          outlet && !buried
+            ? Math.max(0, 1 - u / Math.max(0.001, Math.min(cap, outlet.blend))) ** 2
+            : 0;
         const distance = buried ? cap : u;
         const n = (i * (along + 1) + j) * 2;
         const radius = waveReach ? distance : 0.025 + 0.975 * u;
@@ -2452,6 +2477,21 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'hoardBreak') {
+      this.drawMaterial('grit-wave', from, area.radius * s, area.angle, t, undefined, 0xffbd83);
+      for (let i = 0; i < 8; i++) {
+        const a = area.angle + i * 2.399963;
+        const radius = (7 + 27 * t) * s;
+        const x = from.x + Math.cos(a) * radius;
+        const y = from.y + Math.sin(a) * radius - Math.sin(Math.PI * t) * (10 + (i % 4) * 5) * s;
+        const size = (2 + (i % 3)) * s;
+        g.poly([x - size, y, x + size * 0.4, y - size, x + size, y + size * 0.58]).fill({
+          color: i % 2 ? 0xcc8051 : 0x935040,
+          alpha: fade,
+        });
+      }
+      return;
+    }
     if (area.style === 'dragonLanding') {
       const reach = area.radius * s;
       this.drawMaterial(

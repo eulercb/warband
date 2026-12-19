@@ -1834,6 +1834,7 @@ export interface SkillArea {
     | 'dragonBreath'
     | 'drivingBreath'
     | 'dragonLanding'
+    | 'hoardBreak'
     | 'faultVent'
     | 'draconicScales'
     | 'fiendSiphon'
@@ -2132,6 +2133,15 @@ export type GameEvent =
 // ---------------------------------------------------------------------------
 
 export type TelegraphKind = 'cone' | 'circle' | 'line';
+
+export interface HoardProp {
+  id: EntityId;
+  kind: 'vault' | 'coins' | 'urn';
+  pos: Vec2;
+  variant: number;
+  angle: number;
+  state: 'sealed' | 'open' | 'spent';
+}
 
 export interface DragonWaveView {
   id: EntityId;
@@ -2468,6 +2478,7 @@ export interface Snapshot {
    */
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
+  dragonHoard?: HoardProp[];
   events: GameEvent[];
   /** Run seed — drives the renderer's procedural ground tiling (visual only). */
   seed: number;
@@ -2502,6 +2513,7 @@ export interface RenderState {
   /** World-level corruption telegraphs (see Snapshot.telegraphs). */
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
+  dragonHoard?: HoardProp[];
   events: GameEvent[];
   seed: number;
   localPlayerId: EntityId | null;

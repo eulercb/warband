@@ -1,4 +1,8 @@
-import { dragonAttackSector } from '../content/dragonAttacks';
+import {
+  dragonAttackSector,
+  dragonBreathContains,
+  dragonBreathOrigin,
+} from '../content/dragonAttacks';
 import { coverEntry } from '../world/coverGeometry';
 import { canReflect } from './reflection';
 /** Swept projected-shield contact, ordered against bodies and cover on the same shot path. */
@@ -143,6 +147,19 @@ export function bossPulseTargets(
 ): Player[] {
   switch (ab.shape) {
     case 'cone':
+      if (ab.id === 'fireBreath') {
+        const origin = dragonBreathOrigin(boss.pos, action.aimAngle, boss.radius);
+        return players.filter((p) =>
+          dragonBreathContains(
+            p.pos,
+            origin,
+            action.aimAngle,
+            ab.range!,
+            (ab.halfAngleDeg! * Math.PI) / 180,
+            p.radius,
+          ),
+        );
+      }
       return players.filter((p) =>
         pointInCone(
           p.pos,

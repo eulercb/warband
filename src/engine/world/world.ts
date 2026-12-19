@@ -1,9 +1,11 @@
+import { breakHoardUrns, collectHoardDraughts, generateDragonHoard } from './dragonHoard';
 import {
   DRAGON_BREATH_SWEEP,
   DRAGON_BREATH_DURATION,
   DRAGON_BREATH_ADVANCE,
   DRAGON_LANDING_REACH,
   dragonAttackSector,
+  dragonBreathOrigin,
 } from '../content/dragonAttacks';
 import { startDragonWaves, stepDragonWave, dragonWaveView, type DragonWave } from './dragonWaves';
 import { bossHurtVolumes, bossOverlapsCircle } from '../combat/bossHurtVolumes';
@@ -328,7 +330,7 @@ import {
 // Toroidal (wrap-around) geometry — drop-in replacements for the Euclidean
 // sub/dist/distSq so combat measures the shortest path on the
 // torus. `wrapPos` canonicalises positions after they move (see §infinite-map).
-import { sub, dist, distSq, wrapPos } from '../core/torus';
+import { sub, dist, distSq, pointInSegment, wrapPos } from '../core/torus';
 import { getClass, cloneAbilities, slowAttackCooldowns } from '../content/classes';
 import type { PlayerAbilityDef } from '../content/classes';
 import { applyUpgrades } from '../content/upgrades';
@@ -693,6 +695,7 @@ export class World {
   /** How many corruption beats have fired (drives variety / anti-repeat). */
   corruptionCount = 0;
   dragonWaves: DragonWave[] = [];
+  dragonHoard: NonNullable<Snapshot['dragonHoard']> = [];
   private faultVentsFired = false;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
@@ -791,6 +794,12 @@ export class World {
           : dragonLair
             ? generateDragonCover(init.seed, this.terrain, spawns, () => this.allocId())
             : generateObstacles(init.seed, () => this.allocId(), this.terrain);
+      if (!this.practice && dragonLair)
+        this.dragonHoard = generateDragonHoard(
+          init.seed,
+          [...spawns, ...this.terrain, ...this.obstacles],
+          () => this.allocId(),
+        );
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -1419,6 +1428,7 @@ export class World {
     resolveMoonClaws(this);
     advanceMeleeSequences(this);
     this.updateProjectiles(dt);
+    collectHoardDraughts(this);
     this.updateZones(dt);
     updateCompanions(this, dt);
     this.updatePendingStrikes(dt);
@@ -1999,7 +2009,7 @@ export class World {
           : this.projectileHitsObstacle(prev, proj)
             ? true
             : proj.side === 'player'
-              ? this.resolvePlayerProjectile(proj)
+              ? this.resolvePlayerProjectile(proj, prev)
               : this.resolveBossProjectile(proj);
 
       if (!consumed) finishReturningStep(proj);
@@ -2072,7 +2082,11 @@ export class World {
     });
   }
 
-  private resolvePlayerProjectile(proj: Projectile): boolean {
+  private resolvePlayerProjectile(proj: Projectile, prev = proj.pos): boolean {
+    if (proj.damage > 0)
+      breakHoardUrns(this, proj.ownerId, (pos, radius) =>
+        pointInSegment(pos, prev, proj.pos, radius + proj.hitRadius),
+      );
     if (proj.reflected) return resolveReflected(this, proj);
     // find first collision (any boss, else an add)
     let hitBoss: Boss | null = null;
@@ -4569,7 +4583,8 @@ export class World {
     const target = a.targetPos ?? b.pos;
     const shape: Telegraph = {
       kind: 'circle',
-      origin: { ...b.pos },
+      origin:
+        ab.id === 'fireBreath' ? dragonBreathOrigin(b.pos, a.aimAngle, b.radius) : { ...b.pos },
       target: { ...target },
       angle: a.aimAngle,
       range: ab.range ?? 0,
@@ -4686,9 +4701,13 @@ export class World {
     const coverShape =
       ab.shape === 'cone' || ab.shape === 'pbaoe' || ab.shape === 'beam' ? ab.shape : undefined;
     const halfAngle = ((ab.halfAngleDeg ?? 30) * Math.PI) / 180;
+    const origin =
+      ab.id === 'fireBreath'
+        ? dragonBreathOrigin(boss.pos, a.aimAngle, boss.radius)
+        : { ...boss.pos };
     const waveReach =
       ab.id === 'fireBreath'
-        ? waveConeReach(this, boss.pos, a.aimAngle, ab.range!, halfAngle + DRAGON_BREATH_SWEEP).map(
+        ? waveConeReach(this, origin, a.aimAngle, ab.range!, halfAngle + DRAGON_BREATH_SWEEP).map(
             (cover, i, samples) => {
               const offset =
                 (halfAngle + DRAGON_BREATH_SWEEP) * ((2 * i) / (samples.length - 1) - 1);
@@ -4722,7 +4741,7 @@ export class World {
       waveReach,
       dragonFireball: ab.id === 'fireball',
       kind: 'circle',
-      origin: { ...boss.pos },
+      origin,
       angle: a.aimAngle,
       range: ab.range ?? 0,
       radius: ab.radius ?? 0,
@@ -4795,7 +4814,9 @@ export class World {
             }
           : ability;
       const targets = bossPulseTargets(alive, b, preview, a);
-      for (const p of blockBossPulse(this, b.pos, targets, false)) {
+      const origin =
+        ability.id === 'fireBreath' ? dragonBreathOrigin(b.pos, a.aimAngle, b.radius) : b.pos;
+      for (const p of blockBossPulse(this, origin, targets, false)) {
         const threats = cover.get(p);
         if (threats) threats.push(b.id);
         else cover.set(p, [b.id]);
@@ -5186,6 +5207,7 @@ export class World {
         variant: o.variant,
         ...(o.coverArt && { coverArt: o.coverArt }),
       })),
+      dragonHoard: this.dragonHoard.map((prop) => ({ ...prop, pos: { ...prop.pos } })),
       dragonWaves: this.dragonWaves
         .filter((wave) => wave.age >= 0 && wave.boss.hp > 0)
         .map((wave) => dragonWaveView(this, wave)),

@@ -1,3 +1,5 @@
+import { drawDragonHoard } from './dragonHoardVisual';
+import { dragonBreathOrigin } from '../../engine/content/dragonAttacks';
 import { hasBodyFrost } from './frozenPose';
 import { arenaTextScale } from './arenaTextSize';
 import { FrostCoat } from './frostCoat';
@@ -1037,7 +1039,12 @@ export class Renderer {
     for (const wave of state.dragonWaves ?? []) {
       const boss = state.bosses.find((actor) => actor.id === wave.sourceId);
       const mouth =
-        wave.kind === 'breath' && boss && arenaDistance(boss.pos, wave.origin) < 28
+        wave.kind === 'breath' &&
+        boss &&
+        arenaDistance(
+          dragonBreathOrigin(boss.pos, boss.facing, getMonster(boss.monsterId).radius),
+          wave.origin,
+        ) < 28
           ? this.rigs.dragonMouthScreen(boss.id)
           : undefined;
       this.fx.drawDragonWave(this.fxLayer, wave, this.camera, mouth);
@@ -1359,6 +1366,7 @@ export class Renderer {
     const vortex = state.vortex ?? null;
     const stations = state.stations ?? [];
     if (
+      !state.dragonHoard?.length &&
       state.obstacles.length === 0 &&
       totems.length === 0 &&
       loot.length === 0 &&
@@ -1366,6 +1374,11 @@ export class Renderer {
       stations.length === 0
     ) {
       return;
+    }
+    for (const prop of state.dragonHoard ?? []) {
+      this.drawTiled(prop.pos, 96, (screen) =>
+        drawDragonHoard(g, prop, screen, this.camera.scale, nowMs / 1000),
+      );
     }
     if (musterHall) {
       drawMusterSign(g, this.camera.worldToScreen(MUSTER_SIGN), this.camera.scale);

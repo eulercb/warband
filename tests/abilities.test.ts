@@ -1265,7 +1265,7 @@ describe('boss cone', () => {
     boss.dmgScale = undefined; // exercise the `dmgScale ?? 1` fallback in the dmg calc
     boss.pos = { x: 800, y: 400 };
     p.pos = { x: 800, y: 200 }; // straight up, aimAngle = -PI/2
-    const ab = bossAb('dragon', 'fireBreath'); // dmg 55, range 400, half 30
+    const ab = bossAb('dragon', 'fireBreath');
     const before = p.hp;
     resolveBossAbility(w, boss, ab, mkAction({ aimAngle: -Math.PI / 2 }));
     expect(before - p.hp).toBeCloseTo(55, 6);
@@ -1338,7 +1338,7 @@ describe('boss cone', () => {
     const p = w.players[0];
     boss.dmgScale = 0.5;
     boss.pos = { x: 800, y: 400 };
-    p.pos = { x: 800, y: 250 };
+    p.pos = { x: 800, y: 200 };
     const ab = bossAb('dragon', 'fireBreath');
     const before = p.hp;
     resolveBossAbility(w, boss, ab, mkAction({ aimAngle: -Math.PI / 2 }));
@@ -1351,7 +1351,7 @@ describe('boss cone', () => {
     const p = w.players[0];
     applyBuff(boss, makeBuff('damageDealt', 2, 5, 'frenzy'));
     boss.pos = { x: 800, y: 400 };
-    p.pos = { x: 800, y: 250 };
+    p.pos = { x: 800, y: 200 };
     const ab = bossAb('dragon', 'fireBreath');
     const before = p.hp;
     resolveBossAbility(w, boss, ab, mkAction({ aimAngle: -Math.PI / 2 }));

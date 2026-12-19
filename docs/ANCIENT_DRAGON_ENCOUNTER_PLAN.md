@@ -29,10 +29,11 @@ spends a charge holds its shadow for the emitted wave, so allies farther
 behind it are still protected when the flame reaches their distance.
 Battlemaster displacement can move the Dragon during the tell. The direction
 stays committed and the released wave keeps its world-space origin.
-The visible jet starts at the posed jaw and blends into the ground front.
-The warning fills the full cover-adjusted sweep throughout wind-up and
-highlights the flare's starting side, whose far edge is shorter while the flame builds. These presentation changes use the
-existing host damage footprint.
+The ground footprint starts at the committed jaw and extends 390 units
+from there, with a 46-degree live flame cone and a 76-degree total sweep.
+Positions behind the jaw are outside the breath. The sculpted flame jet opens
+progressively into the advancing front. The warning lights the full reachable
+sweep, emphasizes the first side to ignite, and leaves readable cover shadows.
 
 Bots use the rear and outward warnings and look ahead of active fronts.
 Peers receive current phase, reach, heading and obstruction distances so
@@ -55,7 +56,12 @@ Dress empty stretches with clusters at different scales. Reserve the approach,
 cover shadows and dry loops first, and keep wall-height and cosmetic objects
 visually distinct.
 
-Introduce themed interactions in layers. Small urns and tribute crates can break
+The first hoard batch scatters up to four seeded pockets of low vault
+masonry, coin heaps and painted urns on dry ground, preserving existing
+routes. Ordinary attack contact can smash an urn. A nearby wounded hero
+can claim its draught once for 12% of maximum health.
+
+Introduce further themed interactions in layers. Small urns and tribute crates can break
 from ordinary attack contact. A shared seeded reward table can reveal a modest
 temporary bonus, nothing, or an optional encounter creature with an entrance
 tell. A chained sluice should have visible open and closed states and affect
@@ -130,3 +136,7 @@ readability. Give effects a material and motion appropriate to their source.
 
 [Full Fire Breath warning](images/dragon-breath-envelope.webp) ·
 [Flame at the Dragon’s jaw](images/dragon-breath-mouth.webp)
+
+[Jaw-based warning and refuge shadow](images/dragon-hoard-warning.webp) ·
+[Full Fire Breath](images/dragon-hoard-flame.webp) ·
+[An opened hoard urn](images/dragon-hoard-pocket.webp)
