@@ -184,6 +184,8 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'magePolarVortex':
     case 'chaosTides':
     case 'graviticTides':
+    case 'dragonTailSweep':
+    case 'dragonWingGust':
     case 'dragonBreath':
     case 'drivingBreath':
     case 'draconicScales':
@@ -1157,6 +1159,25 @@ export class Fx {
     if (t.kind === 'circle') {
       const c = camera.worldToScreen(t.target);
       const R = t.radius * s;
+      if (t.dragonFireball) {
+        g.circle(c.x, c.y, R).fill({ color: 0xc64023, alpha: 0.14 + 0.15 * frac });
+        for (let i = 0; i < 32; i++) {
+          const progress = (frac * 1.4 + i * 0.618) % 1;
+          const angle = i * 2.399963 + 0.65 * progress;
+          const emberR = R * (0.47 + 0.5 * progress);
+          const x = c.x + emberR * Math.cos(angle);
+          const y = c.y + emberR * Math.sin(angle);
+          const spark = Math.sin(progress * Math.PI);
+          g.moveTo(x - Math.cos(angle) * R * 0.075, y - Math.sin(angle) * R * 0.075)
+            .quadraticCurveTo(x - 3 * s, y - 4 * s, x, y)
+            .stroke({
+              color: i % 3 ? 0xff7a35 : 0xffd284,
+              width: 1.4 + spark,
+              alpha: 0.38 + spark * 0.54,
+            });
+        }
+        return;
+      }
       if (t.faultVent) {
         g.circle(c.x, c.y, R).fill({ color: 0xff7b33, alpha: 0.12 + frac * 0.14 });
         for (let i = 0; i < 8; i++) {
@@ -2066,6 +2087,23 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawDragonFireball(at: Vec2, angle: number, scale: number, time: number): void {
+    const phase = (time * 2.7) % 0.55;
+    const muzzle = { x: at.x + Math.cos(angle) * 8 * scale, y: at.y + Math.sin(angle) * 8 * scale };
+    this.drawMaterial(
+      'dragon-breath',
+      muzzle,
+      scale * 68,
+      angle + Math.PI,
+      phase,
+      0.33,
+      0xffb876,
+      scale * 68,
+      0.82,
+    );
+    this.drawMaterial('fireball-burst', at, scale * 26, angle + phase, phase, undefined, 0xffda9f);
   }
 
   drawDreadOrigin(at: Vec2, time: number, remaining: number, scale: number): void {
@@ -3580,6 +3618,22 @@ export class Fx {
             c.y + core * 0.35,
           ]).fill({ color: 0xffe4a0, alpha: fade });
         }
+        return;
+      }
+      if (area.style === 'dragonWingGust' || area.style === 'dragonTailSweep') {
+        const gust = area.style === 'dragonWingGust';
+        const material = this.drawMaterial(
+          gust ? 'wind-gust' : 'grit-wave',
+          c,
+          R,
+          area.angle + (gust ? 0 : t * 1.7),
+          t,
+          undefined,
+          gust ? 0xcfe8ee : 0xffc899,
+          R,
+          gust ? 0.75 : 0.86,
+        );
+        drawWindMotes(g, c, R, t, false, false, material);
         return;
       }
       if (area.style === 'fireball' || area.style === 'frostNova') {

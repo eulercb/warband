@@ -37,6 +37,8 @@ export class DragonMotion {
   private headLift = 0;
   private headTurn = 0;
   private chestLift = 0;
+  private tailSnap = 0;
+  private wingStroke = 0;
   buckle = 0;
 
   update(ctx: RigDriveCtx, facing: number, dt: number) {
@@ -60,6 +62,33 @@ export class DragonMotion {
     this.headLift =
       0.35 * this.salute - 0.69 * nod + 0.33 * this.recoil - 0.23 * drop + 0.12 * bounce;
     this.headTurn = 0.36 * drop;
+    const move = ctx.dragonCast;
+    this.tailSnap = 0;
+    this.wingStroke = 0;
+    if (move && !fall) {
+      const { id, progress, releasing } = move;
+      if (id === 'takeFlight' || id === 'wingGust') {
+        if (releasing) {
+          this.wingStroke = -Math.sin(Math.PI * (0.31 + progress * 1.69)) * (1 - progress) * 1.15;
+        } else {
+          this.wingStroke = 1.12 * ease(progress, 0.08, 0.65) - 1.47 * ease(progress, 0.7, 1);
+          this.chestLift -= 0.24 * Math.sin(progress * Math.PI);
+          this.headLift -= 0.2 * Math.sin(progress * Math.PI);
+        }
+      }
+      if (id === 'tailSweep') {
+        this.tailSnap = releasing
+          ? 1.35 * (1 - ease(progress, 0, 0.91))
+          : -0.74 * ease(progress, 0, 0.71) + 2.09 * ease(progress, 0.76, 1);
+        this.headTurn -= this.tailSnap * 0.16;
+      }
+      if (releasing && (id === 'fireBreath' || id === 'fireball')) {
+        const kick = Math.sin(Math.PI * (0.28 + 0.72 * progress)) * (1 - progress);
+        this.recoil += kick * 0.88;
+        this.headLift += kick * 0.43;
+        this.chestLift += kick * 0.11;
+      }
+    }
     const delta = (this.heading ?? facing) - facing;
     this.turn =
       Math.max(-1, Math.min(1, this.turn + Math.atan2(Math.sin(delta), Math.cos(delta)))) *
@@ -98,7 +127,8 @@ export class DragonMotion {
   ) {
     const fall = collapseProgress(ctx);
     const { elevation = 0, landing } = ctx.dragonPose ?? {};
-    const beat = Math.sin(time * 6.7) * elevation + 0.75 * this.salute + 0.58 * this.recoil;
+    const beat =
+      Math.sin(time * 6.7) * elevation + 0.75 * this.salute + 0.58 * this.recoil + this.wingStroke;
     const flare = landing ? Math.sin(Math.PI * (1 - elevation)) : 0;
     const hot = ctx.enraged ? 0xff9539 : 0xe95433;
     const bone = mixColor(ctx.color, ivory, ctx.flash * 0.55);
@@ -112,7 +142,9 @@ export class DragonMotion {
       const t = (i + 1) / spine.segments;
       const settle = ease(fall, 0.32 + t * 0.38, 0.61 + t * 0.39);
       const sway =
-        this.turn * t + Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
+        this.turn * t +
+        this.tailSnap * t +
+        Math.sin(time * spine.sinFreq - i * 0.65) * spine.sinAmp * (1 + 2 * t);
       const a = sway * (1 - settle) + t * 0.74 * settle;
       const width = spine.ry * (1 - t * (1 - spine.taper));
       const nextX = x - spine.spacing * Math.cos(a),
@@ -173,14 +205,22 @@ export class DragonMotion {
       // Foreshorten the span as the wing rises, even when the dragon is facing the camera.
       const delay = side < 0 ? 0.13 : 0;
       const fold = ease(fall, 0.24 + delay, 0.67 + delay);
-      const spread = Math.max(this.spread, this.salute, this.recoil * 0.56);
+      const spread = Math.max(
+        this.spread,
+        this.salute,
+        this.recoil * 0.56,
+        Math.abs(this.wingStroke) * 0.73,
+      );
       const open = spread * (1 - fold) - 0.38 * fold;
       const arch = 0.25 * (1 - open) * (1 - fold);
       const at = (x: number, y: number, h = 0) =>
         p(x - Math.max(0, h) * 0.5, side * (y - h * h * 0.87), h * 0.7 + arch * (y - 0.41));
       // Wrist leads the downstroke. Long fingers trail it and fan out under tension.
       const flex =
-        Math.sin(time * 6.7 - 0.82) * elevation + 0.83 * this.salute + 0.63 * this.recoil;
+        Math.sin(time * 6.7 - 0.82) * elevation +
+        0.83 * this.salute +
+        0.63 * this.recoil +
+        this.wingStroke;
       const breath = Math.sin(time * wing.sinFreq) * 0.06 * (1 - fold);
       const root = p(0.34, side * 0.31);
       const elbow = at(-0.39 + open * 0.21, 0.89 + 0.43 * open, 0.19 * beat);

@@ -44,3 +44,44 @@ it('draws grounded, airborne, landing, and fallen Dragon poses with touchdown fo
   expect(g.context.instructions.length).toBeGreaterThan(100);
   g.destroy();
 });
+
+it('gives each Dragon move distinct wind-up and contact poses without carrying them into defeat', () => {
+  const g = new Graphics();
+  const spec = buildDragonSpec();
+  const context: RigDriveCtx = { color: 0x9a3428, flash: 0, enraged: false };
+  const project = (x: number, y: number, lift = 0) => ({ x: x * 32, y: (y - lift) * 32 });
+  const idle = new DragonMotion();
+  idle.update(context, 0, 0.1);
+  const neutral = idle.headPoint(2.2, 0);
+
+  for (const id of ['takeFlight', 'wingGust', 'tailSweep', 'fireBreath', 'fireball']) {
+    const dragon = new DragonMotion();
+    const windup: RigDriveCtx = {
+      ...context,
+      dragonBreathCharge: id === 'fireball' ? 0.9 : 0,
+      dragonCast: { id, progress: 0.65, releasing: false },
+    };
+    const release: RigDriveCtx = {
+      ...windup,
+      dragonCast: { id, progress: 0.12, releasing: true },
+    };
+    dragon.update(windup, 0, 0.1);
+    const anticipating = dragon.headPoint(2.2, 0);
+    dragon.drawBack(g, project, 32, 0.1, windup, spec);
+    drawDragonCrown(g, project, 32, windup, 0.65);
+    dragon.update(release, 0, 0.1);
+    const striking = dragon.headPoint(2.2, 0);
+    dragon.drawBack(g, project, 32, 0.2, release, spec);
+    expect(striking).not.toEqual(anticipating);
+    if (id === 'fireBreath' || id === 'fireball') {
+      expect(striking.x).toBeLessThan(neutral.x);
+      expect(striking.lift).toBeGreaterThan(neutral.lift);
+    }
+    const afterDefeat = { ...release, dragonCollapse: 1 };
+    dragon.update(afterDefeat, 0, 0.1);
+    idle.update({ ...context, dragonCollapse: 1 }, 0, 0.1);
+    expect(dragon.headPoint(2.2, 0)).toEqual(idle.headPoint(2.2, 0));
+  }
+  expect(g.context.instructions.length).toBeGreaterThan(100);
+  g.destroy();
+});

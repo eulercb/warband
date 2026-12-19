@@ -113,6 +113,8 @@ describe('volatile', () => {
     expect(w.groundZones.length).toBe(0);
     boss.action = windup('fireball', 0, target);
     w.step(DT, new Map());
+    expect(w.groundZones).toHaveLength(0);
+    w.step(0.26, new Map());
     const pool = w.groundZones.find((z) => z.side === 'boss');
     expect(pool).toBeTruthy();
     expect(Math.hypot(pool!.pos.x - target.x, pool!.pos.y - target.y)).toBeLessThan(80);

@@ -1615,6 +1615,7 @@ describe('world-branches: vampiric + volatile', () => {
     circle.boss!.pos = { x: 800, y: 400 };
     circle.players[0].pos = { x: 700, y: 400 };
     execute(circle, 'fireball', { x: 700, y: 400 });
+    circle.step(0.26, new Map([['a', inp()]]));
     expect(circle.groundZones.some((z) => z.side === 'boss')).toBe(true);
 
     // circleAtTarget with a NULL target position → salts under the boss.
@@ -1624,6 +1625,7 @@ describe('world-branches: vampiric + volatile', () => {
     noTarget.groundZones = [];
     noTarget.boss!.pos = { x: 800, y: 400 };
     execute(noTarget, 'fireball', null);
+    noTarget.step(0.26, new Map([['a', inp()]]));
     expect(noTarget.groundZones.some((z) => z.side === 'boss')).toBe(true);
 
     // Projectile (lich shadowBolt) → nothing to salt.

@@ -3615,6 +3615,7 @@ export class World {
   /** Queue a telegraphed delayed strike (used by world/corruption.ts). */
   addPendingStrike(opts: {
     faultVent?: true;
+    dragonFireball?: PendingStrike['dragonFireball'];
     pos: Vec2;
     radius: number;
     fuse: number;
@@ -3627,6 +3628,7 @@ export class World {
   }): void {
     this.pendingStrikes.push({
       faultVent: opts.faultVent,
+      dragonFireball: opts.dragonFireball,
       id: this.allocId(),
       pos: { ...opts.pos },
       radius: opts.radius,
@@ -3657,6 +3659,30 @@ export class World {
   }
 
   private detonateStrike(s: PendingStrike): void {
+    if (s.dragonFireball) {
+      const { sourceId, action } = s.dragonFireball;
+      const boss = this.bosses.find((candidate) => candidate.id === sourceId);
+      if (boss && boss.hp > 0) {
+        const ab = this.affixAbility(boss, abilityById(this.defOf(boss), 'fireball')!);
+        this.resolveBossAndReact(boss, ab, action);
+        this.events.push({
+          t: 'skillArea',
+          sourceId,
+          side: 'boss',
+          color: 0xff773c,
+          area: {
+            style: 'fireball',
+            kind: 'circle',
+            radius: s.radius,
+            origin: { ...s.pos },
+            angle: action.aimAngle,
+            range: 0,
+            halfAngle: 0,
+          },
+        });
+      }
+      return;
+    }
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
       if (dist(p.pos, s.pos) <= s.radius + p.radius) {
@@ -3732,6 +3758,7 @@ export class World {
   private worldTelegraphs(): Telegraph[] {
     const out: Telegraph[] = this.pendingStrikes.map((s) => ({
       faultVent: s.faultVent,
+      dragonFireball: !!s.dragonFireball,
       kind: 'circle',
       origin: { ...s.pos },
       angle: 0,
@@ -4013,11 +4040,57 @@ export class World {
     }
     // Overcharged swells the resolved hit to match the (already-swelled) telegraph.
     const ab = this.affixAbility(boss, raw);
-    this.resolveBossAndReact(boss, ab, boss.action);
+    const action = boss.action;
+    if (id === 'fireball') {
+      const pos = action.targetPos ?? boss.pos;
+      const delta = sub(pos, boss.pos);
+      const travel = Math.hypot(delta.x, delta.y);
+      const origin = wrapPos(
+        vadd(
+          boss.pos,
+          vscale(fromAngle(action.aimAngle), Math.min(travel * 0.6, boss.radius * 2.2)),
+        ),
+      );
+      this.addPendingStrike({
+        pos,
+        radius: ab.radius!,
+        fuse: Math.max(0.24, dist(origin, pos) / 690),
+        damage: ab.damage,
+        dragonFireball: { sourceId: boss.id, origin, action: { ...action, targetPos: { ...pos } } },
+      });
+    } else {
+      this.resolveBossAndReact(boss, ab, action);
+    }
     if (id === 'takeFlight') boss.dragonLandingPending = true;
     boss.cooldowns[ab.id] = this.bossCooldown(boss, def, ab.cooldown);
     // beam ability switches action to 'channel'; otherwise recover
     if (boss.action.kind === 'windup') this.enterRecover(boss);
+    if (
+      id === 'fireball' ||
+      id === 'fireBreath' ||
+      id === 'takeFlight' ||
+      id === 'tailSweep' ||
+      id === 'wingGust'
+    ) {
+      boss.action.abilityId = id;
+    }
+    if (id === 'tailSweep' || id === 'wingGust') {
+      this.events.push({
+        t: 'skillArea',
+        sourceId: boss.id,
+        side: 'boss',
+        color: id === 'tailSweep' ? 0xe6bd90 : 0xdce7f1,
+        area: {
+          kind: 'circle',
+          style: id === 'tailSweep' ? 'dragonTailSweep' : 'dragonWingGust',
+          origin: { ...boss.pos },
+          radius: ab.radius!,
+          angle: action.aimAngle,
+          range: 0,
+          halfAngle: 0,
+        },
+      });
+    }
     if (id === 'dragonLanding') {
       boss.dragonLandingPending = false;
       boss.buffs = boss.buffs.filter((buff) => buff.kind !== 'flight');
@@ -4543,6 +4616,7 @@ export class World {
           ...preview.shape,
           coverShape,
           waveReach,
+          dragonFireball: ab.id === 'fireball',
           remainingWindup: Math.max(0, a.remaining),
           totalWindup: a.total,
         };
@@ -4551,6 +4625,7 @@ export class World {
     const base: Telegraph = {
       coverShape,
       waveReach,
+      dragonFireball: ab.id === 'fireball',
       kind: 'circle',
       origin: { ...boss.pos },
       angle: a.aimAngle,
@@ -4861,6 +4936,10 @@ export class World {
       buffs: b.buffs.map((buff) => ({ ...buffView(buff), duration: buff.duration })),
       action: b.action.kind,
       abilityId: b.action.abilityId,
+      actionProgress:
+        b.monsterId === 'dragon'
+          ? clamp(1 - b.action.remaining / Math.max(1e-6, b.action.total), 0, 1)
+          : undefined,
       modName: this.modifier?.prefix,
       modColor: this.modifier?.color,
       affixes: b.affixes,
@@ -4908,23 +4987,42 @@ export class World {
       refuges: refugeViews(this),
       fontRescues: fontRescueViews(this),
       guidedBursts: burstViews(this),
-      projectiles: this.projectiles
-        .filter((p) => !p.apertureTransit)
-        .map((p) => ({
-          id: p.id,
-          kind: p.kind,
-          side: p.side,
-          pos: { ...p.pos },
-          vel: { ...p.vel },
-          color: p.color,
-          guidance: guidedProjectileView(this, p),
-          reflected: p.reflected,
-          presentation:
-            p.presentation ?? (p.kind === 'arrow' && p.freeze ? 'frostArrow' : undefined),
-          unboundThread: p.unboundThread,
-          returnPhase: p.returningShot?.phase,
-          returnTurn: (p.returningShot?.turnFlash ?? 0) > 0 || undefined,
-        })),
+      projectiles: [
+        ...this.projectiles
+          .filter((p) => !p.apertureTransit)
+          .map((p) => ({
+            id: p.id,
+            kind: p.kind,
+            side: p.side,
+            pos: { ...p.pos },
+            vel: { ...p.vel },
+            color: p.color,
+            guidance: guidedProjectileView(this, p),
+            reflected: p.reflected,
+            presentation:
+              p.presentation ?? (p.kind === 'arrow' && p.freeze ? 'frostArrow' : undefined),
+            unboundThread: p.unboundThread,
+            returnPhase: p.returningShot?.phase,
+            returnTurn: (p.returningShot?.turnFlash ?? 0) > 0 || undefined,
+          })),
+        ...this.pendingStrikes.flatMap((strike) => {
+          if (!strike.dragonFireball) return [];
+          const { origin } = strike.dragonFireball;
+          const delta = sub(strike.pos, origin);
+          const travel = 1 - strike.fuse / strike.totalFuse;
+          return [
+            {
+              id: strike.id,
+              kind: 'fireball' as const,
+              side: 'boss' as const,
+              pos: wrapPos(vadd(origin, vscale(delta, travel))),
+              vel: vscale(delta, 1 / strike.totalFuse),
+              color: 0xff712f,
+              loft: Math.sin(Math.PI * travel) * 56 + 16 * (1 - travel),
+            },
+          ];
+        }),
+      ],
       apparitions: apparitionViews(this),
       doorPassages: this.doorPassages.length
         ? this.doorPassages.map(({ id, from, to, radius, remaining, used }) => ({

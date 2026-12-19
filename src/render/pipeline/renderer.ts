@@ -1034,6 +1034,17 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
+    for (const shot of state.projectiles) {
+      if (shot.loft === undefined) continue;
+      const at = this.camera.worldToScreen(shot.pos);
+      at.y -= shot.loft * this.camera.scale;
+      this.fx.drawDragonFireball(
+        at,
+        Math.atan2(shot.vel.y, shot.vel.x),
+        this.camera.scale,
+        now / 1000,
+      );
+    }
     const falseQuarries = new Map<string, NonNullable<RenderState['apparitions']>[number]>();
     const directedOrigins = new Set<string>();
     for (const apparition of state.apparitions ?? []) {
@@ -1820,6 +1831,7 @@ export class Renderer {
     g.clear();
     for (const pr of state.projectiles) {
       const at = this.camera.worldToScreen(pr.pos);
+      at.y -= (pr.loft ?? 0) * this.camera.scale;
       if (pr.reflected)
         g.circle(at.x, at.y, 12 * this.camera.scale).stroke({ color: 0xffe690, width: 3 });
       if (pr.guidance)

@@ -224,3 +224,8 @@ separate scheduling from the shared Corruption roll.
 
 [Warning capture](images/fault-vents-warning.webp) ·
 [Impact capture](images/fault-vents-impact.webp)
+
+Live feedback rejected the two-vent pilot as too brief. The
+[Ancient Dragon encounter plan](ANCIENT_DRAGON_ENCOUNTER_PLAN.md) replaces it
+with a multi-stage event and keeps the full lair and shared-event work ahead of
+the next encounter.

@@ -205,6 +205,7 @@ export class SpriteLayer {
         const actor = pr.kind as ActorKey;
         const n = this.ensure(pr.id, actor);
         const scr = camera.worldToScreen(pr.pos);
+        scr.y -= (pr.loft ?? 0) * s;
         // projectiles free-rotate to their velocity
         this.apply(
           n,

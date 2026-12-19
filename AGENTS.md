@@ -395,6 +395,16 @@ routes. Reproduce a seed and compare several others. For new cover, use one
 footprint for collision, line of sight and rendered footing, with no old circular
 ring under the prop. Check all these gates before expanding the encounter kit.
 
+Before leaving an encounter, account for the boss move set, lair routes and
+dressing, interactions, summons, and any shared events or affixes players can
+see there. Start event design with the decision it changes while active.
+Review ordinary walking routes for solo players and separated allies. Match the
+material and motion to the source, then verify forecast, travel, contact,
+persistence, and recovery at gameplay camera scale. A simple boundary can
+support readability while the moving material carries the presentation.
+Use a sustained sequence when an event is meant to reshape the fight. Record
+unresolved parts on the roadmap before scheduling the next boss.
+
 For creature rigs, verify front, side, and rear poses at the combat camera's
 scale. Check that roots attach to the body and that near and far appendages
 occlude correctly throughout movement, takeoff, and touchdown. A combat
