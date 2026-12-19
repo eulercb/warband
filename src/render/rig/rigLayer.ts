@@ -331,11 +331,21 @@ export class RigLayer {
       const flying =
         !dead && (def.flying === true || (b.buffs?.some((bf) => bf.kind === 'flight') ?? false));
       const landing = !dead && b.abilityId === 'dragonLanding' && b.action === 'windup';
+      const dragonCast =
+        !dead && spec.id === 'dragon' && b.abilityId
+          ? { id: b.abilityId, progress: b.actionProgress ?? 0, releasing: b.action === 'recover' }
+          : undefined;
+      const liftOff =
+        dragonCast?.id === 'takeFlight'
+          ? dragonCast.releasing
+            ? 0.36 + 0.64 * (1 - (1 - dragonCast.progress) ** 2)
+            : 0.36 * Math.max(0, (dragonCast.progress - 0.68) / 0.32) ** 2
+          : undefined;
       const elevation =
         collapse === undefined
           ? landing
             ? 1 - (telegraphProgress(b.telegraph) ?? 0)
-            : Number(flying)
+            : (liftOff ?? Number(flying))
           : (node.lastLivingElevation ?? 0) * (1 - Math.min(1, collapse / 0.46));
       if (!dead) node.lastLivingElevation = elevation;
       const bodyScr = { x: scr.x, y: scr.y - def.radius * scale * 0.45 * elevation };
@@ -350,9 +360,12 @@ export class RigLayer {
       node.rig.update(bodyScr, b.facing, scale, dtMs, timeSec, {
         dragonGreeting: state.entryGreeting,
         dragonCollapse: collapse,
+        dragonCast,
         dragonBreathCharge:
-          b.action === 'windup' && b.abilityId === 'fireBreath'
-            ? telegraphProgress(b.telegraph)
+          dragonCast && (dragonCast.id === 'fireBreath' || dragonCast.id === 'fireball')
+            ? dragonCast.releasing
+              ? Math.max(0, 1 - dragonCast.progress * 1.8)
+              : dragonCast.progress
             : undefined,
         dragonPose:
           spec.id === 'dragon'

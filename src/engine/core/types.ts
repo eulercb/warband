@@ -1600,6 +1600,7 @@ export interface StationView {
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
 export interface PendingStrike {
+  dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction };
   faultVent?: true;
   id: EntityId;
   pos: Vec2;
@@ -1833,6 +1834,8 @@ export interface SkillArea {
     | 'dragonBreath'
     | 'drivingBreath'
     | 'dragonLanding'
+    | 'dragonTailSweep'
+    | 'dragonWingGust'
     | 'faultVent'
     | 'draconicScales'
     | 'fiendSiphon'
@@ -2133,6 +2136,7 @@ export type GameEvent =
 export type TelegraphKind = 'cone' | 'circle' | 'line';
 
 export interface Telegraph {
+  dragonFireball?: boolean;
   faultVent?: true;
   /** Fractions of cone range visible between its two edges, including both endpoints. */
   waveReach?: number[];
@@ -2327,6 +2331,7 @@ export interface BossView {
   // Presentation-only: drives boss animation clip selection (see render/sprites).
   // Carried verbatim over the wire (JSON) and never interpolated.
   action: BossActionKind; // 'idle' | 'windup' | 'channel' | 'recover'
+  actionProgress?: number; // Dragon skeleton pose during wind-up and recovery.
   abilityId: string | null; // e.g. 'groundSlam', 'fireBreath'; null when idle
 }
 
@@ -2353,6 +2358,8 @@ export interface GuidedBurstView {
   guided: boolean;
 }
 export interface ProjectileView {
+  /** Visual height above the projectile’s ground track. */
+  loft?: number;
   unboundThread?: boolean;
   presentation?: Projectile['presentation'];
   reflected?: boolean;
