@@ -6,7 +6,7 @@ import { World } from '../src/engine/world/world';
 
 import { applyBuff, makeBuff } from '../src/engine/combat/combat';
 import { grantFrontGuard } from '../src/engine/combat/defense';
-import { dragonWaveDanger } from '../src/engine/world/dragonWaves';
+import { dragonWaveDanger, startDragonWaves } from '../src/engine/world/dragonWaves';
 import { INTERP_DELAY_MS } from '../src/engine/core/constants';
 import { SnapshotInterpolator } from '../src/render/pipeline/interpolate';
 function arena(coBosses = false) {
@@ -247,4 +247,28 @@ it('leaves heroes behind the jaw safe and reaches targets beyond the old footpri
   for (let i = 0; i < 16; i++) w.step(0.05, new Map());
   expect(a.hp).toBe(hp[0]);
   expect(ally.hp).toBeLessThan(hp[1]);
+});
+
+it('gives a bot on the centerline a deterministic sideways escape', () => {
+  const { w, b, a } = arena();
+  const [wave] = startDragonWaves(w, b, 'breath', 0, 390, Math.PI / 8, 55);
+  wave.age = wave.duration / 2 - 0.19;
+  a.pos = { x: wave.origin.x + 100, y: wave.origin.y };
+  expect(dragonWaveDanger(w, wave, a)).toEqual({ x: -0, y: 1 });
+});
+
+it('keeps the jaw origin and clipped footprint when Fire Breath is foreseen', () => {
+  const { w, b } = arena();
+  Object.assign(b.action, {
+    kind: 'windup',
+    abilityId: 'fireBreath',
+    aimAngle: 0,
+    total: 1,
+    remaining: 0.7,
+    forethought: true,
+  });
+  w.obstacles = [{ id: 90, pos: { x: 440, y: 500 }, radius: 33, kind: 'pillar' }];
+  const warning = w.serialize().bosses[0].telegraph!;
+  expect(warning.origin).toEqual(dragonBreathOrigin(b.pos, 0, b.radius));
+  expect(warning.waveReach![18]).toBeLessThan(0.25);
 });
