@@ -1,3 +1,5 @@
+import { breakHoardUrns } from '../world/dragonHoard';
+import { dragonBreathOrigin } from '../content/dragonAttacks';
 import { bossHurtVolumes, bossOverlapsCircle, foeOverlapsCircle } from './bossHurtVolumes';
 import { masonryEntry } from '../world/coverGeometry';
 import { damageOrigin } from './damageBonuses';
@@ -1686,6 +1688,7 @@ function resolveConeAt(
     const outsideAcross = Math.max(0, Math.abs(y) - halfWidth);
     return outsideAlong ** 2 + outsideAcross ** 2 <= radius ** 2 ? origin : null;
   };
+  if (ab.damage > 0) breakHoardUrns(world, p.id, (pos, radius) => !!contactAt(pos, radius));
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;
@@ -1824,6 +1827,8 @@ export function resolveBurstAt(
       halfAngle: 0,
       contacts,
     });
+  if (ab.damage > 0)
+    breakHoardUrns(world, p.id, (pos, size) => !!palmContact(from, origin, pos, radius + size));
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;
@@ -3079,6 +3084,10 @@ export function resolveBossAbility(
   switch (ab.shape) {
     case 'cone': {
       const targets = bossPulseTargets(alivePlayers, boss, ab, action);
+      const origin =
+        ab.id === 'fireBreath'
+          ? dragonBreathOrigin(boss.pos, action.aimAngle, boss.radius)
+          : boss.pos;
       if (ab.id === 'fireBreath') {
         const range = ab.range!;
         const halfAngle = (ab.halfAngleDeg! * Math.PI) / 180;
@@ -3091,18 +3100,18 @@ export function resolveBossAbility(
             kind: 'cone',
             style: 'dragonBreath',
             radius: 0,
-            origin: { ...boss.pos },
+            origin: { ...origin },
             angle: action.aimAngle,
             range,
             halfAngle,
-            waveReach: waveConeReach(world, boss.pos, action.aimAngle, range, halfAngle),
+            waveReach: waveConeReach(world, origin, action.aimAngle, range, halfAngle),
           },
         });
       }
-      const covered = blockBossPulse(world, boss.pos, targets);
+      const covered = blockBossPulse(world, origin, targets);
       for (const p of targets) {
         if (!covered.has(p)) {
-          dealtToPlayers += damagePlayer(world, p, dmg, boss.pos);
+          dealtToPlayers += damagePlayer(world, p, dmg, origin);
           bossHitRider(world, boss, p, ab);
           if (ab.stun) applyStun(world, p, ab.stun, 'bossStun');
         }

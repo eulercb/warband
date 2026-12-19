@@ -180,6 +180,7 @@ describe('emitted boss attacks and spatial cover', () => {
   });
   it('previews current covered recipients and clears on depletion and local impacts', () => {
     const { w, p, ally, b } = setup();
+    b.pos.x = 805;
     expect(w.toRenderState(p.id).players.find((v) => v.id === ally.id)?.waveCover).toEqual([b.id]);
     blockBossPulse(w, b.pos, [ally]);
     expect(w.toRenderState(p.id).players.find((v) => v.id === ally.id)?.waveCover).toEqual([]);
@@ -305,6 +306,7 @@ describe('cover and silence presentation contracts', () => {
   );
   it('previews the same shared frontal charge that Fire Breath actually spends', () => {
     const { w, p, ally, other, b } = setup();
+    b.pos.x = 805;
     p.aim = { x: Math.cos((43 * Math.PI) / 180), y: Math.sin((43 * Math.PI) / 180) };
     ally.pos = { x: 450, y: 450 };
     other.pos = { x: 450, y: 100 };
@@ -404,17 +406,18 @@ it('keeps silence beside/below the hero and inside narrow viewports at either ed
 
 it('shares Fire Breath’s center reach between the full warning and direct pulse, with a real refuge shadow', () => {
   const { w, p, ally, other, b } = setup();
+  b.pos.x = 805;
   p.buffs = [];
   p.state = 'downed';
   ally.pos = { x: 450, y: 400 };
-  other.pos = { x: 480, y: 290 };
+  other.pos = { x: 480, y: 470 };
   w.obstacles = [
-    { id: 800, pos: { x: 585, y: 400 }, radius: 30, kind: 'pillar', coverArt: 'basalt' },
+    { id: 800, pos: { x: 555, y: 400 }, radius: 30, kind: 'pillar', coverArt: 'basalt' },
     { id: 801, pos: { x: 590, y: 345 }, radius: 22, kind: 'rock' },
   ];
   const warning = w.serialize().bosses[0].telegraph!.waveReach!;
   expect(warning).toHaveLength(37);
-  expect(warning[0]).toBeLessThan(0.2);
+  expect(warning[0]).toBeLessThan(0.3);
   expect(warning[warning.length - 1]).toBe(1);
   expect(warning[18]).toBeLessThan(0.25);
   expect(warning[27]).toBe(1);
@@ -430,8 +433,9 @@ it('shares Fire Breath’s center reach between the full warning and direct puls
 
 it('captures the projected shield shadow at release before its last charge is consumed', () => {
   const { w, p, b } = setup();
+  b.pos.x = 805;
   const before = w.serialize().bosses[0].telegraph!.waveReach!;
-  expect(before[18]).toBeCloseTo(140 / 400);
+  expect(before[18]).toBeCloseTo((805 - b.radius * 2.12 - 560) / 390);
   const breath = MONSTERS.dragon.abilities.find((ability) => ability.id === 'fireBreath')!;
   resolveBossAbility(w, b, breath, b.action);
   expect(guard(p)).toBeUndefined();

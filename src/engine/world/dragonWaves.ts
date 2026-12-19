@@ -12,6 +12,8 @@ import { dist, pointInCone, sub } from '../core/torus';
 import { clamp } from '../core/math';
 import {
   DRAGON_BREATH_SWEEP,
+  dragonBreathContains,
+  dragonBreathOrigin,
   DRAGON_BREATH_DURATION,
   DRAGON_BREATH_ADVANCE,
   DRAGON_LANDING_REACH,
@@ -56,7 +58,7 @@ export function startDragonWaves(
     id: world.allocId(),
     kind,
     boss,
-    origin: { ...boss.pos },
+    origin: kind === 'breath' ? dragonBreathOrigin(boss.pos, angle, boss.radius) : { ...boss.pos },
     angle,
     halfAngle,
     range: reach,
@@ -100,7 +102,8 @@ function reaches(wave: DragonWave, player: Player, previous: number): boolean {
     const current = heading(wave, wave.age);
     const prior = heading(wave, previous);
     const half = wave.kind === 'tail' ? DRAGON_TAIL_EDGE : wave.halfAngle;
-    return pointInCone(
+    const contains = wave.kind === 'breath' ? dragonBreathContains : pointInCone;
+    return contains(
       player.pos,
       wave.origin,
       (current + prior) / 2,

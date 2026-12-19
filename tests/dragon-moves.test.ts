@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { dragonBreathOrigin } from '../src/engine/content/dragonAttacks';
 import { dist } from '../src/engine/core/torus';
 import { computeBotInput, defaultPersonality } from '../src/engine/ai/bot';
 import { World } from '../src/engine/world/world';
@@ -116,8 +117,8 @@ function release(w: World, id: string) {
 it('advances Fire Breath through a seam, hits near before far, and keeps the same front on a delayed peer', () => {
   const { w, b, a, ally } = arena();
   b.pos = { x: 1740, y: 500 };
-  a.pos = { x: 55, y: 500 };
-  ally.pos = { x: 300, y: 500 };
+  a.pos = { x: 210, y: 500 };
+  ally.pos = { x: 430, y: 500 };
   const hp = [a.hp, ally.hp];
   release(w, 'fireBreath');
   const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
@@ -139,7 +140,7 @@ it('advances Fire Breath through a seam, hits near before far, and keeps the sam
     peer.push(advanced);
     const between = peer.sample(INTERP_DELAY_MS + 40, { localPlayerId: a.id, arena: w.arena })!;
     expect(between.dragonWaves![0].radius).toBeCloseTo(advanced.dragonWaves![0].radius / 2);
-    expect(between.dragonWaves![0].origin).toEqual(b.pos);
+    expect(between.dragonWaves![0].origin).toEqual(dragonBreathOrigin(b.pos, 0, b.radius));
     expect(a.hp).toBeLessThan(hp[0]);
     expect(ally.hp).toBe(hp[1]);
     const near = a.hp;
@@ -154,14 +155,14 @@ it('advances Fire Breath through a seam, hits near before far, and keeps the sam
 
 it('keeps the last projected guard’s fire shadow for allies reached later', () => {
   const { w, b, a, ally } = arena();
-  a.pos = { x: b.pos.x + 176, y: b.pos.y };
-  ally.pos = { x: b.pos.x + 324, y: b.pos.y };
+  a.pos = { x: b.pos.x + 250, y: b.pos.y };
+  ally.pos = { x: b.pos.x + 440, y: b.pos.y };
   a.aim = { x: -1, y: 0 };
   grantFrontGuard(a, 1, 5, undefined, { reach: 56, halfWidth: 62 });
   const hp = [a.hp, ally.hp];
   release(w, 'fireBreath');
   w.step(
-    0.24,
+    0.27,
     new Map([
       [
         a.peerId,
@@ -235,4 +236,15 @@ it('bots flee a live wind crest, use its cover, and stop reacting after contact 
   b.hp = 1;
   wave.age = wave.duration;
   expect(dragonWaveDanger(w, wave, a)).toBeNull();
+});
+
+it('leaves heroes behind the jaw safe and reaches targets beyond the old footprint', () => {
+  const { w, b, a, ally } = arena();
+  a.pos = { x: b.pos.x + 125, y: b.pos.y };
+  ally.pos = { x: b.pos.x + 510, y: b.pos.y };
+  const hp = [a.hp, ally.hp];
+  release(w, 'fireBreath');
+  for (let i = 0; i < 16; i++) w.step(0.05, new Map());
+  expect(a.hp).toBe(hp[0]);
+  expect(ally.hp).toBeLessThan(hp[1]);
 });

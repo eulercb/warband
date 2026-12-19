@@ -1,5 +1,7 @@
 import {
   DRAGON_BREATH_SWEEP,
+  dragonBreathContains,
+  dragonBreathOrigin,
   DRAGON_LANDING_REACH,
   dragonAttackSector,
 } from '../content/dragonAttacks';
@@ -540,15 +542,17 @@ function telegraphFlee(world: World, boss: Boss, bot: Player, p: BotPersonality)
       if (pointInCircle(bot.pos, c, ab.radius ?? 110, r)) return withMag(sub(bot.pos, c), 1);
       return null;
     }
-    case 'cone':
+    case 'cone': {
+      const breath = ab.id === 'fireBreath';
+      const origin = breath ? dragonBreathOrigin(boss.pos, a.aimAngle, boss.radius) : boss.pos;
+      const contains = breath ? dragonBreathContains : pointInCone;
       if (
-        pointInCone(
+        contains(
           bot.pos,
-          boss.pos,
+          origin,
           a.aimAngle,
           ab.range ?? 300,
-          ((ab.halfAngleDeg ?? 30) * Math.PI) / 180 +
-            (ab.id === 'fireBreath' ? DRAGON_BREATH_SWEEP : 0),
+          ((ab.halfAngleDeg ?? 30) * Math.PI) / 180 + (breath ? DRAGON_BREATH_SWEEP : 0),
           r,
         )
       ) {
@@ -556,6 +560,7 @@ function telegraphFlee(world: World, boss: Boss, bot: Player, p: BotPersonality)
         return fromAngle(a.aimAngle + Math.PI / 2);
       }
       return null;
+    }
     case 'line': {
       const to = a.targetPos ?? vadd(boss.pos, fromAngle(a.aimAngle, ab.range ?? 600));
       if (pointInSegment(bot.pos, boss.pos, to, (ab.width ?? 45) + r, r)) {

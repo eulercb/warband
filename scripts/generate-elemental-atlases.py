@@ -61,6 +61,24 @@ def breath(t):
     return image(heat, body * edge * front * swept * smooth(u * 28) * (1 - t ** 2), FIRE)
 
 
+def ancient_dragon_breath(t):
+    span = (v * 2 - 1) * (.16 + .84 * u)
+    flow = u - 1.75 * t
+    drift = span + .06 * np.sin(u * 11 - t * 8) * smooth(u * 3)
+    body = field(18 + flow * 9 + drift * 4, 25 + drift * 7)
+    curls = field(41 + flow * 18 + body * 3, 13 + drift * 16 - t)
+    sparks = field(7 + flow * 45, 58 + drift * 44)
+    skirt = smooth((1 - np.abs(v * 2 - 1)) * (4 + 2 * u))
+    core = np.exp(-((v * 2 - 1) / (.19 + u * .64)) ** 2)
+    tongue = smooth((body * .57 + curls * .43 - .24) * 2.3)
+    end = smooth((1 - u) * 13 + (body - .58) * 2)
+    root = smooth(u * 40 + .21)
+    density = skirt * end * root * (.68 * tongue + .58 * core * (1 - .61 * u)
+                                    + .24 * smooth((sparks - .7) * 6))
+    heat = .35 + .35 * tongue + core * (.61 - .51 * u) + .12 * curls
+    return image(heat, density, FIRE)
+
+
 def fireball(t):
     spread = .44 + .56 * smooth(t * 2.95)
     a, b = x / spread, (y + t * .11) / spread
@@ -523,7 +541,8 @@ def courage(t):
 
 for name, draw in [('bard-flourish', flourish), ('bard-sweeping-flourish', lambda t: flourish(t, True)),
                    ('bard-courage', courage), ('valor-resonance', valor_resonance), ('terror-veil', terror_veil), ('bard-shelter', bard_shelter), ('bard-rally', bard_rally),
-                   ('whisper-mist', whisper_mist), ('dragon-breath', breath), ('fireball-burst', fireball),
+                   ('whisper-mist', whisper_mist), ('dragon-breath', breath),
+                   ('ancient-dragon-breath', ancient_dragon_breath), ('fireball-burst', fireball),
                    ('meteor-impact', meteor), ('frost-nova', frost), ('wind-gust', gust),
                    ('dragon-wind-front', dragon_pressure_front),
                    ('dragon-impact-front', lambda t: dragon_pressure_front(t, True)),

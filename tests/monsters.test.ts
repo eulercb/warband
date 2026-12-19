@@ -293,8 +293,8 @@ describe('ability builders produce the expected shapes', () => {
     const cone = abilityById(MONSTERS.dragon, 'fireBreath')!;
     expect(cone.shape).toBe('cone');
     expect(cone.damage).toBe(55);
-    expect(cone.range).toBe(400);
-    expect(cone.halfAngleDeg).toBe(30);
+    expect(cone.range).toBe(390);
+    expect(cone.halfAngleDeg).toBe(23);
 
     const circle = abilityById(MONSTERS.dragon, 'fireball')!;
     expect(circle.shape).toBe('circleAtTarget');
@@ -450,12 +450,12 @@ describe('boss decide: Dragon priority list', () => {
     expect(dragon.decide(dctx({ hpFrac: 1, anyInMelee: true }))).toBe('tailSweep');
   });
 
-  it('fire-breathes at range within 420u', () => {
+  it('fire-breathes at range within 535u', () => {
     expect(dragon.decide(dctx({ anyInMelee: false, distToTarget: 400 }))).toBe('fireBreath');
   });
 
   it('throws a fireball past fire-breath range', () => {
-    expect(dragon.decide(dctx({ anyInMelee: false, distToTarget: 500 }))).toBe('fireball');
+    expect(dragon.decide(dctx({ anyInMelee: false, distToTarget: 570 }))).toBe('fireball');
   });
 
   it('falls back to fireball when fire breath is unavailable', () => {
