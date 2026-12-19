@@ -431,7 +431,7 @@ function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false)
 /**
  * If the bot is inside (or right at the edge of) something that will hurt it,
  * return a strong flee direction; otherwise null. Covers damaging terrain,
- * boss-side ground zones (void zones), and the current boss wind-up area.
+ * boss-side ground zones, and incoming boss or arena strikes.
  */
 function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | null {
   let flee: Vec2 = { x: 0, y: 0 };
@@ -457,6 +457,16 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
       continue;
     const margin = z.radius + bot.radius + 24;
     const away = sub(bot.pos, z.pos);
+    if (len(away) <= margin) {
+      flee = vadd(flee, withMag(away, margin - len(away) + 1));
+      found = true;
+    }
+  }
+
+  for (const strike of world.pendingStrikes) {
+    if (strike.fuse > strike.totalFuse * (0.25 + p.smart * 0.75)) continue;
+    const margin = strike.radius + bot.radius + 24;
+    const away = sub(bot.pos, strike.pos);
     if (len(away) <= margin) {
       flee = vadd(flee, withMag(away, margin - len(away) + 1));
       found = true;

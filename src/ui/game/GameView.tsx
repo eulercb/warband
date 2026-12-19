@@ -226,9 +226,15 @@ export default function GameView() {
         // (the HUD push below is throttled and could drop one) and raise the
         // transient center-screen banner.
         for (const e of state.events) {
-          if (e.t === 'corruption') {
+          if (e.t === 'corruption' || e.t === 'lairEvent') {
             bannerSeq += 1;
-            hudSet({ banner: { text: e.name, good: e.good === true, seq: bannerSeq } });
+            hudSet({
+              banner: {
+                text: e.name,
+                good: e.t === 'corruption' && e.good === true,
+                seq: bannerSeq,
+              },
+            });
           } else if (e.t === 'deadlineWarn') {
             // Hardcore deadline warnings + chasm escalation (items 24/21/27) reuse
             // the transient banner instead of a ticking on-screen timer.

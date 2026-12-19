@@ -1413,3 +1413,23 @@ it('lets a bot already overlapping cover steer out instead of trapping it', () =
   const { move } = computeBotInput(w, bot, 0, persona());
   expect(move.x).toBeGreaterThan(0.95);
 });
+
+it('reads incoming arena strikes according to its reaction time', () => {
+  const world = mkWorld(['knight'], { monsterId: 'dragon' });
+  const bot = world.players[0];
+  bot.pos = { x: 500, y: 500 };
+  world.boss!.pos = { x: 900, y: 500 };
+  busyCds(bot);
+  world.addPendingStrike({
+    pos: { x: 535, y: 500 },
+    radius: 78,
+    fuse: 2,
+    damage: 32,
+    faultVent: true,
+  });
+  world.addPendingStrike({ pos: { x: 900, y: 800 }, radius: 78, fuse: 2, damage: 32 });
+  expect(computeBotInput(world, bot, 0, persona({ smart: 1 })).move.x).toBeLessThan(0);
+  expect(computeBotInput(world, bot, 1, persona({ smart: 0 })).move.x).toBeGreaterThan(0);
+  world.pendingStrikes[0].fuse = 0.4;
+  expect(computeBotInput(world, bot, 2, persona({ smart: 0 })).move.x).toBeLessThan(0);
+});

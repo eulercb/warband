@@ -443,8 +443,7 @@ export const AFFIX_TELEPORT_CD_MULT = 0.6; // shortens an existing blinker's cd 
 
 // --- Mid-fight corruption events (see world/corruption.ts) ---
 // Seeded beats that fire during a fight to keep a familiar boss unpredictable.
-// Only active when the World is created with `corruption: true` (host enables it
-// for gauntlet slots past the opener and every endless cycle).
+// Normal hosted fights enable these with `corruption: true`.
 /** Grace period (s) before the first corruption beat can fire. */
 export const CORRUPTION_FIRST_DELAY = 22;
 /** Baseline seconds between beats (randomised ±CORRUPTION_INTERVAL_JITTER). */
@@ -528,7 +527,7 @@ export const DEADLINE_CHASM_DPS_FRAC = 0.6;
 export const DEADLINE_CHASM_PULSE = 1.6;
 /** Strikes spread around the ring each pulse (telegraphs the closing edge for clients). */
 export const DEADLINE_CHASM_RING_COUNT = 12;
-/** Corruption beat interval (s) forced while the chasm is closing — beats redouble. */
+/** Maximum wait for the next Corruption beat when the chasm opens. */
 export const DEADLINE_CORRUPTION_INTERVAL = 4;
 
 // --- Adds (skeletons) ---
