@@ -29,15 +29,22 @@ spends a charge holds its shadow for the emitted wave, so allies farther
 behind it are still protected when the flame reaches their distance.
 Battlemaster displacement can move the Dragon during the tell. The direction
 stays committed and the released wave keeps its world-space origin.
+The visible jet starts at the posed jaw and blends into the ground front.
+The warning fills the full cover-adjusted sweep throughout wind-up and
+highlights the flare's starting side, whose far edge is shorter while the flame builds. These presentation changes use the
+existing host damage footprint.
 
 Bots use the rear and outward warnings and look ahead of active fronts.
 Peers receive current phase, reach, heading and obstruction distances so
 they can display an attack already in progress.
 
-**Next move review.** Test the resulting approach, dodge, cover and punish
-decisions before adding attacks. Look for an unmet gameplay need to justify
-move-pool additions. Begin with an inventory of how many useful attack
-windows solo and mixed parties get, including after the gust and landing.
+**Move-pool review.** The current kit covers ranged relocation with Fireball,
+directional escape and shelter with Fire Breath, rear positioning with Tail
+Sweep, spacing with Wing Gust, and a sustained melee opening after Heavy
+Landing. The gap is a reason to use a landmark or change routes while fighting.
+Build that into the hoard and its lair event first. The move pool can expand
+if playtesting the new routes exposes a missing response, such as a readable
+way to dislodge prolonged occupation of one refuge.
 
 ## Build the lair around routes and the hoard
 
@@ -120,3 +127,6 @@ readability. Give effects a material and motion appropriate to their source.
 [Heavy Landing ripples](images/dragon-wave-landing.webp)
 
 [Wing Gust in motion](images/dragon-gust-motion.webp)
+
+[Full Fire Breath warning](images/dragon-breath-envelope.webp) ·
+[Flame at the Dragon’s jaw](images/dragon-breath-mouth.webp)

@@ -1,4 +1,4 @@
-import { DragonMotion, drawDragonCrown, drawTalons } from './ancientDragon';
+import { DragonMotion, drawDragonCrown, dragonMouthTip, drawTalons } from './ancientDragon';
 import { drawRallyWings } from './rallyWings';
 import { drawDragonWings, drawScaleArmor, type WingProjection } from './draconicArmor';
 import type { CelebrationPose } from './celebration';
@@ -863,16 +863,12 @@ export class CreatureRig {
         return pt;
       };
       dragon.drawBack(this.gBehind, projectDragon, R, timeSec, ctx, this.spec, this.gDecor);
-      drawDragonCrown(
-        this.gDecor,
-        (x, y) => {
-          const head = dragon.headPoint(x, y);
-          return projectDragon(head.x, head.y, head.lift);
-        },
-        R,
-        ctx,
-        windupT,
-      );
+      const projectHead = (x: number, y: number) => {
+        const head = dragon.headPoint(x, y);
+        return projectDragon(head.x, head.y, head.lift);
+      };
+      this.dragonMouth = projectHead(dragonMouthTip(ctx.dragonBreathCharge ?? 0), 0);
+      drawDragonCrown(this.gDecor, projectHead, R, ctx, windupT);
     }
     if (this.spec.spine && !this.dragon) this.drawSpine(R, timeSec, bodyScale, ctx);
 
@@ -2335,6 +2331,13 @@ export class CreatureRig {
     const extended =
       this.rangedSlot === 'basic' || this.bowDraw > 0 || (forSolve && this.druidGesture);
     return 1.14 + (extended ? 0.3 : (this.roguePose?.drive ?? 0) * 0.22);
+  }
+
+  private dragonMouth?: Vec2;
+
+  dragonMouthScreen(): Vec2 | undefined {
+    if (this.dragonMouth && this.view.visible) return this.view.toGlobal(this.dragonMouth);
+    return undefined;
   }
 
   private freeHand?: Vec2;

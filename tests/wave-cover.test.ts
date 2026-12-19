@@ -414,6 +414,8 @@ it('shares Fire Breath’s center reach between the full warning and direct puls
   ];
   const warning = w.serialize().bosses[0].telegraph!.waveReach!;
   expect(warning).toHaveLength(37);
+  expect(warning[0]).toBeLessThan(0.2);
+  expect(warning[warning.length - 1]).toBe(1);
   expect(warning[18]).toBeLessThan(0.25);
   expect(warning[27]).toBe(1);
   const breath = MONSTERS.dragon.abilities.find((ability) => ability.id === 'fireBreath')!;

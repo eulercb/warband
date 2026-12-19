@@ -130,6 +130,11 @@ export class RigLayer {
     return this.nodes.get(id)?.rig.freeHandScreen();
   }
 
+  dragonMouthScreen(id: EntityId): Vec2 | undefined {
+    const node = this.nodes.get(id);
+    return node?.heldPose ? undefined : node?.rig.dragonMouthScreen();
+  }
+
   frostBody(id: EntityId) {
     return this.nodes.get(id)?.rig.bodyView;
   }
