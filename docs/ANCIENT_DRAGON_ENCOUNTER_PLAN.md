@@ -8,23 +8,36 @@ the existing ground impact radius. The warning stays through flight, Overcharged
 still widens the impact, and Vampiric and Volatile resolve at contact. Heroes
 can leave the marked ground while the shot is travelling.
 
-Take Flight uses the actual wind-up progress to crouch, spread and drive the
-wings downward, followed by a gradual climb. Lift in the last part of the pose
-leads into the existing airborne window. Heavy Landing keeps its grounded
-punish window. Tail Sweep coils and lashes with a moving wake of grit.
-Wing Gust loads its wings and pushes a broad wind front outward. Fire Breath
-has release recoil. Its damage delivery still uses the existing pulse in
-this patch.
+Take Flight uses the wind-up to crouch, spread and drive the wings downward,
+followed by a gradual climb. Heavy Landing keeps its 140-unit core and
+grounded punish window. Two slower crests run beyond the core to nearly
+290 and 242 units at base size. Each crest can hit once. Flight avoids the
+ground ripples, and tall cover stops them.
 
-**Next move pass.** Turn Fire Breath into a short advancing sweep. Start the
-fire at the muzzle, track the head and moving front in the same host timeline,
-and use the live geometry for damage and shelter. Preview the starting direction
-and sweep; open a walking escape without making dodge mandatory. Test a hero
-moving with the flame, a hero crossing it, a hero behind terrain, and a Knight
-whose last projected charge protects others. Test a small exposure-based
-follow-through only if standing in the visible flame is currently rewarded.
-Then review the move pool for distinct decisions and useful melee windows.
-Favor a new behavior only where this kit lacks a decision that the lair needs.
+Tail Sweep commits the hips and a 270-unit rear arc during the wind-up.
+The tail coils to one side, then the damage and knockback follow the lash
+across the arc. The front stays open. Wing Gust gathers at the wings, releases
+two visible fans with the downstroke, and deals damage and knockback as the
+outward crest arrives, up to 350 units at base size.
+
+Fire Breath advances outward and sweeps 30 degrees across its committed
+heading. The head follows the active flame and recoils on release. Heroes
+can be hit once per breath. The prolonged sweep creates pressure through
+moving coverage, and the first pass keeps the existing total damage per
+hero. Tall cover and projected shields clip the active flame. A shield that
+spends a charge holds its shadow for the emitted wave, so allies farther
+behind it are still protected when the flame reaches their distance.
+Battlemaster displacement can move the Dragon during the tell. The direction
+stays committed and the released wave keeps its world-space origin.
+
+Bots use the rear and outward warnings and look ahead of active fronts.
+Peers receive current phase, reach, heading and obstruction distances so
+they can display an attack already in progress.
+
+**Next move review.** Test the resulting approach, dodge, cover and punish
+decisions before adding attacks. Look for an unmet gameplay need to justify
+move-pool additions. Begin with an inventory of how many useful attack
+windows solo and mixed parties get, including after the gust and landing.
 
 ## Build the lair around routes and the hoard
 
@@ -100,3 +113,10 @@ readability. Give effects a material and motion appropriate to their source.
 [Fireball in flight](images/dragon-moves-flight.webp) ·
 [Fireball impact](images/dragon-moves-impact.webp) ·
 [Take Flight](images/dragon-moves-takeoff.webp)
+
+[Fire Breath and cover](images/dragon-wave-breath.webp) ·
+[Rear Tail Sweep](images/dragon-wave-tail.webp) ·
+[Wing Gust crest](images/dragon-wave-gust.webp) ·
+[Heavy Landing ripples](images/dragon-wave-landing.webp)
+
+[Wing Gust in motion](images/dragon-gust-motion.webp)

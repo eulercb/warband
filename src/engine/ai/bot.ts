@@ -1,3 +1,9 @@
+import {
+  DRAGON_BREATH_SWEEP,
+  DRAGON_LANDING_REACH,
+  dragonAttackSector,
+} from '../content/dragonAttacks';
+import { dragonWaveDanger } from '../world/dragonWaves';
 import { isFlying, zoneReachesAir } from '../combat/combat';
 import { coverClearance, segmentHitsCover } from '../world/coverGeometry';
 import { terrainEscape, terrainOverlaps } from '../world/terrain';
@@ -473,6 +479,13 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
     }
   }
 
+  for (const wave of world.dragonWaves) {
+    const escape = dragonWaveDanger(world, wave, bot);
+    if (!escape) continue;
+    flee = vadd(flee, withMag(escape, 1));
+    found = true;
+  }
+
   for (const boss of world.bosses) {
     if (boss.hp <= 0) continue;
     const tele = telegraphFlee(world, boss, bot, p);
@@ -505,7 +518,20 @@ function telegraphFlee(world: World, boss: Boss, bot: Player, p: BotPersonality)
 
   switch (ab.shape) {
     case 'pbaoe':
-      if (pointInCircle(bot.pos, boss.pos, ab.radius ?? 160, r)) {
+      if (ab.id === 'tailSweep') {
+        const rear = dragonAttackSector(ab.id, a.aimAngle, 0);
+        return pointInCone(bot.pos, boss.pos, rear.angle, ab.radius!, rear.halfAngle, r)
+          ? withMag(sub(bot.pos, boss.pos), 1)
+          : null;
+      }
+      if (
+        pointInCircle(
+          bot.pos,
+          boss.pos,
+          (ab.radius ?? 160) * (ab.id === 'dragonLanding' ? DRAGON_LANDING_REACH : 1),
+          r,
+        )
+      ) {
         return withMag(sub(bot.pos, boss.pos), 1); // straight out
       }
       return null;
@@ -521,7 +547,8 @@ function telegraphFlee(world: World, boss: Boss, bot: Player, p: BotPersonality)
           boss.pos,
           a.aimAngle,
           ab.range ?? 300,
-          ((ab.halfAngleDeg ?? 30) * Math.PI) / 180,
+          ((ab.halfAngleDeg ?? 30) * Math.PI) / 180 +
+            (ab.id === 'fireBreath' ? DRAGON_BREATH_SWEEP : 0),
           r,
         )
       ) {

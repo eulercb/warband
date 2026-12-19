@@ -306,7 +306,7 @@ describe('ability builders produce the expected shapes', () => {
   it('nova maps to a pbaoe and keeps its knockback', () => {
     const nova = abilityById(MONSTERS.dragon, 'tailSweep')!;
     expect(nova.shape).toBe('pbaoe');
-    expect(nova.radius).toBe(160);
+    expect(nova.radius).toBe(270);
     expect(nova.knockback).toBe(120);
   });
 

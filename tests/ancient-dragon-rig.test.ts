@@ -64,18 +64,20 @@ it('gives each Dragon move distinct wind-up and contact poses without carrying t
     const release: RigDriveCtx = {
       ...windup,
       dragonCast: { id, progress: 0.12, releasing: true },
+      dragonBreathYaw: id === 'fireBreath' ? 0.18 : undefined,
     };
     dragon.update(windup, 0, 0.1);
-    const anticipating = dragon.headPoint(2.2, 0);
+    const anticipating = { ...dragon.headPoint(2.2, 0), chest: dragon.bodyLift };
     dragon.drawBack(g, project, 32, 0.1, windup, spec);
     drawDragonCrown(g, project, 32, windup, 0.65);
     dragon.update(release, 0, 0.1);
     const striking = dragon.headPoint(2.2, 0);
     dragon.drawBack(g, project, 32, 0.2, release, spec);
-    expect(striking).not.toEqual(anticipating);
+    expect({ ...striking, chest: dragon.bodyLift }).not.toEqual(anticipating);
     if (id === 'fireBreath' || id === 'fireball') {
       expect(striking.x).toBeLessThan(neutral.x);
       expect(striking.lift).toBeGreaterThan(neutral.lift);
+      if (id === 'fireBreath') expect(striking.y).toBeGreaterThan(0);
     }
     const afterDefeat = { ...release, dragonCollapse: 1 };
     dragon.update(afterDefeat, 0, 0.1);

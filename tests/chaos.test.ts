@@ -412,7 +412,7 @@ describe('bot personalities', () => {
     const bot = w.players[0];
     const boss = w.boss!;
     boss.pos = { x: 800, y: 400 };
-    bot.pos = { x: 800, y: 500 }; // 100u away — inside Tail Sweep's 160u radius
+    bot.pos = { x: 800, y: 500 }; // Behind the committed rear arc.
     // Fresh wind-up: only 20% elapsed.
     boss.action = {
       kind: 'windup',
@@ -421,7 +421,7 @@ describe('bot personalities', () => {
       total: 1.0,
       targetId: null,
       targetPos: null,
-      aimAngle: Math.PI / 2,
+      aimAngle: -Math.PI / 2,
       channelAccum: 0,
     };
 

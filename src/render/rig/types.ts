@@ -167,6 +167,7 @@ export interface RigDriveCtx {
   dragonGreeting?: number;
   dragonCollapse?: number;
   dragonBreathCharge?: number;
+  dragonBreathYaw?: number;
   dragonCast?: { id: string; progress: number; releasing: boolean };
   dragonPose?: { elevation: number; landing: boolean; spreading: boolean };
   action?: BossActionKind;

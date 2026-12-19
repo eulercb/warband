@@ -1,3 +1,4 @@
+import { dragonAttackSector } from '../content/dragonAttacks';
 import { coverEntry } from '../world/coverGeometry';
 import { canReflect } from './reflection';
 /** Swept projected-shield contact, ordered against bodies and cover on the same shot path. */
@@ -153,6 +154,12 @@ export function bossPulseTargets(
         ),
       );
     case 'pbaoe':
+      if (ab.id === 'tailSweep') {
+        const rear = dragonAttackSector(ab.id, action.aimAngle, 0);
+        return players.filter((p) =>
+          pointInCone(p.pos, boss.pos, rear.angle, ab.radius!, rear.halfAngle, p.radius),
+        );
+      }
       return players.filter((p) => pointInCircle(p.pos, boss.pos, ab.radius ?? 160, p.radius));
     case 'beam':
       return players.filter(
@@ -189,6 +196,27 @@ function solidWaveEntry(solid: ReturnType<typeof waveObstacles>, source: Vec2, s
   return first;
 }
 
+export interface WaveGuard {
+  pos: Vec2;
+  aim: Vec2;
+  reach: number;
+  halfWidth: number;
+}
+
+export function behindProjectedWaveGuard(guard: WaveGuard, source: Vec2, player: Player): boolean {
+  const step = sub(player.pos, source);
+  const distance = Math.hypot(step.x, step.y);
+  if (distance < EPS || projectedRayContact(guard, guard, source, step) === undefined) return false;
+  const edge = { x: (-step.y / distance) * player.radius, y: (step.x / distance) * player.radius };
+  return [-1, 1].every(
+    (sign) =>
+      projectedRayContact(guard, guard, source, {
+        x: step.x + edge.x * sign,
+        y: step.y + edge.y * sign,
+      }) !== undefined,
+  );
+}
+
 /** Sample the visible wave front in world space before damage spends any shields. */
 export function waveConeReach(
   w: World,
@@ -196,6 +224,7 @@ export function waveConeReach(
   angle: number,
   range: number,
   halfAngle: number,
+  captured: readonly WaveGuard[] = [],
 ): number[] {
   const solid = waveObstacles(w);
   const guards = w.players.flatMap((p) => {
@@ -210,6 +239,8 @@ export function waveConeReach(
     for (const { p, guard } of guards) {
       first = Math.min(first, projectedRayContact(p, guard, source, step) ?? 1);
     }
+    for (const guard of captured)
+      first = Math.min(first, projectedRayContact(guard, guard, source, step) ?? 1);
     return first;
   });
 }
@@ -220,6 +251,7 @@ export function blockBossPulse(
   source: Vec2,
   targets: Player[],
   spend = true,
+  capture?: (guard: WaveGuard) => void,
 ): Set<Player> {
   const covered = new Set<Player>();
   if (w.scene !== null) return covered;
@@ -277,6 +309,7 @@ export function blockBossPulse(
   }
   if (!spend) return covered;
   for (const [p, guard] of reserved) {
+    capture?.({ pos: { ...p.pos }, aim: { ...p.aim }, ...guard.projectedGuard! });
     consumeFrontGuard(p, guard, 1.3);
     onGuardedDamage(p);
     w.events.push({

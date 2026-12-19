@@ -1034,6 +1034,8 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
+    for (const wave of state.dragonWaves ?? [])
+      this.fx.drawDragonWave(this.fxLayer, wave, this.camera);
     for (const shot of state.projectiles) {
       if (shot.loft === undefined) continue;
       const at = this.camera.worldToScreen(shot.pos);

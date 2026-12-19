@@ -331,6 +331,9 @@ export class RigLayer {
       const flying =
         !dead && (def.flying === true || (b.buffs?.some((bf) => bf.kind === 'flight') ?? false));
       const landing = !dead && b.abilityId === 'dragonLanding' && b.action === 'windup';
+      const breath = state.dragonWaves?.find(
+        (wave) => wave.sourceId === b.id && wave.kind === 'breath',
+      );
       const dragonCast =
         !dead && spec.id === 'dragon' && b.abilityId
           ? { id: b.abilityId, progress: b.actionProgress ?? 0, releasing: b.action === 'recover' }
@@ -361,12 +364,14 @@ export class RigLayer {
         dragonGreeting: state.entryGreeting,
         dragonCollapse: collapse,
         dragonCast,
-        dragonBreathCharge:
-          dragonCast && (dragonCast.id === 'fireBreath' || dragonCast.id === 'fireball')
-            ? dragonCast.releasing
-              ? Math.max(0, 1 - dragonCast.progress * 1.8)
-              : dragonCast.progress
-            : undefined,
+        dragonBreathYaw: breath?.angle,
+        dragonBreathCharge: breath
+          ? Math.min(1, Math.max(0, (1.13 - breath.progress) * 4))
+          : dragonCast?.id === 'fireball' && dragonCast.releasing
+            ? Math.max(0, 1 - dragonCast.progress * 1.8)
+            : dragonCast && (dragonCast.id === 'fireBreath' || dragonCast.id === 'fireball')
+              ? dragonCast.progress
+              : undefined,
         dragonPose:
           spec.id === 'dragon'
             ? {

@@ -402,7 +402,7 @@ it('keeps silence beside/below the hero and inside narrow viewports at either ed
   }
 });
 
-it('shares Fire Breath reach between windup and impact, with a real refuge shadow', () => {
+it('shares Fire Breath’s center reach between the full warning and direct pulse, with a real refuge shadow', () => {
   const { w, p, ally, other, b } = setup();
   p.buffs = [];
   p.state = 'downed';
@@ -421,9 +421,9 @@ it('shares Fire Breath reach between windup and impact, with a real refuge shado
   resolveBossAbility(w, b, breath, b.action);
   expect(ally.hp).toBe(sheltered);
   expect(other.hp).toBeLessThan(exposed);
-  expect(w.events.find((event) => event.t === 'skillArea' && event.side === 'boss')).toMatchObject({
-    area: { style: 'dragonBreath', waveReach: warning },
-  });
+  const pulse = w.events.find((event) => event.t === 'skillArea');
+  expect(pulse?.area).toMatchObject({ style: 'dragonBreath' });
+  expect(pulse?.area.waveReach?.[18]).toBeCloseTo(warning[18]);
 });
 
 it('captures the projected shield shadow at release before its last charge is consumed', () => {
@@ -435,5 +435,5 @@ it('captures the projected shield shadow at release before its last charge is co
   expect(guard(p)).toBeUndefined();
   expect(w.serialize().bosses[0].telegraph!.waveReach![18]).toBe(1);
   const release = w.events.find((event) => event.t === 'skillArea');
-  expect(release?.area.waveReach).toEqual(before);
+  expect(release?.area.waveReach?.[18]).toBeCloseTo(before[18]);
 });
