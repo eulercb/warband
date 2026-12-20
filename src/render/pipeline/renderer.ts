@@ -1,3 +1,4 @@
+import { drawDragonSluice, drawSluiceBed, drawSluiceChannel } from './dragonSluiceVisual';
 import { drawDragonHoard } from './dragonHoardVisual';
 import { dragonBreathOrigin } from '../../engine/content/dragonAttacks';
 import { hasBodyFrost } from './frozenPose';
@@ -1261,6 +1262,11 @@ export class Renderer {
     g.clear();
     let used = 0;
     const timeSec = nowMs / 1000;
+    const sluice = state.dragonSluice;
+    if (sluice)
+      this.drawTiled(sluice.bed, 240, (screen) =>
+        drawSluiceChannel(g, sluice, screen, this.camera.scale),
+      );
     for (const t of state.terrain) {
       const texture =
         t.kind === 'ice'
@@ -1290,6 +1296,14 @@ export class Renderer {
         }
         drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
       });
+    }
+    if (sluice) {
+      this.drawTiled(sluice.bed, 180, (screen) =>
+        drawSluiceBed(g, sluice, screen, this.camera.scale),
+      );
+      this.drawTiled(sluice.pos, 224, (screen) =>
+        drawDragonSluice(g, sluice, screen, this.camera.scale, timeSec),
+      );
     }
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;
   }
