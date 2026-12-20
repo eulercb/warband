@@ -1425,7 +1425,6 @@ it('reads incoming arena strikes according to its reaction time', () => {
     radius: 78,
     fuse: 2,
     damage: 32,
-    faultVent: true,
   });
   world.addPendingStrike({ pos: { x: 900, y: 800 }, radius: 78, fuse: 2, damage: 32 });
   expect(computeBotInput(world, bot, 0, persona({ smart: 1 })).move.x).toBeLessThan(0);

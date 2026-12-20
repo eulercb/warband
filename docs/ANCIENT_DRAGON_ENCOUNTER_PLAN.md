@@ -68,33 +68,42 @@ tell. The first chained sluice is fitted beside a seeded ember bank. Hit
 the brass latch from dry ground to raise the shutter. The embers and slow
 footprint recede together over 0.85 seconds, uncovering a basalt crossing
 that stays dry for the rest of the fight. This only drains its linked ember
-bank. Other hazards and the lava banks used by Fault Vents stay active.
+bank. Two other magma banks feed the lair event.
 
 Test one reusable kinetic prop separately, such as a loose blaststone
 that can roll after a hit, announce its release and lose danger as it settles.
 Any effect on allies needs a readable cue and a safe default in co-op. The host
 owns state, break and reward claims, including simultaneous actions.
 
-## Replace Fault Vents with The Hoard Breaks
+## The Hoard Breaks
 
-Prototype a 15–20-second event where the Dragon ruptures the roost on a clear
-recovery. Warn along a seeded channel, send a broad visible front of molten
-gold and broken stone down it, then cool that lane and announce a second front
-along a different channel. The sequence changes which crossing takes the
-party to the Dragon or tall refuge. A dry bypass stays open. A solo player can
-walk it while fighting and skip the optional interactions. A co-op party can
-split boss pressure, crossing and the sluice. The sluice can divert one
-announced front into a visible catch trench. A revealed tribute cache can
-offer a single shared opportunity. End with a grounded opening for melee.
+The Dragon ruptures two seeded magma channels over 18 seconds. The event
+starts once during a clear grounded recovery, after 12 seconds of combat
+and at or below 60% health. Each lane warns for 3 seconds, then the molten
+front advances for 2.2 seconds, lingers for 2 seconds, and cools. The event
+ends with a 2-second grounded opening for melee. Each 438-unit lane has at
+least one dry side exit at the tested cross-sections. Bots read the same
+polygon shown to players and use it for avoidance.
 
-Use one footprint per front for warning, traversal, contact, persistence,
-navigation and peer playback. Show material travelling, breaking, cooling
-and withdrawing. Test dry routes for separated heroes at ordinary walking
-speed, including around the seam and at mobile camera scale. Reserve short
-commitment windows around announced threats so shared events can still run in
-Hardcore. Cancel uncommitted beats on Dragon death. Test catch-up snapshots
-and simultaneous prop use. Keep the current Fault Vents pilot until this
-replacement is playable.
+A basic or special attack on the brass latch releases the sluice. Release it
+before the first warning finishes to route that surge through the drain
+into its masonry catch trench. The diverted flow stays contained, and the
+second channel activates on schedule. Active molten ground deals 22 base
+terrain damage per half-second tick and briefly slows grounded heroes.
+Cool ground is safe again. The Dragon's death clears the active event,
+and shared Corruption skips the two short commitment windows.
+
+Sol 6.2 High reviewed the route, peer and timing design. We adopted a shared
+terrain footprint, early bot avoidance, a one-way host diversion and short
+Corruption reservations. Lane placement checks side exits at three
+cross-sections and rejects intersections with cover and other terrain.
+
+[Warning](images/hoard-breaks-warning.webp) ·
+[Molten front](images/hoard-breaks-molten.webp) ·
+[Diverted first surge](images/hoard-breaks-diverted.webp)
+
+A tribute cache, kinetic prop and further route dressing remain candidates
+for a later lair pass.
 
 ## Shared encounter effects before the next boss
 

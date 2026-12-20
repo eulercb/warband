@@ -177,7 +177,6 @@ function areaFlashTtl(style: SkillArea['style']): number {
     case 'druidTempest':
     case 'druidBloom':
     case 'druidEarth':
-    case 'faultVent':
     case 'druidPounce':
     case 'druidBramble':
     case 'druidTransplant':
@@ -1203,22 +1202,6 @@ export class Fx {
               alpha: 0.38 + spark * 0.54,
             });
         }
-        return;
-      }
-      if (t.faultVent) {
-        g.circle(c.x, c.y, R).fill({ color: 0xff7b33, alpha: 0.12 + frac * 0.14 });
-        for (let i = 0; i < 8; i++) {
-          const angle = (i * Math.PI) / 4;
-          const start = angle + 0.09;
-          g.moveTo(c.x + Math.cos(start) * R, c.y + Math.sin(start) * R)
-            .arc(c.x, c.y, R, start, angle + 0.64)
-            .stroke({
-              color: 0xffb262,
-              alpha: 0.63 + frac * 0.31,
-              width: 2,
-            });
-        }
-        drawVentFissure(g, c, R, frac, 0);
         return;
       }
       g.circle(c.x, c.y, R).stroke({ width: 2, color, alpha: 0.9 });
@@ -3107,11 +3090,6 @@ export class Fx {
         else if (!roar) drawPressureFronts(g, c, R, t, fade * 0.28, false, area.angle);
         return;
       }
-      if (area.style === 'faultVent') {
-        this.drawMaterial('volcanic-eruption', c, R, 0, t, undefined, 0xffbf86);
-        drawVentFissure(g, c, R, fade, t);
-        return;
-      }
       if (area.style === 'druidEarth') {
         const material = this.drawMaterial('volcanic-eruption', c, R, 0, t);
         drawMoltenRupture(g, c, R, t, fade, material);
@@ -4535,37 +4513,6 @@ function drawWindMotes(
 }
 
 /** Heat spreads through the bank, then molten spray rises from the same split. */
-function drawVentFissure(g: Graphics, c: Vec2, r: number, heat: number, eruption: number): void {
-  const crack = [-0.8, -0.61, -0.3, -0.08, 0.23, 0.46, 0.76];
-  for (const [color, width, alpha] of [
-    [0x341c1a, r * 0.07, 0.93],
-    [0xff7435, r * (0.014 + heat * 0.036), 0.29 + heat * 0.59],
-    [0xffd993, r * 0.012, heat * 0.8],
-  ]) {
-    g.moveTo(c.x + crack[0] * r, c.y);
-    for (let i = 1; i < crack.length; i++) {
-      g.lineTo(c.x + crack[i] * r, c.y + 0.15 * r * Math.sin(i * 4.7));
-    }
-    g.stroke({ width: Math.max(1, width), color, alpha, cap: 'round' });
-  }
-  if (!eruption) return;
-  for (let i = 0; i < 18; i++) {
-    const flight = Math.min(1, eruption * (0.96 + 0.28 * Math.sin(i * 13.9)));
-    const x = c.x + r * (Math.sin(i * 5.9) * (0.39 + flight * 0.28));
-    const lift = r * (Math.sin(Math.PI * flight) * (0.32 + (0.61 * (i % 5)) / 4));
-    const y = c.y - lift;
-    const tail = Math.max(1, r * (0.044 + 0.12 * (1 - flight)) * Math.sin(Math.PI * flight));
-    g.moveTo(x, y + tail)
-      .lineTo(x, y)
-      .stroke({
-        width: Math.max(1, r * (0.016 + (i % 3) * 0.009)),
-        color: i % 3 ? 0xff913e : 0xffd993,
-        alpha: (1 - flight) * 0.9,
-        cap: 'round',
-      });
-  }
-}
-
 function drawMoltenRupture(
   g: Graphics,
   c: Vec2,
