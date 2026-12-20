@@ -1603,8 +1603,9 @@ export interface StationView {
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
 export interface ArenaStrikeMark {
-  kind: 'collapse' | 'riftshard';
+  kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake';
   contour: Vec2[];
+  followup?: true;
 }
 
 export interface PendingStrike {

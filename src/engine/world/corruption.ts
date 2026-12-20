@@ -124,7 +124,7 @@ function nextDelay(world: World): number {
 export function stepCorruption(world: World, dt: number): void {
   if (world.aliveBosses().length === 0) return;
   world.corruptionTimer -= dt;
-  if (world.corruptionTimer > 0) return;
+  if (world.corruptionTimer > 0 || world.pendingStrikes.some((strike) => strike.arenaMark)) return;
   fireCorruption(world);
   world.corruptionTimer = nextDelay(world);
 }
@@ -144,8 +144,15 @@ function pickKind(world: World): KindDef {
   return src[src.length - 1];
 }
 
-function fireCorruption(world: World): void {
-  const def = pickKind(world);
+/** The offline event lab uses this same event entry without changing the live scheduler. */
+export function triggerCorruption(world: World, kind: CorruptionKind): void {
+  fireCorruption(
+    world,
+    KINDS.find((def) => def.kind === kind),
+  );
+}
+
+function fireCorruption(world: World, def = pickKind(world)): void {
   world.lastCorruption = def.kind;
   world.corruptionCount += 1;
   const center = partyCentroid(world);
@@ -207,18 +214,20 @@ function queueArenaPattern(
 ): void {
   const heroes = world.players.filter((p) => p.state === 'alive');
   const offset = world.rng.int(0, Math.max(0, heroes.length - 1));
-  const centers: Vec2[] = [];
+  const selected: { pos: Vec2; radius: number; contour: Vec2[] }[] = [];
+  const pockets = Math.max(1, heroes.length);
   for (let i = 0; i < count; i++) {
     const hero = heroes[(offset + i) % heroes.length];
     const anchor = hero?.pos ?? { x: ARENA_W / 2, y: ARENA_H / 2 };
     const turn = world.rng.range(0, Math.PI * 2);
-    const reach = i < Math.max(1, heroes.length) ? 82 : 225 + (i % 2) * 65;
+    const round = Math.floor(i / pockets);
+    const reach = round === 0 ? 82 : round === 1 ? 185 : 285 + (round % 3) * 75;
     for (let attempt = 0; attempt < 12; attempt++) {
       const angle = turn + (attempt * Math.PI) / 6;
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
       const pos = wrapPos({ x: anchor.x + dx * reach, y: anchor.y + dy * reach });
-      if (centers.some((previous) => dist(pos, previous) < 175)) continue;
+      if (selected.some((previous) => dist(pos, previous.pos) < 166)) continue;
       if (world.obstacles.some((rock) => coverClearance(rock, pos) < 34)) continue;
       const contour = local.map(([x, y]) => ({ x: dx * x - dy * y, y: dy * x + dx * y }));
       const radius = Math.max(...contour.map((p) => Math.hypot(p.x, p.y)));
@@ -227,18 +236,19 @@ function queueArenaPattern(
         const exit = wrapPos({ x: pos.x - dy * side * 137, y: pos.y + dx * side * 137 });
         return (
           world.obstacles.every((rock) => coverClearance(rock, exit) > 24) &&
-          world.terrain.every((patch) => !terrainOverlaps(patch, exit, 24))
+          world.terrain.every((patch) => !terrainOverlaps(patch, exit, 24)) &&
+          selected.every((patch) => !terrainOverlaps(patch, exit, 20))
         );
       });
       if (!hasExit) continue;
-      centers.push(pos);
+      selected.push({ pos, radius, contour });
       world.addPendingStrike({
         pos,
         radius,
         fuse: firstFuse + interval * i,
         damage,
         color,
-        arenaMark: { kind, contour },
+        arenaMark: { kind, contour, followup: round === 0 ? true : undefined },
       });
       break;
     }
@@ -262,7 +272,7 @@ function telegraphRain(world: World): void {
       [-67, 48],
     ],
     CORRUPTION_RAIN_FUSE,
-    0.32,
+    0.21,
     CORRUPTION_RAIN_DAMAGE * world.bossDamageScalar(),
     COLORS.telegraphRain,
   );
@@ -307,7 +317,7 @@ function collapsingArena(world: World): void {
       [-139, 56],
     ],
     CORRUPTION_COLLAPSE_FUSE,
-    0.24,
+    0.29,
     CORRUPTION_COLLAPSE_DAMAGE * world.bossDamageScalar(),
     COLORS.collapsingArena,
   );

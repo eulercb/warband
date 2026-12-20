@@ -422,3 +422,13 @@ When adding hard control, choose its presentation from the attack source.
 Reserve frozen poses and ice material for cold. Physical impacts, pressure and
 non-cold magic use the stun presentation, including projectiles and grafts.
 Include boss-generated fields in bot route tests alongside permanent terrain.
+
+### Shared encounter event review
+
+Check both a grouped party and an isolated hero. An arena event needs a
+readable sequence in occupied lanes and enough reach to affect route choices
+farther out. Test the follow-up mechanic and a walkable exit as well as the
+first impact. Use the actual warning footprint for contact and AI. Review
+several in-motion frames at desktop and phone scale. Use textured material
+and movement that express the event; use boundary geometry to communicate
+contact. Keep a repeatable Event Lab trigger and document where to find it.

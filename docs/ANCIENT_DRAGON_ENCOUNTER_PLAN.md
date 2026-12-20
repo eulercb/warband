@@ -170,6 +170,24 @@ from warning to contact so rubble and its dust arrive together.
 [Traversable rubble](images/shared-collapse-rubble.webp) ·
 [Riftshard Rain](images/shared-riftshard-rain.webp)
 
+### Shared event depth and test access
+
+The follow-up adds more near and far sites, a short sequence of nearby
+threats for separated players, and two floor interactions. Collapse
+aftershocks knock grounded heroes away. Afterlight seams pull heroes
+toward the shard landing point and then close. Astra 6.3 Medium reviewed
+the rendered first pass. We used its recommendation to replace the
+arrowhead-and-bar rain artwork with textured, faceted crystals and a
+sky tear, and to give collapsed ground a continuous broken stone bed.
+
+Use the [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting) to
+repeat either beat in an offline arena.
+
+[Event Lab and fracture warning](images/shared-depth-fractures.webp) ·
+[Broken stone bed](images/shared-depth-rubble.webp) ·
+[Textured riftshards](images/shared-depth-rain.webp) ·
+[Afterlight seam](images/shared-depth-wake.webp)
+
 ## Dragon lair checkpoint before moving to the next encounter
 
 Playtest the shared-event renovations first. In the previous playtest,

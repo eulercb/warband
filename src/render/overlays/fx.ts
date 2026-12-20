@@ -1,4 +1,4 @@
-import { drawArenaStrike } from '../pipeline/arenaStrikeVisual';
+import { drawArenaStrike, type ArenaStrikeArt } from '../pipeline/arenaStrikeVisual';
 import { DRAGON_BREATH_SWEEP } from '../../engine/content/dragonAttacks';
 import { MOMENTUM_HOLD } from '../../engine/content/martialRules';
 import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martialResourceVisual';
@@ -393,6 +393,7 @@ export class Fx {
     private readonly materialLayer?: Container,
     private readonly materialTextures: MaterialTextures = {},
     private readonly fieldMaterialLayer?: Container,
+    private readonly strikeArt: ArenaStrikeArt = {},
   ) {
     for (let i = 0; i < FLOATER_CAP; i++) {
       const text = new Text({
@@ -1040,6 +1041,10 @@ export class Fx {
           // green and shake softly; hostile ones read violet and hit harder.
           const color = e.good ? 0x7dffa0 : 0x9b6cff;
           this.spawnFloater(e.pos, e.name.toUpperCase(), color);
+          if (e.kind === 'telegraphRain' || e.kind === 'collapsingArena') {
+            camera.addShake(e.kind === 'collapsingArena' ? 5 : 2);
+            break;
+          }
           this.spawnBurst(e.pos, {
             startR: 14,
             endR: 320,
@@ -1161,7 +1166,15 @@ export class Fx {
     const s = camera.scale;
 
     if (t.arenaMark) {
-      drawArenaStrike(g, t.arenaMark, camera.worldToScreen(t.target), s, frac, 'warning');
+      drawArenaStrike(
+        g,
+        t.arenaMark,
+        camera.worldToScreen(t.target),
+        s,
+        frac,
+        'warning',
+        this.strikeArt,
+      );
       return;
     }
 
@@ -2467,7 +2480,20 @@ export class Fx {
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
     if (area.arenaMark) {
-      drawArenaStrike(g, area.arenaMark, from, s, t, 'impact');
+      const stone = area.arenaMark.kind === 'collapse' || area.arenaMark.kind === 'aftershock';
+      const reach = area.radius * s * 0.72;
+      this.drawMaterial(
+        stone ? 'grit-wave' : 'arcane-refraction',
+        from,
+        reach,
+        0,
+        t,
+        undefined,
+        stone ? 0xe8c5a7 : 0xd4b4ff,
+        reach * 0.58,
+        fade,
+      );
+      drawArenaStrike(g, area.arenaMark, from, s, t, 'impact', this.strikeArt);
       return;
     }
     if (area.style === 'hoardBreak') {

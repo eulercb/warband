@@ -305,6 +305,9 @@ export function MainMenu() {
             >
               Controls
             </button>
+            <a className="wb-btn wb-btn-ghost" href={`${import.meta.env.BASE_URL}?eventLab`}>
+              Event Lab
+            </a>
             <VolumeControl />
           </div>
           {error ? (

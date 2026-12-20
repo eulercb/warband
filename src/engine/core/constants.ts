@@ -453,7 +453,7 @@ export const CORRUPTION_INTERVAL_JITTER = 8;
 export const CORRUPTION_CYCLE_SPEEDUP = 0.12;
 export const CORRUPTION_MIN_INTERVAL = 12; // s — the fastest the cadence gets
 /** Telegraph-rain: strike count + per-strike geometry / fuse / damage. */
-export const CORRUPTION_RAIN_COUNT = 5;
+export const CORRUPTION_RAIN_COUNT = 10;
 export const CORRUPTION_RAIN_RADIUS = 105;
 export const CORRUPTION_RAIN_FUSE = 1.5;
 export const CORRUPTION_RAIN_DAMAGE = 34;
@@ -465,7 +465,7 @@ export const CORRUPTION_VENT_DAMAGE = 26;
 export const CORRUPTION_VENT_POOL_DURATION = 6;
 export const CORRUPTION_VENT_POOL_TICK = 12;
 /** Collapsing arena: ring radius, strike count and fuse. */
-export const CORRUPTION_COLLAPSE_COUNT = 4;
+export const CORRUPTION_COLLAPSE_COUNT = 8;
 export const CORRUPTION_COLLAPSE_FUSE = 2.2;
 export const CORRUPTION_COLLAPSE_DAMAGE = 40;
 /** Enrage surge: temporary boss empower window. */

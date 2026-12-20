@@ -133,6 +133,7 @@ export default defineConfig({
         'src/render/lighting/litMesh.ts', // Pixi Mesh + custom lighting shader (GPU only)
         'src/render/sprites/particles.ts', // Pixi particle sprites
         'src/render/sprites/spriteLayer.ts', // Pixi retained sprite layer
+        'src/ui/screens/EventLab.tsx', // boots a Pixi Renderer (offline event playtest)
         'src/ui/screens/MainMenu.tsx', // boots a Pixi Renderer (walkable menu)
         'src/ui/game/GameView.tsx', // boots a Pixi Renderer (in-fight view)
         'src/ui/game/RewardRoom.tsx', // boots a Pixi Renderer (walkable reward room)
