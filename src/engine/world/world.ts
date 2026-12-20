@@ -3020,6 +3020,10 @@ export class World {
   private updateTerrain(dt: number): void {
     if (this.terrain.length === 0) return;
 
+    if (this.terrain.some((patch) => patch.expiresAt != null && patch.expiresAt <= this.elapsed))
+      this.terrain = this.terrain.filter(
+        (patch) => patch.expiresAt == null || patch.expiresAt > this.elapsed,
+      );
     for (const patch of this.terrain) moveCryptFog(patch, this.elapsed, dt, this.obstacles);
     // Signature hazards periodically telegraph a pull toward their heart.
     this.updateTerrainSurge(dt);
@@ -3662,6 +3666,7 @@ export class World {
   /** Queue a telegraphed delayed strike (used by world/corruption.ts). */
   addPendingStrike(opts: {
     dragonFireball?: PendingStrike['dragonFireball'];
+    arenaMark?: PendingStrike['arenaMark'];
     pos: Vec2;
     radius: number;
     fuse: number;
@@ -3674,6 +3679,7 @@ export class World {
   }): void {
     this.pendingStrikes.push({
       dragonFireball: opts.dragonFireball,
+      arenaMark: opts.arenaMark,
       id: this.allocId(),
       pos: { ...opts.pos },
       radius: opts.radius,
@@ -3729,7 +3735,15 @@ export class World {
     }
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
-      if (dist(p.pos, s.pos) <= s.radius + p.radius) {
+      if (s.arenaMark?.kind === 'collapse' && isFlying(p)) continue;
+      const hit = s.arenaMark
+        ? terrainOverlaps(
+            { pos: s.pos, radius: s.radius, contour: s.arenaMark.contour },
+            p.pos,
+            p.radius,
+          )
+        : dist(p.pos, s.pos) <= s.radius + p.radius;
+      if (hit) {
         if (s.damage > 0) damagePlayer(this, p, s.damage);
         if (s.slowMult != null && s.slowMult < 1) {
           applyBuff(p, makeBuff('moveSpeed', s.slowMult, s.slowDuration ?? 2, 'strikeSlow'));
@@ -3761,8 +3775,37 @@ export class World {
         }
       }
     }
-    // Flash the impact + optionally leave a lingering hazard (vent eruptions).
-    this.events.push({ t: 'telegraph', pos: { ...s.pos }, shape: 'circle' });
+    if (s.arenaMark) {
+      this.events.push({
+        t: 'skillArea',
+        side: 'boss',
+        sourceId: 0,
+        color: s.color ?? 0xbb8870,
+        area: {
+          arenaMark: s.arenaMark,
+          kind: 'circle',
+          origin: { ...s.pos },
+          angle: 0,
+          range: 0,
+          halfAngle: 0,
+          radius: s.radius,
+        },
+      });
+      if (s.arenaMark.kind === 'collapse') {
+        this.terrain.push({
+          id: s.id,
+          kind: 'rubble',
+          pos: { ...s.pos },
+          radius: s.radius,
+          contour: s.arenaMark.contour,
+          expiresAt: this.elapsed + 7,
+          tickAccum: 0,
+          damagePerTick: 0,
+          slowMult: 0.68,
+          slowDuration: 0.3,
+        });
+      }
+    } else this.events.push({ t: 'telegraph', pos: { ...s.pos }, shape: 'circle' });
     if (s.leaveZone) {
       spawnZone(this, {
         kind: s.leaveZone.kind,
@@ -3785,6 +3828,7 @@ export class World {
   private worldTelegraphs(): Telegraph[] {
     const out: Telegraph[] = this.pendingStrikes.map((s) => ({
       dragonFireball: !!s.dragonFireball,
+      arenaMark: s.arenaMark,
       kind: 'circle',
       origin: { ...s.pos },
       angle: 0,
@@ -5195,6 +5239,7 @@ export class World {
         radius: t.radius,
         variant: t.variant,
         lethalRadius: t.lethalRadius,
+        remaining: t.expiresAt != null ? Math.max(0, t.expiresAt - this.elapsed) : undefined,
         ...(t.aspect && { aspect: t.aspect }),
         ...(t.contour && { contour: t.contour.map((point) => ({ ...point })) }),
       })),

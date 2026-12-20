@@ -7,20 +7,20 @@ later gauntlet or Endless fights, enable the shared Corruption scheduler. Time
 starts after the entrance. It rolls once per beat from a seeded weighted pool.
 A defeat or victory ends the schedule.
 
-| Event            | Weight | First roll, standard / Hardcore | What happens and why                                                                                                                                                                                                                                                                             |
-| ---------------- | -----: | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Enrage Surge     |      3 | 20% / 23.08%                    | Every living boss deals 40% more damage and moves 25% faster for 9 seconds. Save defensive resources or create distance for the pressure window.                                                                                                                                                 |
-| Telegraph Rain   |      3 | 20% / 23.08%                    | Five 105-unit circles appear around randomly chosen living heroes, with offsets up to 300 units per axis. Each hits for 34 base damage after an independently rolled 1.5–2.1 seconds. The circles are warnings for falling impacts. Staggering them rewards changing direction as the gaps open. |
-| Vent Eruption    |      3 | 20% / 23.08%                    | Four 96-unit vents appear at random arena positions. After 1.7 seconds they hit for 26 base damage and leave 6-second pools that deal 12 base damage every 0.5 seconds. The pools temporarily change which routes are safe.                                                                      |
-| Add Swarm        |      2 | 13.33% / 15.38%                 | Spawns 5 standard adds for one or two heroes, or 6 for three or four. Each has 48 HP and spawns 300–520 units from the arena centre. Decide whether to clear them or press the boss.                                                                                                             |
-| Collapsing Arena |      2 | 13.33% / 15.38%                 | Ten 120-unit blasts form a ring roughly 430 units around the living party's centre. After 2.2 seconds each hits for 40 base damage and slows movement by 40% for 1.5 seconds. Take an open gap or move inward. The terrain itself stays in place.                                                |
-| Healing Rift     |      2 | 13.33% / 0%                     | A 120-unit healing zone appears 120–240 units from the living party's centre before edge adjustment. It lasts 8 seconds and heals allies within it for 22 every 0.5 seconds. The party can choose to regroup around the recovery window.                                                         |
+| Event            | Weight | First roll, standard / Hardcore | What happens and why                                                                                                                                                                                                                                         |
+| ---------------- | -----: | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Enrage Surge     |      3 | 20% / 23.08%                    | Every living boss deals 40% more damage and moves 25% faster for 9 seconds. Save defensive resources or create distance for the pressure window.                                                                                                             |
+| Riftshard Rain   |      3 | 20% / 23.08%                    | Up to five visible falling riftshards land on irregular, fixed footprints near living heroes, including separated party members. Each impact deals 34 base damage. Warnings start together, and hits land in order from 1.5 seconds, spaced by 0.32 seconds. |
+| Vent Eruption    |      3 | 20% / 23.08%                    | Four 96-unit vents appear at random arena positions. After 1.7 seconds they hit for 26 base damage and leave 6-second pools that deal 12 base damage every 0.5 seconds. The pools temporarily change which routes are safe.                                  |
+| Add Swarm        |      2 | 13.33% / 15.38%                 | Spawns 5 standard adds for one or two heroes, or 6 for three or four. Each has 48 HP and spawns 300–520 units from the arena centre. Decide whether to clear them or press the boss.                                                                         |
+| Collapsing Arena |      2 | 13.33% / 15.38%                 | Up to four broken floor spans fall in order from 2.2 seconds. Each deals 40 base damage to grounded heroes and leaves seven seconds of traversable rubble that reduces movement speed by 32%.                                                                |
+| Healing Rift     |      2 | 13.33% / 0%                     | A 120-unit healing zone appears 120–240 units from the living party's centre before edge adjustment. It lasts 8 seconds and heals allies within it for 22 every 0.5 seconds. The party can choose to regroup around the recovery window.                     |
 
 Impact and pool damage in the table are before the encounter's damage scaling
 and player mitigation. The previous event is removed from the next roll.
 Divide an available event's weight by the remaining total. For example,
-after Telegraph Rain in a standard fight, Vent Eruption is 3/12 (25%),
-Healing Rift is 2/12 (16.67%), and Telegraph Rain is 0%.
+after Riftshard Rain in a standard fight, Vent Eruption is 3/12 (25%),
+Healing Rift is 2/12 (16.67%), and Riftshard Rain is 0%.
 
 - **Standard.** First beat at 22–30 seconds. At cycle 0 the next beats are
   18–34 seconds apart. Later cycles shorten the 26-second baseline by 12% of
@@ -32,8 +32,7 @@ Healing Rift is 2/12 (16.67%), and Telegraph Rain is 0%.
   them further. Intervals have a 3.5-second floor. Healing Rift is excluded.
 
 The shared pool adds a changing positional or target-priority problem to a
-fight whose boss moves become familiar over time. Telegraph Rain is the current
-banner label. It names the warning circles rather than what is falling.
+fight whose boss moves become familiar over time. Riftshard Rain is the player-facing name for the previously named Telegraph Rain.
 
 ## Other sources of encounter events
 

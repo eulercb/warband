@@ -1,3 +1,4 @@
+import { drawArenaStrike } from '../pipeline/arenaStrikeVisual';
 import { DRAGON_BREATH_SWEEP } from '../../engine/content/dragonAttacks';
 import { MOMENTUM_HOLD } from '../../engine/content/martialRules';
 import { drawFlurryContact, drawFlowMantle, drawMomentumSparks } from './martialResourceVisual';
@@ -1158,6 +1159,11 @@ export class Fx {
     const color = lerpColor(0xff9a3d, 0xff2b2b, frac);
     const fillAlpha = active ? 0.55 : 0.16 + 0.24 * frac;
     const s = camera.scale;
+
+    if (t.arenaMark) {
+      drawArenaStrike(g, t.arenaMark, camera.worldToScreen(t.target), s, frac, 'warning');
+      return;
+    }
 
     if (t.kind === 'circle') {
       const c = camera.worldToScreen(t.target);
@@ -2460,6 +2466,10 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.arenaMark) {
+      drawArenaStrike(g, area.arenaMark, from, s, t, 'impact');
+      return;
+    }
     if (area.style === 'hoardBreak') {
       this.drawMaterial('grit-wave', from, area.radius * s, area.angle, t, undefined, 0xffbd83);
       for (let i = 0; i < 8; i++) {

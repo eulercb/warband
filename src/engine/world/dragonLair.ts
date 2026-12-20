@@ -147,9 +147,9 @@ export function stepHoardBreaks(world: World, event: HoardBreaks, dt: number): b
       event.patch = {
         id: world.allocId(),
         kind: 'magma',
+        tickAccum: 0,
         pos: view.origin,
         radius: view.length + WIDTH,
-        tickAccum: 0,
         damagePerTick: 22 * world.bossDamageScalar(),
         slowMult: 0.8,
         slowDuration: 0.3,
@@ -175,15 +175,9 @@ export function hoardWarningEscape(world: World, pos: Vec2, margin: number): Vec
   if (!front || front.phase !== 'warning') return null;
   return terrainEscape(
     {
-      id: front.id,
-      kind: 'magma',
       pos: front.origin,
       radius: front.length + WIDTH,
       contour: front.contour,
-      tickAccum: 0,
-      damagePerTick: 0,
-      slowMult: 1,
-      slowDuration: 0,
     },
     pos,
     margin,

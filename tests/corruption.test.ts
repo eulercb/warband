@@ -1,10 +1,16 @@
+import { computeBotInput } from '../src/engine/ai/bot';
+import { overlapsActiveTelegraph } from '../src/engine/world/grammar';
+import { Graphics } from 'pixi.js';
+import { SnapshotInterpolator } from '../src/render/pipeline/interpolate';
+import { drawArenaStrike } from '../src/render/pipeline/arenaStrikeVisual';
+import { dist } from '../src/engine/core/torus';
 /**
  * Warband — mid-fight corruption events + the pending-strike primitive
  * (world/corruption.ts + world.ts). Corruption is off unless the World is built
  * with `corruption: true`, so these tests opt in and drive the scheduler; the
  * pending-strike tests exercise the primitive directly (no flag needed).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { World } from '../src/engine/world/world';
 import type { CorruptionKind } from '../src/engine/core/types';
 import { firstCorruptionDelay, stepCorruption } from '../src/engine/world/corruption';
@@ -17,8 +23,9 @@ import {
   ARENA_H,
   HARDCORE_TIME_BUDGET,
   HARDCORE_MIN_INTERVAL,
+  INTERP_DELAY_MS,
 } from '../src/engine/core/constants';
-import { buffMult } from '../src/engine/combat/combat';
+import { applyBuff, buffMult, makeBuff } from '../src/engine/combat/combat';
 
 // These sims run without player input; an empty input map suffices each tick.
 const DT = 0.05;
@@ -268,7 +275,7 @@ describe('corruption: hardcore cadence + party-wipe placement', () => {
     expect(ev.pos.y).toBeCloseTo(ARENA_H / 2);
   });
 
-  it('rains telegraphs on the arena centre when the whole party is down', () => {
+  it('scatters riftshards around the arena centre when the whole party is down', () => {
     let covered = false;
     for (let seed = 1; seed <= 400 && !covered; seed++) {
       const w = corruptWorld(seed);
@@ -280,11 +287,10 @@ describe('corruption: hardcore cadence + party-wipe placement', () => {
       w.corruptionTimer = 0.01;
       w.step(DT, new Map());
       if (!w.events.some((e) => e.t === 'corruption' && e.kind === 'telegraphRain')) continue;
-      // nearParty saw zero living heroes, so every strike lands on the exact centre.
       expect(w.pendingStrikes.length).toBe(CORRUPTION_RAIN_COUNT);
       for (const s of w.pendingStrikes) {
-        expect(s.pos.x).toBeCloseTo(ARENA_W / 2);
-        expect(s.pos.y).toBeCloseTo(ARENA_H / 2);
+        expect(Math.hypot(s.pos.x - ARENA_W / 2, s.pos.y - ARENA_H / 2)).toBeLessThan(295);
+        expect(s.arenaMark?.kind).toBe('riftshard');
       }
       covered = true;
     }
@@ -294,4 +300,145 @@ describe('corruption: hardcore cadence + party-wipe placement', () => {
   // corruption.ts:136 `pool.length > 0 ? pool : table` — the `: table` fallback is
   // unreachable: `pool` removes only the single last-fired kind from a table of
   // >=5 distinct kinds, so it can never be emptied. Left as defensive code.
+});
+
+describe('readable shared strike footprints', () => {
+  const contour = [
+    { x: -138, y: -35 },
+    { x: 136, y: -36 },
+    { x: 141, y: 36 },
+    { x: -140, y: 34 },
+  ];
+  const at = { x: 3, y: 400 };
+
+  it('uses the same seam-crossing warning for damage and the seven-second rubble bed', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.terrain = [];
+    w.obstacles = [];
+    w.boss!.decisionTimer = 100;
+    const [inside, outside] = w.players;
+    inside.pos = { x: ARENA_W - 24, y: 400 };
+    outside.pos = { x: 3, y: 490 };
+    const health = [inside.hp, outside.hp];
+
+    w.addPendingStrike({
+      pos: at,
+      radius: 145,
+      fuse: 0.2,
+      damage: 18,
+      arenaMark: { kind: 'collapse', contour },
+    });
+    const warned = w.serialize();
+    expect(warned.telegraphs?.[0].arenaMark?.contour).toEqual(contour);
+    expect(warned.terrain).toHaveLength(0);
+    w.step(0.16, new Map());
+    expect(inside.hp).toBe(health[0]);
+    w.step(0.05, new Map());
+    const contact = w.serialize();
+    expect(inside.hp).toBeLessThan(health[0]);
+    expect(outside.hp).toBe(health[1]);
+    expect(contact.telegraphs).toBeUndefined();
+    expect(contact.terrain[0]).toMatchObject({ kind: 'rubble', contour, remaining: 7 });
+    expect(buffMult(inside, 'moveSpeed')).toBeCloseTo(0.68);
+    expect(buffMult(outside, 'moveSpeed')).toBe(1);
+
+    w.step(6.9, new Map());
+    expect(w.terrain).toHaveLength(1);
+    w.step(0.11, new Map());
+    expect(w.terrain).toHaveLength(0);
+
+    const peer = new SnapshotInterpolator();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(100);
+    try {
+      peer.push(warned);
+      now.mockReturnValue(160);
+      peer.push(contact);
+      const sample = (time: number) =>
+        peer.sample(time + INTERP_DELAY_MS, { localPlayerId: null, arena: w.arena })!;
+      const early = sample(99);
+      expect(early.telegraphs?.[0].arenaMark?.kind).toBe('collapse');
+      expect(early.events.some((e) => e.t === 'skillArea')).toBe(false);
+      const late = sample(160);
+      expect(late.telegraphs).toBeUndefined();
+      expect(late.terrain[0].kind).toBe('rubble');
+      expect(
+        late.events.some((e) => e.t === 'skillArea' && e.area.arenaMark?.kind === 'collapse'),
+      ).toBe(true);
+      expect(sample(160).events.some((e) => e.t === 'skillArea')).toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('gives bot and boss scheduling the polygon and lets flight clear a collapse', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.terrain = [];
+    w.obstacles = [];
+    const [hero, ally] = w.players;
+    const boss = w.boss!;
+    boss.pos = { x: 1060, y: 440 };
+    boss.decisionTimer = 99;
+    hero.pos = { x: 740, y: 422 };
+    ally.pos = { x: 740, y: 492 };
+    const center = { x: 740, y: 400 };
+    w.addPendingStrike({
+      pos: center,
+      radius: 145,
+      fuse: 2,
+      damage: 18,
+      arenaMark: { kind: 'collapse', contour },
+    });
+    w.pendingStrikes[0].fuse = 0.1;
+    expect(overlapsActiveTelegraph(hero.pos, boss, [boss], w.pendingStrikes, 8)).toBe(true);
+    expect(overlapsActiveTelegraph(ally.pos, boss, [boss], w.pendingStrikes, 8)).toBe(false);
+    expect(computeBotInput(w, hero, 0).move.y).toBeGreaterThan(0.3);
+    computeBotInput(w, ally, 0);
+    applyBuff(hero, makeBuff('flight', 1, 3, 'testFlight'));
+    computeBotInput(w, hero, 0);
+    const hp = hero.hp;
+    w.step(0.12, new Map());
+    expect(hero.hp).toBe(hp);
+    expect(buffMult(hero, 'moveSpeed')).toBe(1);
+  });
+
+  it('targets staggered riftshards near separated heroes and stays under Hardcore cadence', () => {
+    let w: World | undefined;
+    for (let seed = 1; seed < 100; seed++) {
+      const candidate = corruptWorld(seed);
+      candidate.terrain = [];
+      candidate.obstacles = [];
+      candidate.players[0].pos = { x: ARENA_W - 20, y: 340 };
+      candidate.players[1].pos = { x: 800, y: 1000 };
+      candidate.corruptionTimer = 0;
+      stepCorruption(candidate, DT);
+      if (candidate.lastCorruption === 'telegraphRain') {
+        w = candidate;
+        break;
+      }
+    }
+    expect(w).toBeDefined();
+    const strikes = w!.pendingStrikes;
+    expect(strikes).toHaveLength(CORRUPTION_RAIN_COUNT);
+    for (const hero of w!.players)
+      expect(strikes.some((s) => dist(hero.pos, s.pos) < 100)).toBe(true);
+    expect(strikes.at(-1)!.fuse).toBeLessThan(HARDCORE_MIN_INTERVAL);
+    expect(strikes.every((s, i) => i === 0 || s.fuse > strikes[i - 1].fuse)).toBe(true);
+    expect(strikes.every((s) => s.arenaMark?.kind === 'riftshard')).toBe(true);
+  });
+
+  it('draws both warnings, both contact cues and settled rubble', () => {
+    const g = new Graphics();
+    for (const kind of ['riftshard', 'collapse'] as const) {
+      for (const stage of ['warning', 'impact'] as const) {
+        drawArenaStrike(g, { kind, contour }, at, 1, 0.6, stage);
+        expect(g.context.instructions.length).toBeGreaterThan(30);
+        g.clear();
+      }
+    }
+    drawArenaStrike(g, { kind: 'collapse', contour }, at, 0.5, 0.3, 'rubble');
+    expect(g.context.instructions.length).toBeGreaterThan(50);
+    g.destroy();
+  });
 });

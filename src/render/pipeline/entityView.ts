@@ -228,6 +228,7 @@ const ZONE_COLORS: Record<ZoneKind, number> = {
 
 /** Ground palettes use stronger, broken rims for damaging terrain. */
 const TERRAIN_COLORS: Record<TerrainKind, { fill: number; edge: number; damaging: boolean }> = {
+  rubble: { fill: 0x5d4a46, edge: 0xa08675, damaging: false },
   magma: { fill: 0xff521f, edge: 0xffc24a, damaging: true },
   ember: { fill: 0xc9591f, edge: 0xffa040, damaging: false },
   swamp: { fill: 0x4e6a24, edge: 0x8fc24a, damaging: true },

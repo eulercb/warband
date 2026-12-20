@@ -109,9 +109,9 @@ for a later lair pass.
 
 | System            | Presentation and mechanics to validate                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Telegraph Rain    | Give the warning a visible falling source and successive impact cues. Spread warning clusters across occupied lanes and account for isolated heroes.                                                                                                                                                                                             |
+| Telegraph Rain    | Riftshard Rain now shows descending shards and staggered, irregular impact footprints near separated heroes.                                                                                                                                                                                                                                     |
 | Vent Eruption     | Use irregular fissure banks and material that bursts, runs and cools. Keep damage and residual pools tied to the evolving footprint.                                                                                                                                                                                                             |
-| Collapsing Arena  | Break distinct spans of floor into a temporary collapsed zone with visible debris and a defined traversal cost. Keep exits open, show where the floor will fail, and visibly restore the route.                                                                                                                                                  |
+| Collapsing Arena  | Collapsing spans now leave seven seconds of visible, traversable rubble with a movement cost and a checked short-side exit.                                                                                                                                                                                                                      |
 | Add Swarm         | Announce distinct emergence sites and let the adds spawn from them. Distribute sites so the event creates flanking and target choices.                                                                                                                                                                                                           |
 | Enrage Surge      | Show buildup, movement and dissipation on the actual empowered bosses. Match the cue to the buff lifetime.                                                                                                                                                                                                                                       |
 | Healing Rift      | Give it a persistent visual source and readable edges while allowing scattered teammates to reach it. Match the effect to healing ticks.                                                                                                                                                                                                         |
@@ -158,3 +158,26 @@ readability. Give effects a material and motion appropriate to their source.
 [Brass latch](images/dragon-sluice-latched.webp) ·
 [Embers draining](images/dragon-sluice-flow.webp) ·
 [Open basalt crossing](images/dragon-sluice-dry.webp)
+
+### Collapsing Arena and Riftshard Rain playtest
+
+Sol 6.2 High reviewed contact geometry, dry-route checks, and delayed peer
+playback. The floor interaction, bot avoidance and boss overlap checks now
+use the same footprint. Peer impact cues follow the buffered transition
+from warning to contact so rubble and its dust arrive together.
+
+[Collapsing floor](images/shared-collapse-warning.webp) ·
+[Traversable rubble](images/shared-collapse-rubble.webp) ·
+[Riftshard Rain](images/shared-riftshard-rain.webp)
+
+## Dragon lair checkpoint before moving to the next encounter
+
+Playtest the shared-event renovations first. In the previous playtest,
+parties positioned far from the magma banks could miss both Hoard Breaks
+surges. Several stretches of lair floor also felt empty even after the hoard
+and sluice additions. Reassess both observations before closing out the
+Dragon. Check whether the revised shared events make those stretches matter
+during a fight. If space still feels unused, compare encounter-wide surge
+cues and route-changing set pieces with adding more existing props. This
+checkpoint does not authorize changing the lair layout during the shared
+event pass.

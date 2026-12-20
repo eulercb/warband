@@ -95,7 +95,7 @@ export default function GameView() {
     let seq = 0;
     let lastHud = 0;
     let padMenuPrev = false;
-    let legendInited = false; // set the pause-menu map legend once per fight
+    let legendKey: string | undefined;
     let bannerSeq = 0; // increments per corruption beat (drives the HUD banner)
 
     // Multiclass class-radial (item 14): tap-vs-hold gesture + the slot the radial
@@ -133,12 +133,12 @@ export default function GameView() {
         const state = session?.getRenderState(now) ?? null;
         if (!state) return;
 
-        // Terrain + obstacles are static per fight — snapshot the legend once (on
-        // the first real frame) so the pause menu can describe every hazard.
-        if (!legendInited) {
-          legendInited = true;
-          const kinds = [...new Set(state.terrain.map((t) => t.kind))];
-          hudSet({ terrainKinds: kinds, hasObstacles: state.obstacles.length > 0 });
+        const kinds = [...new Set(state.terrain.map((t) => t.kind))].sort();
+        const hasObstacles = state.obstacles.length > 0;
+        const nextLegendKey = kinds.join(',') + hasObstacles;
+        if (legendKey !== nextLegendKey) {
+          legendKey = nextLegendKey;
+          hudSet({ terrainKinds: kinds, hasObstacles });
         }
 
         // Local player's screen position, for mouse-relative aim.

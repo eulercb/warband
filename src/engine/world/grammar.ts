@@ -1,3 +1,4 @@
+import { terrainOverlaps } from './terrain';
 /**
  * Warband — attack-pattern fairness governor. PURE TS.
  *
@@ -49,7 +50,16 @@ export function overlapsActiveTelegraph(
   }
   for (const s of pendingStrikes) {
     // A pending strike's own radius widens the no-stack zone around it.
-    if (dist(center, s.pos) <= threshold + s.radius * 0.5) return true;
+    if (s.arenaMark) {
+      if (
+        terrainOverlaps(
+          { pos: s.pos, radius: s.radius, contour: s.arenaMark.contour },
+          center,
+          threshold,
+        )
+      )
+        return true;
+    } else if (dist(center, s.pos) <= threshold + s.radius * 0.5) return true;
   }
   return false;
 }
