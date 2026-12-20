@@ -2,7 +2,7 @@ import { Matrix, type Graphics, type Texture } from 'pixi.js';
 import type { ArenaStrikeMark, Vec2 } from '../../engine/core/types';
 
 export type ArenaStrikeArt = Partial<
-  Record<'rift-crystal' | 'rift-tear' | 'fracture-bed' | 'rift-scour', Texture>
+  Record<'rift-crystal' | 'rift-tear' | 'fracture-bed' | 'rift-scour' | 'molten-crust', Texture>
 >;
 
 export function drawArenaStrike(
@@ -15,6 +15,10 @@ export function drawArenaStrike(
   art: ArenaStrikeArt = {},
 ) {
   const points = mark.contour.map((p) => ({ x: at.x + p.x * scale, y: at.y + p.y * scale }));
+  if (mark.kind === 'vent' || mark.kind === 'burrow') {
+    drawEmergingGround(g, mark, points, at, scale, progress, stage === 'warning', art);
+    return;
+  }
   const stone = mark.kind === 'collapse' || mark.kind === 'aftershock';
   const followup = mark.kind === 'aftershock' || mark.kind === 'riftwake';
   const remaining = 1 - progress;
@@ -161,5 +165,55 @@ export function drawArenaStrike(
         .restore();
     if (crystal) g.texture(crystal, 0xffffff, x - size * 0.71, y - size * 1.27, size, size * 1.43);
     else g.ellipse(x, y, 5 * scale, 9 * scale).fill({ color: 0xd2a7ff, alpha: 0.8 });
+  }
+}
+
+/** Heat climbs through long fractures; swarm mouths shed dirt around a local opening. */
+function drawEmergingGround(
+  g: Graphics,
+  mark: ArenaStrikeMark,
+  points: Vec2[],
+  at: Vec2,
+  scale: number,
+  progress: number,
+  warning: boolean,
+  art: ArenaStrikeArt,
+): void {
+  const vent = mark.kind === 'vent';
+  const brute = mark.emergence?.role === 'brute';
+  const color = vent ? 0xff9860 : brute ? 0xefbe72 : 0xacd5a6;
+  const alpha = warning ? 0.37 + 0.44 * progress : 0.84 * (1 - progress);
+  g.poly(points).fill({ color: vent ? 0x62342f : 0x292927, alpha });
+  const texture = vent ? art['molten-crust'] : art['fracture-bed'];
+  if (texture)
+    g.poly(points).fill({
+      texture,
+      matrix: new Matrix(1.14, 0, 0, 1.24, progress * 0.18 - 0.08, -0.12),
+      color: vent ? 0xff9872 : brute ? 0xf7c496 : 0xb8d1a3,
+      alpha: alpha * (warning ? 0.48 + progress * 0.5 : 0.9),
+    });
+  if (!vent) {
+    // A dark mouth opens inward while the rim sheds grit upward.
+    const spread = warning ? 0.32 + progress * 0.36 : 0.68 * (1 - progress);
+    g.poly(
+      points.map(({ x, y }) => ({
+        x: at.x + (x - at.x) * spread,
+        y: at.y + (y - at.y) * spread,
+      })),
+    ).fill({ color: 0x151219, alpha: alpha * 0.97 });
+  }
+  for (let i = 0; i < 28; i++) {
+    const edge = points[i % points.length];
+    const next = points[(i + 1) % points.length];
+    const fraction = (i * 0.618) % 1;
+    const phase = (progress * (vent ? 1.65 : 1.15) + i * 0.381) % 1;
+    const x = at.x + (edge.x + (next.x - edge.x) * fraction - at.x) * (0.38 + phase * 0.6);
+    const y = at.y + (edge.y + (next.y - edge.y) * fraction - at.y) * (0.38 + phase * 0.6);
+    const loft = Math.sin(Math.PI * phase) * ((warning ? 6 : 30) + (i % 5) * 3) * scale;
+    const size = (1.3 + (i % 4)) * scale;
+    g.ellipse(x, y - loft, size, size * 0.68).fill({
+      color: i % 3 ? color : 0xffe0b5,
+      alpha: alpha * (0.23 + phase * 0.68),
+    });
   }
 }

@@ -27,11 +27,8 @@ import {
   CORRUPTION_RAIN_FUSE,
   CORRUPTION_RAIN_DAMAGE,
   CORRUPTION_VENT_COUNT,
-  CORRUPTION_VENT_RADIUS,
   CORRUPTION_VENT_FUSE,
   CORRUPTION_VENT_DAMAGE,
-  CORRUPTION_VENT_POOL_DURATION,
-  CORRUPTION_VENT_POOL_TICK,
   CORRUPTION_COLLAPSE_COUNT,
   CORRUPTION_COLLAPSE_FUSE,
   CORRUPTION_COLLAPSE_DAMAGE,
@@ -204,7 +201,7 @@ function enrageSurge(world: World): void {
 
 function queueArenaPattern(
   world: World,
-  kind: 'riftshard' | 'collapse',
+  kind: 'riftshard' | 'collapse' | 'vent',
   count: number,
   local: readonly (readonly [number, number])[],
   firstFuse: number,
@@ -248,7 +245,7 @@ function queueArenaPattern(
         fuse: firstFuse + interval * i,
         damage,
         color,
-        arenaMark: { kind, contour, followup: round === 0 ? true : undefined },
+        arenaMark: { kind, contour, followup: round === 0 && kind !== 'vent' ? true : undefined },
       });
       break;
     }
@@ -278,24 +275,30 @@ function telegraphRain(world: World): void {
   );
 }
 
-/** Hazard vents erupt across the arena, leaving lingering pools (dynamic terrain). */
+/** Magma climbs along seeded cracks, then leaves room for a riskier short route as it cools. */
 function ventEruption(world: World): void {
-  const dmg = CORRUPTION_VENT_DAMAGE * world.bossDamageScalar();
-  const poolTick = CORRUPTION_VENT_POOL_TICK * world.bossDamageScalar();
-  for (let i = 0; i < CORRUPTION_VENT_COUNT; i++) {
-    world.addPendingStrike({
-      pos: randomArenaPoint(world, CORRUPTION_VENT_RADIUS),
-      radius: CORRUPTION_VENT_RADIUS,
-      fuse: CORRUPTION_VENT_FUSE,
-      damage: dmg,
-      color: COLORS.ventEruption,
-      leaveZone: {
-        kind: 'voidZone',
-        duration: CORRUPTION_VENT_POOL_DURATION,
-        tickDamage: poolTick,
-      },
-    });
-  }
+  queueArenaPattern(
+    world,
+    'vent',
+    CORRUPTION_VENT_COUNT,
+    [
+      [-146, -17],
+      [-108, -42],
+      [-50, -21],
+      [12, -57],
+      [84, -33],
+      [134, -9],
+      [105, 31],
+      [45, 47],
+      [-18, 25],
+      [-80, 45],
+      [-137, 15],
+    ],
+    CORRUPTION_VENT_FUSE,
+    0.31,
+    CORRUPTION_VENT_DAMAGE * world.bossDamageScalar(),
+    COLORS.ventEruption,
+  );
 }
 
 /** Broken shelves sink into temporary rubble that can still be crossed. */
@@ -323,13 +326,59 @@ function collapsingArena(world: World): void {
   );
 }
 
-/** A seeded wave of adds boils up around the arena — a target-priority puzzle. */
+/** Announced entrances let the party choose which flank to intercept. */
 function addSwarm(world: World): void {
+  const heroes = world.players.filter((hero) => hero.state === 'alive');
+  const center = partyCentroid(world);
+  const sites: { pos: Vec2; angle: number }[] = [];
+  const mouths = Math.max(3, heroes.length);
+  const turn = world.rng.range(0, Math.PI * 2);
+  for (let i = 0; i < mouths; i++) {
+    const anchor = heroes[i % heroes.length]?.pos ?? center;
+    const reach = i === mouths - 1 ? 345 : 215;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const angle = turn + i * 2.399963 + (attempt * Math.PI) / 6;
+      const pos = wrapPos({
+        x: anchor.x + Math.cos(angle) * reach,
+        y: anchor.y + Math.sin(angle) * reach,
+      });
+      if (sites.some((site) => dist(pos, site.pos) < 168)) continue;
+      if (heroes.some((hero) => dist(hero.pos, pos) < 100)) continue;
+      if (world.obstacles.some((rock) => coverClearance(rock, pos) < 42)) continue;
+      if (world.terrain.some((patch) => terrainOverlaps(patch, pos, 36))) continue;
+      sites.push({ pos, angle });
+      break;
+    }
+  }
   const count = addCount(world.scaling.playerCount) + CORRUPTION_SWARM_COUNT;
-  world.spawnAddWave({ x: ARENA_W / 2, y: ARENA_H / 2 }, count, {
-    hpMult: 0.8,
-    minR: 300,
-    maxR: 520,
+  sites.forEach(({ pos, angle }, i) => {
+    const role = i === sites.length - 1 ? 'brute' : 'runner';
+    const dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    const contour = [
+      [-45, -16],
+      [-25, -34],
+      [21, -29],
+      [44, -9],
+      [37, 21],
+      [4, 31],
+      [-37, 20],
+    ].map(([x, y]) => ({ x: dx * x - dy * y, y: dy * x + dx * y }));
+    world.addPendingStrike({
+      pos,
+      radius: 49,
+      fuse: 1.6 + 0.52 * i,
+      damage: 0,
+      color: COLORS.addSwarm,
+      arenaMark: {
+        kind: 'burrow',
+        contour,
+        emergence: {
+          role,
+          count: Math.floor(count / sites.length) + Number(i < count % sites.length),
+        },
+      },
+    });
   });
 }
 
@@ -358,14 +407,6 @@ function healingRift(world: World, center: Vec2): void {
 
 function clampAxis(v: number, max: number, margin: number): number {
   return Math.min(max - margin, Math.max(margin, v));
-}
-
-/** A random point inside the arena, kept `margin` clear of the edges. */
-function randomArenaPoint(world: World, margin: number): Vec2 {
-  return {
-    x: world.rng.range(margin, ARENA_W - margin),
-    y: world.rng.range(margin, ARENA_H - margin),
-  };
 }
 
 function partyCentroid(world: World): Vec2 {

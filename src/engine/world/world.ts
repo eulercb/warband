@@ -262,6 +262,10 @@ import {
   DEADLINE_CHASM_RING_COUNT,
   DEADLINE_CORRUPTION_INTERVAL,
   CORRUPTION_COLLAPSE_DAMAGE,
+  CORRUPTION_VENT_POOL_DURATION,
+  CORRUPTION_VENT_HOT_DURATION,
+  CORRUPTION_VENT_POOL_TICK,
+  SWARM_EMERGENCE_TIME,
   ADD_HP,
   ADD_MOVE_SPEED,
   ADD_RADIUS,
@@ -3025,7 +3029,15 @@ export class World {
       this.terrain = this.terrain.filter(
         (patch) => patch.expiresAt == null || patch.expiresAt > this.elapsed,
       );
-    for (const patch of this.terrain) moveCryptFog(patch, this.elapsed, dt, this.obstacles);
+    for (const patch of this.terrain) {
+      if (patch.coolsAt != null && this.elapsed >= patch.coolsAt) {
+        patch.kind = 'ember';
+        patch.damagePerTick = 0;
+        patch.slowMult = 0.78;
+        patch.coolsAt = undefined;
+      }
+      moveCryptFog(patch, this.elapsed, dt, this.obstacles);
+    }
     // Signature hazards periodically telegraph a pull toward their heart.
     this.updateTerrainSurge(dt);
 
@@ -3636,7 +3648,13 @@ export class World {
   spawnAddWave(
     origin: Vec2,
     count: number,
-    opts: { hpMult?: number; speedMult?: number; minR?: number; maxR?: number } = {},
+    opts: {
+      hpMult?: number;
+      speedMult?: number;
+      minR?: number;
+      maxR?: number;
+      swarmRole?: Add['swarmRole'];
+    } = {},
   ): void {
     const hp = ADD_HP * (opts.hpMult ?? 1);
     for (let i = 0; i < count; i++) {
@@ -3654,8 +3672,15 @@ export class World {
         attackCd: this.rng.range(0.2, 0.8),
         buffs: [],
       };
+      if (opts.swarmRole) {
+        minion.appearance = 'skeleton';
+        minion.swarmRole = opts.swarmRole;
+        minion.swarmEmergence = SWARM_EMERGENCE_TIME;
+        minion.skeletonMotion = { distance: 0, swing: 0, facing: angle, moving: false };
+      }
       this.adds.push(minion);
-      this.events.push({ t: 'spawn', id: minion.id, kind: 'add', pos: { ...pos } });
+      if (!opts.swarmRole)
+        this.events.push({ t: 'spawn', id: minion.id, kind: 'add', pos: { ...pos } });
     }
   }
 
@@ -3807,6 +3832,31 @@ export class World {
           damagePerTick: 0,
           slowMult: 0.68,
           slowDuration: 0.3,
+        });
+      }
+      if (s.arenaMark.kind === 'vent') {
+        this.terrain.push({
+          id: s.id,
+          kind: 'magma',
+          pos: s.pos,
+          radius: s.radius,
+          contour: s.arenaMark.contour,
+          expiresAt: this.elapsed + CORRUPTION_VENT_POOL_DURATION,
+          coolsAt: this.elapsed + CORRUPTION_VENT_HOT_DURATION,
+          tickAccum: 0,
+          damagePerTick: CORRUPTION_VENT_POOL_TICK * this.bossDamageScalar(),
+          slowMult: 0.86,
+          slowDuration: 0.35,
+        });
+      }
+      if (s.arenaMark.emergence) {
+        const { count, role } = s.arenaMark.emergence;
+        this.spawnAddWave(s.pos, count, {
+          minR: 5,
+          maxR: 24,
+          speedMult: role === 'runner' ? 1.2 : 0.76,
+          hpMult: role === 'runner' ? 0.62 : 1.12,
+          swarmRole: role,
         });
       }
       if (s.arenaMark.followup) {
@@ -4260,6 +4310,15 @@ export class World {
       if (motion) {
         motion.swing = Math.max(0, motion.swing - dt);
         motion.moving = false;
+      }
+
+      if (a.swarmEmergence != null) {
+        a.swarmEmergence -= dt;
+        if (a.swarmEmergence > 0) {
+          keep.push(a);
+          continue;
+        }
+        a.swarmEmergence = undefined;
       }
 
       // Frozen / stunned adds hold still and can't attack (Frost Nova's Deep
@@ -5158,6 +5217,8 @@ export class World {
         id: a.id,
         prisonWeakened: prisonDamageFactor(this, a) < 1 || undefined,
         appearance: a.appearance,
+        swarmRole: a.swarmRole,
+        swarmEmergence: a.swarmEmergence,
         skeletonMotion: a.skeletonMotion && { ...a.skeletonMotion },
         maneuver: a.maneuverMotion && {
           ownerId: a.maneuverMotion.ownerId,

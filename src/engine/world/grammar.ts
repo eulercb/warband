@@ -51,6 +51,7 @@ export function overlapsActiveTelegraph(
   for (const s of pendingStrikes) {
     // A pending strike's own radius widens the no-stack zone around it.
     if (s.arenaMark) {
+      if (s.arenaMark.kind === 'burrow') continue;
       if (
         terrainOverlaps(
           { pos: s.pos, radius: s.radius, contour: s.arenaMark.contour },

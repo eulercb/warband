@@ -1041,7 +1041,12 @@ export class Fx {
           // green and shake softly; hostile ones read violet and hit harder.
           const color = e.good ? 0x7dffa0 : 0x9b6cff;
           this.spawnFloater(e.pos, e.name.toUpperCase(), color);
-          if (e.kind === 'telegraphRain' || e.kind === 'collapsingArena') {
+          if (
+            e.kind === 'telegraphRain' ||
+            e.kind === 'collapsingArena' ||
+            e.kind === 'ventEruption' ||
+            e.kind === 'addSwarm'
+          ) {
             camera.addShake(e.kind === 'collapsingArena' ? 5 : 2);
             break;
           }
@@ -2480,16 +2485,18 @@ export class Fx {
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
     if (area.arenaMark) {
-      const stone = area.arenaMark.kind === 'collapse' || area.arenaMark.kind === 'aftershock';
+      const kind = area.arenaMark.kind;
+      const vent = kind === 'vent';
+      const stone = kind === 'collapse' || kind === 'aftershock' || kind === 'burrow';
       const reach = area.radius * s * 0.72;
       this.drawMaterial(
-        stone ? 'grit-wave' : 'arcane-refraction',
+        vent ? 'volcanic-eruption' : stone ? 'grit-wave' : 'arcane-refraction',
         from,
         reach,
         0,
         t,
         undefined,
-        stone ? 0xe8c5a7 : 0xd4b4ff,
+        vent ? 0xffbb75 : stone ? 0xe8c5a7 : 0xd4b4ff,
         reach * 0.58,
         fade,
       );
