@@ -1362,9 +1362,11 @@ export type TerrainKind =
   // Signature terrains (item 28 follow-up) — more marquee bosses fight on themed,
   // mechanically-relevant ground (both surge with a telegraphed, non-lethal pull).
   | 'bloodmire' // vampire: a mire of blood — heavy slow + drain damage, drags you in
+  | 'rubble' // a temporary shelf of fallen stone
   | 'brimstone'; // demon: molten fissures — heavy burn + light slow, drags you in
 
 export interface TerrainPatch {
+  expiresAt?: number;
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
   aspect?: number;
   /** Clockwise boundary offsets from pos. Stable vertex order for moving contours. */
@@ -1404,6 +1406,7 @@ export interface TerrainPatch {
 
 /** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
+  remaining?: number;
   aspect?: number;
   /** Clockwise boundary offsets from pos, sampled by the host. */
   contour?: Vec2[];
@@ -1599,7 +1602,13 @@ export interface StationView {
  * leaves a lingering ground zone (an erupted vent). Host-only world state; each
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
+export interface ArenaStrikeMark {
+  kind: 'collapse' | 'riftshard';
+  contour: Vec2[];
+}
+
 export interface PendingStrike {
+  arenaMark?: ArenaStrikeMark;
   dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction };
   id: EntityId;
   pos: Vec2;
@@ -1814,6 +1823,7 @@ export type DruidDelivery = 'maul' | 'pounce' | 'roar' | 'earth' | 'gust';
 export type SkillAreaKind = 'cone' | 'circle' | 'line';
 
 export interface SkillArea {
+  arenaMark?: ArenaStrikeMark;
   /** Fractions of cone range visible between its two edges, including both endpoints. */
   waveReach?: number[];
   /** Search reach, not an area-wide application. Draw an unfilled, subdued outline. */
@@ -2176,6 +2186,7 @@ export interface DragonWaveView {
 }
 
 export interface Telegraph {
+  arenaMark?: ArenaStrikeMark;
   dragonWarning?: 'tail' | 'landing' | 'gust';
   dragonLandingCore?: number;
   dragonFireball?: boolean;

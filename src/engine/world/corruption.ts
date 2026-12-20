@@ -32,7 +32,6 @@ import {
   CORRUPTION_VENT_DAMAGE,
   CORRUPTION_VENT_POOL_DURATION,
   CORRUPTION_VENT_POOL_TICK,
-  CORRUPTION_COLLAPSE_RADIUS,
   CORRUPTION_COLLAPSE_COUNT,
   CORRUPTION_COLLAPSE_FUSE,
   CORRUPTION_COLLAPSE_DAMAGE,
@@ -51,11 +50,14 @@ import {
 import { addCount } from '../content/scaling';
 import { applyBuff, makeBuff } from '../combat/combat';
 import { spawnZone } from '../combat/abilities';
+import { dist, sub, wrapPos } from '../core/torus';
+import { coverClearance } from './coverGeometry';
+import { terrainOverlaps } from './terrain';
 
 /** Display names shown on the center-screen banner + world floater. */
 const NAMES: Record<CorruptionKind, string> = {
   enrageSurge: 'Enrage Surge',
-  telegraphRain: 'Telegraph Rain',
+  telegraphRain: 'Riftshard Rain',
   healingRift: 'Healing Rift',
   addSwarm: 'Add Swarm',
   ventEruption: 'Vent Eruption',
@@ -166,7 +168,7 @@ function fireCorruption(world: World): void {
     case 'ventEruption':
       return ventEruption(world);
     case 'collapsingArena':
-      return collapsingArena(world, center);
+      return collapsingArena(world);
   }
 }
 
@@ -193,18 +195,77 @@ function enrageSurge(world: World): void {
   }
 }
 
-/** A scatter of delayed circle strikes rains down near the band — dodge dance. */
-function telegraphRain(world: World): void {
-  const dmg = CORRUPTION_RAIN_DAMAGE * world.bossDamageScalar();
-  for (let i = 0; i < CORRUPTION_RAIN_COUNT; i++) {
-    world.addPendingStrike({
-      pos: nearParty(world, 300, CORRUPTION_RAIN_RADIUS),
-      radius: CORRUPTION_RAIN_RADIUS,
-      fuse: CORRUPTION_RAIN_FUSE + world.rng.range(0, 0.6),
-      damage: dmg,
-      color: COLORS.telegraphRain,
-    });
+function queueArenaPattern(
+  world: World,
+  kind: 'riftshard' | 'collapse',
+  count: number,
+  local: readonly (readonly [number, number])[],
+  firstFuse: number,
+  interval: number,
+  damage: number,
+  color: number,
+): void {
+  const heroes = world.players.filter((p) => p.state === 'alive');
+  const offset = world.rng.int(0, Math.max(0, heroes.length - 1));
+  const centers: Vec2[] = [];
+  for (let i = 0; i < count; i++) {
+    const hero = heroes[(offset + i) % heroes.length];
+    const anchor = hero?.pos ?? { x: ARENA_W / 2, y: ARENA_H / 2 };
+    const turn = world.rng.range(0, Math.PI * 2);
+    const reach = i < Math.max(1, heroes.length) ? 82 : 225 + (i % 2) * 65;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const angle = turn + (attempt * Math.PI) / 6;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const pos = wrapPos({ x: anchor.x + dx * reach, y: anchor.y + dy * reach });
+      if (centers.some((previous) => dist(pos, previous) < 175)) continue;
+      if (world.obstacles.some((rock) => coverClearance(rock, pos) < 34)) continue;
+      const contour = local.map(([x, y]) => ({ x: dx * x - dy * y, y: dy * x + dx * y }));
+      const radius = Math.max(...contour.map((p) => Math.hypot(p.x, p.y)));
+      // The short side gives a walking exit even across the torus seam.
+      const hasExit = [-1, 1].some((side) => {
+        const exit = wrapPos({ x: pos.x - dy * side * 137, y: pos.y + dx * side * 137 });
+        return (
+          world.obstacles.every((rock) => coverClearance(rock, exit) > 24) &&
+          world.terrain.every((patch) => !terrainOverlaps(patch, exit, 24))
+        );
+      });
+      if (!hasExit) continue;
+      centers.push(pos);
+      world.addPendingStrike({
+        pos,
+        radius,
+        fuse: firstFuse + interval * i,
+        damage,
+        color,
+        arenaMark: { kind, contour },
+      });
+      break;
+    }
   }
+}
+
+/** Falling rift fragments, each with a fixed, staggered landing footprint. */
+function telegraphRain(world: World): void {
+  const r = CORRUPTION_RAIN_RADIUS;
+  queueArenaPattern(
+    world,
+    'riftshard',
+    CORRUPTION_RAIN_COUNT,
+    [
+      [-r, -16],
+      [-54, -54],
+      [45, -61],
+      [r, -21],
+      [81, 46],
+      [13, 63],
+      [-67, 48],
+    ],
+    CORRUPTION_RAIN_FUSE,
+    0.32,
+    CORRUPTION_RAIN_DAMAGE * world.bossDamageScalar(),
+    COLORS.telegraphRain,
+  );
 }
 
 /** Hazard vents erupt across the arena, leaving lingering pools (dynamic terrain). */
@@ -227,25 +288,29 @@ function ventEruption(world: World): void {
   }
 }
 
-/** A ring of strikes closes in around the band, herding it to the centre. */
-function collapsingArena(world: World, center: Vec2): void {
-  const dmg = CORRUPTION_COLLAPSE_DAMAGE * world.bossDamageScalar();
-  const n = CORRUPTION_COLLAPSE_COUNT;
-  for (let i = 0; i < n; i++) {
-    const ang = (i / n) * Math.PI * 2;
-    world.addPendingStrike({
-      pos: {
-        x: clampAxis(center.x + Math.cos(ang) * CORRUPTION_COLLAPSE_RADIUS, ARENA_W, 120),
-        y: clampAxis(center.y + Math.sin(ang) * CORRUPTION_COLLAPSE_RADIUS, ARENA_H, 120),
-      },
-      radius: 120,
-      fuse: CORRUPTION_COLLAPSE_FUSE,
-      damage: dmg,
-      color: COLORS.collapsingArena,
-      slowMult: 0.6,
-      slowDuration: 1.5,
-    });
-  }
+/** Broken shelves sink into temporary rubble that can still be crossed. */
+function collapsingArena(world: World): void {
+  queueArenaPattern(
+    world,
+    'collapse',
+    CORRUPTION_COLLAPSE_COUNT,
+    [
+      [-155, -21],
+      [-109, -64],
+      [-27, -54],
+      [47, -82],
+      [139, -62],
+      [153, 5],
+      [102, 72],
+      [21, 52],
+      [-62, 79],
+      [-139, 56],
+    ],
+    CORRUPTION_COLLAPSE_FUSE,
+    0.24,
+    CORRUPTION_COLLAPSE_DAMAGE * world.bossDamageScalar(),
+    COLORS.collapsingArena,
+  );
 }
 
 /** A seeded wave of adds boils up around the arena — a target-priority puzzle. */
@@ -293,25 +358,16 @@ function randomArenaPoint(world: World, margin: number): Vec2 {
   };
 }
 
-/** A point near a random living hero (falls back to the arena centre). */
-function nearParty(world: World, spread: number, margin: number): Vec2 {
-  const alive = world.players.filter((p) => p.state === 'alive');
-  if (alive.length === 0) return { x: ARENA_W / 2, y: ARENA_H / 2 };
-  const p = world.rng.pick(alive);
-  return {
-    x: clampAxis(p.pos.x + world.rng.range(-spread, spread), ARENA_W, margin),
-    y: clampAxis(p.pos.y + world.rng.range(-spread, spread), ARENA_H, margin),
-  };
-}
-
 function partyCentroid(world: World): Vec2 {
   const alive = world.players.filter((p) => p.state === 'alive');
   if (alive.length === 0) return { x: ARENA_W / 2, y: ARENA_H / 2 };
+  const root = alive[0].pos;
   let x = 0;
   let y = 0;
   for (const p of alive) {
-    x += p.pos.x;
-    y += p.pos.y;
+    const delta = sub(p.pos, root);
+    x += delta.x;
+    y += delta.y;
   }
-  return { x: x / alive.length, y: y / alive.length };
+  return wrapPos({ x: root.x + x / alive.length, y: root.y + y / alive.length });
 }

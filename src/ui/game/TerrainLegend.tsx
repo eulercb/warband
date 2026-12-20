@@ -14,6 +14,11 @@ interface LegendEntry {
 }
 
 const TERRAIN_LEGEND: Record<TerrainKind, LegendEntry> = {
+  rubble: {
+    label: 'Rubble',
+    color: '#a08675',
+    effect: 'Collapsed stone briefly slows heroes crossing it.',
+  },
   magma: {
     label: 'Magma',
     color: '#ff521f',

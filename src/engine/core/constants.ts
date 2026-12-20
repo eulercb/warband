@@ -465,8 +465,7 @@ export const CORRUPTION_VENT_DAMAGE = 26;
 export const CORRUPTION_VENT_POOL_DURATION = 6;
 export const CORRUPTION_VENT_POOL_TICK = 12;
 /** Collapsing arena: ring radius, strike count and fuse. */
-export const CORRUPTION_COLLAPSE_RADIUS = 430;
-export const CORRUPTION_COLLAPSE_COUNT = 10;
+export const CORRUPTION_COLLAPSE_COUNT = 4;
 export const CORRUPTION_COLLAPSE_FUSE = 2.2;
 export const CORRUPTION_COLLAPSE_DAMAGE = 40;
 /** Enrage surge: temporary boss empower window. */

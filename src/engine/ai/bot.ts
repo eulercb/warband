@@ -480,6 +480,19 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
 
   for (const strike of world.pendingStrikes) {
     if (strike.fuse > strike.totalFuse * (0.25 + p.smart * 0.75)) continue;
+    if (strike.arenaMark) {
+      if (strike.arenaMark.kind === 'collapse' && isFlying(bot)) continue;
+      const escape = terrainEscape(
+        { pos: strike.pos, radius: strike.radius, contour: strike.arenaMark.contour },
+        bot.pos,
+        bot.radius + 24,
+      );
+      if (escape) {
+        flee = vadd(flee, escape);
+        found = true;
+      }
+      continue;
+    }
     const margin = strike.radius + bot.radius + 24;
     const away = sub(bot.pos, strike.pos);
     if (len(away) <= margin) {

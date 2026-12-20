@@ -1,3 +1,4 @@
+import { drawArenaStrike } from './arenaStrikeVisual';
 import { drawHoardCatch, drawHoardFront } from './hoardFrontVisual';
 import { drawDragonSluice, drawSluiceBed, drawSluiceChannel } from './dragonSluiceVisual';
 import { drawDragonHoard } from './dragonHoardVisual';
@@ -1295,7 +1296,17 @@ export class Renderer {
             t.aspect !== undefined ? 0 : t.id + (t.kind === 'deathfog' ? timeSec * 0.1 : 0);
           sprite.visible = true;
         }
-        drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
+        if (t.kind === 'rubble' && t.contour) {
+          const dissolve = Math.max(0, 1 - (t.remaining ?? 7) / 0.8);
+          drawArenaStrike(
+            g,
+            { kind: 'collapse', contour: t.contour },
+            screen,
+            this.camera.scale,
+            dissolve,
+            'rubble',
+          );
+        } else drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
       });
     }
     if (sluice) {
@@ -2277,6 +2288,7 @@ const TOTEM_LABELS: Record<string, string> = {
 
 // Floor brightness stays below hazards and above the darkest projectile cores.
 const GROUND_PALETTES: Record<TerrainKind, number> = {
+  rubble: 0x26201b,
   magma: 0x261b19,
   ember: 0x26201b,
   swamp: 0x1b251d,
@@ -2289,6 +2301,7 @@ const GROUND_PALETTES: Record<TerrainKind, number> = {
   brimstone: 0x2e201b,
 };
 const GROUND_TINTS: Record<TerrainKind, number> = {
+  rubble: 0x6e6052,
   magma: 0x73574e,
   ember: 0x6e6052,
   swamp: 0x53665c,

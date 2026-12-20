@@ -73,6 +73,7 @@ export class SnapshotInterpolator {
   /** Buffered snapshots, kept in ascending `recvMs` (arrival) order. */
   private buffer: Buffered[] = [];
   /** Highest snapshot tick whose events have already been emitted. */
+  private arenaImpacts: { tick: number; event: GameEvent }[] = [];
   private lastEmittedTick = -1;
 
   /** Store an incoming snapshot; prune stale / excess entries. */
@@ -212,7 +213,7 @@ export class SnapshotInterpolator {
     const terrain = this.lerpTerrain(from, carry, t);
     const obstacles: ObstacleView[] = carry.obstacles.map((o) => ({ ...o }));
     const telegraphs = carry.telegraphs ? carry.telegraphs.map((t) => ({ ...t })) : undefined;
-    const events = this.collectEvents();
+    const events = this.collectEvents(carry.tick);
 
     return {
       tick: carry.tick,
@@ -259,6 +260,7 @@ export class SnapshotInterpolator {
   reset(): void {
     this.buffer = [];
     this.lastEmittedTick = -1;
+    this.arenaImpacts = [];
   }
 
   // --- internals -----------------------------------------------------------
@@ -404,16 +406,25 @@ export class SnapshotInterpolator {
   }
 
   /** Emit each snapshot's events exactly once across the whole buffer. */
-  private collectEvents(): GameEvent[] {
+  private collectEvents(carryTick: number): GameEvent[] {
     const events: GameEvent[] = [];
     let newest = this.lastEmittedTick;
     for (const b of this.buffer) {
       if (b.snap.tick > this.lastEmittedTick) {
-        for (const e of b.snap.events) events.push(e);
+        for (const e of b.snap.events) {
+          if (e.t === 'skillArea' && e.area.arenaMark)
+            this.arenaImpacts.push({ tick: b.snap.tick, event: e });
+          else events.push(e);
+        }
         if (b.snap.tick > newest) newest = b.snap.tick;
       }
     }
     this.lastEmittedTick = newest;
+    this.arenaImpacts = this.arenaImpacts.filter(({ tick, event }) => {
+      if (tick > carryTick) return true;
+      events.push(event);
+      return false;
+    });
     return events;
   }
 }

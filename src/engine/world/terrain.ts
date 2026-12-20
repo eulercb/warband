@@ -49,6 +49,7 @@ interface TerrainProfile {
 }
 
 const PROFILES: Record<TerrainKind, TerrainProfile> = {
+  rubble: { kind: 'rubble', damagePerTick: 0, slowMult: 0.68, slowDuration: 0.3, weight: 0 },
   magma: { kind: 'magma', damagePerTick: 9, slowMult: 0.6, slowDuration: 1.2, weight: 3 },
   ember: { kind: 'ember', damagePerTick: 0, slowMult: 0.7, slowDuration: 1.0, weight: 2 },
   swamp: { kind: 'swamp', damagePerTick: 4, slowMult: 0.5, slowDuration: 1.6, weight: 3 },
@@ -402,8 +403,10 @@ function sampleFogContour(t: TerrainPatch, phase: number): void {
   });
 }
 
+type TerrainFootprint = Pick<TerrainPatch, 'pos' | 'radius' | 'aspect' | 'contour'>;
+
 /** Patches include the actor's contact margin. A contour uses circle/polygon overlap. */
-export function terrainOverlaps(t: TerrainPatch, pos: Vec2, margin: number): boolean {
+export function terrainOverlaps(t: TerrainFootprint, pos: Vec2, margin: number): boolean {
   const delta = sub(pos, t.pos);
   if (t.contour) {
     if (Math.abs(delta.x) > t.radius + margin || Math.abs(delta.y) > t.radius + margin)
@@ -416,7 +419,7 @@ export function terrainOverlaps(t: TerrainPatch, pos: Vec2, margin: number): boo
 }
 
 /** Flee through the closest contour edge, including the requested clearance. */
-export function terrainEscape(t: TerrainPatch, pos: Vec2, margin: number): Vec2 | null {
+export function terrainEscape(t: TerrainFootprint, pos: Vec2, margin: number): Vec2 | null {
   const delta = sub(pos, t.pos);
   if (t.contour) {
     if (Math.abs(delta.x) > t.radius + margin || Math.abs(delta.y) > t.radius + margin) return null;
