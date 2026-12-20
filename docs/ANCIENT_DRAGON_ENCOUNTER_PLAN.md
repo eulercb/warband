@@ -64,8 +64,13 @@ can claim its draught once for 12% of maximum health.
 Introduce further themed interactions in layers. Small urns and tribute crates can break
 from ordinary attack contact. A shared seeded reward table can reveal a modest
 temporary bonus, nothing, or an optional encounter creature with an entrance
-tell. A chained sluice should have visible open and closed states and affect
-a lane. Test one reusable kinetic prop separately, such as a loose blaststone
+tell. The first chained sluice is fitted beside a seeded ember bank. Hit
+the brass latch from dry ground to raise the shutter. The embers and slow
+footprint recede together over 0.85 seconds, uncovering a basalt crossing
+that stays dry for the rest of the fight. This only drains its linked ember
+bank. Other hazards and the lava banks used by Fault Vents stay active.
+
+Test one reusable kinetic prop separately, such as a loose blaststone
 that can roll after a hit, announce its release and lose danger as it settles.
 Any effect on allies needs a readable cue and a safe default in co-op. The host
 owns state, break and reward claims, including simultaneous actions.
@@ -140,3 +145,7 @@ readability. Give effects a material and motion appropriate to their source.
 [Jaw-based warning and refuge shadow](images/dragon-hoard-warning.webp) ·
 [Full Fire Breath](images/dragon-hoard-flame.webp) ·
 [An opened hoard urn](images/dragon-hoard-pocket.webp)
+
+[Brass latch](images/dragon-sluice-latched.webp) ·
+[Embers draining](images/dragon-sluice-flow.webp) ·
+[Open basalt crossing](images/dragon-sluice-dry.webp)

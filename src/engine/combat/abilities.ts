@@ -1,4 +1,4 @@
-import { breakHoardUrns } from '../world/dragonHoard';
+import { strikeDragonProps } from '../world/dragonSluice';
 import { dragonBreathOrigin } from '../content/dragonAttacks';
 import { bossHurtVolumes, bossOverlapsCircle, foeOverlapsCircle } from './bossHurtVolumes';
 import { masonryEntry } from '../world/coverGeometry';
@@ -1688,7 +1688,7 @@ function resolveConeAt(
     const outsideAcross = Math.max(0, Math.abs(y) - halfWidth);
     return outsideAlong ** 2 + outsideAcross ** 2 <= radius ** 2 ? origin : null;
   };
-  if (ab.damage > 0) breakHoardUrns(world, p.id, (pos, radius) => !!contactAt(pos, radius));
+  if (ab.damage > 0) strikeDragonProps(world, p.id, (pos, radius) => !!contactAt(pos, radius));
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;
@@ -1828,7 +1828,7 @@ export function resolveBurstAt(
       contacts,
     });
   if (ab.damage > 0)
-    breakHoardUrns(world, p.id, (pos, size) => !!palmContact(from, origin, pos, radius + size));
+    strikeDragonProps(world, p.id, (pos, size) => !!palmContact(from, origin, pos, radius + size));
   let dealt = 0;
   for (const b of world.bosses) {
     if (b.hp <= 0 || hitIds?.includes(b.id)) continue;

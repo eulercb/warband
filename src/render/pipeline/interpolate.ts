@@ -238,6 +238,7 @@ export class SnapshotInterpolator {
       obstacles,
       telegraphs,
       dragonHoard: carry.dragonHoard,
+      dragonSluice: carry.dragonSluice,
       dragonWaves: carry.dragonWaves?.map((wave) => {
         const old = from?.dragonWaves?.find((previous) => previous.id === wave.id);
         if (!old) return wave;

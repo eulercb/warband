@@ -2143,6 +2143,16 @@ export interface HoardProp {
   state: 'sealed' | 'open' | 'spent';
 }
 
+export interface DragonSluice {
+  terrainId: EntityId;
+  pos: Vec2;
+  angle: number;
+  bed: Vec2;
+  contour: Vec2[];
+  /** Null while latched, positive during the drain, and zero once passable. */
+  remaining: number | null;
+}
+
 export interface DragonWaveView {
   id: EntityId;
   sourceId: EntityId;
@@ -2479,6 +2489,7 @@ export interface Snapshot {
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
+  dragonSluice?: DragonSluice;
   events: GameEvent[];
   /** Run seed — drives the renderer's procedural ground tiling (visual only). */
   seed: number;
@@ -2514,6 +2525,7 @@ export interface RenderState {
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
+  dragonSluice?: DragonSluice;
   events: GameEvent[];
   seed: number;
   localPlayerId: EntityId | null;

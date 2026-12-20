@@ -1,4 +1,5 @@
-import { breakHoardUrns, collectHoardDraughts, generateDragonHoard } from './dragonHoard';
+import { collectHoardDraughts, generateDragonHoard } from './dragonHoard';
+import { advanceDragonSluice, placeDragonSluice, strikeDragonProps } from './dragonSluice';
 import {
   DRAGON_BREATH_SWEEP,
   DRAGON_BREATH_DURATION,
@@ -696,6 +697,7 @@ export class World {
   corruptionCount = 0;
   dragonWaves: DragonWave[] = [];
   dragonHoard: NonNullable<Snapshot['dragonHoard']> = [];
+  dragonSluice?: Snapshot['dragonSluice'];
   private faultVentsFired = false;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
@@ -794,12 +796,12 @@ export class World {
           : dragonLair
             ? generateDragonCover(init.seed, this.terrain, spawns, () => this.allocId())
             : generateObstacles(init.seed, () => this.allocId(), this.terrain);
-      if (!this.practice && dragonLair)
-        this.dragonHoard = generateDragonHoard(
-          init.seed,
-          [...spawns, ...this.terrain, ...this.obstacles],
-          () => this.allocId(),
-        );
+      if (!this.practice && dragonLair) {
+        const avoid = [...spawns, ...this.terrain, ...this.obstacles];
+        this.dragonSluice = placeDragonSluice(this.terrain, avoid);
+        if (this.dragonSluice) avoid.push({ pos: this.dragonSluice.pos, radius: 38 });
+        this.dragonHoard = generateDragonHoard(init.seed, avoid, () => this.allocId());
+      }
       if (this.practice) this.spawnTotems();
     }
     // Fix the hardcore kill-deadline now that the pack size is known (item 11).
@@ -1432,6 +1434,7 @@ export class World {
     this.updateZones(dt);
     updateCompanions(this, dt);
     this.updatePendingStrikes(dt);
+    advanceDragonSluice(this, dt);
     this.updateTerrain(dt);
     this.checkDownedTransitions();
     expelRefugeOccupants(this);
@@ -2084,7 +2087,7 @@ export class World {
 
   private resolvePlayerProjectile(proj: Projectile, prev = proj.pos): boolean {
     if (proj.damage > 0)
-      breakHoardUrns(this, proj.ownerId, (pos, radius) =>
+      strikeDragonProps(this, proj.ownerId, (pos, radius) =>
         pointInSegment(pos, prev, proj.pos, radius + proj.hitRadius),
       );
     if (proj.reflected) return resolveReflected(this, proj);
@@ -5208,6 +5211,7 @@ export class World {
         ...(o.coverArt && { coverArt: o.coverArt }),
       })),
       dragonHoard: this.dragonHoard.map((prop) => ({ ...prop, pos: { ...prop.pos } })),
+      dragonSluice: this.dragonSluice && { ...this.dragonSluice },
       dragonWaves: this.dragonWaves
         .filter((wave) => wave.age >= 0 && wave.boss.hp > 0)
         .map((wave) => dragonWaveView(this, wave)),
