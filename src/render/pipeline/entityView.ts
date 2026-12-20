@@ -1,3 +1,4 @@
+import { SWARM_EMERGENCE_TIME } from '../../engine/core/constants';
 import { MASONRY_BASE } from '../../engine/world/coverGeometry';
 import { drawCampMenu, drawClassCamp, drawStrawDummy } from './campVisuals';
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
@@ -577,7 +578,31 @@ export function drawAdd(
 
   g.ellipse(x, y + r * 0.5, r * 0.9, r * 0.35).fill({ color: 0x000000, alpha: 0.2 });
   if (a.appearance === 'skeleton') {
-    drawSkeleton(g, screen, r, flash, Math.sin(timeSec * 6 + a.id), a.skeletonMotion);
+    const brute = a.swarmRole === 'brute';
+    const emerge = 1 - (a.swarmEmergence ?? 0) / SWARM_EMERGENCE_TIME;
+    drawSkeleton(
+      g,
+      { x, y: y + r * (1 - emerge) * 0.38 },
+      r * (brute ? 1.16 : 1) * (0.46 + emerge * 0.54),
+      flash,
+      Math.sin(timeSec * 6 + a.id),
+      a.skeletonMotion,
+    );
+    if (a.swarmRole) {
+      // Colored remnants of the fissure cling to the bones as they move.
+      for (let i = 0; i < 4; i++) {
+        const phase = (timeSec * (brute ? 0.6 : 1.1) + i * 0.37) % 1;
+        g.ellipse(
+          x + Math.sin(a.id + i * 2.4) * r * 0.7,
+          y - r * phase,
+          (1.1 + phase) * scale,
+          (0.7 + phase) * scale,
+        ).fill({
+          color: brute ? 0xe9b07a : 0xb2e2a7,
+          alpha: (1 - phase) * 0.8,
+        });
+      }
+    }
   } else {
     g.circle(x, y, r).fill({ color: 0xbfc4cc });
     g.circle(x, y, r).stroke({ width: 1.5, color: 0x3a3f47, alpha: 0.85 });

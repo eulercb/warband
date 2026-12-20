@@ -1038,6 +1038,8 @@ export interface Boss {
 
 export interface Add {
   appearance?: 'skeleton';
+  swarmRole?: 'runner' | 'brute';
+  swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };
   maneuverMotion?: ManeuverMotion;
   maneuverRecovery?: number;
@@ -1367,6 +1369,7 @@ export type TerrainKind =
 
 export interface TerrainPatch {
   expiresAt?: number;
+  coolsAt?: number;
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
   aspect?: number;
   /** Clockwise boundary offsets from pos. Stable vertex order for moving contours. */
@@ -1603,9 +1606,10 @@ export interface StationView {
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
 export interface ArenaStrikeMark {
-  kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake';
+  kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow';
   contour: Vec2[];
   followup?: true;
+  emergence?: { count: number; role: NonNullable<Add['swarmRole']> };
 }
 
 export interface PendingStrike {
@@ -2391,6 +2395,8 @@ export interface BossView {
 export interface AddView {
   prisonWeakened?: boolean;
   appearance?: 'skeleton';
+  swarmRole?: 'runner' | 'brute';
+  swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };
   maneuver?: { ownerId: EntityId; dir: Vec2; remaining: number; phase: 'queued' | 'travel' };
   id: EntityId;

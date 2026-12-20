@@ -10,10 +10,15 @@ import { hudSet } from '../state/hudStore';
 import { useStore } from '../state/store';
 
 const PEER = 'event-lab:hero';
-type LabEvent = Extract<CorruptionKind, 'collapsingArena' | 'telegraphRain'>;
+type LabEvent = Extract<
+  CorruptionKind,
+  'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm'
+>;
 const LABELS: Record<LabEvent, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
+  ventEruption: 'Vent Eruption',
+  addSwarm: 'Add Swarm',
 };
 
 export default function EventLab() {
@@ -49,8 +54,13 @@ export default function EventLab() {
     let world = makeWorld();
     hudSet({ classId: localClass });
     const preset = new URLSearchParams(location.search).get('eventLab');
-    if (preset === 'collapse' || preset === 'rain')
-      action.current = preset === 'collapse' ? 'collapsingArena' : 'telegraphRain';
+    const presets: Record<string, LabEvent> = {
+      collapse: 'collapsingArena',
+      rain: 'telegraphRain',
+      vents: 'ventEruption',
+      swarm: 'addSwarm',
+    };
+    if (preset && Object.hasOwn(presets, preset)) action.current = presets[preset];
 
     void Renderer.create(container, world.arena)
       .then((view) => {
@@ -121,24 +131,18 @@ export default function EventLab() {
       >
         <h1 className="wb-title">Event Lab</h1>
         <div className="wb-menu-actions">
-          <button
-            className="wb-btn wb-btn-primary"
-            disabled={!ready}
-            onClick={() => {
-              action.current = 'collapsingArena';
-            }}
-          >
-            Collapsing Arena
-          </button>
-          <button
-            className="wb-btn wb-btn-primary"
-            disabled={!ready}
-            onClick={() => {
-              action.current = 'telegraphRain';
-            }}
-          >
-            Riftshard Rain
-          </button>
+          {(Object.keys(LABELS) as LabEvent[]).map((event) => (
+            <button
+              key={event}
+              className="wb-btn wb-btn-primary"
+              disabled={!ready}
+              onClick={() => {
+                action.current = event;
+              }}
+            >
+              {LABELS[event]}
+            </button>
+          ))}
         </div>
         <div className="wb-menu-secondary">
           <button

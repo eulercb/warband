@@ -458,11 +458,11 @@ export const CORRUPTION_RAIN_RADIUS = 105;
 export const CORRUPTION_RAIN_FUSE = 1.5;
 export const CORRUPTION_RAIN_DAMAGE = 34;
 /** Vent eruption: erupting hazard count + lingering pool profile. */
-export const CORRUPTION_VENT_COUNT = 4;
-export const CORRUPTION_VENT_RADIUS = 96;
+export const CORRUPTION_VENT_COUNT = 6;
 export const CORRUPTION_VENT_FUSE = 1.7;
 export const CORRUPTION_VENT_DAMAGE = 26;
-export const CORRUPTION_VENT_POOL_DURATION = 6;
+export const CORRUPTION_VENT_POOL_DURATION = 7;
+export const CORRUPTION_VENT_HOT_DURATION = 4;
 export const CORRUPTION_VENT_POOL_TICK = 12;
 /** Collapsing arena: ring radius, strike count and fuse. */
 export const CORRUPTION_COLLAPSE_COUNT = 8;
@@ -478,6 +478,7 @@ export const CORRUPTION_RIFT_DURATION = 8;
 export const CORRUPTION_RIFT_TICK_HEAL = 22;
 /** Add swarm: how many extra minions boil up (before player-count scaling). */
 export const CORRUPTION_SWARM_COUNT = 3;
+export const SWARM_EMERGENCE_TIME = 0.32;
 
 // --- Hardcore mode (item 11) ---
 // A deadlier run for aggressive players. There's an EXPECTED kill time per boss;

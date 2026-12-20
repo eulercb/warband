@@ -11,8 +11,8 @@ A defeat or victory ends the schedule.
 | ---------------- | -----: | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enrage Surge     |      3 | 20% / 23.08%                    | Every living boss deals 40% more damage and moves 25% faster for 9 seconds. Save defensive resources or create distance for the pressure window.                                                                                                                                 |
 | Riftshard Rain   |      3 | 20% / 23.08%                    | Up to ten shards land in sequence around the party and across farther lanes. Each impact deals 34 base damage. The first local impact near each separated hero can open an afterlight seam. It warns for 1.8 seconds, then pulls nearby heroes toward it without dealing damage. |
-| Vent Eruption    |      3 | 20% / 23.08%                    | Four 96-unit vents appear at random arena positions. After 1.7 seconds they hit for 26 base damage and leave 6-second pools that deal 12 base damage every 0.5 seconds. The pools temporarily change which routes are safe.                                                      |
-| Add Swarm        |      2 | 13.33% / 15.38%                 | Spawns 5 standard adds for one or two heroes, or 6 for three or four. Each has 48 HP and spawns 300–520 units from the arena centre. Decide whether to clear them or press the boss.                                                                                             |
+| Vent Eruption    |      3 | 20% / 23.08%                    | Up to six staggered fissures rupture across nearby and distant lanes. Each eruption hits for 26 base damage. The same footprint carries molten ground for four seconds, burning for 12 base damage per half-second, then stays as slowing embers for three seconds.              |
+| Add Swarm        |      2 | 13.33% / 15.38%                 | Up to four announced entrances open in succession around the party. Five enemies emerge in one- or two-hero fights and six in three- or four-hero fights. Faster, frailer runners arrive first. Slower, sturdier brutes come through the last opening.                           |
 | Collapsing Arena |      2 | 13.33% / 15.38%                 | Up to eight floor spans fall in succession. Each deals 40 base damage to grounded heroes and leaves seven seconds of traversable rubble that reduces movement speed by 32%. The first local fractures can warn again, then kick heroes outward in a smaller damaging aftershock. |
 | Healing Rift     |      2 | 13.33% / 0%                     | A 120-unit healing zone appears 120–240 units from the living party's centre before edge adjustment. It lasts 8 seconds and heals allies within it for 22 every 0.5 seconds. The party can choose to regroup around the recovery window.                                         |
 
@@ -36,17 +36,18 @@ fight whose boss moves become familiar over time. Riftshard Rain is the player-f
 
 ## Force an event for playtesting
 
-Open **Event Lab** from the camp sidebar, then choose **Collapsing Arena**
-or **Riftshard Rain**. The warning starts immediately in an offline Dragon
-arena. Normal movement, damage, terrain and event logic apply. The Dragon
+Open **Event Lab** from the camp sidebar, then choose **Collapsing Arena**,
+**Riftshard Rain**, **Vent Eruption**, or **Add Swarm**. The warning starts
+immediately in an offline Dragon arena. Normal movement, damage, terrain and event logic apply. The Dragon
 holds still and the random scheduler is off so you can see the event.
 **Reset** restores the same layout and **New layout** advances the seed.
-The lab writes no run progress. You can also append `?eventLab=collapse`
-or `?eventLab=rain` to the game URL to start with that event.
+The lab writes no run progress. You can also append `?eventLab=collapse`,
+`?eventLab=rain`, `?eventLab=vents`, or `?eventLab=swarm` to the game URL to
+start with that event.
 
-The shared scheduler holds a due Corruption roll while either event still
-has announced impacts, including aftershocks or afterlight. Rubble can
-remain during a later roll. A live run keeps its normal weighted table.
+The shared scheduler holds a due Corruption roll while these events still
+have announced impacts or entrances, including aftershocks or afterlight.
+Residual terrain can remain during a later roll. A live run keeps its normal weighted table.
 
 ## Other sources of encounter events
 

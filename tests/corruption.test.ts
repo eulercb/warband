@@ -514,15 +514,23 @@ describe('readable shared strike footprints', () => {
     }
   });
 
-  it('draws both warnings, both contact cues and settled rubble', () => {
+  it('draws shared event warnings, contact cues and settled rubble', () => {
     const g = new Graphics();
     const art = {
       'rift-crystal': Texture.WHITE,
       'rift-scour': Texture.WHITE,
+      'molten-crust': Texture.WHITE,
       'rift-tear': Texture.WHITE,
       'fracture-bed': Texture.WHITE,
     };
-    for (const kind of ['riftshard', 'collapse', 'aftershock', 'riftwake'] as const) {
+    for (const kind of [
+      'riftshard',
+      'collapse',
+      'aftershock',
+      'riftwake',
+      'vent',
+      'burrow',
+    ] as const) {
       for (const stage of ['warning', 'impact'] as const) {
         drawArenaStrike(g, { kind, contour }, at, 1, 0.6, stage, art);
         expect(g.context.instructions.length).toBeGreaterThan(8);
@@ -535,6 +543,87 @@ describe('readable shared strike footprints', () => {
     drawArenaStrike(g, { kind: 'riftshard', contour }, at, 1, 0.94, 'warning');
     drawArenaStrike(g, { kind: 'riftwake', contour }, at, 1, 0.45, 'warning');
     drawArenaStrike(g, { kind: 'collapse', contour }, at, 1, 0.2, 'rubble');
+    drawArenaStrike(
+      g,
+      { kind: 'burrow', contour, emergence: { count: 2, role: 'brute' } },
+      at,
+      1,
+      0.85,
+      'warning',
+      art,
+    );
+    drawArenaStrike(g, { kind: 'burrow', contour }, at, 1, 0.2, 'impact');
+    drawArenaStrike(g, { kind: 'vent', contour }, at, 1, 0.45, 'warning');
     g.destroy();
+  });
+});
+
+describe('volcanic vents and swarm entrances', () => {
+  it('gives vents an irregular impact, a hot traversal phase and a cooler ember phase', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.boss!.decisionTimer = 100;
+    w.obstacles = [];
+    w.terrain = [];
+    triggerCorruption(w, 'ventEruption');
+    const strike = w.pendingStrikes[0];
+    expect(w.pendingStrikes.length).toBeGreaterThanOrEqual(4);
+    expect(w.serialize().telegraphs?.[0].arenaMark).toMatchObject({ kind: 'vent' });
+    w.pendingStrikes = [strike];
+    const [hero, ally] = w.players;
+    hero.pos = { ...strike.pos };
+    // A point inside the conservative radius can still be outside the narrow fissure.
+    const rim = strike.arenaMark!.contour[0];
+    const size = Math.hypot(rim.x, rim.y);
+    ally.pos = { x: strike.pos.x + (rim.y * 105) / size, y: strike.pos.y - (rim.x * 105) / size };
+    const before = [hero.hp, ally.hp];
+    w.step(strike.fuse - 0.02, new Map());
+    expect(hero.hp).toBe(before[0]);
+    w.step(0.03, new Map());
+    expect(hero.hp).toBeLessThan(before[0]);
+    expect(ally.hp).toBe(before[1]);
+    expect(w.terrain[0]).toMatchObject({ kind: 'magma', contour: strike.arenaMark!.contour });
+    const hotHp = hero.hp;
+    w.step(0.5, new Map());
+    expect(hero.hp).toBeLessThan(hotHp);
+    w.step(3.6, new Map());
+    expect(w.terrain[0]).toMatchObject({ kind: 'ember', damagePerTick: 0 });
+    const coolHp = hero.hp;
+    w.step(0.65, new Map());
+    expect(hero.hp).toBe(coolHp);
+    w.step(2.5, new Map());
+    expect(w.terrain).toHaveLength(0);
+  });
+
+  it('warns at separate swarm mouths and releases distinct packs in order', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.boss!.decisionTimer = 100;
+    w.terrain = [];
+    w.obstacles = [];
+    w.players[0].pos = { x: 260, y: 450 };
+    w.players[1].pos = { x: 1120, y: 920 };
+    triggerCorruption(w, 'addSwarm');
+    const [first, ...later] = w.pendingStrikes;
+    expect(later).toHaveLength(2);
+    expect(w.serialize().telegraphs?.every((t) => t.arenaMark?.kind === 'burrow')).toBe(true);
+    expect(w.adds).toHaveLength(0);
+    expect(overlapsActiveTelegraph(first.pos, w.boss!, w.bosses, w.pendingStrikes, 8)).toBe(false);
+    const pos = w.players[0].pos;
+    w.players[0].pos = { ...first.pos };
+    computeBotInput(w, w.players[0], 0);
+    w.players[0].pos = pos;
+    w.step(first.fuse - 0.02, new Map());
+    expect(w.adds).toHaveLength(0);
+    w.step(0.03, new Map());
+    expect(w.adds.every((a) => a.swarmRole === 'runner' && a.appearance === 'skeleton')).toBe(true);
+    expect(w.adds).toHaveLength(first.arenaMark!.emergence!.count);
+    expect(w.adds.every((a) => dist(a.pos, first.pos) < 35 && a.swarmEmergence! > 0)).toBe(true);
+    w.step(1.1, new Map());
+    const brute = w.adds.find((a) => a.swarmRole === 'brute')!;
+    const runner = w.adds.find((a) => a.swarmRole === 'runner')!;
+    expect(w.adds).toHaveLength(5);
+    expect(brute.hp).toBeGreaterThan(runner.hp);
+    expect(brute.moveSpeed).toBeLessThan(runner.moveSpeed);
   });
 });
