@@ -1,3 +1,5 @@
+import { encounterBrood } from '../src/engine/content/encounterBrood';
+import { drawDragonHatchling } from '../src/render/pipeline/dragonHatchling';
 import { computeBotInput } from '../src/engine/ai/bot';
 import { overlapsActiveTelegraph } from '../src/engine/world/grammar';
 import { Graphics, Texture } from 'pixi.js';
@@ -473,6 +475,32 @@ describe('readable shared strike footprints', () => {
     }
   });
 
+  it('pulls a hero outside the original shard damage footprint', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.terrain = [];
+    w.obstacles = [];
+    w.boss!.decisionTimer = 99;
+    const hero = w.players[0];
+    hero.pos = { x: 660, y: 468 };
+    w.players[1].pos = { x: 900, y: 650 };
+    const hp = hero.hp;
+    w.addPendingStrike({
+      pos: { x: 650, y: 400 },
+      radius: 145,
+      fuse: 0.05,
+      damage: 18,
+      arenaMark: { kind: 'riftshard', contour, followup: true },
+    });
+    w.step(0.05, new Map());
+    expect(hero.hp).toBe(hp);
+    const wake = w.pendingStrikes[0];
+    expect(wake.radius).toBeCloseTo(145 * 1.45);
+    w.step(wake.fuse + 0.01, new Map());
+    expect(hero.hp).toBe(hp);
+    expect(hero.shove!.vy).toBeLessThan(0);
+  });
+
   it('starts either shared event on demand in an otherwise unscheduled world', () => {
     for (const kind of ['collapsingArena', 'telegraphRain'] as const) {
       const w = corruptWorld();
@@ -552,6 +580,15 @@ describe('readable shared strike footprints', () => {
       'warning',
       art,
     );
+    drawArenaStrike(
+      g,
+      { kind: 'burrow', contour, emergence: { count: 2, role: 'runner', appearance: 'hatchling' } },
+      at,
+      1,
+      0.7,
+      'warning',
+      art,
+    );
     drawArenaStrike(g, { kind: 'burrow', contour }, at, 1, 0.2, 'impact');
     drawArenaStrike(g, { kind: 'vent', contour }, at, 1, 0.45, 'warning');
     g.destroy();
@@ -582,17 +619,30 @@ describe('volcanic vents and swarm entrances', () => {
     w.step(0.03, new Map());
     expect(hero.hp).toBeLessThan(before[0]);
     expect(ally.hp).toBe(before[1]);
-    expect(w.terrain[0]).toMatchObject({ kind: 'magma', contour: strike.arenaMark!.contour });
+    expect(w.terrain[0].kind).toBe('magma');
+    expect(w.terrain[0].contour).toHaveLength(strike.arenaMark!.contour.length);
+    const startRadius = w.terrain[0].radius;
+    const startFlow = w.serialize().terrain[0].ventFlow!;
     const hotHp = hero.hp;
     w.step(0.5, new Map());
     expect(hero.hp).toBeLessThan(hotHp);
+    expect(w.terrain[0].radius).toBeGreaterThan(startRadius);
+    expect(w.serialize().terrain[0].ventFlow).toBeGreaterThan(startFlow);
     w.step(3.6, new Map());
     expect(w.terrain[0]).toMatchObject({ kind: 'ember', damagePerTick: 0 });
+    expect(w.terrain[0].radius).toBeCloseTo(strike.radius * 1.4);
+    expect(w.serialize().terrain[0].ventFlow).toBeUndefined();
     const coolHp = hero.hp;
     w.step(0.65, new Map());
     expect(hero.hp).toBe(coolHp);
     w.step(2.5, new Map());
     expect(w.terrain).toHaveLength(0);
+  });
+
+  it('assigns names and creatures by the lead encounter', () => {
+    expect(encounterBrood('dragon')).toEqual({ name: 'Brood Awakens', appearance: 'hatchling' });
+    expect(encounterBrood('lich')).toEqual({ name: 'Crypt Uprising', appearance: 'skeleton' });
+    expect(encounterBrood('troll')).toEqual({ name: 'Reinforcements' });
   });
 
   it('warns at separate swarm mouths and releases distinct packs in order', () => {
@@ -606,6 +656,7 @@ describe('volcanic vents and swarm entrances', () => {
     triggerCorruption(w, 'addSwarm');
     const [first, ...later] = w.pendingStrikes;
     expect(later).toHaveLength(2);
+    expect(w.events.some((e) => e.t === 'corruption' && e.name === 'Brood Awakens')).toBe(true);
     expect(w.serialize().telegraphs?.every((t) => t.arenaMark?.kind === 'burrow')).toBe(true);
     expect(w.adds).toHaveLength(0);
     expect(overlapsActiveTelegraph(first.pos, w.boss!, w.bosses, w.pendingStrikes, 8)).toBe(false);
@@ -616,7 +667,9 @@ describe('volcanic vents and swarm entrances', () => {
     w.step(first.fuse - 0.02, new Map());
     expect(w.adds).toHaveLength(0);
     w.step(0.03, new Map());
-    expect(w.adds.every((a) => a.swarmRole === 'runner' && a.appearance === 'skeleton')).toBe(true);
+    expect(w.adds.every((a) => a.swarmRole === 'runner' && a.appearance === 'hatchling')).toBe(
+      true,
+    );
     expect(w.adds).toHaveLength(first.arenaMark!.emergence!.count);
     expect(w.adds.every((a) => dist(a.pos, first.pos) < 35 && a.swarmEmergence! > 0)).toBe(true);
     w.step(1.1, new Map());
@@ -625,5 +678,32 @@ describe('volcanic vents and swarm entrances', () => {
     expect(w.adds).toHaveLength(5);
     expect(brute.hp).toBeGreaterThan(runner.hp);
     expect(brute.moveSpeed).toBeLessThan(runner.moveSpeed);
+    const g = new Graphics();
+    for (const add of w.serialize().adds) drawDragonHatchling(g, add, add.pos, 12, 1);
+    expect(g.context.instructions.length).toBeGreaterThan(40);
+    drawDragonHatchling(
+      g,
+      {
+        id: 9,
+        pos: { x: 0, y: 0 },
+        hp: 10,
+        maxHp: 10,
+        buffs: [],
+        swarmRole: 'brute',
+        swarmEmergence: 0.2,
+        skeletonMotion: { distance: 4, swing: 0.18, facing: Math.PI, moving: true },
+      },
+      { x: 0, y: 0 },
+      12,
+      1,
+    );
+    drawDragonHatchling(
+      g,
+      { id: 9, pos: { x: 0, y: 0 }, hp: 10, maxHp: 10, buffs: [] },
+      { x: 0, y: 0 },
+      12,
+      1,
+    );
+    g.destroy();
   });
 });

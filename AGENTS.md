@@ -432,3 +432,8 @@ first impact. Use the actual warning footprint for contact and AI. Review
 several in-motion frames at desktop and phone scale. Use textured material
 and movement that express the event; use boundary geometry to communicate
 contact. Keep a repeatable Event Lab trigger and document where to find it.
+
+When revamping an encounter, review the creatures that its shared
+reinforcement event brings in. Match their names, bodies, movement and
+entrances to the lead encounter. Apply the same review per boss when
+revamping the Splitting affix so the spawn fits the boss that summons it.

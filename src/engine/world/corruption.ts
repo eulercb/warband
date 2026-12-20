@@ -1,3 +1,4 @@
+import { encounterBrood } from '../content/encounterBrood';
 /**
  * Warband — mid-fight CORRUPTION events. PURE TS (operates on a World).
  *
@@ -56,7 +57,7 @@ const NAMES: Record<CorruptionKind, string> = {
   enrageSurge: 'Enrage Surge',
   telegraphRain: 'Riftshard Rain',
   healingRift: 'Healing Rift',
-  addSwarm: 'Add Swarm',
+  addSwarm: 'Reinforcements',
   ventEruption: 'Vent Eruption',
   collapsingArena: 'Collapsing Arena',
 };
@@ -156,7 +157,7 @@ function fireCorruption(world: World, def = pickKind(world)): void {
   world.events.push({
     t: 'corruption',
     kind: def.kind,
-    name: NAMES[def.kind],
+    name: def.kind === 'addSwarm' ? encounterBrood(world.monsterDef.id).name : NAMES[def.kind],
     pos: center,
     good: def.good,
   });
@@ -350,6 +351,7 @@ function addSwarm(world: World): void {
       break;
     }
   }
+  const { appearance } = encounterBrood(world.monsterDef.id);
   const count = addCount(world.scaling.playerCount) + CORRUPTION_SWARM_COUNT;
   sites.forEach(({ pos, angle }, i) => {
     const role = i === sites.length - 1 ? 'brute' : 'runner';
@@ -375,6 +377,7 @@ function addSwarm(world: World): void {
         contour,
         emergence: {
           role,
+          appearance,
           count: Math.floor(count / sites.length) + Number(i < count % sites.length),
         },
       },

@@ -181,7 +181,8 @@ function drawEmergingGround(
 ): void {
   const vent = mark.kind === 'vent';
   const brute = mark.emergence?.role === 'brute';
-  const color = vent ? 0xff9860 : brute ? 0xefbe72 : 0xacd5a6;
+  const brood = mark.emergence?.appearance === 'hatchling';
+  const color = vent ? 0xff9860 : brute ? 0xefbe72 : brood ? 0xe77952 : 0xacd5a6;
   const alpha = warning ? 0.37 + 0.44 * progress : 0.84 * (1 - progress);
   g.poly(points).fill({ color: vent ? 0x62342f : 0x292927, alpha });
   const texture = vent ? art['molten-crust'] : art['fracture-bed'];
@@ -189,7 +190,7 @@ function drawEmergingGround(
     g.poly(points).fill({
       texture,
       matrix: new Matrix(1.14, 0, 0, 1.24, progress * 0.18 - 0.08, -0.12),
-      color: vent ? 0xff9872 : brute ? 0xf7c496 : 0xb8d1a3,
+      color: vent ? 0xff9872 : brute ? 0xf7c496 : brood ? 0xf3a673 : 0xb8d1a3,
       alpha: alpha * (warning ? 0.48 + progress * 0.5 : 0.9),
     });
   if (!vent) {

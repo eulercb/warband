@@ -463,6 +463,8 @@ export const CORRUPTION_VENT_FUSE = 1.7;
 export const CORRUPTION_VENT_DAMAGE = 26;
 export const CORRUPTION_VENT_POOL_DURATION = 7;
 export const CORRUPTION_VENT_HOT_DURATION = 4;
+export const VENT_OVERFLOW_SCALE = 1.4;
+export const RIFT_WAKE_SCALE = 1.45;
 export const CORRUPTION_VENT_POOL_TICK = 12;
 /** Collapsing arena: ring radius, strike count and fuse. */
 export const CORRUPTION_COLLAPSE_COUNT = 8;
