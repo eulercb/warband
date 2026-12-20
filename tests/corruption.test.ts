@@ -482,7 +482,7 @@ describe('readable shared strike footprints', () => {
     w.obstacles = [];
     w.boss!.decisionTimer = 99;
     const hero = w.players[0];
-    hero.pos = { x: 660, y: 468 };
+    hero.pos = { x: 660, y: 458 };
     w.players[1].pos = { x: 900, y: 650 };
     const hp = hero.hp;
     w.addPendingStrike({

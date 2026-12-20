@@ -211,6 +211,7 @@ The hatchlings use folded wings, horns, alternating footfalls and a jaw
 strike. The hot edge follows the actual evolving contour.
 
 [Hatchlings](images/brood-hatchlings-detail.webp) ·
+[Brood in the arena](images/brood-brood.webp) ·
 [Overflowing fissures](images/brood-overflow.webp) ·
 [Cooled embers](images/brood-embers.webp)
 
