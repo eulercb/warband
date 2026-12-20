@@ -71,8 +71,8 @@ comparison method and evidence.
 
 | Order                                     | Development work                                                                                                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Now                                       | Playtest the Dragon’s chained sluice and the ember crossing it opens.                                                                                                                  |
-| Next                                      | Follow the [Ancient Dragon encounter plan](ANCIENT_DRAGON_ENCOUNTER_PLAN.md) through The Hoard Breaks, then the shared encounter effects.                                              |
+| Now                                       | Playtest The Hoard Breaks and the sluice diversion.                                                                                                                                    |
+| Next                                      | Follow the [Ancient Dragon encounter plan](ANCIENT_DRAGON_ENCOUNTER_PLAN.md) through the shared encounter effects and Dragon integration review.                                       |
 | Then                                      | [Boss and encounter revamp](BOSS_AND_ENCOUNTER_REVAMP.md). Revise bosses and arena- or boss-spawned summons as playable encounter slices, including their behavior, tells and visuals. |
 | After encounter revamp                    | Resume role, progression and reward tuning on the revised fights. Compare solo through four players, with meaningful challenge at every size.                                          |
 | After combat and encounter cues stabilize | Run a dedicated sound revamp for player casts and impacts, boss tells and phases, summon signals, arena ambience and hazards.                                                          |

@@ -64,15 +64,14 @@ banner label. It names the warning circles rather than what is falling.
   45 seconds per extra boss. When the chasm opens it advances the next
   Corruption beat to within 4 seconds. Later beats follow the accelerated
   Hardcore scheduler.
-- **Fault Vents.** The Dragon-led lair has a separate event. After 12 seconds
-  of combat, at or below 60% Dragon health, it waits for a recovery window and
-  room in the encounter schedule. Two separate lava banks near the party show
-  amber fissures, then erupt after 2 and 2.55 seconds for 32 base damage each.
-  The eruptions leave no new pools and occur once per fight. The two tells
-  leave a gap between them, and each unfinished vent fizzles if the Dragon
-  dies. Seeded terrain and party positions govern where they appear.
+- **The Hoard Breaks.** The Dragon-led lair triggers once in a clear grounded
+  recovery after 12 seconds, at or below 60% Dragon health. The 18-second event
+  sends two successive molten fronts down different seeded channels. Each
+  has a 3-second warning. Molten ground slows grounded heroes and deals 22
+  base terrain damage per half-second tick. The sluice can divert the first
+  front if its latch is hit before the first warning ends.
 
 [Corruption scheduler](../src/engine/world/corruption.ts) ·
 [Tuning constants](../src/engine/core/constants.ts) ·
 [Affix rolls](../src/engine/content/affixes.ts) ·
-[Dragon lair notes](ARENA_AND_CAMP_SEQUENCE.md#fault-vents)
+[Dragon lair notes](ARENA_AND_CAMP_SEQUENCE.md#the-hoard-breaks)

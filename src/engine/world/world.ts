@@ -424,7 +424,13 @@ import {
 } from '../combat/abilities';
 import type { BossAbilityDef } from '../content/monsters';
 import { stepCorruption, firstCorruptionDelay } from './corruption';
-import { queueFaultVents } from './dragonLair';
+import {
+  hoardReservesCorruption,
+  hoardFront,
+  startHoardBreaks,
+  stepHoardBreaks,
+  type HoardBreaks,
+} from './dragonLair';
 import { WALLING_SHAPES, overlapsActiveTelegraph } from './grammar';
 import { FAIR_TELEGRAPH_GAP } from '../core/constants';
 
@@ -698,7 +704,8 @@ export class World {
   dragonWaves: DragonWave[] = [];
   dragonHoard: NonNullable<Snapshot['dragonHoard']> = [];
   dragonSluice?: Snapshot['dragonSluice'];
-  private faultVentsFired = false;
+  private hoardBreaksFired = false;
+  hoardBreaks?: HoardBreaks;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
   /** Deadline warning marks already announced (seconds-remaining) — each fires once. */
@@ -1435,6 +1442,8 @@ export class World {
     updateCompanions(this, dt);
     this.updatePendingStrikes(dt);
     advanceDragonSluice(this, dt);
+    if (this.hoardBreaks && !stepHoardBreaks(this, this.hoardBreaks, dt))
+      this.hoardBreaks = undefined;
     this.updateTerrain(dt);
     this.checkDownedTransitions();
     expelRefugeOccupants(this);
@@ -1453,9 +1462,12 @@ export class World {
     this.updateAdds(dt);
     // Mid-fight corruption beats (host-gated) — may add pending strikes, zones,
     // adds or boss buffs that resolve on subsequent ticks.
-    if (this.corruptionEnabled) stepCorruption(this, dt);
-    if (!this.faultVentsFired && this.monsterDef.id === 'dragon')
-      this.faultVentsFired = queueFaultVents(this);
+    if (this.corruptionEnabled && (!this.hoardBreaks || !hoardReservesCorruption(this.hoardBreaks)))
+      stepCorruption(this, dt);
+    if (!this.hoardBreaksFired && this.monsterDef.id === 'dragon') {
+      this.hoardBreaks = startHoardBreaks(this);
+      this.hoardBreaksFired = !!this.hoardBreaks;
+    }
     // Hardcore kill-deadline warnings + closing-chasm escalation (items 21/24/27).
     this.stepDeadline(dt);
     decayThreat(this.players, dt);
@@ -3649,7 +3661,6 @@ export class World {
 
   /** Queue a telegraphed delayed strike (used by world/corruption.ts). */
   addPendingStrike(opts: {
-    faultVent?: true;
     dragonFireball?: PendingStrike['dragonFireball'];
     pos: Vec2;
     radius: number;
@@ -3662,7 +3673,6 @@ export class World {
     pull?: PendingStrike['pull'];
   }): void {
     this.pendingStrikes.push({
-      faultVent: opts.faultVent,
       dragonFireball: opts.dragonFireball,
       id: this.allocId(),
       pos: { ...opts.pos },
@@ -3682,7 +3692,6 @@ export class World {
     if (this.pendingStrikes.length === 0) return;
     const keep: PendingStrike[] = [];
     for (const s of this.pendingStrikes) {
-      if (s.faultVent && this.bosses[0].hp <= 0) continue;
       s.fuse -= dt;
       if (s.fuse > 0) {
         keep.push(s);
@@ -3754,23 +3763,6 @@ export class World {
     }
     // Flash the impact + optionally leave a lingering hazard (vent eruptions).
     this.events.push({ t: 'telegraph', pos: { ...s.pos }, shape: 'circle' });
-    if (s.faultVent) {
-      this.events.push({
-        t: 'skillArea',
-        sourceId: this.bosses[0].id,
-        side: 'boss',
-        color: 0xff913e,
-        area: {
-          kind: 'circle',
-          style: 'faultVent',
-          origin: { ...s.pos },
-          angle: 0,
-          range: 0,
-          radius: s.radius,
-          halfAngle: 0,
-        },
-      });
-    }
     if (s.leaveZone) {
       spawnZone(this, {
         kind: s.leaveZone.kind,
@@ -3792,7 +3784,6 @@ export class World {
    * clients can dodge the surge and read the incoming boss-vs-boss empower. */
   private worldTelegraphs(): Telegraph[] {
     const out: Telegraph[] = this.pendingStrikes.map((s) => ({
-      faultVent: s.faultVent,
       dragonFireball: !!s.dragonFireball,
       kind: 'circle',
       origin: { ...s.pos },
@@ -3928,6 +3919,7 @@ export class World {
     const usable = (id: string): boolean => {
       const ab = abilityById(def, id);
       if (!ab) return false;
+      if (id === 'takeFlight' && this.hoardBreaks && boss === this.bosses[0]) return false;
       if (boss.cooldowns[id] > 0) return false;
       if (ab.minHpFrac != null && hpFrac > ab.minHpFrac) return false;
       return true;
@@ -3946,7 +3938,11 @@ export class World {
   private bossDecide(boss: Boss, def: MonsterDef, target: Player | null): void {
     const f = boss.forethought;
     const predicted = f?.abilityId && abilityById(def, f.abilityId);
-    const valid = predicted && target && forethoughtLegal(this, boss, predicted.id);
+    const valid =
+      predicted &&
+      target &&
+      !(predicted.id === 'takeFlight' && this.hoardBreaks && boss === this.bosses[0]) &&
+      forethoughtLegal(this, boss, predicted.id);
     if (f?.abilityId && !valid) {
       closeForethought(boss);
       delete boss.forethought;
@@ -5212,6 +5208,7 @@ export class World {
       })),
       dragonHoard: this.dragonHoard.map((prop) => ({ ...prop, pos: { ...prop.pos } })),
       dragonSluice: this.dragonSluice && { ...this.dragonSluice },
+      hoardFront: this.hoardBreaks && hoardFront(this.hoardBreaks),
       dragonWaves: this.dragonWaves
         .filter((wave) => wave.age >= 0 && wave.boss.hp > 0)
         .map((wave) => dragonWaveView(this, wave)),

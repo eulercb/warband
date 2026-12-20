@@ -210,20 +210,14 @@ readable before adding any further environmental pressure.
 [Desktop capture](images/volcanic-lair-desktop.webp) ·
 [Phone capture](images/volcanic-lair-phone.webp)
 
-### Fault Vents
+### The Hoard Breaks
 
-The Ancient Dragon's first lair event draws from its seeded magma banks.
-During the first clear recovery after 12 seconds and at or below 60% health,
-two distinct banks crack and vent. Their separate fuses and spacing preserve
-a dry gap. The vent remains committed to its ground position and its warning
-matches the radius of the impact. Bots read the same pending strike geometry
-as the player-facing tell. Fault Vents uses the lair's health trigger, with
-separate scheduling from the shared Corruption roll.
+Two long seeded channels warn, flood and cool in succession. Hit the brass
+sluice latch before the first release to send that surge into a catch trench.
+The party can also walk out to a dry side of each lane and keep fighting.
+The last two seconds give melee heroes an opening while the Dragon is grounded.
 
 [Encounter event reference](ENCOUNTER_EVENTS.md)
-
-[Warning capture](images/fault-vents-warning.webp) ·
-[Impact capture](images/fault-vents-impact.webp)
 
 Live feedback rejected the two-vent pilot as too brief. The
 [Ancient Dragon encounter plan](ANCIENT_DRAGON_ENCOUNTER_PLAN.md) replaces it

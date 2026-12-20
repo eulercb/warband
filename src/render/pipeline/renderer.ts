@@ -1,3 +1,4 @@
+import { drawHoardCatch, drawHoardFront } from './hoardFrontVisual';
 import { drawDragonSluice, drawSluiceBed, drawSluiceChannel } from './dragonSluiceVisual';
 import { drawDragonHoard } from './dragonHoardVisual';
 import { dragonBreathOrigin } from '../../engine/content/dragonAttacks';
@@ -1303,6 +1304,16 @@ export class Renderer {
       );
       this.drawTiled(sluice.pos, 224, (screen) =>
         drawDragonSluice(g, sluice, screen, this.camera.scale, timeSec),
+      );
+    }
+    const front = state.hoardFront;
+    if (front?.phase === 'diverted' && sluice) {
+      this.drawTiled(sluice.pos, 124, (screen) =>
+        drawHoardCatch(g, sluice, screen, this.camera.scale, front.age),
+      );
+    } else if (front) {
+      this.drawTiled(front.origin, front.length + 90, (screen) =>
+        drawHoardFront(g, front, screen, this.camera.scale, timeSec),
       );
     }
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;

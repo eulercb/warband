@@ -1601,7 +1601,6 @@ export interface StationView {
  */
 export interface PendingStrike {
   dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction };
-  faultVent?: true;
   id: EntityId;
   pos: Vec2;
   radius: number;
@@ -1835,7 +1834,6 @@ export interface SkillArea {
     | 'drivingBreath'
     | 'dragonLanding'
     | 'hoardBreak'
-    | 'faultVent'
     | 'draconicScales'
     | 'fiendSiphon'
     | 'deepTentacle'
@@ -2143,6 +2141,17 @@ export interface HoardProp {
   state: 'sealed' | 'open' | 'spent';
 }
 
+export interface HoardFrontView {
+  id: EntityId;
+  origin: Vec2;
+  angle: number;
+  length: number;
+  index: 0 | 1;
+  phase: 'warning' | 'molten' | 'cooling' | 'diverted';
+  age: number;
+  contour: Vec2[];
+}
+
 export interface DragonSluice {
   terrainId: EntityId;
   pos: Vec2;
@@ -2170,7 +2179,6 @@ export interface Telegraph {
   dragonWarning?: 'tail' | 'landing' | 'gust';
   dragonLandingCore?: number;
   dragonFireball?: boolean;
-  faultVent?: true;
   /** Fractions of cone range visible between its two edges, including both endpoints. */
   waveReach?: number[];
   /** Attack shape whose rays can be intercepted by a projected guard. */
@@ -2490,6 +2498,7 @@ export interface Snapshot {
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
   dragonSluice?: DragonSluice;
+  hoardFront?: HoardFrontView;
   events: GameEvent[];
   /** Run seed — drives the renderer's procedural ground tiling (visual only). */
   seed: number;
@@ -2526,6 +2535,7 @@ export interface RenderState {
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
   dragonSluice?: DragonSluice;
+  hoardFront?: HoardFrontView;
   events: GameEvent[];
   seed: number;
   localPlayerId: EntityId | null;

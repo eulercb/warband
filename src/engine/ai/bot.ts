@@ -1,3 +1,4 @@
+import { hoardWarningEscape } from '../world/dragonLair';
 import {
   DRAGON_BREATH_SWEEP,
   dragonBreathContains,
@@ -452,6 +453,12 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
       flee = vadd(flee, escape);
       found = true;
     }
+  }
+
+  const fissure = !isFlying(bot) && hoardWarningEscape(world, bot.pos, bot.radius + 24);
+  if (fissure) {
+    flee = vadd(flee, fissure);
+    found = true;
   }
 
   for (const z of world.groundZones) {

@@ -1,59 +1,196 @@
-import { dist, wrapPos } from '../core/torus';
-import { coverClearance } from './coverGeometry';
+import { dist, pointInSegment, wrapPos } from '../core/torus';
+import { clamp } from '../core/math';
+import type { HoardFrontView, TerrainPatch, Vec2 } from '../core/types';
 import type { World } from './world';
+import { terrainEscape, terrainOverlaps } from './terrain';
 
-const FIRST_VENT_FUSE = 2;
-const SECOND_VENT_FUSE = 2.55;
-const VENT_RADIUS = 78;
-const VENT_DAMAGE = 32;
-const VENT_COLOR = 0xff913e;
+const WARNING = 3;
+const ARRIVAL = 5.2;
+const HOT_END = 7.2;
+const BEAT = 8;
+const END = 18;
+const WIDTH = 72;
 
-/** On the Dragon's first safe recovery below 60%, arm two different lava banks. */
-export function queueFaultVents(world: World): boolean {
+interface Channel {
+  id: number;
+  origin: Vec2;
+  angle: number;
+  length: number;
+}
+
+export interface HoardBreaks {
+  age: number;
+  lanes: [Channel, Channel];
+  diverted: boolean;
+  patch?: TerrainPatch;
+}
+
+function point(lane: Channel, along: number, across = 0): Vec2 {
+  const x = Math.cos(lane.angle);
+  const y = Math.sin(lane.angle);
+  return { x: x * along - y * across, y: y * along + x * across };
+}
+
+/** Shared local footprint, from the fissure to the current ragged edge. */
+export function hoardFrontContour(lane: Channel, length: number): Vec2[] {
+  return [
+    point(lane, 0, -WIDTH * 0.6),
+    point(lane, length * 0.23, -WIDTH * 0.93),
+    point(lane, length * 0.58, -WIDTH * 0.81),
+    point(lane, length * 0.85, -WIDTH),
+    point(lane, length * 0.96, -WIDTH * 0.71),
+    point(lane, length, -WIDTH * 0.21),
+    point(lane, length * 0.982, WIDTH * 0.39),
+    point(lane, length * 0.93, WIDTH * 0.81),
+    point(lane, length * 0.66, WIDTH * 0.91),
+    point(lane, length * 0.36, WIDTH),
+    point(lane, length * 0.12, WIDTH * 0.76),
+    point(lane, 0, WIDTH * 0.49),
+  ];
+}
+
+export function startHoardBreaks(world: World): HoardBreaks | undefined {
   const dragon = world.bosses[0];
   if (dragon?.monsterId !== 'dragon' || dragon.hp <= 0 || dragon.hp > dragon.maxHp * 0.6)
-    return false;
-  if (world.elapsed < 12 || dragon.action.kind !== 'recover' || world.pendingStrikes.length > 0)
-    return false;
-  if (world.corruptionEnabled && world.corruptionTimer < SECOND_VENT_FUSE + 1) return false;
+    return undefined;
+  if (world.elapsed < 12 || dragon.action.kind !== 'recover' || world.pendingStrikes.length)
+    return undefined;
+  if (dragon.dragonLandingPending || world.dragonWaves.length) return undefined;
+  if (world.corruptionEnabled && world.corruptionTimer < 4) return undefined;
   if (world.bosses.some((boss) => boss.hp > 0 && ['windup', 'channel'].includes(boss.action.kind)))
-    return false;
-
+    return undefined;
   const heroes = world.players.filter((player) => player.state === 'alive');
-  if (!heroes.length) return false;
+  if (!heroes.length) return undefined;
   const banks = world.terrain
     .filter((patch) => patch.kind === 'magma' && patch.contour)
-    .flatMap((patch) =>
-      patch.contour!.map((point) => {
-        const pos = wrapPos({ x: patch.pos.x + point.x, y: patch.pos.y + point.y });
-        const distance = Math.min(...heroes.map((hero) => dist(hero.pos, pos)));
-        return { patch, pos, distance };
-      }),
-    )
-    .filter(({ pos }) =>
-      world.obstacles.every((cover) => coverClearance(cover, pos) > VENT_RADIUS + 18),
-    )
-    .sort((a, b) => a.distance - b.distance);
-  const first = banks[0];
-  if (!first) return false;
-  const second = banks.find(
-    (bank) => bank.patch !== first.patch && dist(bank.pos, first.pos) > 2 * VENT_RADIUS + 48,
-  );
-  if (!second) return false;
+    .sort(
+      (a, b) =>
+        Math.min(...heroes.map((h) => dist(h.pos, a.pos))) -
+        Math.min(...heroes.map((h) => dist(h.pos, b.pos))),
+    );
+  const lanes: Channel[] = [];
+  for (const bank of banks) {
+    for (let i = 0; i < 12; i++) {
+      const angle = (bank.variant ?? bank.id) * 2.399963 + (i * Math.PI) / 6;
+      const origin = wrapPos({
+        x: bank.pos.x + Math.cos(angle) * 36,
+        y: bank.pos.y + Math.sin(angle) * 36,
+      });
+      if (lanes.some((lane) => dist(lane.origin, origin) < 300)) continue;
+      const lane = { id: bank.id, origin, angle, length: 438 };
+      const offset = point(lane, lane.length);
+      const end = wrapPos({ x: origin.x + offset.x, y: origin.y + offset.y });
+      const blocks = world.obstacles.some((rock) =>
+        pointInSegment(rock.pos, origin, end, rock.radius + WIDTH + 16),
+      );
+      const overlaps = world.terrain.some(
+        (patch) =>
+          patch !== bank && pointInSegment(patch.pos, origin, end, patch.radius + WIDTH + 12),
+      );
+      if (blocks || overlaps) continue;
+      const openSide = [145, 275, 380].every((along) =>
+        [-1, 1].some((side) => {
+          const offset = point(lane, along, 102 * side);
+          const exit = wrapPos({ x: origin.x + offset.x, y: origin.y + offset.y });
+          return (
+            world.obstacles.every((rock) => dist(rock.pos, exit) > rock.radius + 18) &&
+            world.terrain.every((patch) => !terrainOverlaps(patch, exit, 18))
+          );
+        }),
+      );
+      if (!openSide) continue;
+      lanes.push(lane);
+      break;
+    }
+  }
+  if (lanes.length < 2) return undefined;
+  world.events.push({ t: 'lairEvent', name: 'The Hoard Breaks', pos: { ...lanes[0].origin } });
+  return { age: 0, lanes: [lanes[0], lanes[1]], diverted: false };
+}
 
-  world.events.push({ t: 'lairEvent', name: 'Fault Vents', pos: { ...first.pos } });
-  for (const [bank, fuse] of [
-    [first, FIRST_VENT_FUSE],
-    [second, SECOND_VENT_FUSE],
-  ] as const) {
-    world.addPendingStrike({
-      pos: bank.pos,
-      radius: VENT_RADIUS,
-      fuse,
-      damage: VENT_DAMAGE * world.bossDamageScalar(),
-      color: VENT_COLOR,
-      faultVent: true,
+export function hoardFront(event: HoardBreaks): HoardFrontView | undefined {
+  if (event.age >= 2 * BEAT) return undefined;
+  const index = Number(event.age >= BEAT) as 0 | 1;
+  const lane = event.lanes[index];
+  const age = event.age - index * BEAT;
+  const phase =
+    age < WARNING
+      ? 'warning'
+      : index === 0 && event.diverted
+        ? 'diverted'
+        : age < HOT_END
+          ? 'molten'
+          : 'cooling';
+  const length =
+    phase === 'molten'
+      ? lane.length * clamp((age - WARNING) / (ARRIVAL - WARNING), 0.02, 1)
+      : lane.length;
+  return { ...lane, index, phase, age, length, contour: hoardFrontContour(lane, length) };
+}
+
+export function stepHoardBreaks(world: World, event: HoardBreaks, dt: number): boolean {
+  const dragon = world.bosses[0];
+  const wasWarning = event.age < WARNING;
+  event.age += dt;
+  if (wasWarning && event.age >= WARNING && world.dragonSluice?.remaining != null) {
+    event.diverted = true;
+    world.events.push({
+      t: 'lairEvent',
+      name: 'First surge diverted',
+      pos: { ...world.dragonSluice.pos },
     });
   }
-  return true;
+  const alive = dragon.hp > 0;
+  const view = alive && hoardFront(event);
+  if (view && view.phase === 'molten') {
+    if (!event.patch) {
+      event.patch = {
+        id: world.allocId(),
+        kind: 'magma',
+        pos: view.origin,
+        radius: view.length + WIDTH,
+        tickAccum: 0,
+        damagePerTick: 22 * world.bossDamageScalar(),
+        slowMult: 0.8,
+        slowDuration: 0.3,
+      };
+      world.terrain.push(event.patch);
+    }
+    event.patch.radius = view.length + WIDTH;
+    event.patch.contour = view.contour;
+  } else if (event.patch) {
+    const patch = event.patch;
+    world.terrain = world.terrain.filter((terrain) => terrain !== patch);
+    event.patch = undefined;
+  }
+  if (alive && event.age >= 2 * BEAT) {
+    // Give melee a short opening once any already-committed attack resolves.
+    dragon.decisionTimer = Math.max(dragon.decisionTimer, Math.min(2, END - event.age));
+  }
+  return alive && event.age < END;
+}
+
+export function hoardWarningEscape(world: World, pos: Vec2, margin: number): Vec2 | null {
+  const front = world.hoardBreaks && hoardFront(world.hoardBreaks);
+  if (!front || front.phase !== 'warning') return null;
+  return terrainEscape(
+    {
+      id: front.id,
+      kind: 'magma',
+      pos: front.origin,
+      radius: front.length + WIDTH,
+      contour: front.contour,
+      tickAccum: 0,
+      damagePerTick: 0,
+      slowMult: 1,
+      slowDuration: 0,
+    },
+    pos,
+    margin,
+  );
+}
+
+/** Leave shared encounters a window between the announced releases. */
+export function hoardReservesCorruption(event: HoardBreaks): boolean {
+  return event.age < 3.6 || (event.age >= 6 && event.age < 11.6);
 }
