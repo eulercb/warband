@@ -1,3 +1,4 @@
+import { applyImpulse } from '../combat/abilities';
 import { collectHoardDraughts, generateDragonHoard } from './dragonHoard';
 import { advanceDragonSluice, placeDragonSluice, strikeDragonProps } from './dragonSluice';
 import {
@@ -3696,16 +3697,16 @@ export class World {
 
   private updatePendingStrikes(dt: number): void {
     if (this.pendingStrikes.length === 0) return;
-    const keep: PendingStrike[] = [];
-    for (const s of this.pendingStrikes) {
+    const ready = this.pendingStrikes;
+    this.pendingStrikes = [];
+    for (const s of ready) {
       s.fuse -= dt;
       if (s.fuse > 0) {
-        keep.push(s);
+        this.pendingStrikes.push(s);
         continue;
       }
       this.detonateStrike(s);
     }
-    this.pendingStrikes = keep;
   }
 
   private detonateStrike(s: PendingStrike): void {
@@ -3735,7 +3736,8 @@ export class World {
     }
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
-      if (s.arenaMark?.kind === 'collapse' && isFlying(p)) continue;
+      const mark = s.arenaMark?.kind;
+      if ((mark === 'collapse' || mark === 'aftershock') && isFlying(p)) continue;
       const hit = s.arenaMark
         ? terrainOverlaps(
             { pos: s.pos, radius: s.radius, contour: s.arenaMark.contour },
@@ -3745,6 +3747,8 @@ export class World {
         : dist(p.pos, s.pos) <= s.radius + p.radius;
       if (hit) {
         if (s.damage > 0) damagePlayer(this, p, s.damage);
+        if (mark === 'aftershock' && !hasBuff(p, 'invuln'))
+          applyImpulse(this, p, sub(p.pos, s.pos), 86);
         if (s.slowMult != null && s.slowMult < 1) {
           applyBuff(p, makeBuff('moveSpeed', s.slowMult, s.slowDuration ?? 2, 'strikeSlow'));
         }
@@ -3803,6 +3807,21 @@ export class World {
           damagePerTick: 0,
           slowMult: 0.68,
           slowDuration: 0.3,
+        });
+      }
+      if (s.arenaMark.followup) {
+        const collapse = s.arenaMark.kind === 'collapse';
+        this.addPendingStrike({
+          pos: s.pos,
+          radius: s.radius,
+          fuse: collapse ? 1.4 : 1.8,
+          damage: collapse ? s.damage * 0.25 : 0,
+          color: s.color,
+          arenaMark: {
+            kind: collapse ? 'aftershock' : 'riftwake',
+            contour: s.arenaMark.contour,
+          },
+          ...(collapse ? {} : { pull: { strength: 90, lethalRadius: 0, lethalDamage: 0 } }),
         });
       }
     } else this.events.push({ t: 'telegraph', pos: { ...s.pos }, shape: 'circle' });

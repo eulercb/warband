@@ -127,6 +127,10 @@ const ARENA_ART = [
   'death-fog',
   'basalt-floor',
   'molten-crust',
+  'rift-crystal',
+  'rift-scour',
+  'rift-tear',
+  'fracture-bed',
 ] as const;
 type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 
@@ -211,6 +215,7 @@ export class Renderer {
       this.materialLayer,
       materialTextures,
       this.fieldMaterialLayer,
+      arenaArt,
     );
     this.balloons = new Balloons();
     // Shared dynamic-light buffer. Every lit rig mesh — and every lit sprite body
@@ -1305,6 +1310,7 @@ export class Renderer {
             this.camera.scale,
             dissolve,
             'rubble',
+            this.arenaArt,
           );
         } else drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
       });

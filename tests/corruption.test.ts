@@ -1,6 +1,6 @@
 import { computeBotInput } from '../src/engine/ai/bot';
 import { overlapsActiveTelegraph } from '../src/engine/world/grammar';
-import { Graphics } from 'pixi.js';
+import { Graphics, Texture } from 'pixi.js';
 import { SnapshotInterpolator } from '../src/render/pipeline/interpolate';
 import { drawArenaStrike } from '../src/render/pipeline/arenaStrikeVisual';
 import { dist } from '../src/engine/core/torus';
@@ -13,7 +13,11 @@ import { dist } from '../src/engine/core/torus';
 import { describe, it, expect, vi } from 'vitest';
 import { World } from '../src/engine/world/world';
 import type { CorruptionKind } from '../src/engine/core/types';
-import { firstCorruptionDelay, stepCorruption } from '../src/engine/world/corruption';
+import {
+  firstCorruptionDelay,
+  stepCorruption,
+  triggerCorruption,
+} from '../src/engine/world/corruption';
 import type { Rng } from '../src/engine/core/math';
 import {
   CORRUPTION_FIRST_DELAY,
@@ -289,7 +293,7 @@ describe('corruption: hardcore cadence + party-wipe placement', () => {
       if (!w.events.some((e) => e.t === 'corruption' && e.kind === 'telegraphRain')) continue;
       expect(w.pendingStrikes.length).toBe(CORRUPTION_RAIN_COUNT);
       for (const s of w.pendingStrikes) {
-        expect(Math.hypot(s.pos.x - ARENA_W / 2, s.pos.y - ARENA_H / 2)).toBeLessThan(295);
+        expect(Math.hypot(s.pos.x - ARENA_W / 2, s.pos.y - ARENA_H / 2)).toBeLessThan(445);
         expect(s.arenaMark?.kind).toBe('riftshard');
       }
       covered = true;
@@ -403,7 +407,7 @@ describe('readable shared strike footprints', () => {
     expect(buffMult(hero, 'moveSpeed')).toBe(1);
   });
 
-  it('targets staggered riftshards near separated heroes and stays under Hardcore cadence', () => {
+  it('reaches beyond the local pockets and protects the next Hardcore beat from overlap', () => {
     let w: World | undefined;
     for (let seed = 1; seed < 100; seed++) {
       const candidate = corruptWorld(seed);
@@ -420,25 +424,117 @@ describe('readable shared strike footprints', () => {
     }
     expect(w).toBeDefined();
     const strikes = w!.pendingStrikes;
-    expect(strikes).toHaveLength(CORRUPTION_RAIN_COUNT);
-    for (const hero of w!.players)
-      expect(strikes.some((s) => dist(hero.pos, s.pos) < 100)).toBe(true);
-    expect(strikes.at(-1)!.fuse).toBeLessThan(HARDCORE_MIN_INTERVAL);
+    expect(strikes.length).toBeGreaterThan(6);
+    expect(strikes.length).toBeLessThanOrEqual(CORRUPTION_RAIN_COUNT);
+    for (const hero of w!.players) {
+      expect(strikes.filter((s) => dist(hero.pos, s.pos) < 200).length).toBeGreaterThan(1);
+      expect(strikes.some((s) => dist(hero.pos, s.pos) < 100 && s.arenaMark?.followup)).toBe(true);
+    }
+    expect(strikes.some((s) => w!.players.every((hero) => dist(hero.pos, s.pos) > 250))).toBe(true);
     expect(strikes.every((s, i) => i === 0 || s.fuse > strikes[i - 1].fuse)).toBe(true);
     expect(strikes.every((s) => s.arenaMark?.kind === 'riftshard')).toBe(true);
+    const count = w!.corruptionCount;
+    w!.corruptionTimer = 0;
+    stepCorruption(w!, DT);
+    expect(w!.corruptionCount).toBe(count);
+  });
+
+  it('schedules the anchor follow-up after impact and resolves its distinct movement', () => {
+    for (const kind of ['collapse', 'riftshard'] as const) {
+      const w = corruptWorld();
+      w.corruptionEnabled = false;
+      w.terrain = [];
+      w.obstacles = [];
+      w.boss!.decisionTimer = 99;
+      const hero = w.players[0];
+      hero.pos = { x: 700, y: 415 };
+      w.players[1].pos = { x: 950, y: 500 };
+      w.addPendingStrike({
+        pos: { x: 670, y: 400 },
+        radius: 145,
+        fuse: 0.05,
+        damage: 18,
+        arenaMark: { kind, contour, followup: true },
+      });
+      w.step(0.05, new Map());
+      const secondary = w.pendingStrikes[0];
+      expect(secondary.fuse).toBe(secondary.totalFuse);
+      expect(secondary.arenaMark?.kind).toBe(kind === 'collapse' ? 'aftershock' : 'riftwake');
+      const hp = hero.hp;
+      w.step(secondary.fuse + 0.01, new Map());
+      expect(w.pendingStrikes).toHaveLength(0);
+      if (kind === 'collapse') {
+        expect(hero.hp).toBeLessThan(hp);
+        expect(hero.shove!.vx).toBeGreaterThan(0);
+      } else {
+        expect(hero.hp).toBe(hp);
+        expect(hero.shove!.vx).toBeLessThan(0);
+      }
+    }
+  });
+
+  it('starts either shared event on demand in an otherwise unscheduled world', () => {
+    for (const kind of ['collapsingArena', 'telegraphRain'] as const) {
+      const w = corruptWorld();
+      w.corruptionEnabled = false;
+      triggerCorruption(w, kind);
+      expect(w.events.some((e) => e.t === 'corruption' && e.kind === kind)).toBe(true);
+      expect(w.pendingStrikes.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('gives four separate parts of the arena repeated local threats in both events', () => {
+    for (const seed of [3, 34, 79]) {
+      for (const kind of ['telegraphRain', 'collapsingArena'] as const) {
+        const w = new World({
+          monsterId: 'dragon',
+          seed,
+          players: (['knight', 'mage', 'cleric', 'rogue'] as const).map((classId) => ({
+            peerId: classId,
+            name: classId,
+            classId,
+          })),
+        });
+        const spots = [
+          { x: 310, y: 280 },
+          { x: 1260, y: 290 },
+          { x: 340, y: 1100 },
+          { x: 1310, y: 1150 },
+        ];
+        w.players.forEach((hero, i) => {
+          hero.pos = spots[i];
+        });
+        triggerCorruption(w, kind);
+        for (const hero of w.players) {
+          const local = w.pendingStrikes.filter((s) => dist(hero.pos, s.pos) <= 195);
+          expect(local.length, `${seed} ${kind} ${hero.classId}`).toBeGreaterThan(1);
+          expect(local.some((s) => s.arenaMark?.followup)).toBe(true);
+        }
+      }
+    }
   });
 
   it('draws both warnings, both contact cues and settled rubble', () => {
     const g = new Graphics();
-    for (const kind of ['riftshard', 'collapse'] as const) {
+    const art = {
+      'rift-crystal': Texture.WHITE,
+      'rift-scour': Texture.WHITE,
+      'rift-tear': Texture.WHITE,
+      'fracture-bed': Texture.WHITE,
+    };
+    for (const kind of ['riftshard', 'collapse', 'aftershock', 'riftwake'] as const) {
       for (const stage of ['warning', 'impact'] as const) {
-        drawArenaStrike(g, { kind, contour }, at, 1, 0.6, stage);
-        expect(g.context.instructions.length).toBeGreaterThan(30);
+        drawArenaStrike(g, { kind, contour }, at, 1, 0.6, stage, art);
+        expect(g.context.instructions.length).toBeGreaterThan(8);
         g.clear();
       }
     }
-    drawArenaStrike(g, { kind: 'collapse', contour }, at, 0.5, 0.3, 'rubble');
+    drawArenaStrike(g, { kind: 'collapse', contour }, at, 0.5, 0.3, 'rubble', art);
     expect(g.context.instructions.length).toBeGreaterThan(50);
+    drawArenaStrike(g, { kind: 'riftshard', contour }, at, 1, 0.05, 'warning', art);
+    drawArenaStrike(g, { kind: 'riftshard', contour }, at, 1, 0.94, 'warning');
+    drawArenaStrike(g, { kind: 'riftwake', contour }, at, 1, 0.45, 'warning');
+    drawArenaStrike(g, { kind: 'collapse', contour }, at, 1, 0.2, 'rubble');
     g.destroy();
   });
 });

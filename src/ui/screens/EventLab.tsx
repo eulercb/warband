@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from 'react';
+import { SIM_DT } from '../../engine/core/constants';
+import type { CorruptionKind } from '../../engine/core/types';
+import { triggerCorruption } from '../../engine/world/corruption';
+import { World } from '../../engine/world/world';
+import { InputManager } from '../../input/input';
+import { Renderer } from '../../render/pipeline/renderer';
+import TouchControls from '../game/TouchControls';
+import { hudSet } from '../state/hudStore';
+import { useStore } from '../state/store';
+
+const PEER = 'event-lab:hero';
+type LabEvent = Extract<CorruptionKind, 'collapsingArena' | 'telegraphRain'>;
+const LABELS: Record<LabEvent, string> = {
+  collapsingArena: 'Collapsing Arena',
+  telegraphRain: 'Riftshard Rain',
+};
+
+export default function EventLab() {
+  const mount = useRef<HTMLDivElement>(null);
+  const action = useRef<LabEvent | 'reset' | 'reseed' | null>(null);
+  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState('Loading arena…');
+  const [hp, setHp] = useState(100);
+
+  useEffect(() => {
+    const container = mount.current;
+    if (!container) return;
+    let stopped = false;
+    let renderer: Renderer | undefined;
+    let input: InputManager | undefined;
+    let raf = 0;
+    let seq = 0;
+    let acc = 0;
+    let last = 0;
+    let seed = 34;
+    const { localClass, localName } = useStore.getState();
+    const makeWorld = () => {
+      const world = new World({
+        seed,
+        monsterId: 'dragon',
+        players: [{ peerId: PEER, classId: localClass, name: localName || 'Hero' }],
+      });
+      const boss = world.boss!;
+      boss.decisionTimer = 10_000;
+      boss.moveSpeed = 0;
+      return world;
+    };
+    let world = makeWorld();
+    hudSet({ classId: localClass });
+    const preset = new URLSearchParams(location.search).get('eventLab');
+    if (preset === 'collapse' || preset === 'rain')
+      action.current = preset === 'collapse' ? 'collapsingArena' : 'telegraphRain';
+
+    void Renderer.create(container, world.arena)
+      .then((view) => {
+        if (stopped) {
+          view.dispose();
+          return;
+        }
+        renderer = view;
+        const controls = new InputManager(view.app.canvas);
+        input = controls;
+        setReady(true);
+        setStatus('Choose an event to start its warning.');
+        const frame = (time: number) => {
+          acc += last ? Math.min((time - last) / 1000, 0.15) : SIM_DT;
+          last = time;
+          const queued = action.current;
+          action.current = null;
+          if (queued === 'reset' || queued === 'reseed') {
+            if (queued === 'reseed') seed++;
+            world = makeWorld();
+            setStatus(`Arena seed ${seed}. Choose an event.`);
+          } else if (queued) {
+            if (world.finished || world.pendingStrikes.some((strike) => strike.arenaMark))
+              world = makeWorld();
+            triggerCorruption(world, queued);
+            setStatus(LABELS[queued]);
+            view.render(world.toRenderState(world.players[0].id));
+          }
+          const hero = world.players[0];
+          const sampled = controls.sample(view.worldToScreen(hero.pos));
+          const events = [];
+          while (acc >= SIM_DT) {
+            world.step(SIM_DT, new Map([[PEER, { ...sampled, seq: ++seq }]]));
+            events.push(...world.events);
+            acc -= SIM_DT;
+          }
+          const state = world.toRenderState(hero.id);
+          state.events = events;
+          view.render(state);
+          setHp(Math.round((100 * hero.hp) / hero.maxHp));
+          raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+      })
+      .catch(() => {
+        if (!stopped) setStatus('The arena could not load. Reload to try again.');
+      });
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      input?.dispose();
+      renderer?.dispose();
+    };
+  }, []);
+
+  return (
+    <div className="wb-playground-root">
+      <div ref={mount} className="wb-playground-canvas" />
+      <div
+        className="wb-panel"
+        style={{
+          position: 'absolute',
+          top: 12,
+          left: 12,
+          maxWidth: 'min(510px, calc(100% - 24px))',
+          zIndex: 2,
+        }}
+      >
+        <h1 className="wb-title">Event Lab</h1>
+        <div className="wb-menu-actions">
+          <button
+            className="wb-btn wb-btn-primary"
+            disabled={!ready}
+            onClick={() => {
+              action.current = 'collapsingArena';
+            }}
+          >
+            Collapsing Arena
+          </button>
+          <button
+            className="wb-btn wb-btn-primary"
+            disabled={!ready}
+            onClick={() => {
+              action.current = 'telegraphRain';
+            }}
+          >
+            Riftshard Rain
+          </button>
+        </div>
+        <div className="wb-menu-secondary">
+          <button
+            className="wb-btn wb-btn-ghost"
+            disabled={!ready}
+            onClick={() => {
+              action.current = 'reset';
+            }}
+          >
+            Reset
+          </button>
+          <button
+            className="wb-btn wb-btn-ghost"
+            disabled={!ready}
+            onClick={() => {
+              action.current = 'reseed';
+            }}
+          >
+            New layout
+          </button>
+          <a className="wb-btn wb-btn-ghost" href={import.meta.env.BASE_URL}>
+            Back to camp
+          </a>
+        </div>
+        <div role="status">
+          {status} · {hp}% health
+        </div>
+      </div>
+      <TouchControls />
+    </div>
+  );
+}

@@ -481,7 +481,8 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
   for (const strike of world.pendingStrikes) {
     if (strike.fuse > strike.totalFuse * (0.25 + p.smart * 0.75)) continue;
     if (strike.arenaMark) {
-      if (strike.arenaMark.kind === 'collapse' && isFlying(bot)) continue;
+      const kind = strike.arenaMark.kind;
+      if ((kind === 'collapse' || kind === 'aftershock') && isFlying(bot)) continue;
       const escape = terrainEscape(
         { pos: strike.pos, radius: strike.radius, contour: strike.arenaMark.contour },
         bot.pos,
