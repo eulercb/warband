@@ -1044,6 +1044,19 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
+    for (const boss of state.bosses) {
+      if (boss.corruptionSurge)
+        this.fx.drawCorruptionSurge(
+          this.fxLayer,
+          this.camera,
+          boss.pos,
+          getMonster(boss.monsterId).radius,
+          boss.corruptionSurge,
+          boss.facing,
+          now / 1000,
+          this.rigs.bossElevation(boss.id),
+        );
+    }
     for (const patch of state.terrain) {
       if (patch.ventFlow != null && patch.contour)
         this.fx.drawVentOverflow(
@@ -1052,6 +1065,14 @@ export class Renderer {
           patch.pos,
           patch.contour,
           patch.ventFlow,
+          now / 1000,
+        );
+      if (patch.ventCooling != null)
+        this.fx.drawVentCooling(
+          this.camera,
+          patch.pos,
+          patch.radius,
+          patch.ventCooling,
           now / 1000,
         );
     }

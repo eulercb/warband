@@ -13,13 +13,15 @@ import { useStore } from '../state/store';
 const PEER = 'event-lab:hero';
 type LabEvent = Extract<
   CorruptionKind,
-  'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm'
+  'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
 >;
 const LABELS: Record<LabEvent, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
   ventEruption: 'Vent Eruption',
   addSwarm: encounterBrood('dragon').name,
+  enrageSurge: 'Enrage Surge',
+  healingRift: 'Healing Rift',
 };
 
 export default function EventLab() {
@@ -60,6 +62,8 @@ export default function EventLab() {
       rain: 'telegraphRain',
       vents: 'ventEruption',
       swarm: 'addSwarm',
+      surge: 'enrageSurge',
+      heal: 'healingRift',
     };
     if (preset && Object.hasOwn(presets, preset)) action.current = presets[preset];
 
@@ -86,6 +90,10 @@ export default function EventLab() {
           } else if (queued) {
             if (world.finished || world.pendingStrikes.some((strike) => strike.arenaMark))
               world = makeWorld();
+            if (queued === 'healingRift') {
+              const hero = world.players[0];
+              hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
+            }
             triggerCorruption(world, queued);
             setStatus(LABELS[queued]);
             view.render(world.toRenderState(world.players[0].id));

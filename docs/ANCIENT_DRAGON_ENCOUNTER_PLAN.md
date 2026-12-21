@@ -113,8 +113,8 @@ for a later lair pass.
 | Vent Eruption     | Staggered fissures fill their warning footprints with magma, then keep overflowing. The full footprint cools into slowing embers.                                                                                                                                                                                                                |
 | Collapsing Arena  | Collapsing spans now leave seven seconds of visible, traversable rubble with a movement cost and a checked short-side exit.                                                                                                                                                                                                                      |
 | Reinforcements    | Announced mouths release fast runners followed by a tougher pack. Seeded placement finds flanking approaches and stays clear of cover and existing hazards.                                                                                                                                                                                      |
-| Enrage Surge      | Show buildup, movement and dissipation on the actual empowered bosses. Match the cue to the buff lifetime.                                                                                                                                                                                                                                       |
-| Healing Rift      | Give it a persistent visual source and readable edges while allowing scattered teammates to reach it. Match the effect to healing ticks.                                                                                                                                                                                                         |
+| Enrage Surge      | Every living boss gathers energy before the surge. The aura travels with the boss and dissipates with its buff.                                                                                                                                                                                                                                  |
+| Healing Rift      | An animated recovery source reaches each separated group through distinct placements. Actual heal ticks carry energy to their recipients.                                                                                                                                                                                                        |
 | Affixes           | Cover Vampiric, Frenzied, Splitting, Volatile, Molten, Warding, Accelerating, Teleporting, Overcharged and Barbed. Use actual state and delivery. For instance, draw Vampiric on healing, Volatile on contact, Molten from movement, Warding for the live mitigation window and Barbed as an immediate discharge unless it gains a real buildup. |
 | Terrain surges    | Give Tide, Bloodmire, Brimstone and Abyss their own inward motion and consequences. Keep the visible pull footprint, lethal core, safe edge and bot response in agreement.                                                                                                                                                                       |
 | Other shared cues | Verify mixed-boss bonds and the Hardcore deadline in the layered presentation, including which part of the floor is safe and how long it stays safe.                                                                                                                                                                                             |
@@ -219,6 +219,21 @@ Riftshard Rain uses a wider afterlight footprint than its damaging impact.
 Before revamping Splitting, review what each boss would summon. A dragon
 could raise its brood, while a necromancer could raise its own dead.
 Give those creatures fitting silhouettes, movement and arrival cues.
+
+### Surge, recovery and encounter follow-up
+
+Enrage Surge now telegraphs its pressure window. Healing Rift splits into
+separate recovery sources when the party spreads out. Astra 6.3 Medium
+reviewed the material reuse for the buildup, vent steam and healing
+transfer. The vent keeps its full overflow footprint through the cooldown.
+Hatchlings use the heading of their real ground travel and turn through a
+continuous arc on delayed peers.
+
+[Surge buildup](images/shared-surge-rift-windup.webp) ·
+[Empowered Dragon](images/shared-surge-rift-active.webp) ·
+[Healing Rift](images/shared-surge-rift-healing.webp) ·
+[Cooling vents](images/shared-surge-rift-steam.webp) ·
+[Hatchlings turning](images/shared-surge-rift-turn.webp)
 
 ## Dragon lair checkpoint before moving to the next encounter
 

@@ -430,7 +430,7 @@ import {
   stepShove,
 } from '../combat/abilities';
 import type { BossAbilityDef } from '../content/monsters';
-import { stepCorruption, firstCorruptionDelay } from './corruption';
+import { advanceCorruptionSurge, stepCorruption, firstCorruptionDelay } from './corruption';
 import {
   hoardReservesCorruption,
   hoardFront,
@@ -706,6 +706,7 @@ export class World {
   hardcoreDeadline = Infinity;
   /** Seconds until the next corruption beat fires (see world/corruption.ts). */
   corruptionTimer = 0;
+  corruptionSurgeWindup = 0;
   /** How many corruption beats have fired (drives variety / anti-repeat). */
   corruptionCount = 0;
   dragonWaves: DragonWave[] = [];
@@ -1462,6 +1463,7 @@ export class World {
       this.applyVampiric(wave.boss, stepDragonWave(this, wave, dt));
       return wave.boss.hp > 0 && wave.age < wave.duration + 0.14;
     });
+    advanceCorruptionSurge(this, dt);
     this.updateBosses(dt);
     // Boss-vs-boss synergy (twin/N-boss packs): a telegraphed bond that empowers
     // or wards a wounded partner. Inert for a lone boss (guards on pack size).
@@ -2971,7 +2973,7 @@ export class World {
         if (dist(z.pos, p.pos) <= z.radius + p.radius) {
           // heal via combat.healPlayer for stats/threat
           const missing = Math.max(0, p.maxHp - p.hp) + (p.faithWound?.amount ?? 0);
-          healPlayer(this, owner, p, z.healPerTick);
+          healPlayer(this, owner, p, z.healPerTick, false, z.healingRift ? z.pos : undefined);
           if (z.overflowShield && owner?.state === 'alive')
             grantAbsorption(p, Math.max(0, z.healPerTick - missing), OVERFLOW_SECONDS, true);
         }
@@ -3032,7 +3034,7 @@ export class World {
         (patch) => patch.expiresAt == null || patch.expiresAt > this.elapsed,
       );
     for (const patch of this.terrain) {
-      if (patch.vent) {
+      if (patch.vent && patch.kind === 'magma') {
         const progress = clamp(
           1 - (patch.vent.hotUntil - this.elapsed) / CORRUPTION_VENT_HOT_DURATION,
           0,
@@ -3046,7 +3048,6 @@ export class World {
           patch.kind = 'ember';
           patch.damagePerTick = 0;
           patch.slowMult = 0.78;
-          patch.vent = undefined;
         }
       }
       moveCryptFog(patch, this.elapsed, dt, this.obstacles);
@@ -4363,7 +4364,10 @@ export class World {
           const distance = dist(beforeLure, a.pos);
           motion.distance += distance;
           motion.moving = distance > 0;
-          motion.facing = sub(quarry, beforeLure).x < 0 ? -1 : 1;
+          const dir = sub(a.pos, beforeLure);
+          if (a.appearance === 'hatchling') {
+            if (distance > 0.01) motion.facing = Math.atan2(dir.y, dir.x);
+          } else motion.facing = sub(quarry, beforeLure).x < 0 ? -1 : 1;
         }
         if (dist(a.pos, quarry) <= a.radius + 35 && a.attackCd <= 0) {
           if (motion) motion.swing = 0.28;
@@ -4404,7 +4408,10 @@ export class World {
               const traveled = dist(from, a.pos);
               motion.distance += traveled;
               motion.moving = traveled > 0;
-              motion.facing = dir.x < 0 ? -1 : 1;
+              if (a.appearance === 'hatchling') {
+                const actual = sub(a.pos, from);
+                if (traveled > 0.01) motion.facing = Math.atan2(actual.y, actual.x);
+              } else motion.facing = dir.x < 0 ? -1 : 1;
             }
           }
         } else if (a.attackCd <= 0) {
@@ -4415,7 +4422,9 @@ export class World {
             a.pos,
           );
           if (motion) {
-            motion.facing = sub(target.pos, a.pos).x < 0 ? -1 : 1;
+            const aim = sub(target.pos, a.pos);
+            motion.facing =
+              a.appearance === 'hatchling' ? Math.atan2(aim.y, aim.x) : aim.x < 0 ? -1 : 1;
             motion.swing = 0.28;
           }
           a.attackCd = ADD_ATTACK_CD;
@@ -5168,7 +5177,16 @@ export class World {
   }
 
   private bossView(b: Boss): BossView {
+    const surge = b.buffs.find((buff) => buff.source === 'corruptSurge');
     return {
+      corruptionSurge:
+        b.hp <= 0
+          ? undefined
+          : this.corruptionSurgeWindup > 0
+            ? { warming: true, remaining: this.corruptionSurgeWindup }
+            : surge
+              ? { warming: false, remaining: surge.remaining }
+              : undefined,
       maneuver: b.maneuverMotion && {
         ownerId: b.maneuverMotion.ownerId,
         dir: { ...b.maneuverMotion.dir },
@@ -5302,6 +5320,7 @@ export class World {
           }))
         : undefined,
       groundZones: this.groundZones.map((z) => ({
+        healingRift: z.healingRift,
         shadowCloud: z.shadowCloud,
         rogueVial: z.rogueVial,
         rogueField: z.rogueField,
@@ -5340,8 +5359,11 @@ export class World {
         variant: t.variant,
         lethalRadius: t.lethalRadius,
         ventFlow:
-          t.vent &&
-          clamp(1 - (t.vent.hotUntil - this.elapsed) / CORRUPTION_VENT_HOT_DURATION, 0, 1),
+          t.vent && t.kind === 'magma'
+            ? clamp(1 - (t.vent.hotUntil - this.elapsed) / CORRUPTION_VENT_HOT_DURATION, 0, 1)
+            : undefined,
+        ventCooling:
+          t.vent && t.kind === 'ember' ? Math.max(0, this.elapsed - t.vent.hotUntil) : undefined,
         remaining: t.expiresAt != null ? Math.max(0, t.expiresAt - this.elapsed) : undefined,
         ...(t.aspect && { aspect: t.aspect }),
         ...(t.contour && { contour: t.contour.map((point) => ({ ...point })) }),

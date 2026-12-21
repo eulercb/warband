@@ -34,6 +34,7 @@ import {
   CORRUPTION_COLLAPSE_FUSE,
   CORRUPTION_COLLAPSE_DAMAGE,
   CORRUPTION_SURGE_DURATION,
+  CORRUPTION_SURGE_WINDUP,
   CORRUPTION_SURGE_DMG_MULT,
   CORRUPTION_SURGE_MOVE_MULT,
   CORRUPTION_RIFT_RADIUS,
@@ -123,6 +124,7 @@ export function stepCorruption(world: World, dt: number): void {
   if (world.aliveBosses().length === 0) return;
   world.corruptionTimer -= dt;
   if (world.corruptionTimer > 0 || world.pendingStrikes.some((strike) => strike.arenaMark)) return;
+  if (world.corruptionSurgeWindup > 0) return;
   fireCorruption(world);
   world.corruptionTimer = nextDelay(world);
 }
@@ -183,6 +185,13 @@ function fireCorruption(world: World, def = pickKind(world)): void {
 
 /** Every boss briefly roars: a temporary damage + speed empower window. */
 function enrageSurge(world: World): void {
+  world.corruptionSurgeWindup = CORRUPTION_SURGE_WINDUP;
+}
+
+export function advanceCorruptionSurge(world: World, dt: number): void {
+  if (world.corruptionSurgeWindup <= 0) return;
+  world.corruptionSurgeWindup = Math.max(0, world.corruptionSurgeWindup - dt);
+  if (world.corruptionSurgeWindup > 0) return;
   for (const b of world.aliveBosses()) {
     applyBuff(
       b,
@@ -385,31 +394,42 @@ function addSwarm(world: World): void {
   });
 }
 
-/** The benevolent beat: a healing rift blooms just off the band's heart. */
+/** Give separated heroes a reachable source while keeping heal footprints disjoint. */
 function healingRift(world: World, center: Vec2): void {
-  const ang = world.rng.range(0, Math.PI * 2);
-  const off = world.rng.range(120, 240);
-  spawnZone(world, {
-    kind: 'sanctuary',
-    pos: {
-      x: clampAxis(center.x + Math.cos(ang) * off, ARENA_W, CORRUPTION_RIFT_RADIUS),
-      y: clampAxis(center.y + Math.sin(ang) * off, ARENA_H, CORRUPTION_RIFT_RADIUS),
-    },
-    radius: CORRUPTION_RIFT_RADIUS,
-    side: 'player',
-    ownerId: 0, // world-owned: heals without threat attribution
-    damagePerTick: 0,
-    healPerTick: CORRUPTION_RIFT_TICK_HEAL,
-    duration: CORRUPTION_RIFT_DURATION,
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Placement helpers
-// ---------------------------------------------------------------------------
-
-function clampAxis(v: number, max: number, margin: number): number {
-  return Math.min(max - margin, Math.max(margin, v));
+  const living = world.players.filter((p) => p.state === 'alive');
+  const anchors = living.length ? living.map((p) => p.pos) : [center];
+  const sources: Vec2[] = [];
+  const radius = CORRUPTION_RIFT_RADIUS;
+  for (const anchor of anchors) {
+    if (sources.some((source) => dist(source, anchor) < 175)) continue;
+    const angle = world.rng.range(0, Math.PI * 2);
+    const candidates = Array.from({ length: 8 }, (_, i) => {
+      const turn = angle + (i * Math.PI) / 4;
+      return wrapPos({ x: anchor.x + Math.cos(turn) * 112, y: anchor.y + Math.sin(turn) * 112 });
+    });
+    candidates.push(anchor);
+    const isolated = (pos: Vec2) => sources.every((source) => dist(source, pos) > radius * 2 + 48);
+    const pos =
+      candidates.find(
+        (spot) =>
+          isolated(spot) &&
+          world.obstacles.every((rock) => coverClearance(rock, spot) > 38) &&
+          world.terrain.every((patch) => !terrainOverlaps(patch, spot, 27)),
+      ) ?? candidates.find(isolated);
+    if (!pos) continue;
+    sources.push(pos);
+    spawnZone(world, {
+      kind: 'sanctuary',
+      healingRift: true,
+      pos,
+      radius,
+      side: 'player',
+      ownerId: 0,
+      damagePerTick: 0,
+      healPerTick: CORRUPTION_RIFT_TICK_HEAL,
+      duration: CORRUPTION_RIFT_DURATION,
+    });
+  }
 }
 
 function partyCentroid(world: World): Vec2 {

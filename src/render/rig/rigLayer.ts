@@ -135,6 +135,10 @@ export class RigLayer {
     return node?.heldPose ? undefined : node?.rig.dragonMouthScreen();
   }
 
+  bossElevation(id: EntityId): number {
+    return this.nodes.get(id)?.lastLivingElevation ?? 0;
+  }
+
   frostBody(id: EntityId) {
     return this.nodes.get(id)?.rig.bodyView;
   }

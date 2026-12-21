@@ -461,7 +461,7 @@ export const CORRUPTION_RAIN_DAMAGE = 34;
 export const CORRUPTION_VENT_COUNT = 6;
 export const CORRUPTION_VENT_FUSE = 1.7;
 export const CORRUPTION_VENT_DAMAGE = 26;
-export const CORRUPTION_VENT_POOL_DURATION = 7;
+export const CORRUPTION_VENT_POOL_DURATION = 8.5;
 export const CORRUPTION_VENT_HOT_DURATION = 4;
 export const VENT_OVERFLOW_SCALE = 1.4;
 export const RIFT_WAKE_SCALE = 1.45;
@@ -472,6 +472,8 @@ export const CORRUPTION_COLLAPSE_FUSE = 2.2;
 export const CORRUPTION_COLLAPSE_DAMAGE = 40;
 /** Enrage surge: temporary boss empower window. */
 export const CORRUPTION_SURGE_DURATION = 9;
+export const CORRUPTION_SURGE_WINDUP = 1.4;
+export const VENT_CRUST_TRANSITION = 1.45;
 export const CORRUPTION_SURGE_DMG_MULT = 1.4;
 export const CORRUPTION_SURGE_MOVE_MULT = 1.25;
 /** Healing rift: the benevolent beat — a player-side heal pool. */

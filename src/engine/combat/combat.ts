@@ -812,6 +812,7 @@ export function healPlayer(
   target: Player,
   amount: number,
   bardReceipt?: boolean,
+  riftOrigin?: Vec2,
 ): number {
   if (target.state !== 'alive') return 0;
   const effective = Math.min(payFaithWound(target, amount), target.maxHp - target.hp);
@@ -834,6 +835,7 @@ export function healPlayer(
     amount: effective,
     targetId: target.id,
     ...(bardReceipt && { bardReceipt }),
+    ...(riftOrigin && { riftOrigin: { ...riftOrigin } }),
   });
   return effective;
 }

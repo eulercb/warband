@@ -2788,6 +2788,7 @@ function emitSkillArea(world: World, sourceId: number, color: number, area: Skil
 }
 
 export interface SpawnZoneOpts {
+  healingRift?: true;
   shadowCloud?: GroundZone['shadowCloud'];
   rogueVial?: GroundZone['rogueVial'];
   rogueField?: GroundZone['rogueField'];
@@ -2844,6 +2845,7 @@ export interface SpawnZoneOpts {
  * GroundZone construction. */
 export function spawnZone(world: World, o: SpawnZoneOpts): void {
   const zone: GroundZone = {
+    healingRift: o.healingRift,
     shadowCloud: o.shadowCloud,
     rogueVial: o.rogueVial,
     rogueField: o.rogueField,
