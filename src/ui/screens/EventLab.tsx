@@ -1,7 +1,10 @@
+import { AFFIXES, triggersVolatile } from '../../engine/content/affixes';
 import { MONSTERS } from '../../engine/content/monsters';
 import { encounterBrood } from '../../engine/content/encounterBrood';
 import { useEffect, useRef, useState } from 'react';
-import { AFFIX_SPLIT_INTERVAL, SIM_DT } from '../../engine/core/constants';
+import { AFFIX_MOLTEN_INTERVAL, AFFIX_SPLIT_INTERVAL, SIM_DT } from '../../engine/core/constants';
+import { angleOf } from '../../engine/core/math';
+import { sub } from '../../engine/core/torus';
 import type { CorruptionKind, MonsterId } from '../../engine/core/types';
 import { triggerCorruption } from '../../engine/world/corruption';
 import { World } from '../../engine/world/world';
@@ -12,29 +15,24 @@ import { hudSet } from '../state/hudStore';
 import { useStore } from '../state/store';
 
 const PEER = 'event-lab:hero';
-type LabEvent =
-  | 'splitting'
-  | Extract<
-      CorruptionKind,
-      | 'collapsingArena'
-      | 'telegraphRain'
-      | 'ventEruption'
-      | 'addSwarm'
-      | 'enrageSurge'
-      | 'healingRift'
-    >;
+const LAB_AFFIXES = ['splitting', 'molten', 'volatile'] as const;
+type LabAffix = (typeof LAB_AFFIXES)[number];
+type LabCorruption = Extract<
+  CorruptionKind,
+  'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
+>;
+type LabEvent = LabCorruption | LabAffix;
 const BOSSES = Object.values(MONSTERS)
   .filter(({ id }) => id !== 'dummy')
   .sort((a, b) => a.name.localeCompare(b.name));
 const INITIAL_SEED = 34;
-const LABELS: Record<LabEvent, string> = {
+const CORRUPTION_LABELS: Record<LabCorruption, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
   ventEruption: 'Vent Eruption',
   addSwarm: encounterBrood('dragon').name,
   enrageSurge: 'Enrage Surge',
   healingRift: 'Healing Rift',
-  splitting: 'Splitting',
 };
 
 const PRESETS = new Map<string, LabEvent>([
@@ -44,8 +42,31 @@ const PRESETS = new Map<string, LabEvent>([
   ['swarm', 'addSwarm'],
   ['surge', 'enrageSurge'],
   ['heal', 'healingRift'],
-  ['splitting', 'splitting'],
+  ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
 ]);
+
+function runVolatileImpact(world: World): string {
+  const boss = world.boss!;
+  const hero = world.players[0];
+  const moves = world.monsterDef.abilities;
+  const move =
+    moves.find(({ shape }) => shape === 'circleAtTarget') ?? moves.find(triggersVolatile);
+  if (!move) return 'This boss has no impact moves for Volatile.';
+  const aimAngle = angleOf(sub(hero.pos, boss.pos));
+  const windup = Math.max(0.55, move.windup);
+  boss.facing = aimAngle;
+  boss.action = {
+    kind: 'windup',
+    abilityId: move.id,
+    total: windup,
+    remaining: windup,
+    aimAngle,
+    targetId: hero.id,
+    targetPos: { ...hero.pos },
+    channelAccum: 0,
+  };
+  return `Volatile · ${move.name}`;
+}
 
 export default function EventLab() {
   const params = new URLSearchParams(location.search);
@@ -75,15 +96,16 @@ export default function EventLab() {
     let acc = 0;
     let last = 0;
     const { localClass, localName } = useStore.getState();
-    const makeWorld = () => {
+    const makeWorld = (affix?: LabAffix) => {
       const world = new World({
         seed: seed.current,
         monsterId: bossId,
+        bossAffixes: affix ? [[affix]] : undefined,
         players: [{ peerId: PEER, classId: localClass, name: localName || 'Hero' }],
       });
       const boss = world.boss!;
       boss.decisionTimer = 10_000;
-      boss.moveSpeed = 0;
+      if (affix !== 'molten') boss.moveSpeed = 0;
       return world;
     };
     let world = makeWorld();
@@ -109,18 +131,27 @@ export default function EventLab() {
             world = makeWorld();
             setStatus(`Arena seed ${seed.current}. Ready.`);
           } else if (queued) {
-            if (world.finished || world.pendingStrikes.some((strike) => strike.arenaMark))
+            if (
+              world.finished ||
+              world.boss?.affixes?.length ||
+              world.pendingStrikes.some((strike) => strike.arenaMark)
+            )
               world = makeWorld();
             if (queued === 'healingRift') {
               const hero = world.players[0];
               hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
             }
-            if (queued === 'splitting') {
+            if (queued === 'splitting' || queued === 'molten' || queued === 'volatile') {
+              world = makeWorld(queued);
               const boss = world.boss!;
-              boss.affixes = ['splitting'];
-              boss.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL };
-            } else triggerCorruption(world, queued);
-            setStatus(queued === 'addSwarm' ? encounterBrood(bossId).name : LABELS[queued]);
+              boss.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL, molten: AFFIX_MOLTEN_INTERVAL };
+              setStatus(queued === 'volatile' ? runVolatileImpact(world) : AFFIXES[queued].name);
+            } else {
+              triggerCorruption(world, queued);
+              setStatus(
+                queued === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[queued],
+              );
+            }
             view.render(world.toRenderState(world.players[0].id));
           }
           const hero = world.players[0];
@@ -189,16 +220,18 @@ export default function EventLab() {
             onChange={(event) => setSelectedEvent(event.target.value as LabEvent)}
           >
             <optgroup label="Shared events">
-              {(Object.keys(LABELS) as LabEvent[])
-                .filter((event) => event !== 'splitting')
-                .map((event) => (
-                  <option key={event} value={event}>
-                    {event === 'addSwarm' ? encounterBrood(bossId).name : LABELS[event]}
-                  </option>
-                ))}
+              {(Object.keys(CORRUPTION_LABELS) as LabCorruption[]).map((event) => (
+                <option key={event} value={event}>
+                  {event === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[event]}
+                </option>
+              ))}
             </optgroup>
             <optgroup label="Boss affixes">
-              <option value="splitting">{LABELS.splitting}</option>
+              {LAB_AFFIXES.map((affix) => (
+                <option key={affix} value={affix}>
+                  {AFFIXES[affix].name}
+                </option>
+              ))}
             </optgroup>
           </select>
           <button

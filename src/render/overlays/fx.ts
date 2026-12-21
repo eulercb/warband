@@ -1720,6 +1720,55 @@ export class Fx {
         }
         continue;
       }
+      if (zone.affixHazard) {
+        const molten = zone.affixHazard === 'molten';
+        const at = camera.worldToScreen(zone.pos);
+        const reach = zone.radius * camera.scale;
+        const age = zone.duration - zone.remaining;
+        const warming = (zone.armRemaining ?? 0) > 0;
+        const phase = (time * 0.73 + zone.id * 0.618) % 1;
+        const fade = Math.min(1, 0.35 + zone.remaining);
+        // Surface fire stays low on the trail. Impact vents inhale during the
+        // warning, flash at release, then shed taller clouds of hot vapor.
+        if (molten) {
+          this.drawMaterial(
+            'volcanic-eruption',
+            at,
+            reach * 0.97,
+            zone.id,
+            phase,
+            undefined,
+            0xffae66,
+            reach * 0.9,
+            fade * (warming ? 0.32 : 0.86),
+          );
+        } else {
+          const release = warming ? 0 : Math.max(0, 1 - age / 0.54);
+          this.drawMaterial(
+            'ground-vapor',
+            { x: at.x, y: at.y - reach * (warming ? 0.06 : 0.28) },
+            reach * 0.98,
+            time * 0.33,
+            warming ? 1 - phase * 0.42 : phase,
+            undefined,
+            0xffd39c,
+            reach * 0.78,
+            fade * (warming ? 0.34 : 0.78),
+          );
+          this.drawMaterial(
+            'volcanic-eruption',
+            at,
+            reach,
+            zone.id,
+            warming ? 0.85 : 1 - release,
+            undefined,
+            0xffce7b,
+            reach * 0.97,
+            fade * (warming ? 0.18 : 0.28 + 0.72 * release),
+          );
+        }
+        continue;
+      }
       if (zone.remaining <= 0 || (zone.armRemaining ?? 0) > 0) continue;
       if (zone.rally) {
         const size = zone.radius * camera.scale;

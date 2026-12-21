@@ -112,6 +112,7 @@ import {
 import { SpriteLayer } from '../sprites/spriteLayer';
 import { Particles } from '../sprites/particles';
 import { SPRITE_FLAGS, SPRITE_ATLAS_URL } from '../sprites/manifest';
+import { drawAffixHazard } from './affixHazardVisual';
 import { RigLayer } from '../rig/rigLayer';
 import { bossUsesRig, playerUsesRig, addUsesRig } from '../rig/registry';
 import { buffBadges, buffLabel } from '../overlays/buffGlyphs';
@@ -1578,7 +1579,12 @@ export class Renderer {
     for (const rescue of state.fontRescues ?? [])
       drawFontFootprint(g, this.camera.worldToScreen(rescue.pos), rescue.radius, this.camera.scale);
     for (const z of state.groundZones) {
-      drawZone(g, z, this.camera.worldToScreen(z.pos), this.camera.scale, time);
+      const at = this.camera.worldToScreen(z.pos);
+      if (z.affixHazard) {
+        drawAffixHazard(g, z, at, this.camera.scale, time, this.arenaArt);
+        continue;
+      }
+      drawZone(g, z, at, this.camera.scale, time);
       if (z.revivalFont) drawFont(g, this.camera.worldToScreen(z.pos), this.camera.scale, false);
     }
     for (const r of state.refuges ?? [])

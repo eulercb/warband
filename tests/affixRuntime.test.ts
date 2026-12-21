@@ -11,7 +11,9 @@ import { describe, it, expect } from 'vitest';
 import { World } from '../src/engine/world/world';
 import type { BossAction, AffixId } from '../src/engine/core/types';
 import {
+  AFFIX_MOLTEN_INTERVAL,
   AFFIX_SPLIT_INTERVAL,
+  AFFIX_VOLATILE_ARM_TIME,
   AFFIX_WARD_INTERVAL,
   AFFIX_BARBED_INTERVAL,
   AFFIX_ACCEL_MAX,
@@ -113,10 +115,38 @@ describe('frenzied', () => {
 });
 
 describe('volatile', () => {
+  it('erupts at a charge stopped by cover and skips a rooted charge', () => {
+    const w = new World({
+      monsterId: 'minotaur',
+      seed: 7,
+      players: [{ peerId: 'a', name: 'A', classId: 'knight' }],
+      bossAffixes: [['volatile']],
+    });
+    const boss = w.boss!;
+    boss.pos = { x: 600, y: 600 };
+    const target = { x: 1000, y: 600 };
+    w.terrain = [];
+    w.obstacles = [{ id: 901, pos: { x: 800, y: 600 }, radius: 44, kind: 'pillar' }];
+    boss.action = windup('gore', 0, target);
+    w.step(DT, new Map());
+    const [rupture] = w.groundZones;
+    expect(rupture.affixHazard).toBe('volatile');
+    expect(rupture.pos).toEqual(boss.pos);
+    expect(rupture.pos.x).toBeLessThan(800);
+
+    applyBuff(boss, makeBuff('root', 0, 3, 'test'));
+    boss.action = windup('gore', 0, target);
+    w.step(DT, new Map());
+    expect(w.groundZones).toEqual([rupture]);
+  });
+
   it('leaves a lingering pool where a telegraphed impact lands', () => {
     const w = world(['volatile']);
     const boss = w.boss!;
     const target = { x: boss.pos.x + 150, y: boss.pos.y };
+    boss.decisionTimer = 100;
+    w.terrain = [];
+    w.obstacles = [];
     expect(w.groundZones.length).toBe(0);
     boss.action = windup('fireball', 0, target);
     w.step(DT, new Map());
@@ -125,20 +155,71 @@ describe('volatile', () => {
     const pool = w.groundZones.find((z) => z.side === 'boss');
     expect(pool).toBeTruthy();
     expect(Math.hypot(pool!.pos.x - target.x, pool!.pos.y - target.y)).toBeLessThan(80);
-    // The pool carries the affix's themed tint (not the default void-zone purple).
     expect(pool!.color).toBe(AFFIXES.volatile.color);
-    expect(w.serialize().groundZones.find((z) => z.color != null)?.color).toBe(
-      AFFIXES.volatile.color,
-    );
+    expect(w.serialize().groundZones).toEqual([
+      expect.objectContaining({
+        affixHazard: 'volatile',
+        armRemaining: AFFIX_VOLATILE_ARM_TIME,
+        color: AFFIXES.volatile.color,
+      }),
+    ]);
+    const hero = w.players[0];
+    hero.pos = { ...pool!.pos };
+    const hp = hero.hp;
+    for (let i = 0; i < 12; i++) w.step(DT, new Map());
+    expect(hero.hp).toBe(hp);
+    expect(pool!.remaining).toBe(pool!.duration);
+    for (let i = 0; i < 16; i++) w.step(DT, new Map());
+    expect(hero.hp).toBeLessThan(hp);
   });
 });
 
 describe('molten', () => {
-  it('trails a burning pool as the fight runs', () => {
+  it('keeps co-located bosses’ beds separate when renewing the trail', () => {
+    const w = new World({
+      monsterId: 'troll',
+      coBosses: ['minotaur'],
+      seed: 7,
+      players: [{ peerId: 'a', name: 'A', classId: 'knight' }],
+      bossAffixes: [['molten'], ['molten']],
+    });
+    const center = { x: 620, y: 500 };
+    for (const boss of w.bosses) {
+      boss.pos = { ...center };
+      boss.decisionTimer = 100;
+      boss.moveSpeed = 0;
+      boss.affixTimers = { molten: AFFIX_MOLTEN_INTERVAL };
+    }
+    w.step(DT, new Map());
+    expect(w.groundZones.map((bed) => bed.ownerId)).toEqual(w.bosses.map((boss) => boss.id));
+  });
+
+  it('kindles separate beds along a trail and refreshes one bed while stationary', () => {
     const w = world(['molten']);
-    // No dragon ability spawns a zone, so any boss-side zone is the molten trail.
-    for (let i = 0; i < 30; i++) w.step(DT, new Map());
-    expect(w.groundZones.some((z) => z.side === 'boss')).toBe(true);
+    const boss = w.boss!;
+    boss.decisionTimer = 100;
+    boss.moveSpeed = 0;
+    boss.affixTimers = { molten: AFFIX_MOLTEN_INTERVAL };
+    w.step(DT, new Map());
+    const [bed] = w.groundZones;
+    expect(bed.ownerId).toBe(boss.id);
+    expect(w.serialize().groundZones[0]).toMatchObject({
+      affixHazard: 'molten',
+      pos: boss.pos,
+    });
+    expect(bed.armRemaining).toBeGreaterThan(0);
+    for (let i = 0; i < 21; i++) w.step(DT, new Map());
+    expect(w.groundZones).toEqual([bed]);
+    expect(bed.armRemaining).toBe(0);
+    expect(bed.remaining).toBeGreaterThan(2.5);
+
+    const departure = { ...bed.pos };
+    boss.pos = { x: departure.x + 92, y: departure.y };
+    boss.affixTimers.molten = AFFIX_MOLTEN_INTERVAL;
+    w.step(DT, new Map());
+    expect(w.groundZones).toHaveLength(2);
+    expect(bed.pos).toEqual(departure);
+    expect(w.groundZones[1].pos).toEqual(boss.pos);
   });
 });
 

@@ -4,6 +4,7 @@
  * Rng and assert on the returned affix lists.
  */
 import { describe, it, expect } from 'vitest';
+import { getMonster } from '../src/engine/content/monsters';
 import { Rng } from '../src/engine/core/math';
 import {
   AFFIXES,
@@ -128,6 +129,22 @@ describe('rollAffixes', () => {
         expect(AFFIXES[id].tiers).toContain('easy');
       }
     }
+  });
+
+  it('keeps Volatile off bosses with no qualifying impacts without losing an affix slot', () => {
+    const lich = getMonster('lich');
+    const dragon = getMonster('dragon');
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    for (const seed of seeds) {
+      const picks = rollAffixes(lich.tier, 2, 4, new Rng(seed), lich);
+      expect(picks).toHaveLength(MAX_AFFIXES);
+      expect(picks).not.toContain('volatile');
+    }
+    expect(
+      seeds.some((seed) =>
+        rollAffixes(dragon.tier, 2, 4, new Rng(seed), dragon).includes('volatile'),
+      ),
+    ).toBe(true);
   });
 
   it('caps at MAX_AFFIXES even when the pool is large', () => {

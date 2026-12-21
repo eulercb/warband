@@ -719,7 +719,10 @@ export class Host implements NetSession {
    */
   private rollBossAffixes(ids: MonsterId[], seed: number): AffixId[][] {
     const rng = new Rng((seed ^ 0x5eeda11c) >>> 0 || 1);
-    return ids.map((id) => rollAffixes(getMonster(id).tier, this.cycle, this.runIndex, rng));
+    return ids.map((id) => {
+      const monster = getMonster(id);
+      return rollAffixes(monster.tier, this.cycle, this.runIndex, rng, monster);
+    });
   }
 
   /** Spin up a fresh World for `runOrder[runIndex]` and start the sim loop. */

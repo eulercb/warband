@@ -275,9 +275,11 @@ import {
   AFFIX_VAMPIRIC_FRAC,
   AFFIX_FRENZY_MAX_CDR,
   AFFIX_SPLIT_INTERVAL,
+  AFFIX_VOLATILE_ARM_TIME,
   AFFIX_VOLATILE_ZONE_DURATION,
   AFFIX_VOLATILE_TICK,
   AFFIX_VOLATILE_RADIUS,
+  AFFIX_MOLTEN_ARM_TIME,
   AFFIX_MOLTEN_INTERVAL,
   AFFIX_MOLTEN_ZONE_DURATION,
   AFFIX_MOLTEN_TICK,
@@ -3489,18 +3491,31 @@ export class World {
       applyBuff(boss, makeBuff('moveSpeed', mult, 1, 'affixAccel'));
     }
 
-    // Molten: trail a short-lived burning patch (pools under a stationary boss).
+    // A boss that holds its ground keeps one bed of coals hot.
     if (affixes.includes('molten')) {
       timers.molten = (timers.molten ?? 0) + dt;
       if (timers.molten >= AFFIX_MOLTEN_INTERVAL) {
         timers.molten = 0;
-        this.hazardZone(
-          boss.pos,
-          AFFIX_MOLTEN_RADIUS,
-          AFFIX_MOLTEN_TICK * scalar,
-          AFFIX_MOLTEN_ZONE_DURATION,
-          AFFIXES.molten.color,
+        const bed = this.groundZones.find(
+          (zone) =>
+            zone.affixHazard === 'molten' &&
+            zone.ownerId === boss.id &&
+            dist(zone.pos, boss.pos) <= AFFIX_MOLTEN_RADIUS * 0.45,
         );
+        if (bed) {
+          bed.remaining = bed.duration;
+          bed.damagePerTick = AFFIX_MOLTEN_TICK * scalar;
+        } else {
+          this.hazardZone(
+            boss,
+            'molten',
+            boss.pos,
+            AFFIX_MOLTEN_RADIUS,
+            AFFIX_MOLTEN_TICK * scalar,
+            AFFIX_MOLTEN_ZONE_DURATION,
+            AFFIX_MOLTEN_ARM_TIME,
+          );
+        }
       }
     }
 
@@ -3604,6 +3619,8 @@ export class World {
     const center = this.volatileImpact(boss, ab, action);
     if (!center) return; // projectile / summon / void / buff / beam: nothing to salt
     this.hazardZone(
+      boss,
+      'volatile',
       center,
       AFFIX_VOLATILE_RADIUS,
       AFFIX_VOLATILE_TICK *
@@ -3611,7 +3628,7 @@ export class World {
         (boss.dmgScale ?? 1) *
         prisonDamageFactor(this, boss),
       AFFIX_VOLATILE_ZONE_DURATION,
-      AFFIXES.volatile.color,
+      AFFIX_VOLATILE_ARM_TIME,
     );
   }
 
@@ -3619,8 +3636,9 @@ export class World {
   private volatileImpact(boss: Boss, ab: BossAbilityDef, action: BossAction): Vec2 | null {
     switch (ab.shape) {
       case 'circleAtTarget':
-      case 'line':
         return action.targetPos ? { ...action.targetPos } : { ...boss.pos };
+      case 'line':
+        return isRooted(boss) ? null : { ...boss.pos };
       case 'pbaoe':
         return { ...boss.pos };
       case 'cone':
@@ -3630,24 +3648,28 @@ export class World {
     }
   }
 
-  /** Spawn a boss-side damaging ground pool (volatile / molten / vent). */
+  /** Spawn an affix hazard with a safe arming phase. */
   private hazardZone(
+    boss: Boss,
+    affixHazard: 'molten' | 'volatile',
     pos: Vec2,
     radius: number,
     perTickDamage: number,
     duration: number,
-    color?: number,
+    armTime: number,
   ): void {
     spawnZone(this, {
+      affixHazard,
       kind: 'voidZone',
-      pos: { ...pos },
+      pos: wrapPos(pos),
       radius,
       side: 'boss',
-      ownerId: this.bosses[0]?.id ?? 0,
+      ownerId: boss.id,
       damagePerTick: perTickDamage,
       healPerTick: 0,
       duration,
-      color,
+      armTime,
+      color: AFFIXES[affixHazard].color,
     });
   }
 
@@ -5336,6 +5358,7 @@ export class World {
           }))
         : undefined,
       groundZones: this.groundZones.map((z) => ({
+        affixHazard: z.affixHazard,
         healingRift: z.healingRift,
         shadowCloud: z.shadowCloud,
         rogueVial: z.rogueVial,
