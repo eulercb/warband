@@ -23,6 +23,10 @@ type LabEvent =
       | 'enrageSurge'
       | 'healingRift'
     >;
+const BOSSES = Object.values(MONSTERS)
+  .filter(({ id }) => id !== 'dummy')
+  .sort((a, b) => a.name.localeCompare(b.name));
+const INITIAL_SEED = 34;
 const LABELS: Record<LabEvent, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
@@ -33,20 +37,32 @@ const LABELS: Record<LabEvent, string> = {
   splitting: 'Splitting',
 };
 
+const PRESETS = new Map<string, LabEvent>([
+  ['collapse', 'collapsingArena'],
+  ['rain', 'telegraphRain'],
+  ['vents', 'ventEruption'],
+  ['swarm', 'addSwarm'],
+  ['surge', 'enrageSurge'],
+  ['heal', 'healingRift'],
+  ['splitting', 'splitting'],
+]);
+
 export default function EventLab() {
+  const params = new URLSearchParams(location.search);
   const mount = useRef<HTMLDivElement>(null);
-  const action = useRef<LabEvent | 'reset' | 'reseed' | null>(null);
+  const action = useRef<LabEvent | 'reset' | 'reseed' | null>(
+    PRESETS.get(params.get('eventLab') ?? '') ?? null,
+  );
+  const seed = useRef(INITIAL_SEED);
+  const [bossId, setBossId] = useState<MonsterId>(
+    () => BOSSES.find(({ id }) => id === params.get('boss'))?.id ?? 'dragon',
+  );
+  const [selectedEvent, setSelectedEvent] = useState<LabEvent>(
+    () => PRESETS.get(params.get('eventLab') ?? '') ?? 'collapsingArena',
+  );
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('Loading arena…');
   const [hp, setHp] = useState(100);
-
-  const params = new URLSearchParams(location.search);
-  const chosenBoss = params.get('boss');
-  const bossId =
-    chosenBoss && chosenBoss !== 'dummy' && Object.hasOwn(MONSTERS, chosenBoss)
-      ? (chosenBoss as MonsterId)
-      : 'dragon';
-  const preset = params.get('eventLab');
 
   useEffect(() => {
     const container = mount.current;
@@ -58,11 +74,10 @@ export default function EventLab() {
     let seq = 0;
     let acc = 0;
     let last = 0;
-    let seed = 34;
     const { localClass, localName } = useStore.getState();
     const makeWorld = () => {
       const world = new World({
-        seed,
+        seed: seed.current,
         monsterId: bossId,
         players: [{ peerId: PEER, classId: localClass, name: localName || 'Hero' }],
       });
@@ -73,17 +88,6 @@ export default function EventLab() {
     };
     let world = makeWorld();
     hudSet({ classId: localClass });
-    const presets: Record<string, LabEvent> = {
-      collapse: 'collapsingArena',
-      rain: 'telegraphRain',
-      vents: 'ventEruption',
-      swarm: 'addSwarm',
-      surge: 'enrageSurge',
-      heal: 'healingRift',
-      splitting: 'splitting',
-    };
-    if (preset && Object.hasOwn(presets, preset)) action.current = presets[preset];
-
     void Renderer.create(container, world.arena)
       .then((view) => {
         if (stopped) {
@@ -94,16 +98,16 @@ export default function EventLab() {
         const controls = new InputManager(view.app.canvas);
         input = controls;
         setReady(true);
-        setStatus('Choose an event to start its warning.');
+        setStatus(`Arena seed ${seed.current}. Ready.`);
         const frame = (time: number) => {
           acc += last ? Math.min((time - last) / 1000, 0.15) : SIM_DT;
           last = time;
           const queued = action.current;
           action.current = null;
           if (queued === 'reset' || queued === 'reseed') {
-            if (queued === 'reseed') seed++;
+            if (queued === 'reseed') seed.current++;
             world = makeWorld();
-            setStatus(`Arena seed ${seed}. Choose an event.`);
+            setStatus(`Arena seed ${seed.current}. Ready.`);
           } else if (queued) {
             if (world.finished || world.pendingStrikes.some((strike) => strike.arenaMark))
               world = makeWorld();
@@ -144,35 +148,68 @@ export default function EventLab() {
       input?.dispose();
       renderer?.dispose();
     };
-  }, [bossId, preset]);
+  }, [bossId]);
 
   return (
     <div className="wb-playground-root">
       <div ref={mount} className="wb-playground-canvas" />
-      <div
-        className="wb-panel"
-        style={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          maxWidth: 'min(510px, calc(100% - 24px))',
-          zIndex: 2,
+      <details
+        className="wb-panel wb-event-lab"
+        open
+        onKeyDown={(event) => {
+          if (event.target instanceof HTMLElement && event.target.closest('button, summary, a')) {
+            event.stopPropagation();
+          }
         }}
       >
-        <h1 className="wb-title">Event Lab</h1>
-        <div className="wb-menu-actions">
-          {(Object.keys(LABELS) as LabEvent[]).map((event) => (
-            <button
-              key={event}
-              className="wb-btn wb-btn-primary"
-              disabled={!ready}
-              onClick={() => {
-                action.current = event;
-              }}
-            >
-              {event === 'addSwarm' ? encounterBrood(bossId).name : LABELS[event]}
-            </button>
+        <summary>Event Lab</summary>
+        <label htmlFor="lab-encounter">Encounter</label>
+        <select
+          id="lab-encounter"
+          value={bossId}
+          onChange={(event) => {
+            action.current = null;
+            setReady(false);
+            setStatus('Loading arena…');
+            setHp(100);
+            setBossId(event.target.value as MonsterId);
+          }}
+        >
+          {BOSSES.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
           ))}
+        </select>
+        <label htmlFor="lab-event">Scenario</label>
+        <div className="wb-event-lab-run">
+          <select
+            id="lab-event"
+            value={selectedEvent}
+            onChange={(event) => setSelectedEvent(event.target.value as LabEvent)}
+          >
+            <optgroup label="Shared events">
+              {(Object.keys(LABELS) as LabEvent[])
+                .filter((event) => event !== 'splitting')
+                .map((event) => (
+                  <option key={event} value={event}>
+                    {event === 'addSwarm' ? encounterBrood(bossId).name : LABELS[event]}
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Boss affixes">
+              <option value="splitting">{LABELS.splitting}</option>
+            </optgroup>
+          </select>
+          <button
+            className="wb-btn wb-btn-primary"
+            disabled={!ready}
+            onClick={() => {
+              action.current = selectedEvent;
+            }}
+          >
+            Run
+          </button>
         </div>
         <div className="wb-menu-secondary">
           <button
@@ -197,10 +234,9 @@ export default function EventLab() {
             Back to camp
           </a>
         </div>
-        <div role="status">
-          {status} · {hp}% health
-        </div>
-      </div>
+        <output role="status">{status}</output>
+        <div>{hp}% health</div>
+      </details>
       <TouchControls />
     </div>
   );

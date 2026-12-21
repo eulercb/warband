@@ -3279,3 +3279,62 @@ body {
 .wb-muster-hall .wb-desktop-room-menu .wb-lobby-panel {
   max-height: calc(100vh - 64px);
 }
+
+.wb-event-lab {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  display: block;
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 12px;
+  font-size: 0.875rem;
+}
+
+.wb-event-lab summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.wb-event-lab label {
+  display: block;
+  margin: 8px 0 3px;
+}
+
+.wb-event-lab select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.wb-event-lab-run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.wb-event-lab .wb-menu-secondary {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wb-event-lab .wb-btn {
+  min-height: 40px;
+  padding: 8px;
+  font-size: inherit;
+}
+
+.wb-event-lab output {
+  display: block;
+  margin-top: 6px;
+}
