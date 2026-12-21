@@ -580,6 +580,21 @@ export function drawAdd(
   g.ellipse(x, y + r * 0.5, r * 0.9, r * 0.35).fill({ color: 0x000000, alpha: 0.2 });
   if (a.appearance === 'hatchling') {
     drawDragonHatchling(g, a, screen, r, timeSec);
+  } else if (a.echoOf) {
+    const def = getMonster(a.echoOf);
+    const emerge = 1 - (a.swarmEmergence ?? 0) / SWARM_EMERGENCE_TIME;
+    const gait = a.skeletonMotion?.moving
+      ? Math.sin(a.skeletonMotion.distance * 0.25) * r * 0.13
+      : 0;
+    drawBossBody(
+      g,
+      def.bodyShape,
+      x,
+      y - gait,
+      r * (0.45 + emerge * 0.76),
+      def.color,
+      a.skeletonMotion?.facing ?? Math.PI / 2,
+    );
   } else if (a.appearance === 'skeleton') {
     const brute = a.swarmRole === 'brute';
     const emerge = 1 - (a.swarmEmergence ?? 0) / SWARM_EMERGENCE_TIME;

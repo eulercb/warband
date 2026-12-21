@@ -56,7 +56,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   splitting: {
     id: 'splitting',
     name: 'Splitting',
-    blurb: 'Keeps calling fresh rabble to the fight.',
+    blurb: 'Announces openings for its own reinforcements.',
     color: 0x7fd14a,
     weight: 2,
     tiers: ALL,

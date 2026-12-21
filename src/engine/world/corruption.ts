@@ -123,7 +123,11 @@ function nextDelay(world: World): number {
 export function stepCorruption(world: World, dt: number): void {
   if (world.aliveBosses().length === 0) return;
   world.corruptionTimer -= dt;
-  if (world.corruptionTimer > 0 || world.pendingStrikes.some((strike) => strike.arenaMark)) return;
+  if (
+    world.corruptionTimer > 0 ||
+    world.pendingStrikes.some((strike) => strike.arenaMark && strike.splitSource == null)
+  )
+    return;
   if (world.corruptionSurgeWindup > 0) return;
   fireCorruption(world);
   world.corruptionTimer = nextDelay(world);

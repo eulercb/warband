@@ -1,3 +1,4 @@
+import { getMonster } from '../../engine/content/monsters';
 import { Matrix, type Graphics, type Texture } from 'pixi.js';
 import type { ArenaStrikeMark, Vec2 } from '../../engine/core/types';
 
@@ -182,7 +183,16 @@ function drawEmergingGround(
   const vent = mark.kind === 'vent';
   const brute = mark.emergence?.role === 'brute';
   const brood = mark.emergence?.appearance === 'hatchling';
-  const color = vent ? 0xff9860 : brute ? 0xefbe72 : brood ? 0xe77952 : 0xacd5a6;
+  const echo = mark.emergence?.echoOf;
+  const color = echo
+    ? getMonster(echo).color
+    : vent
+      ? 0xff9860
+      : brute
+        ? 0xefbe72
+        : brood
+          ? 0xe77952
+          : 0xacd5a6;
   const alpha = warning ? 0.37 + 0.44 * progress : 0.84 * (1 - progress);
   g.poly(points).fill({ color: vent ? 0x62342f : 0x292927, alpha });
   const texture = vent ? art['molten-crust'] : art['fracture-bed'];

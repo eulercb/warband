@@ -1038,6 +1038,7 @@ export interface Boss {
 
 export interface Add {
   appearance?: 'skeleton' | 'hatchling';
+  echoOf?: MonsterId;
   swarmRole?: 'runner' | 'brute';
   swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };
@@ -1615,10 +1616,12 @@ export interface ArenaStrikeMark {
     count: number;
     role: NonNullable<Add['swarmRole']>;
     appearance?: Add['appearance'];
+    echoOf?: MonsterId;
   };
 }
 
 export interface PendingStrike {
+  splitSource?: EntityId;
   arenaMark?: ArenaStrikeMark;
   dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction };
   id: EntityId;
@@ -2410,6 +2413,7 @@ export interface BossView {
 export interface AddView {
   prisonWeakened?: boolean;
   appearance?: 'skeleton' | 'hatchling';
+  echoOf?: MonsterId;
   swarmRole?: 'runner' | 'brute';
   swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };

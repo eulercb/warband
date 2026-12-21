@@ -235,6 +235,18 @@ continuous arc on delayed peers.
 [Cooling vents](images/shared-surge-rift-steam.webp) ·
 [Hatchlings turning](images/shared-surge-rift-turn.webp)
 
+### Splitting affix
+
+Splitting gives each caller its own entrances. A Dragon calls hatchlings,
+lich and Death Knight encounters raise skeletons, and other bosses use a
+small echo driven by their existing rig. Hosts reserve dry positions and
+publish them before arrival. If the boss falls, its unopened entrances
+close. Sol 6.2 High reviewed caller identity, safe placement, and the
+interaction with the shared Corruption scheduler.
+
+Use [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting) with
+`?eventLab=splitting&boss=spider` to preview a different caller.
+
 ## Dragon lair checkpoint before moving to the next encounter
 
 Playtest the shared-event renovations first. In the previous playtest,
