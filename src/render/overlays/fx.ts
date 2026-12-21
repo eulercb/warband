@@ -2350,43 +2350,6 @@ export class Fx {
     return oldest;
   }
 
-  drawBossWard(
-    camera: Camera,
-    pos: Vec2,
-    bodyRadius: number,
-    remaining: number,
-    duration: number,
-    elevation: number,
-  ): void {
-    const at = camera.worldToScreen(pos);
-    const span = Math.max(22, bodyRadius * camera.scale * 1.25);
-    const age = duration - remaining;
-    at.y -= span * (0.16 + elevation * 0.45);
-    const pulse = Math.min(1, remaining / 0.55);
-    this.drawMaterial(
-      'arcane-shield',
-      at,
-      span,
-      age * 0.42,
-      (age * 0.63) % 1,
-      undefined,
-      0x9eeaff,
-      span * 0.93,
-      pulse,
-    );
-    this.drawMaterial(
-      'arcane-refraction',
-      at,
-      span * 1.06,
-      -age * 0.52,
-      (age * 0.84 + 0.25) % 1,
-      undefined,
-      0xdaf8ff,
-      span,
-      pulse * 0.68,
-    );
-  }
-
   drawCorruptionSurge(
     g: Graphics,
     camera: Camera,

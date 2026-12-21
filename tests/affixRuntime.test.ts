@@ -126,6 +126,17 @@ describe('vampiric', () => {
 });
 
 describe('frenzied', () => {
+  it('publishes the actual ramp below half health and clears it above the threshold', () => {
+    const w = world(['frenzied']);
+    const boss = w.boss!;
+    expect(w.serialize().bosses[0].affixFrenzyCooldown).toBe(1);
+    boss.hp = boss.maxHp * 0.3;
+    expect(w.serialize().bosses[0].affixFrenzyCooldown).toBeLessThan(1);
+    boss.hp = boss.maxHp * 0.6;
+    expect(w.serialize().bosses[0].affixFrenzyCooldown).toBe(1);
+    expect(world([]).serialize().bosses[0].affixFrenzyCooldown).toBeUndefined();
+  });
+
   it('shortens cooldowns as HP falls below half', () => {
     const mk = (affixes: AffixId[]): number => {
       const w = world(affixes);
@@ -239,7 +250,9 @@ it('publishes only the active Warding mitigation window', () => {
   expect(w.serialize().bosses[0].affixWardRemaining).toBeUndefined();
   boss.affixTimers = { warding: AFFIX_WARD_INTERVAL };
   w.step(DT, new Map());
-  expect(w.serialize().bosses[0].affixWardRemaining).toBeCloseTo(AFFIX_WARD_DURATION);
+  const warded = w.serialize().bosses[0];
+  expect(warded.affixWardRemaining).toBeCloseTo(AFFIX_WARD_DURATION);
+  expect(warded.buffs).toContainEqual(expect.objectContaining({ visual: 'bossWarding' }));
   for (let i = 0; i < 82; i++) w.step(DT, new Map());
   expect(w.serialize().bosses[0].affixWardRemaining).toBeUndefined();
 });
@@ -427,6 +440,9 @@ describe('accelerating', () => {
     w.elapsed = 1000;
     w.step(DT, new Map());
     expect(buffMult(w.boss!, 'moveSpeed')).toBeCloseTo(AFFIX_ACCEL_MAX, 5);
+    const capped = w.serialize().bosses[0];
+    expect(capped.affixMoveSpeed).toBe(AFFIX_ACCEL_MAX);
+    expect(capped.buffs).toContainEqual(expect.objectContaining({ visual: 'bossAccelerating' }));
   });
 });
 

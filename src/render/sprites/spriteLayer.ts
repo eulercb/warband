@@ -90,7 +90,7 @@ export class SpriteLayer {
   readonly container = new Container();
   private readonly nodes = new Map<EntityId, Node>();
 
-  frostBody(id: EntityId) {
+  bodyFor(id: EntityId) {
     const node = this.nodes.get(id);
     return node?.sprite ?? node?.lit;
   }

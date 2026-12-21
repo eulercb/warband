@@ -47,7 +47,10 @@ Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
 boss's eligible impacts. **Warding** raises the ward immediately. **Vampiric**
 starts the boss at 70% health and queues one attack, so you can see the
-drain if the attack actually damages you. The random scheduler is off and the lab writes
+drain if the attack actually damages you. **Frenzied** starts the boss at 28%
+health with its normal attack AI, while **Accelerating** starts 25 seconds
+into the ramp so the movement wake is visible right away. The random
+scheduler is off and the lab writes
 no run progress. Existing
 links such as `?eventLab=splitting&boss=spider` still open and run a scenario
 directly.
@@ -72,12 +75,14 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   Volatile makes eligible impacts deal 8% more damage and fracture a jagged
   crater. The crater warns for 0.75 seconds, then vents for 5 seconds. Bosses
   without qualifying attacks, such as the Lich, cannot roll Volatile.
-  Warding visibly reduces incoming damage by 45% for 4 seconds every 12.
+  Warding reduces incoming damage by 45% for 4 seconds every 12. Its blue
+  sheen wraps the animated body through the active window.
   Vampiric draws a return plume from heroes who took HP damage from the boss
   and contributed to its healing, including direct boss projectiles. Barbed retaliates every
   3 seconds using recent damage taken. Teleporting reacts when pressured,
-  subject to its cooldown. Frenzied increases pace at low health,
-  Accelerating ramps with time, and Overcharged enlarges hits and
+  subject to its cooldown. Frenzied pulses when attack cooldowns shorten
+  below half health. Accelerating's movement speed ramps by 1.2% per second
+  up to 60%, and its wake trails the moving boss. Overcharged enlarges hits and
   telegraphs. Availability and roll weights depend on the boss tier, run slot
   and cycle.
 - **Terrain surges.** Tide, Bloodmire, Brimstone and Abyss patches each surge

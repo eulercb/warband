@@ -5293,6 +5293,8 @@ export class World {
       modColor: this.modifier?.color,
       affixes: b.affixes,
       affixWardRemaining: b.buffs.find((buff) => buff.source === 'affixWard')?.remaining,
+      affixFrenzyCooldown: hasAffix(b, 'frenzied') ? this.frenzyCooldownMult(b) : undefined,
+      affixMoveSpeed: b.buffs.find((buff) => buff.source === 'affixAccel')?.mult,
     };
   }
 
