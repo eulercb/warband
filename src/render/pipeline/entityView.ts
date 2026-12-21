@@ -1,3 +1,4 @@
+import { drawDragonHatchling } from './dragonHatchling';
 import { SWARM_EMERGENCE_TIME } from '../../engine/core/constants';
 import { MASONRY_BASE } from '../../engine/world/coverGeometry';
 import { drawCampMenu, drawClassCamp, drawStrawDummy } from './campVisuals';
@@ -577,7 +578,9 @@ export function drawAdd(
   drawBuffGlows(g, x, y, r, a.buffs, timeSec);
 
   g.ellipse(x, y + r * 0.5, r * 0.9, r * 0.35).fill({ color: 0x000000, alpha: 0.2 });
-  if (a.appearance === 'skeleton') {
+  if (a.appearance === 'hatchling') {
+    drawDragonHatchling(g, a, screen, r, timeSec);
+  } else if (a.appearance === 'skeleton') {
     const brute = a.swarmRole === 'brute';
     const emerge = 1 - (a.swarmEmergence ?? 0) / SWARM_EMERGENCE_TIME;
     drawSkeleton(

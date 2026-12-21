@@ -110,9 +110,9 @@ for a later lair pass.
 | System            | Presentation and mechanics to validate                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Telegraph Rain    | Riftshard Rain now shows descending shards and staggered, irregular impact footprints near separated heroes.                                                                                                                                                                                                                                     |
-| Vent Eruption     | Staggered fissures fill their warning footprints with magma. After four seconds they cool into slowing embers and clear after seven.                                                                                                                                                                                                             |
+| Vent Eruption     | Staggered fissures fill their warning footprints with magma, then keep overflowing. The full footprint cools into slowing embers.                                                                                                                                                                                                                |
 | Collapsing Arena  | Collapsing spans now leave seven seconds of visible, traversable rubble with a movement cost and a checked short-side exit.                                                                                                                                                                                                                      |
-| Add Swarm         | Announced mouths release fast runners followed by a tougher pack. Seeded placement finds flanking approaches and stays clear of cover and existing hazards.                                                                                                                                                                                      |
+| Reinforcements    | Announced mouths release fast runners followed by a tougher pack. Seeded placement finds flanking approaches and stays clear of cover and existing hazards.                                                                                                                                                                                      |
 | Enrage Surge      | Show buildup, movement and dissipation on the actual empowered bosses. Match the cue to the buff lifetime.                                                                                                                                                                                                                                       |
 | Healing Rift      | Give it a persistent visual source and readable edges while allowing scattered teammates to reach it. Match the effect to healing ticks.                                                                                                                                                                                                         |
 | Affixes           | Cover Vampiric, Frenzied, Splitting, Volatile, Molten, Warding, Accelerating, Teleporting, Overcharged and Barbed. Use actual state and delivery. For instance, draw Vampiric on healing, Volatile on contact, Molten from movement, Warding for the live mitigation window and Barbed as an immediate discharge unless it gains a real buildup. |
@@ -188,12 +188,13 @@ repeat either beat in an offline arena.
 [Textured riftshards](images/shared-depth-rain.webp) ·
 [Afterlight seam](images/shared-depth-wake.webp)
 
-### Vent Eruption and Add Swarm
+### Vent Eruption and Brood Awakens
 
 Vent Eruption now opens irregular fissures near occupied lanes and farther
-out, changing which crossings are viable as magma cools. Add Swarm warns
-at separate entrances before each pack rises, giving the party time to
-choose which opening to intercept. Astra 6.3 Medium reviewed the materials
+out. Repeated jets spread molten ground outward before its expanded
+footprint cools. Brood Awakens gives the Dragon two hatchling roles and
+warns at each entrance. Other lead bosses can supply their own creatures
+and event names as their encounters are revamped. Astra 6.3 Medium reviewed the materials
 and entrance timing. The implementation uses molten crust and volcanic
 dust for vents, and worn stone and rising grit for swarm mouths.
 
@@ -204,6 +205,20 @@ Both are available in [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtes
 [Cooling embers](images/shared-vents-cooling.webp) ·
 [Swarm mouths](images/shared-swarm-warning.webp) ·
 [Swarm emergence](images/shared-swarm-arrival.webp)
+
+Astra 6.3 Medium reviewed the hatchling silhouette and the vent edge.
+The hatchlings use folded wings, horns, alternating footfalls and a jaw
+strike. The hot edge follows the actual evolving contour.
+
+[Hatchlings](images/brood-hatchlings-detail.webp) ·
+[Brood in the arena](images/brood-brood.webp) ·
+[Overflowing fissures](images/brood-overflow.webp) ·
+[Cooled embers](images/brood-embers.webp)
+
+Riftshard Rain uses a wider afterlight footprint than its damaging impact.
+Before revamping Splitting, review what each boss would summon. A dragon
+could raise its brood, while a necromancer could raise its own dead.
+Give those creatures fitting silhouettes, movement and arrival cues.
 
 ## Dragon lair checkpoint before moving to the next encounter
 

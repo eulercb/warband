@@ -1,3 +1,4 @@
+import { encounterBrood } from '../../engine/content/encounterBrood';
 import { useEffect, useRef, useState } from 'react';
 import { SIM_DT } from '../../engine/core/constants';
 import type { CorruptionKind } from '../../engine/core/types';
@@ -18,7 +19,7 @@ const LABELS: Record<LabEvent, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
   ventEruption: 'Vent Eruption',
-  addSwarm: 'Add Swarm',
+  addSwarm: encounterBrood('dragon').name,
 };
 
 export default function EventLab() {

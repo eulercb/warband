@@ -1044,6 +1044,17 @@ export class Renderer {
         state.adds.find((add) => add.id === id)?.pos,
       (id) => this.rigs.freeHandScreen(id),
     );
+    for (const patch of state.terrain) {
+      if (patch.ventFlow != null && patch.contour)
+        this.fx.drawVentOverflow(
+          this.fxLayer,
+          this.camera,
+          patch.pos,
+          patch.contour,
+          patch.ventFlow,
+          now / 1000,
+        );
+    }
     for (const wave of state.dragonWaves ?? []) {
       const boss = state.bosses.find((actor) => actor.id === wave.sourceId);
       const mouth =

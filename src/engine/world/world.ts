@@ -265,6 +265,8 @@ import {
   CORRUPTION_VENT_POOL_DURATION,
   CORRUPTION_VENT_HOT_DURATION,
   CORRUPTION_VENT_POOL_TICK,
+  VENT_OVERFLOW_SCALE,
+  RIFT_WAKE_SCALE,
   SWARM_EMERGENCE_TIME,
   ADD_HP,
   ADD_MOVE_SPEED,
@@ -3030,11 +3032,22 @@ export class World {
         (patch) => patch.expiresAt == null || patch.expiresAt > this.elapsed,
       );
     for (const patch of this.terrain) {
-      if (patch.coolsAt != null && this.elapsed >= patch.coolsAt) {
-        patch.kind = 'ember';
-        patch.damagePerTick = 0;
-        patch.slowMult = 0.78;
-        patch.coolsAt = undefined;
+      if (patch.vent) {
+        const progress = clamp(
+          1 - (patch.vent.hotUntil - this.elapsed) / CORRUPTION_VENT_HOT_DURATION,
+          0,
+          1,
+        );
+        const scale =
+          1 + (VENT_OVERFLOW_SCALE - 1) * (0.65 * progress + 0.35 * progress * progress);
+        patch.radius = patch.vent.radius * scale;
+        patch.contour = patch.vent.contour.map(({ x, y }) => ({ x: x * scale, y: y * scale }));
+        if (progress >= 1) {
+          patch.kind = 'ember';
+          patch.damagePerTick = 0;
+          patch.slowMult = 0.78;
+          patch.vent = undefined;
+        }
       }
       moveCryptFog(patch, this.elapsed, dt, this.obstacles);
     }
@@ -3654,6 +3667,7 @@ export class World {
       minR?: number;
       maxR?: number;
       swarmRole?: Add['swarmRole'];
+      appearance?: Add['appearance'];
     } = {},
   ): void {
     const hp = ADD_HP * (opts.hpMult ?? 1);
@@ -3673,7 +3687,7 @@ export class World {
         buffs: [],
       };
       if (opts.swarmRole) {
-        minion.appearance = 'skeleton';
+        minion.appearance = opts.appearance;
         minion.swarmRole = opts.swarmRole;
         minion.swarmEmergence = SWARM_EMERGENCE_TIME;
         minion.skeletonMotion = { distance: 0, swing: 0, facing: angle, moving: false };
@@ -3842,7 +3856,11 @@ export class World {
           radius: s.radius,
           contour: s.arenaMark.contour,
           expiresAt: this.elapsed + CORRUPTION_VENT_POOL_DURATION,
-          coolsAt: this.elapsed + CORRUPTION_VENT_HOT_DURATION,
+          vent: {
+            hotUntil: this.elapsed + CORRUPTION_VENT_HOT_DURATION,
+            radius: s.radius,
+            contour: s.arenaMark.contour,
+          },
           tickAccum: 0,
           damagePerTick: CORRUPTION_VENT_POOL_TICK * this.bossDamageScalar(),
           slowMult: 0.86,
@@ -3850,26 +3868,28 @@ export class World {
         });
       }
       if (s.arenaMark.emergence) {
-        const { count, role } = s.arenaMark.emergence;
+        const { count, role, appearance } = s.arenaMark.emergence;
         this.spawnAddWave(s.pos, count, {
           minR: 5,
           maxR: 24,
           speedMult: role === 'runner' ? 1.2 : 0.76,
           hpMult: role === 'runner' ? 0.62 : 1.12,
           swarmRole: role,
+          appearance,
         });
       }
       if (s.arenaMark.followup) {
         const collapse = s.arenaMark.kind === 'collapse';
+        const scale = collapse ? 1 : RIFT_WAKE_SCALE;
         this.addPendingStrike({
           pos: s.pos,
-          radius: s.radius,
+          radius: s.radius * scale,
           fuse: collapse ? 1.4 : 1.8,
           damage: collapse ? s.damage * 0.25 : 0,
           color: s.color,
           arenaMark: {
             kind: collapse ? 'aftershock' : 'riftwake',
-            contour: s.arenaMark.contour,
+            contour: s.arenaMark.contour.map(({ x, y }) => ({ x: x * scale, y: y * scale })),
           },
           ...(collapse ? {} : { pull: { strength: 90, lethalRadius: 0, lethalDamage: 0 } }),
         });
@@ -5319,6 +5339,9 @@ export class World {
         radius: t.radius,
         variant: t.variant,
         lethalRadius: t.lethalRadius,
+        ventFlow:
+          t.vent &&
+          clamp(1 - (t.vent.hotUntil - this.elapsed) / CORRUPTION_VENT_HOT_DURATION, 0, 1),
         remaining: t.expiresAt != null ? Math.max(0, t.expiresAt - this.elapsed) : undefined,
         ...(t.aspect && { aspect: t.aspect }),
         ...(t.contour && { contour: t.contour.map((point) => ({ ...point })) }),

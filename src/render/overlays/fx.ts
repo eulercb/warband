@@ -2168,6 +2168,56 @@ export class Fx {
     return oldest;
   }
 
+  drawVentOverflow(
+    g: Graphics,
+    camera: Camera,
+    origin: Vec2,
+    contour: Vec2[],
+    spread: number,
+    time: number,
+  ): void {
+    const at = camera.worldToScreen(origin);
+    const scale = camera.scale;
+    const phase = (time * 1.35 + origin.x * 0.013) % 1;
+    const ash = Math.sin(Math.PI * phase);
+    const spray = (38 + ash * 29) * scale;
+    this.drawMaterial(
+      'volcanic-eruption',
+      { x: at.x, y: at.y - 9 * ash * scale },
+      spray,
+      origin.y,
+      phase,
+      undefined,
+      0xffcb86,
+      spray * 1.26,
+      0.64 + spread * 0.26,
+    );
+    for (let i = 0; i < contour.length; i++) {
+      const a = contour[i];
+      const b = contour[(i + 1) % contour.length];
+      const heat = 0.4 + 0.6 * ((phase + i * 0.618) % 1);
+      // Grain on the spreading lip stays inside the live damage footprint.
+      for (let j = 0; j < 4; j++) {
+        const edge = (j + heat) / 4;
+        const inset = 0.89 + 0.09 * ((phase + j * 0.27) % 1);
+        const x = at.x + (a.x + (b.x - a.x) * edge) * scale * inset;
+        const y = at.y + (a.y + (b.y - a.y) * edge) * scale * inset;
+        const mote = (1.1 + (j % 3) + heat) * scale;
+        g.ellipse(x, y, mote, mote * 0.68).fill({
+          color: j % 2 ? 0xffc278 : 0xff953e,
+          alpha: heat * 0.72,
+        });
+      }
+      const run = (phase + i * 0.27) % 1;
+      const x = at.x + a.x * scale * run;
+      const y = at.y + a.y * scale * run;
+      g.ellipse(x, y, (1.1 + run * 2.0) * scale, (0.9 + run) * scale).fill({
+        color: 0xffd698,
+        alpha: 0.48 + heat * 0.34,
+      });
+    }
+  }
+
   drawDragonWave(g: Graphics, wave: DragonWaveView, camera: Camera, mouth?: Vec2): void {
     const at = camera.worldToScreen(wave.origin);
     const radius = wave.radius * camera.scale;

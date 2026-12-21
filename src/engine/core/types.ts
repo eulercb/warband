@@ -1037,7 +1037,7 @@ export interface Boss {
 }
 
 export interface Add {
-  appearance?: 'skeleton';
+  appearance?: 'skeleton' | 'hatchling';
   swarmRole?: 'runner' | 'brute';
   swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };
@@ -1369,7 +1369,7 @@ export type TerrainKind =
 
 export interface TerrainPatch {
   expiresAt?: number;
-  coolsAt?: number;
+  vent?: { hotUntil: number; radius: number; contour: Vec2[] };
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
   aspect?: number;
   /** Clockwise boundary offsets from pos. Stable vertex order for moving contours. */
@@ -1409,6 +1409,7 @@ export interface TerrainPatch {
 
 /** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
+  ventFlow?: number;
   remaining?: number;
   aspect?: number;
   /** Clockwise boundary offsets from pos, sampled by the host. */
@@ -1609,7 +1610,11 @@ export interface ArenaStrikeMark {
   kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow';
   contour: Vec2[];
   followup?: true;
-  emergence?: { count: number; role: NonNullable<Add['swarmRole']> };
+  emergence?: {
+    count: number;
+    role: NonNullable<Add['swarmRole']>;
+    appearance?: Add['appearance'];
+  };
 }
 
 export interface PendingStrike {
@@ -2394,7 +2399,7 @@ export interface BossView {
 
 export interface AddView {
   prisonWeakened?: boolean;
-  appearance?: 'skeleton';
+  appearance?: 'skeleton' | 'hatchling';
   swarmRole?: 'runner' | 'brute';
   swarmEmergence?: number;
   skeletonMotion?: { distance: number; swing: number; facing: number; moving: boolean };
