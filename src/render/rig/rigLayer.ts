@@ -140,7 +140,7 @@ export class RigLayer {
     return this.nodes.get(id)?.lastLivingElevation ?? 0;
   }
 
-  frostBody(id: EntityId) {
+  bodyFor(id: EntityId) {
     return this.nodes.get(id)?.rig.bodyView;
   }
 

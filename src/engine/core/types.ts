@@ -395,6 +395,8 @@ export interface BuffView {
   whisperRefrain?: { anchor: Vec2; radius: number; charges: number };
   visual?:
     | 'divineShield'
+    | 'bossWarding'
+    | 'bossAccelerating'
     | 'ice'
     | 'sculptedRetort'
     | 'bardShatteringRetort'
@@ -2384,6 +2386,10 @@ export interface ForesightView {
 
 export interface BossView {
   affixWardRemaining?: number;
+  /** Effective cooldown multiplier below half health, from Frenzied alone. */
+  affixFrenzyCooldown?: number;
+  /** Current movement multiplier from Accelerating alone. */
+  affixMoveSpeed?: number;
   corruptionSurge?: { warming: boolean; remaining: number };
   prisonWeakened?: boolean;
   maneuver?: { ownerId: EntityId; dir: Vec2; remaining: number; phase: 'queued' | 'travel' };

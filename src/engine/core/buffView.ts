@@ -18,6 +18,8 @@ export function buffView(b: Buff): BuffView {
   if (b.kind === 'rebuke' && b.retaliation?.molten) view.visual = 'moltenRetort';
   if (b.kind === 'rebuke' && b.retaliation?.infernal) view.visual = b.retaliation.infernal;
   if (b.frontGuardArt) view.visual = b.frontGuardArt;
+  if (b.source === 'affixWard') view.visual = 'bossWarding';
+  if (b.source === 'affixAccel') view.visual = 'bossAccelerating';
   if (b.source === 'mindBlastWindup') view.visual = 'mindWindup';
   if (b.blessingVisual) view.visual = b.blessingVisual;
   if (b.rageVisual) view.visual = b.rageVisual;

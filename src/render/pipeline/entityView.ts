@@ -196,7 +196,12 @@ export function drawBuffGlows(
     for (const b of buffs) {
       if (authored.has(b) || b.kind === 'spellblade') continue;
       if (b.visual === 'barbarianRage' || b.visual === 'undyingRage') continue;
-      if (b.visual === 'rallyFlight') continue;
+      if (
+        b.visual === 'rallyFlight' ||
+        b.visual === 'bossWarding' ||
+        b.visual === 'bossAccelerating'
+      )
+        continue;
       const glow = buffGlow(b.kind, b.mult);
       if (!glow) continue;
       drawRing(glow);
@@ -437,7 +442,9 @@ export function drawAffixAura(
   affixes: import('../../engine/core/types').AffixId[] | undefined,
   timeSec: number,
 ): void {
-  const colors = affixColors(affixes);
+  const colors = affixColors(
+    affixes?.filter((id) => id !== 'warding' && id !== 'frenzied' && id !== 'accelerating'),
+  );
   if (colors.length === 0) return;
   const ringR = bodyR + 12;
   const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2.5);

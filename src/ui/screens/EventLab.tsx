@@ -20,7 +20,15 @@ import { hudSet } from '../state/hudStore';
 import { useStore } from '../state/store';
 
 const PEER = 'event-lab:hero';
-const LAB_AFFIXES = ['splitting', 'molten', 'volatile', 'warding', 'vampiric'] as const;
+const LAB_AFFIXES = [
+  'splitting',
+  'molten',
+  'volatile',
+  'warding',
+  'vampiric',
+  'frenzied',
+  'accelerating',
+] as const;
 type LabAffix = (typeof LAB_AFFIXES)[number];
 type LabCorruption = Extract<
   CorruptionKind,
@@ -119,8 +127,16 @@ export default function EventLab() {
         players: [{ peerId: PEER, classId: localClass, name: localName || 'Hero' }],
       });
       const boss = world.boss!;
-      boss.decisionTimer = 10_000;
-      if (affix !== 'molten') boss.moveSpeed = 0;
+      boss.decisionTimer = affix === 'frenzied' || affix === 'warding' ? 1.5 : 10_000;
+      if (
+        affix !== 'molten' &&
+        affix !== 'accelerating' &&
+        affix !== 'frenzied' &&
+        affix !== 'warding'
+      )
+        boss.moveSpeed = 0;
+      if (affix === 'frenzied') boss.hp = boss.maxHp * 0.28;
+      if (affix === 'accelerating') world.elapsed = 25;
       return world;
     };
     let world = makeWorld();
@@ -167,7 +183,9 @@ export default function EventLab() {
               setStatus(
                 queued === 'volatile' || queued === 'vampiric'
                   ? runAffixAttack(world, queued)
-                  : AFFIXES[queued].name,
+                  : queued === 'accelerating'
+                    ? 'Accelerating · 25 seconds into the ramp'
+                    : AFFIXES[queued].name,
               );
             } else {
               triggerCorruption(world, queued);

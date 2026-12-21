@@ -5,6 +5,7 @@ import { drawDragonHoard } from './dragonHoardVisual';
 import { dragonBreathOrigin } from '../../engine/content/dragonAttacks';
 import { hasBodyFrost } from './frozenPose';
 import { arenaTextScale } from './arenaTextSize';
+import { BossAffixCoat } from './bossAffixCoat';
 import { FrostCoat } from './frostCoat';
 import { affixPrefix } from '../../engine/content/affixes';
 import { MUSTER_FACILITIES, MUSTER_SIGN } from '../../ui/state/musterLayout';
@@ -41,7 +42,7 @@ import { drawMoonBear } from './moonFormVisuals';
 import { drawWhisperAfterimage } from './whisperVisuals';
 import { drawCompanion } from './companionVisuals';
 import { drawTauntState, drawProjectedShield, drawSilenceMarker } from './defenseVisuals';
-import { ADD_RADIUS, AFFIX_WARD_DURATION } from '../../engine/core/constants';
+import { ADD_RADIUS, AFFIX_ACCEL_MAX, AFFIX_FRENZY_MAX_CDR } from '../../engine/core/constants';
 import { drawOpportunityMarker } from '../overlays/opportunityMarker';
 import { drawEnemyDebuffs } from './enemyDebuffs';
 /**
@@ -175,6 +176,8 @@ export class Renderer {
   private readonly lights: LightManager;
   private readonly labels: Text[] = [];
   private readonly frost = new FrostCoat();
+  private readonly bossAffixCoat = new BossAffixCoat();
+  private affixBossMotion = new Map<number, { pos: Vec2; velocity: Vec2 }>();
   private readonly frozenGeometry = new Graphics();
   private frozenBodies = new Map<
     number,
@@ -501,7 +504,7 @@ export class Renderer {
     this.enemyConditionLayer.clear();
 
     for (const player of state.players) {
-      const rig = this.rigs.frostBody(player.id) ?? this.sprites.frostBody(player.id);
+      const rig = this.rigs.bodyFor(player.id) ?? this.sprites.bodyFor(player.id);
       if (rig && player.buffs.some(hasBodyFrost)) this.frost.apply(rig);
     }
     for (const target of [...state.bosses, ...state.adds]) {
@@ -546,12 +549,13 @@ export class Renderer {
       }
       const bodyR = Math.max(9, radius * this.camera.scale);
       if (target.buffs.some(hasBodyFrost)) {
-        const body = this.rigs.frostBody(target.id) ?? this.sprites.frostBody(target.id);
+        const body = this.rigs.bodyFor(target.id) ?? this.sprites.bodyFor(target.id);
         if (body) this.frost.apply(body);
       }
       const web = target.buffs.find((buff) => buff.visual === 'rogueWeb' && buff.remaining > 0);
       if (web) drawRogueBindingWeb(this.enemyConditionLayer, at, bodyR, now / 1000, web.remaining);
     }
+    this.drawBossAffixCoats(state, now / 1000, dtMs);
     for (const player of state.players) {
       if (
         player.state !== 'alive' ||
@@ -1046,16 +1050,6 @@ export class Renderer {
       (id) => this.rigs.freeHandScreen(id),
     );
     for (const boss of state.bosses) {
-      if (boss.hp > 0 && boss.affixWardRemaining) {
-        this.fx.drawBossWard(
-          this.camera,
-          boss.pos,
-          getMonster(boss.monsterId).radius,
-          boss.affixWardRemaining,
-          AFFIX_WARD_DURATION,
-          this.rigs.bossElevation(boss.id),
-        );
-      }
       if (boss.corruptionSurge)
         this.fx.drawCorruptionSurge(
           this.fxLayer,
@@ -1229,6 +1223,7 @@ export class Renderer {
     this.particles.destroy();
     this.balloons.destroy();
     this.frost.destroy();
+    this.bossAffixCoat.destroy();
     this.app.destroy(true);
   }
 
@@ -1744,6 +1739,37 @@ export class Renderer {
     }
   }
 
+  private drawBossAffixCoats(state: RenderState, time: number, dtMs: number): void {
+    this.bossAffixCoat.begin();
+    const motionByBoss = new Map<number, { pos: Vec2; velocity: Vec2 }>();
+    const dt = Math.max(0.001, dtMs / 1000);
+    const blend = 1 - Math.exp(-dt / 0.085);
+    for (const boss of state.bosses) {
+      if (boss.hp <= 0) continue;
+      const body = this.rigs.bodyFor(boss.id) ?? this.sprites.bodyFor(boss.id);
+      if (!body) continue;
+      const prev = this.affixBossMotion.get(boss.id);
+      const travel = prev ? sub(boss.pos, prev.pos) : { x: 0, y: 0 };
+      const sampleScale = Math.hypot(travel.x, travel.y) < 70 ? 1 / dt : 0;
+      const velocity = {
+        x: (prev?.velocity.x ?? 0) * (1 - blend) + travel.x * sampleScale * blend,
+        y: (prev?.velocity.y ?? 0) * (1 - blend) + travel.y * sampleScale * blend,
+      };
+      motionByBoss.set(boss.id, { pos: boss.pos, velocity });
+      const speed = Math.hypot(velocity.x, velocity.y);
+      const motionScale = 1 / Math.max(speed, 1e-6);
+      const haste = ((boss.affixMoveSpeed ?? 1) - 1) / (AFFIX_ACCEL_MAX - 1);
+      this.bossAffixCoat.apply(body, time, {
+        ward: Math.min(1, (boss.affixWardRemaining ?? 0) / 0.35),
+        frenzy: (1 - (boss.affixFrenzyCooldown ?? 1)) / AFFIX_FRENZY_MAX_CDR,
+        haste: haste * Math.min(1, speed / 75),
+        motion: { x: velocity.x * motionScale, y: velocity.y * motionScale },
+      });
+    }
+    this.affixBossMotion = motionByBoss;
+    this.bossAffixCoat.end();
+  }
+
   private drawEntities(state: RenderState, nowMs: number): void {
     const g = this.entitiesLayer;
     g.clear();
@@ -2084,7 +2110,7 @@ export class Renderer {
           ? [boss.phase === 'enraged' ? 'Enraged' : '', affixPrefix(boss.affixes)]
               .filter(Boolean)
               .join(' · ')
-          : badges,
+          : [affixPrefix(boss.affixes), badges].filter(Boolean).join(' · '),
         grounded ? 'Grounded' : intent,
       ]
         .filter(Boolean)

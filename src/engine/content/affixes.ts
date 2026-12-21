@@ -49,7 +49,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   frenzied: {
     id: 'frenzied',
     name: 'Frenzied',
-    blurb: 'The closer to death, the faster it swings.',
+    blurb: 'Its attacks recover faster below half health.',
     color: 0xff5a2a,
     weight: 3,
     tiers: ALL,
@@ -89,7 +89,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   accelerating: {
     id: 'accelerating',
     name: 'Accelerating',
-    blurb: 'Winds up faster the longer you let the fight run.',
+    blurb: 'Moves up to 60% faster as the fight goes on.',
     color: 0x5aa0ff,
     weight: 2,
     tiers: ALL,

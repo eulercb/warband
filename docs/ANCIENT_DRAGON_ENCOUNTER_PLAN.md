@@ -258,13 +258,22 @@ visible hazard. The warning and burning state keep the same footprint.
 
 ### Warding and Vampiric
 
-Warding's moving shell follows the boss and lasts exactly as long as its
-mitigation. Vampiric shows a crimson plume flowing from the actual HP
+Warding uses the live animated body's silhouette, including wings and tail,
+and lasts exactly as long as its mitigation. Vampiric shows a crimson plume flowing from the actual HP
 damage recipient toward the healing boss. Blocked damage that costs no HP,
 full boss health, and dead casters produce no drain. Direct boss projectile
 contacts now use the same healing rule as other eligible attacks.
 
 Test all four under **Boss affixes** in [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting).
+
+### Frenzied and Accelerating
+
+Frenzied shows rising heat on the body as the boss falls below half health
+and its attack cooldowns shorten. Accelerating leaves a directional wake
+when the boss moves. Its intensity follows the actual movement-speed ramp.
+Both effects use the same rendered silhouette as Warding and play alongside
+other active statuses. Frenzied and Accelerating keep their existing combat
+rules and are selectable in Event Lab.
 
 ## Dragon lair checkpoint before moving to the next encounter
 
