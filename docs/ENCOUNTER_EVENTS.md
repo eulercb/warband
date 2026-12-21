@@ -36,18 +36,17 @@ fight whose boss moves become familiar over time. Riftshard Rain is the player-f
 
 ## Force an event for playtesting
 
-Open **Event Lab** from the camp sidebar, then choose **Collapsing Arena**,
-**Riftshard Rain**, **Vent Eruption**, **Brood Awakens**, **Enrage Surge**, or **Healing Rift**. The warning starts
-immediately in an offline Dragon arena. Normal movement, damage, terrain and event logic apply. The Dragon
-holds still and the random scheduler is off so you can see the event.
-**Reset** restores the same layout and **New layout** advances the seed.
-The lab writes no run progress. You can also append `?eventLab=collapse`,
-`?eventLab=rain`, `?eventLab=vents`, `?eventLab=swarm`, `?eventLab=surge`,
-or `?eventLab=heal` to the game URL to
-start with that event. For the affix, use **Splitting** or
-`?eventLab=splitting`. Add `&boss=lich` or `&boss=spider` to playtest a
-different caller. See the [Dragon hatchlings](images/splitting-dragon-arrive.webp)
-and [Broodmother echoes](images/splitting-spider-arrive.webp) in Event Lab.
+Open **Event Lab** from the camp sidebar. Choose a boss and its arena under
+**Encounter**, choose a shared event or affix under **Scenario**, and press
+**Run**. Click the **Event Lab** header to collapse the controls while you
+play. Switching encounters starts a fresh fight on the same seed and keeps
+your scenario selection. **Reset** replays the layout and **New layout**
+advances the seed.
+
+Normal movement, damage, terrain, and event logic apply. The boss holds still,
+the random scheduler is off, and the lab writes no run progress. Existing
+links such as `?eventLab=splitting&boss=spider` still open and run a scenario
+directly.
 
 The shared scheduler holds a due Corruption roll while these events still
 have announced impacts or entrances, including aftershocks or afterlight.
