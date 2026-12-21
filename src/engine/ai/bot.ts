@@ -381,7 +381,7 @@ function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false)
       zone.remaining > 0 &&
       (zone.armRemaining ?? 0) <= 0.45 &&
       (!airborne || zoneReachesAir(zone)) &&
-      (!escaping || len(sub(bot.pos, zone.pos)) > zone.radius + bot.radius + 24),
+      (!escaping || !terrainOverlaps(zone, bot.pos, bot.radius + 24)),
   );
   if (terrain.length === 0 && zones.length === 0 && world.obstacles.length === 0) {
     detours.delete(bot);
@@ -407,10 +407,10 @@ function steerRoute(world: World, bot: Player, movement: Vec2, escaping = false)
       if (terrainOverlaps(patch, far, bot.radius * 0.6)) cost += 0.65 * (slow + damage);
     }
     for (const zone of zones) {
-      const reach = zone.radius + bot.radius + 24;
+      const margin = bot.radius + 24;
       const hazard = (zone.damagePerTick > 0 ? 5 : 0) + (1 - zone.slowMult);
-      if (len(sub(near, zone.pos)) <= reach) cost += hazard;
-      if (len(sub(far, zone.pos)) <= reach) cost += hazard * 0.75;
+      if (terrainOverlaps(zone, near, margin)) cost += hazard;
+      if (terrainOverlaps(zone, far, margin)) cost += hazard * 0.75;
     }
     return cost;
   };
@@ -466,14 +466,13 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
       z.side !== 'boss' ||
       z.damagePerTick <= 0 ||
       z.remaining <= 0 ||
-      (z.armRemaining ?? 0) > 0 ||
+      (z.armRemaining ?? 0) > (z.affixHazard ? 0.45 : 0) ||
       (isFlying(bot) && !zoneReachesAir(z))
     )
       continue;
-    const margin = z.radius + bot.radius + 24;
-    const away = sub(bot.pos, z.pos);
-    if (len(away) <= margin) {
-      flee = vadd(flee, withMag(away, margin - len(away) + 1));
+    const escape = terrainEscape(z, bot.pos, bot.radius + 24);
+    if (escape) {
+      flee = vadd(flee, escape);
       found = true;
     }
   }

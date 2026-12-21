@@ -276,6 +276,7 @@ import {
   AFFIX_FRENZY_MAX_CDR,
   AFFIX_SPLIT_INTERVAL,
   AFFIX_VOLATILE_ARM_TIME,
+  AFFIX_VOLATILE_IMPACT_MULT,
   AFFIX_VOLATILE_ZONE_DURATION,
   AFFIX_VOLATILE_TICK,
   AFFIX_VOLATILE_RADIUS,
@@ -376,7 +377,8 @@ import { coinsForRank } from '../content/ephemeral';
 import type { EphemeralStock } from '../content/ephemeral';
 import { getMonster, abilityById } from '../content/monsters';
 import type { MonsterDef, BossModifier } from '../content/monsters';
-import { hasAffix, AFFIXES } from '../content/affixes';
+import { hasAffix, AFFIXES, triggersVolatile } from '../content/affixes';
+import { footprintRadius, moltenFootprint, volatileFootprint } from './affixFootprints';
 import { computeScaling } from '../content/scaling';
 import type { ScalingResult } from '../content/scaling';
 import {
@@ -1463,7 +1465,8 @@ export class World {
     tickManeuvers(this, dt);
     enforceBoundEnemies(this, boundEnemies);
     this.dragonWaves = this.dragonWaves.filter((wave) => {
-      this.applyVampiric(wave.boss, stepDragonWave(this, wave, dt));
+      const firstHit = this.events.length;
+      this.applyVampiric(wave.boss, stepDragonWave(this, wave, dt), firstHit);
       return wave.boss.hp > 0 && wave.age < wave.duration + 0.14;
     });
     advanceCorruptionSurge(this, dt);
@@ -2817,10 +2820,13 @@ export class World {
         ? p.buffs.find((buff) => buff.kind === 'parryReady' && buff.remaining > 0)
         : undefined;
     const incomingSpeed = Math.hypot(proj.vel.x, proj.vel.y) || 1;
-    damagePlayer(this, p, proj.damage, {
+    const firstHit = this.events.length;
+    const dealt = damagePlayer(this, p, proj.damage, {
       x: p.pos.x - (proj.vel.x / incomingSpeed) * 20,
       y: p.pos.y - (proj.vel.y / incomingSpeed) * 20,
     });
+    const caster = this.bosses.find((boss) => boss.id === proj.ownerId);
+    if (caster) this.applyVampiric(caster, dealt, firstHit);
     // Frost bosses' bolts chill whoever they strike.
     if (proj.slowMult != null && proj.slowMult < 1) {
       applyBuff(p, makeBuff('moveSpeed', proj.slowMult, proj.slowDuration ?? 2, 'bossSlow'));
@@ -2878,7 +2884,11 @@ export class World {
         // item 7/8: a FLYING hero hovers above a GROUND zone (a boss void pool);
         // an AIRBORNE one (rain of arrows) still reaches it.
         if (isFlying(p) && !zoneReachesAir(z)) continue;
-        if (dist(z.pos, p.pos) <= z.radius + p.radius) {
+        if (
+          z.contour
+            ? terrainOverlaps(z, p.pos, p.radius)
+            : dist(z.pos, p.pos) <= z.radius + p.radius
+        ) {
           if (z.damagePerTick > 0) damagePlayer(this, p, z.damagePerTick);
           // Snare zones (Web Snare, Grasping Roots, Thorn Field…) also mire the party.
           if (slows) applyBuff(p, makeBuff('moveSpeed', z.slowMult, z.slowDuration, 'zoneSlow'));
@@ -3330,7 +3340,8 @@ export class World {
         const ab = raw && this.affixAbility(boss, raw);
         while (boss.action.channelAccum >= ZONE_TICK_INTERVAL - 1e-9 && ab) {
           boss.action.channelAccum = Math.max(0, boss.action.channelAccum - ZONE_TICK_INTERVAL);
-          this.applyVampiric(boss, beamTick(this, boss, ab, boss.action));
+          const firstHit = this.events.length;
+          this.applyVampiric(boss, beamTick(this, boss, ab, boss.action), firstHit);
         }
         if (boss.action.remaining <= 0) {
           if (ab) boss.cooldowns[ab.id] = this.bossCooldown(boss, def, ab.cooldown);
@@ -3425,16 +3436,19 @@ export class World {
   }
 
   /**
-   * Overcharged affix: swell a telegraphed ability's reach/size (returns the SAME
-   * object untouched for a non-overcharged boss, so nothing else changes). Applied
-   * at every id→numbers lookup — resolution AND the telegraph — so the danger the
-   * band sees matches the danger that lands.
+   * Overcharged widens the projected hit. Volatile strengthens direct impacts.
+   * Apply both when reading the ability, so the forecast and resolution agree.
    */
   private affixAbility(boss: Boss, ab: BossAbilityDef): BossAbilityDef {
-    if (!hasAffix(boss, 'overcharged')) return ab;
+    const damage =
+      hasAffix(boss, 'volatile') && triggersVolatile(ab)
+        ? ab.damage * AFFIX_VOLATILE_IMPACT_MULT
+        : ab.damage;
+    if (!hasAffix(boss, 'overcharged')) return damage === ab.damage ? ab : { ...ab, damage };
     const s = AFFIX_OVERCHARGE_SCALE;
     return {
       ...ab,
+      damage,
       radius: ab.radius != null ? ab.radius * s : ab.radius,
       range: ab.range != null ? ab.range * s : ab.range,
       width: ab.width != null ? ab.width * s : ab.width,
@@ -3496,12 +3510,11 @@ export class World {
       timers.molten = (timers.molten ?? 0) + dt;
       if (timers.molten >= AFFIX_MOLTEN_INTERVAL) {
         timers.molten = 0;
-        const bed = this.groundZones.find(
-          (zone) =>
-            zone.affixHazard === 'molten' &&
-            zone.ownerId === boss.id &&
-            dist(zone.pos, boss.pos) <= AFFIX_MOLTEN_RADIUS * 0.45,
+        const beds = this.groundZones.filter(
+          (zone) => zone.affixHazard === 'molten' && zone.ownerId === boss.id,
         );
+        const lastBed = beds.at(-1);
+        const bed = beds.find((zone) => dist(zone.pos, boss.pos) <= 49);
         if (bed) {
           bed.remaining = bed.duration;
           bed.damagePerTick = AFFIX_MOLTEN_TICK * scalar;
@@ -3510,7 +3523,11 @@ export class World {
             boss,
             'molten',
             boss.pos,
-            AFFIX_MOLTEN_RADIUS,
+            moltenFootprint(
+              Math.max(AFFIX_MOLTEN_RADIUS, boss.radius * 1.8),
+              lastBed ? angleOf(sub(boss.pos, lastBed.pos)) : boss.facing,
+              this.tick + boss.id,
+            ),
             AFFIX_MOLTEN_TICK * scalar,
             AFFIX_MOLTEN_ZONE_DURATION,
             AFFIX_MOLTEN_ARM_TIME,
@@ -3570,14 +3587,15 @@ export class World {
 
   /** Resolve a boss ability, then fire its on-hit affix reactions (vampiric/volatile). */
   private resolveBossAndReact(boss: Boss, ab: BossAbilityDef, action: BossAction): void {
+    const firstHit = this.events.length;
     const dealt = resolveBossAbility(this, boss, ab, action);
-    this.applyVampiric(boss, dealt);
+    this.applyVampiric(boss, dealt, firstHit);
     this.applyVolatile(boss, ab, action);
   }
 
   /** Vampiric affix: heal the boss a fraction of the damage its attack just dealt. */
-  private applyVampiric(boss: Boss, dealtToPlayers: number): void {
-    if (dealtToPlayers <= 0 || !hasAffix(boss, 'vampiric')) return;
+  private applyVampiric(boss: Boss, dealtToPlayers: number, firstHit: number): void {
+    if (boss.hp <= 0 || dealtToPlayers <= 0 || !hasAffix(boss, 'vampiric')) return;
     const before = boss.hp;
     // Progression-aware damping (item 2): Vampiric is an active heal, so an
     // early/weak fight keeps only a fraction — a party can't be out-sustained on
@@ -3586,7 +3604,17 @@ export class World {
     boss.hp = Math.min(boss.maxHp, boss.hp + gain);
     const healed = boss.hp - before;
     if (healed > 0) {
-      this.events.push({ t: 'heal', pos: { ...boss.pos }, amount: healed, targetId: boss.id });
+      const origins = new Map<number, Vec2>();
+      for (const event of this.events.slice(firstHit)) {
+        if (event.t === 'hit' && event.side === 'player') origins.set(event.targetId, event.pos);
+      }
+      this.events.push({
+        t: 'heal',
+        pos: { ...boss.pos },
+        amount: healed,
+        targetId: boss.id,
+        vampiricFrom: [...origins.values()],
+      });
     }
   }
 
@@ -3622,7 +3650,7 @@ export class World {
       boss,
       'volatile',
       center,
-      AFFIX_VOLATILE_RADIUS,
+      volatileFootprint(AFFIX_VOLATILE_RADIUS, action.aimAngle, this.tick + boss.id),
       AFFIX_VOLATILE_TICK *
         this.bossDamageScalar() *
         (boss.dmgScale ?? 1) *
@@ -3653,7 +3681,7 @@ export class World {
     boss: Boss,
     affixHazard: 'molten' | 'volatile',
     pos: Vec2,
-    radius: number,
+    contour: Vec2[],
     perTickDamage: number,
     duration: number,
     armTime: number,
@@ -3662,7 +3690,8 @@ export class World {
       affixHazard,
       kind: 'voidZone',
       pos: wrapPos(pos),
-      radius,
+      radius: footprintRadius(contour),
+      contour,
       side: 'boss',
       ownerId: boss.id,
       damagePerTick: perTickDamage,
@@ -5263,6 +5292,7 @@ export class World {
       modName: this.modifier?.prefix,
       modColor: this.modifier?.color,
       affixes: b.affixes,
+      affixWardRemaining: b.buffs.find((buff) => buff.source === 'affixWard')?.remaining,
     };
   }
 
@@ -5359,6 +5389,7 @@ export class World {
         : undefined,
       groundZones: this.groundZones.map((z) => ({
         affixHazard: z.affixHazard,
+        contour: z.contour,
         healingRift: z.healingRift,
         shadowCloud: z.shadowCloud,
         rogueVial: z.rogueVial,

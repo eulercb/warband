@@ -249,17 +249,22 @@ Use [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting) with
 
 ### Molten and Volatile
 
-Molten puts the pressure on the boss's movement path. Beds of coals
-light up before they catch, and a boss holding its ground tends one bed.
-Volatile puts pressure on the spot where an impact just landed. Cracks
-warn before releasing sustained jets of heat. The original impact,
-ground footprint, tick damage, and flight rules still apply. The textured
-ground and rising material distinguish the two hazards while the soft edge
-shows where they reach. Both are available under **Boss affixes** in Event Lab.
+Molten presses the boss's movement path with tapered, overlapping beds of
+coals. They widen with the boss's footprint and burn for four seconds.
+Volatile gives qualifying impacts 8% more direct damage, then cracks open a
+jagged crater. Charge craters open where the charge stops, including at
+cover. The host uses the same contours for damage, bot avoidance, and the
+visible hazard. The warning and burning state keep the same footprint.
 
-[Forest Troll's Molten trail](images/affix-molten-troll-live.webp) ·
-[Volatile warning](images/affix-volatile-dragon-tell.webp) ·
-[Volatile rupture](images/affix-volatile-dragon-live.webp)
+### Warding and Vampiric
+
+Warding's moving shell follows the boss and lasts exactly as long as its
+mitigation. Vampiric shows a crimson plume flowing from the actual HP
+damage recipient toward the healing boss. Blocked damage that costs no HP,
+full boss health, and dead casters produce no drain. Direct boss projectile
+contacts now use the same healing rule as other eligible attacks.
+
+Test all four under **Boss affixes** in [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting).
 
 ## Dragon lair checkpoint before moving to the next encounter
 

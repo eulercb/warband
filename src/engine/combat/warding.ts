@@ -1,3 +1,4 @@
+import { terrainOverlaps } from '../world/terrain';
 /** A paid Blink can reclaim one occupied patch of ground; it never cancels an attack. */
 import type { World } from '../world/world';
 import type { GroundZone, Player, Vec2, ExtSlot } from '../core/types';
@@ -53,7 +54,7 @@ function departureField(w: World, p: Player, from: Vec2): GroundZone | undefined
       z.remaining > 0 &&
       (z.armRemaining ?? 0) <= 0 &&
       (z.damagePerTick > 0 || z.slowMult < 1 || (z.silence ?? 0) > 0) &&
-      dist(from, z.pos) <= z.radius + p.radius,
+      (z.contour ? terrainOverlaps(z, from, p.radius) : dist(from, z.pos) <= z.radius + p.radius),
   );
   const rank = (z: GroundZone): number =>
     !isFlying(p) || zoneReachesAir(z) ? ((z.silence ?? 0) > 0 ? 0 : 1) : 2;

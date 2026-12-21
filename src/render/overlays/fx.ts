@@ -294,6 +294,7 @@ interface SupportFlash {
   natureRelay?: boolean;
   radiant?: boolean;
   mageTransfer?: boolean;
+  vampiric?: boolean;
   spellWeave?: boolean;
   age: number;
 }
@@ -534,7 +535,26 @@ export class Fx {
           break;
         }
         case 'heal': {
-          this.spawnFloater(e.pos, '+' + Math.round(e.amount), 0x66ff88);
+          this.spawnFloater(
+            e.pos,
+            '+' + Math.round(e.amount),
+            e.vampiricFrom ? 0xff9dae : 0x66ff88,
+          );
+          if (e.vampiricFrom?.length) {
+            for (const from of e.vampiricFrom) {
+              if (this.supportFlashes.length >= 32) this.supportFlashes.shift();
+              this.supportFlashes.push({
+                sourceId: 0,
+                targetId: e.targetId,
+                from,
+                pos: e.pos,
+                kinds: ['heal'],
+                vampiric: true,
+                age: 0,
+              });
+            }
+            break;
+          }
           if (e.riftOrigin) {
             if (this.supportFlashes.length >= 32) this.supportFlashes.shift();
             this.supportFlashes.push({
@@ -1723,7 +1743,7 @@ export class Fx {
       if (zone.affixHazard) {
         const molten = zone.affixHazard === 'molten';
         const at = camera.worldToScreen(zone.pos);
-        const reach = zone.radius * camera.scale;
+        const reach = zone.radius * camera.scale * 0.74;
         const age = zone.duration - zone.remaining;
         const warming = (zone.armRemaining ?? 0) > 0;
         const phase = (time * 0.73 + zone.id * 0.618) % 1;
@@ -1920,12 +1940,64 @@ export class Fx {
 
     for (const f of this.supportFlashes) {
       const fade = 1 - f.age / 0.7;
-      const recipient = f.bardArts && players?.find((p) => p.id === f.targetId)?.pos;
+      const recipient = f.vampiric
+        ? enemyPosition?.(f.targetId)
+        : f.bardArts && players?.find((p) => p.id === f.targetId)?.pos;
       const to = camera.worldToScreen(recipient || f.pos);
       const offset = torusSub(f.from, recipient || f.pos);
       const from = { x: to.x + offset.x * camera.scale, y: to.y + offset.y * camera.scale };
       const color = SUPPORT_COLORS[f.kinds[0]];
       // Immediate receipt, not a fake projectile that delays a completed effect.
+      if (f.vampiric) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const distance = Math.hypot(dx, dy);
+        const pull = Math.min(1, f.age / 0.52);
+        const direction = Math.atan2(dy, dx);
+        const path = (t: number) => ({
+          x: from.x + dx * t - Math.sin(t * Math.PI) * 16 * camera.scale,
+          y: from.y + dy * t - (9 + Math.sin(t * Math.PI) * 19) * camera.scale,
+        });
+        const plume = path(pull);
+        this.drawMaterial(
+          'life-transfer',
+          plume,
+          18 * camera.scale + Math.min(62, distance * 0.36) * (1 - pull),
+          direction,
+          Math.min(0.999, pull),
+          undefined,
+          0xf05e83,
+          24 * camera.scale,
+          fade,
+        );
+        // A bright leading mote and smaller trailing droplets express travel
+        // even over the darker material frames or when an atlas hasn't loaded.
+        for (let i = 0; i < 8; i++) {
+          const t = Math.max(0, pull - i * 0.048);
+          const spark = path(t);
+          const previous = path(Math.max(0, t - 0.04));
+          g.moveTo(previous.x, previous.y)
+            .lineTo(spark.x, spark.y)
+            .stroke({
+              color: i % 2 ? 0xff618b : 0xffb8d3,
+              width: 2.4 * camera.scale,
+              alpha: fade * (1 - i / 10),
+              cap: 'round',
+            });
+        }
+        this.drawMaterial(
+          'scale-embers',
+          { x: to.x, y: to.y - 12 * camera.scale },
+          34 * camera.scale,
+          direction,
+          1 - fade,
+          undefined,
+          0xff7799,
+          30 * camera.scale,
+          fade,
+        );
+        continue;
+      }
       if (f.bardArts) {
         if (f.bardArts.includes('rallyBeat'))
           this.drawMaterial(
@@ -2276,6 +2348,43 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawBossWard(
+    camera: Camera,
+    pos: Vec2,
+    bodyRadius: number,
+    remaining: number,
+    duration: number,
+    elevation: number,
+  ): void {
+    const at = camera.worldToScreen(pos);
+    const span = Math.max(22, bodyRadius * camera.scale * 1.25);
+    const age = duration - remaining;
+    at.y -= span * (0.16 + elevation * 0.45);
+    const pulse = Math.min(1, remaining / 0.55);
+    this.drawMaterial(
+      'arcane-shield',
+      at,
+      span,
+      age * 0.42,
+      (age * 0.63) % 1,
+      undefined,
+      0x9eeaff,
+      span * 0.93,
+      pulse,
+    );
+    this.drawMaterial(
+      'arcane-refraction',
+      at,
+      span * 1.06,
+      -age * 0.52,
+      (age * 0.84 + 0.25) % 1,
+      undefined,
+      0xdaf8ff,
+      span,
+      pulse * 0.68,
+    );
   }
 
   drawCorruptionSurge(

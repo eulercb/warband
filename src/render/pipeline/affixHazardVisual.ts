@@ -19,39 +19,54 @@ export function drawAffixHazard(
   const heat = molten ? 0xff7b24 : 0xffcf70;
   const { x, y } = at;
 
-  // The material breaks up near the edge; the full footprint remains legible.
-  const edge: Vec2[] = [];
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    const scallop = 0.94 + 0.06 * Math.sin(i * 9.478 + zone.id);
-    edge.push({ x: x + Math.cos(a) * radius * scallop, y: y + Math.sin(a) * radius * scallop });
-  }
+  const edge = zone.contour!.map((p) => ({ x: x + p.x * scale, y: y + p.y * scale }));
+  const inset = (factor: number) =>
+    edge.map((p) => ({ x: x + (p.x - x) * factor, y: y + (p.y - y) * factor }));
   const bed = art[molten ? 'molten-crust' : 'fracture-bed'];
-  g.poly(edge).fill({ color: molten ? 0x8b3714 : 0x513a2e, alpha: fade * 0.88 });
+  g.poly(edge).fill({ color: molten ? 0x8b3714 : 0x563a2f, alpha: fade * 0.88 });
+  if (!molten) g.poly(inset(0.84)).fill({ color: 0x2c1916, alpha: fade * 0.86 });
   if (bed) {
     g.poly(edge).fill({
       texture: bed,
-      color: molten ? 0xffffff : 0x90745e,
+      color: molten ? 0xffffff : 0x9b735a,
       matrix: new Matrix(1.05, 0, 0, 1.05, Math.sin(time * 0.8 + zone.id) * 0.035, 0),
       alpha: fade * (arming ? 0.35 + charge * 0.36 : 0.9),
     });
   }
-  g.circle(x, y, radius).fill({
+  if (!molten) {
+    // Broken, sunlit shelves on the lip with a dark floor below them.
+    for (let i = 0; i < edge.length; i += 2) {
+      const p = edge[i];
+      const next = edge[(i + 1) % edge.length];
+      const width = 0.68 + 0.24 * Math.sin(i * 3.17 + zone.id) ** 2;
+      g.poly([
+        p,
+        next,
+        { x: x + (next.x - x) * (width + 0.06), y: y + (next.y - y) * (width + 0.06) },
+        { x: x + (p.x - x) * width, y: y + (p.y - y) * width },
+      ]).fill({ color: i % 4 ? 0x996848 : 0xc58c65, alpha: fade * 0.42 });
+    }
+  }
+  g.poly(edge).fill({
     color: heat,
     alpha: fade * (arming ? 0.08 + charge * 0.13 : 0.08),
   });
 
   for (let i = 0; i < (molten ? 14 : 9); i++) {
-    const direction = i * 2.39996 + zone.id * 0.83;
-    const spread = 0.27 + ((i * 37) % 61) / 100;
-    const ventX = x + Math.cos(direction) * radius * spread;
-    const ventY = y + Math.sin(direction) * radius * spread;
+    const p = edge[(i * 7) % edge.length];
+    const direction = Math.atan2(p.y - y, p.x - x);
+    const spread = 0.23 + ((i * 37) % 55) / 100;
+    const ventX = x + (p.x - x) * spread;
+    const ventY = y + (p.y - y) * spread;
     const phase = (time * (molten ? 0.82 : 0.63) + i * 0.381) % 1;
     const pulse = fade * (1 - phase);
     if (arming) {
-      const reach = radius * (0.07 + charge * 0.16);
+      const reach = Math.hypot(p.x - ventX, p.y - ventY) * (0.32 + charge * 0.62);
       g.moveTo(ventX, ventY)
-        .lineTo(ventX - Math.sin(direction) * reach * 0.45, ventY + reach * 0.5)
+        .lineTo(
+          ventX + Math.cos(direction + 0.24) * reach * 0.45,
+          ventY + Math.sin(direction + 0.24) * reach * 0.45,
+        )
         .lineTo(ventX + Math.cos(direction) * reach, ventY + Math.sin(direction) * reach)
         .stroke({ color: heat, width: Math.max(1, 2.6 * scale), alpha: 0.28 + charge * 0.6 });
       continue;
