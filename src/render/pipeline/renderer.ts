@@ -41,7 +41,7 @@ import { drawMoonBear } from './moonFormVisuals';
 import { drawWhisperAfterimage } from './whisperVisuals';
 import { drawCompanion } from './companionVisuals';
 import { drawTauntState, drawProjectedShield, drawSilenceMarker } from './defenseVisuals';
-import { ADD_RADIUS } from '../../engine/core/constants';
+import { ADD_RADIUS, AFFIX_WARD_DURATION } from '../../engine/core/constants';
 import { drawOpportunityMarker } from '../overlays/opportunityMarker';
 import { drawEnemyDebuffs } from './enemyDebuffs';
 /**
@@ -1046,6 +1046,16 @@ export class Renderer {
       (id) => this.rigs.freeHandScreen(id),
     );
     for (const boss of state.bosses) {
+      if (boss.hp > 0 && boss.affixWardRemaining) {
+        this.fx.drawBossWard(
+          this.camera,
+          boss.pos,
+          getMonster(boss.monsterId).radius,
+          boss.affixWardRemaining,
+          AFFIX_WARD_DURATION,
+          this.rigs.bossElevation(boss.id),
+        );
+      }
       if (boss.corruptionSurge)
         this.fx.drawCorruptionSurge(
           this.fxLayer,
@@ -1580,7 +1590,7 @@ export class Renderer {
       drawFontFootprint(g, this.camera.worldToScreen(rescue.pos), rescue.radius, this.camera.scale);
     for (const z of state.groundZones) {
       const at = this.camera.worldToScreen(z.pos);
-      if (z.affixHazard) {
+      if (z.affixHazard && z.contour) {
         drawAffixHazard(g, z, at, this.camera.scale, time, this.arenaArt);
         continue;
       }

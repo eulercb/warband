@@ -1,3 +1,4 @@
+import { terrainOverlaps } from '../src/engine/world/terrain';
 import { queueSplitting } from '../src/engine/world/splitting';
 import { addUsesRig } from '../src/render/rig/registry';
 import { dist } from '../src/engine/core/torus';
@@ -15,6 +16,7 @@ import {
   AFFIX_SPLIT_INTERVAL,
   AFFIX_VOLATILE_ARM_TIME,
   AFFIX_WARD_INTERVAL,
+  AFFIX_WARD_DURATION,
   AFFIX_BARBED_INTERVAL,
   AFFIX_ACCEL_MAX,
   AFFIX_OVERCHARGE_SCALE,
@@ -86,6 +88,30 @@ describe('vampiric', () => {
     expect(w.events.some((e) => e.t === 'heal' && e.targetId === boss.id)).toBe(true);
   });
 
+  it('links a real projectile hit to its living caster and gives no heal after death', () => {
+    const w = world(['vampiric'], 'lich');
+    const boss = w.boss!;
+    const hero = w.players[0];
+    boss.hp *= 0.7;
+    boss.action = windup('shadowBolt', 0, hero.pos);
+    w.step(DT, new Map());
+    const bolt = w.projectiles[0];
+    expect(bolt.ownerId).toBe(boss.id);
+    const before = boss.hp;
+    w.resolveHostileContact(bolt, hero);
+    expect(boss.hp).toBeGreaterThan(before);
+    expect(w.events).toContainEqual(
+      expect.objectContaining({
+        t: 'heal',
+        targetId: boss.id,
+        vampiricFrom: [hero.pos],
+      }),
+    );
+    boss.hp = 0;
+    w.resolveHostileContact(bolt, hero);
+    expect(boss.hp).toBe(0);
+  });
+
   it('a non-vampiric boss does not heal from its hits', () => {
     const w = world([]);
     const boss = w.boss!;
@@ -115,6 +141,26 @@ describe('frenzied', () => {
 });
 
 describe('volatile', () => {
+  it('boosts the original Fireball impact by 8 percent before the crater ignites', () => {
+    function impact(affixes: AffixId[]) {
+      const w = world(affixes);
+      const boss = w.boss!;
+      const hero = w.players[0];
+      w.terrain = [];
+      w.obstacles = [];
+      boss.decisionTimer = 100;
+      hero.pos = { x: boss.pos.x + 150, y: boss.pos.y };
+      boss.action = windup('fireball', 0, hero.pos);
+      const hp = hero.hp;
+      w.step(DT, new Map());
+      w.step(0.26, new Map());
+      return hp - hero.hp;
+    }
+    const plain = impact([]);
+    expect(plain).toBeGreaterThan(0);
+    expect(impact(['volatile'])).toBeCloseTo(plain * 1.08);
+  });
+
   it('erupts at a charge stopped by cover and skips a rooted charge', () => {
     const w = new World({
       monsterId: 'minotaur',
@@ -169,9 +215,33 @@ describe('volatile', () => {
     for (let i = 0; i < 12; i++) w.step(DT, new Map());
     expect(hero.hp).toBe(hp);
     expect(pool!.remaining).toBe(pool!.duration);
+    const dryGap = Array.from({ length: 64 }, (_, i) => {
+      const angle = (i / 64) * Math.PI * 2;
+      return {
+        x: pool!.pos.x + Math.cos(angle) * pool!.radius,
+        y: pool!.pos.y + Math.sin(angle) * pool!.radius,
+      };
+    }).find((point) => !terrainOverlaps(pool!, point, hero.radius));
+    expect(dryGap).toBeDefined();
+    hero.pos = dryGap!;
     for (let i = 0; i < 16; i++) w.step(DT, new Map());
+    expect(hero.hp).toBe(hp);
+    hero.pos = { ...pool!.pos };
+    for (let i = 0; i < 11; i++) w.step(DT, new Map());
     expect(hero.hp).toBeLessThan(hp);
   });
+});
+
+it('publishes only the active Warding mitigation window', () => {
+  const w = world(['warding']);
+  const boss = w.boss!;
+  boss.decisionTimer = 100;
+  expect(w.serialize().bosses[0].affixWardRemaining).toBeUndefined();
+  boss.affixTimers = { warding: AFFIX_WARD_INTERVAL };
+  w.step(DT, new Map());
+  expect(w.serialize().bosses[0].affixWardRemaining).toBeCloseTo(AFFIX_WARD_DURATION);
+  for (let i = 0; i < 82; i++) w.step(DT, new Map());
+  expect(w.serialize().bosses[0].affixWardRemaining).toBeUndefined();
 });
 
 describe('molten', () => {
@@ -211,7 +281,8 @@ describe('molten', () => {
     for (let i = 0; i < 21; i++) w.step(DT, new Map());
     expect(w.groundZones).toEqual([bed]);
     expect(bed.armRemaining).toBe(0);
-    expect(bed.remaining).toBeGreaterThan(2.5);
+    expect(bed.remaining).toBeGreaterThan(3.5);
+    expect(bed.radius).toBeGreaterThan(boss.radius);
 
     const departure = { ...bed.pos };
     boss.pos = { x: departure.x + 92, y: departure.y };

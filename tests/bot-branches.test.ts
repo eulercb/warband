@@ -555,6 +555,28 @@ describe('bot: danger avoidance (terrain + zones)', () => {
     expect(cmd.buttons.a3).toBe(false); // not in danger
   });
 
+  it('reads a warning trail’s contour and leaves the dry lane alone', () => {
+    const w = mkWorld(['ranger']);
+    const bot = w.players[0];
+    const trail = bossZone({ x: 800, y: 500 });
+    trail.affixHazard = 'molten';
+    trail.armRemaining = 0.3;
+    trail.contour = [
+      { x: -120, y: -20 },
+      { x: 120, y: -20 },
+      { x: 120, y: 20 },
+      { x: -120, y: 20 },
+    ];
+    w.groundZones = [trail];
+    armRangerDangerProbe(bot);
+    bot.pos = { x: 800, y: 590 };
+    expect(computeBotInput(w, bot, 0, persona()).buttons.a3).toBe(false);
+    bot.pos = { x: 800, y: 514 };
+    const input = computeBotInput(w, bot, 0, persona());
+    expect(input.buttons.a3).toBe(true);
+    expect(input.move.y).toBeGreaterThan(0);
+  });
+
   it('flees a boss-side damaging ground zone (and player-side zones are ignored)', () => {
     const w = mkWorld(['ranger']);
     const bot = w.players[0];

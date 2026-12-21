@@ -2,7 +2,12 @@ import { AFFIXES, triggersVolatile } from '../../engine/content/affixes';
 import { MONSTERS } from '../../engine/content/monsters';
 import { encounterBrood } from '../../engine/content/encounterBrood';
 import { useEffect, useRef, useState } from 'react';
-import { AFFIX_MOLTEN_INTERVAL, AFFIX_SPLIT_INTERVAL, SIM_DT } from '../../engine/core/constants';
+import {
+  AFFIX_MOLTEN_INTERVAL,
+  AFFIX_SPLIT_INTERVAL,
+  AFFIX_WARD_INTERVAL,
+  SIM_DT,
+} from '../../engine/core/constants';
 import { angleOf } from '../../engine/core/math';
 import { sub } from '../../engine/core/torus';
 import type { CorruptionKind, MonsterId } from '../../engine/core/types';
@@ -15,7 +20,7 @@ import { hudSet } from '../state/hudStore';
 import { useStore } from '../state/store';
 
 const PEER = 'event-lab:hero';
-const LAB_AFFIXES = ['splitting', 'molten', 'volatile'] as const;
+const LAB_AFFIXES = ['splitting', 'molten', 'volatile', 'warding', 'vampiric'] as const;
 type LabAffix = (typeof LAB_AFFIXES)[number];
 type LabCorruption = Extract<
   CorruptionKind,
@@ -45,13 +50,23 @@ const PRESETS = new Map<string, LabEvent>([
   ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
 ]);
 
-function runVolatileImpact(world: World): string {
+function isLabAffix(event: LabEvent): event is LabAffix {
+  return (LAB_AFFIXES as readonly LabEvent[]).includes(event);
+}
+
+function runAffixAttack(world: World, affix: 'volatile' | 'vampiric'): string {
   const boss = world.boss!;
   const hero = world.players[0];
   const moves = world.monsterDef.abilities;
-  const move =
+  const impact =
     moves.find(({ shape }) => shape === 'circleAtTarget') ?? moves.find(triggersVolatile);
-  if (!move) return 'This boss has no impact moves for Volatile.';
+  const move =
+    impact ??
+    (affix === 'vampiric'
+      ? moves.find(({ shape }) => shape === 'projectile' || shape === 'beam')
+      : undefined);
+  if (!move) return `This boss has no qualifying attack for ${AFFIXES[affix].name}.`;
+  if (affix === 'vampiric') boss.hp = boss.maxHp * 0.7;
   const aimAngle = angleOf(sub(hero.pos, boss.pos));
   const windup = Math.max(0.55, move.windup);
   boss.facing = aimAngle;
@@ -65,7 +80,7 @@ function runVolatileImpact(world: World): string {
     targetPos: { ...hero.pos },
     channelAccum: 0,
   };
-  return `Volatile · ${move.name}`;
+  return `${AFFIXES[affix].name} · ${move.name}`;
 }
 
 export default function EventLab() {
@@ -141,11 +156,19 @@ export default function EventLab() {
               const hero = world.players[0];
               hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
             }
-            if (queued === 'splitting' || queued === 'molten' || queued === 'volatile') {
+            if (isLabAffix(queued)) {
               world = makeWorld(queued);
               const boss = world.boss!;
-              boss.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL, molten: AFFIX_MOLTEN_INTERVAL };
-              setStatus(queued === 'volatile' ? runVolatileImpact(world) : AFFIXES[queued].name);
+              boss.affixTimers = {
+                splitting: AFFIX_SPLIT_INTERVAL,
+                molten: AFFIX_MOLTEN_INTERVAL,
+                warding: AFFIX_WARD_INTERVAL,
+              };
+              setStatus(
+                queued === 'volatile' || queued === 'vampiric'
+                  ? runAffixAttack(world, queued)
+                  : AFFIXES[queued].name,
+              );
             } else {
               triggerCorruption(world, queued);
               setStatus(

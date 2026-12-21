@@ -65,7 +65,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   volatile: {
     id: 'volatile',
     name: 'Volatile',
-    blurb: 'Its impacts crack the ground, then the cracks erupt.',
+    blurb: 'Empowers impacts by 8%. The craters warn before erupting.',
     color: 0xffb03a,
     weight: 3,
     tiers: ALL,
@@ -81,7 +81,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   warding: {
     id: 'warding',
     name: 'Warding',
-    blurb: 'Wraps itself in a shield of stored spite, again and again.',
+    blurb: 'Periodically raises a ward that reduces incoming damage for 4 seconds.',
     color: 0x59d9ff,
     weight: 2,
     tiers: MID_HARD,

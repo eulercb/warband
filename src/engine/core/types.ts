@@ -1658,6 +1658,8 @@ export interface PendingStrike {
 
 export interface GroundZone {
   affixHazard?: 'molten' | 'volatile';
+  /** Local damage footprint, relative to the zone center. */
+  contour?: Vec2[];
   healingRift?: true;
   shadowCloud?: { creeping: boolean; flow: boolean };
   rogueVial?: 'base' | 'grand';
@@ -2070,6 +2072,7 @@ export type GameEvent =
       targetId: EntityId;
       bardReceipt?: boolean;
       riftOrigin?: Vec2;
+      vampiricFrom?: Vec2[];
     }
   | {
       t: 'cast';
@@ -2380,6 +2383,7 @@ export interface ForesightView {
 }
 
 export interface BossView {
+  affixWardRemaining?: number;
   corruptionSurge?: { warming: boolean; remaining: number };
   prisonWeakened?: boolean;
   maneuver?: { ownerId: EntityId; dir: Vec2; remaining: number; phase: 'queued' | 'travel' };
@@ -2456,6 +2460,7 @@ export interface ProjectileView {
 
 export interface ZoneView {
   affixHazard?: GroundZone['affixHazard'];
+  contour?: Vec2[];
   healingRift?: true;
   shadowCloud?: GroundZone['shadowCloud'];
   rogueVial?: GroundZone['rogueVial'];

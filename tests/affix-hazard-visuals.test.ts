@@ -1,6 +1,11 @@
 import { Graphics, Texture } from 'pixi.js';
 import { expect, it } from 'vitest';
 import type { ZoneView } from '../src/engine/core/types';
+import {
+  footprintRadius,
+  moltenFootprint,
+  volatileFootprint,
+} from '../src/engine/world/affixFootprints';
 import { drawAffixHazard } from '../src/render/pipeline/affixHazardVisual';
 
 it.each(['molten', 'volatile'] as const)(
@@ -8,12 +13,14 @@ it.each(['molten', 'volatile'] as const)(
   (affixHazard) => {
     const at = { x: 540, y: 300 };
     const scale = 0.65;
+    const contour = (affixHazard === 'molten' ? moltenFootprint : volatileFootprint)(90, 0, 15);
     const zone: ZoneView = {
       id: 15,
       kind: 'voidZone',
       affixHazard,
       pos: at,
-      radius: 90,
+      radius: footprintRadius(contour),
+      contour,
       duration: 5,
       remaining: 5,
       armRemaining: 0.42,
@@ -25,18 +32,19 @@ it.each(['molten', 'volatile'] as const)(
     const art = { 'molten-crust': Texture.WHITE, 'fracture-bed': Texture.WHITE };
     drawAffixHazard(g, zone, at, scale, 4, art);
     const warning = g.getLocalBounds();
-    const radius = zone.radius * scale;
-    expect(warning.minX).toBeCloseTo(at.x - radius);
-    expect(warning.maxX).toBeCloseTo(at.x + radius);
-    expect(warning.minY).toBeCloseTo(at.y - radius);
-    expect(warning.maxY).toBeCloseTo(at.y + radius);
+    const left = at.x + Math.min(...contour.map(({ x }) => x)) * scale;
+    const right = at.x + Math.max(...contour.map(({ x }) => x)) * scale;
+    const bottom = at.y + Math.max(...contour.map(({ y }) => y)) * scale;
+    expect(warning.minX).toBeCloseTo(left);
+    expect(warning.maxX).toBeCloseTo(right);
+    expect(warning.maxY).toBeCloseTo(bottom);
 
     // Missing art still gives a legible footprint until the texture can load.
     g.clear();
     drawAffixHazard(g, { ...zone, armRemaining: undefined, remaining: 0.3 }, at, scale, 4, {});
     const active = g.getLocalBounds();
-    expect(active.minX).toBeCloseTo(at.x - radius);
-    expect(active.maxX).toBeCloseTo(at.x + radius);
-    expect(active.maxY).toBeCloseTo(at.y + radius);
+    expect(active.minX).toBeCloseTo(left);
+    expect(active.maxX).toBeCloseTo(right);
+    expect(active.maxY).toBeCloseTo(bottom);
   },
 );
