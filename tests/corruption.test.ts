@@ -722,6 +722,11 @@ describe('corruption buildup, recovery and hatchling facing', () => {
     }
     triggerCorruption(w, 'enrageSurge');
     expect(w.serialize().bosses.every((b) => b.corruptionSurge?.warming)).toBe(true);
+    w.corruptionTimer = 0;
+    const beat = w.corruptionCount;
+    stepCorruption(w, 0.05);
+    expect(w.corruptionCount).toBe(beat);
+
     w.step(0.7, new Map());
     expect(w.bosses.every((b) => buffMult(b, 'damageDealt') === 1)).toBe(true);
     w.step(0.71, new Map());
@@ -760,6 +765,16 @@ describe('corruption buildup, recovery and hatchling facing', () => {
     expect(w.events.some((e) => e.t === 'heal' && e.riftOrigin)).toBe(false);
   });
 
+  it('uses one fallback recovery source when no living hero can seed it', () => {
+    const w = corruptWorld();
+    w.terrain = [];
+    w.obstacles = [];
+    for (const hero of w.players) hero.state = 'downed';
+    triggerCorruption(w, 'healingRift');
+    expect(w.groundZones).toHaveLength(1);
+    expect(dist(w.groundZones[0].pos, { x: ARENA_W / 2, y: ARENA_H / 2 })).toBeCloseTo(112);
+  });
+
   it('follows hatchling travel at right angles and interpolates across the heading seam', () => {
     const w = corruptWorld();
     w.corruptionEnabled = false;
@@ -781,6 +796,12 @@ describe('corruption buildup, recovery and hatchling facing', () => {
     w.players[0].pos = { x: 650, y: 760 };
     w.step(0.05, new Map());
     expect(add.skeletonMotion?.facing).toBeCloseTo(Math.PI / 2);
+    // An attack at the side must use the same continuous heading as movement.
+    w.players[0].pos = { x: add.pos.x - 25, y: add.pos.y };
+    add.attackCd = 0;
+    w.step(0.05, new Map());
+    expect(Math.abs(add.skeletonMotion!.facing)).toBeCloseTo(Math.PI);
+    expect(add.skeletonMotion!.swing).toBeGreaterThan(0);
 
     const peer = new SnapshotInterpolator();
     const now = vi.spyOn(performance, 'now').mockReturnValue(100);
