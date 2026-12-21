@@ -1519,7 +1519,7 @@ describe('world-branches: affix upkeep', () => {
     w.step(DT, new Map([['a', inp()]]));
     expect(w.groundZones.length).toBeGreaterThan(0); // molten trail
     expect(boss.buffs.some((b) => b.source === 'affixWard')).toBe(true);
-    expect(w.adds.length).toBeGreaterThan(0); // split wave
+    expect(w.pendingStrikes.some((strike) => strike.splitSource === boss.id)).toBe(true); // split warning
     expect(p.hp).toBeLessThan(hpBefore); // barbed thorns
   });
 

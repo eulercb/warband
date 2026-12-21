@@ -1,3 +1,4 @@
+import { queueSplitting } from './splitting';
 import { applyImpulse } from '../combat/abilities';
 import { collectHoardDraughts, generateDragonHoard } from './dragonHoard';
 import { advanceDragonSluice, placeDragonSluice, strikeDragonProps } from './dragonSluice';
@@ -374,7 +375,7 @@ import type { EphemeralStock } from '../content/ephemeral';
 import { getMonster, abilityById } from '../content/monsters';
 import type { MonsterDef, BossModifier } from '../content/monsters';
 import { hasAffix, AFFIXES } from '../content/affixes';
-import { computeScaling, addCount } from '../content/scaling';
+import { computeScaling } from '../content/scaling';
 import type { ScalingResult } from '../content/scaling';
 import {
   balanceAdjust,
@@ -3522,12 +3523,7 @@ export class World {
       timers.splitting = (timers.splitting ?? 0) + dt;
       if (timers.splitting >= AFFIX_SPLIT_INTERVAL) {
         timers.splitting = 0;
-        this.spawnAddWave(boss.pos, addCount(this.scaling.playerCount), {
-          hpMult: 0.7,
-          speedMult: 1.1,
-          minR: boss.radius + 40,
-          maxR: boss.radius + 130,
-        });
+        queueSplitting(this, boss);
       }
     }
 
@@ -3669,6 +3665,7 @@ export class World {
       maxR?: number;
       swarmRole?: Add['swarmRole'];
       appearance?: Add['appearance'];
+      echoOf?: MonsterId;
     } = {},
   ): void {
     const hp = ADD_HP * (opts.hpMult ?? 1);
@@ -3689,6 +3686,7 @@ export class World {
       };
       if (opts.swarmRole) {
         minion.appearance = opts.appearance;
+        minion.echoOf = opts.echoOf;
         minion.swarmRole = opts.swarmRole;
         minion.swarmEmergence = SWARM_EMERGENCE_TIME;
         minion.skeletonMotion = { distance: 0, swing: 0, facing: angle, moving: false };
@@ -3708,6 +3706,7 @@ export class World {
   addPendingStrike(opts: {
     dragonFireball?: PendingStrike['dragonFireball'];
     arenaMark?: PendingStrike['arenaMark'];
+    splitSource?: EntityId;
     pos: Vec2;
     radius: number;
     fuse: number;
@@ -3721,6 +3720,7 @@ export class World {
     this.pendingStrikes.push({
       dragonFireball: opts.dragonFireball,
       arenaMark: opts.arenaMark,
+      splitSource: opts.splitSource,
       id: this.allocId(),
       pos: { ...opts.pos },
       radius: opts.radius,
@@ -3735,11 +3735,19 @@ export class World {
     });
   }
 
+  private splitCallerAlive(strike: PendingStrike): boolean {
+    return (
+      strike.splitSource == null ||
+      this.bosses.some((boss) => boss.id === strike.splitSource && boss.hp > 0)
+    );
+  }
+
   private updatePendingStrikes(dt: number): void {
     if (this.pendingStrikes.length === 0) return;
     const ready = this.pendingStrikes;
     this.pendingStrikes = [];
     for (const s of ready) {
+      if (!this.splitCallerAlive(s)) continue;
       s.fuse -= dt;
       if (s.fuse > 0) {
         this.pendingStrikes.push(s);
@@ -3869,14 +3877,15 @@ export class World {
         });
       }
       if (s.arenaMark.emergence) {
-        const { count, role, appearance } = s.arenaMark.emergence;
+        const { count, role, appearance, echoOf } = s.arenaMark.emergence;
         this.spawnAddWave(s.pos, count, {
-          minR: 5,
-          maxR: 24,
-          speedMult: role === 'runner' ? 1.2 : 0.76,
-          hpMult: role === 'runner' ? 0.62 : 1.12,
+          minR: s.splitSource == null ? 5 : 0,
+          maxR: s.splitSource == null ? 24 : 0,
+          speedMult: s.splitSource == null ? (role === 'runner' ? 1.2 : 0.76) : 1.1,
+          hpMult: s.splitSource == null ? (role === 'runner' ? 0.62 : 1.12) : 0.7,
           swarmRole: role,
           appearance,
+          echoOf,
         });
       }
       if (s.arenaMark.followup) {
@@ -3916,20 +3925,22 @@ export class World {
   /** Serialize pending strikes (circles) + any forming pack bond (a line) so
    * clients can dodge the surge and read the incoming boss-vs-boss empower. */
   private worldTelegraphs(): Telegraph[] {
-    const out: Telegraph[] = this.pendingStrikes.map((s) => ({
-      dragonFireball: !!s.dragonFireball,
-      arenaMark: s.arenaMark,
-      kind: 'circle',
-      origin: { ...s.pos },
-      angle: 0,
-      range: 0,
-      radius: s.radius,
-      halfAngle: 0,
-      width: 0,
-      target: { ...s.pos },
-      remainingWindup: Math.max(0, s.fuse),
-      totalWindup: s.totalFuse,
-    }));
+    const out: Telegraph[] = this.pendingStrikes
+      .filter((s) => this.splitCallerAlive(s))
+      .map((s) => ({
+        dragonFireball: !!s.dragonFireball,
+        arenaMark: s.arenaMark,
+        kind: 'circle',
+        origin: { ...s.pos },
+        angle: 0,
+        range: 0,
+        radius: s.radius,
+        halfAngle: 0,
+        width: 0,
+        target: { ...s.pos },
+        remainingWindup: Math.max(0, s.fuse),
+        totalWindup: s.totalFuse,
+      }));
     // A forming pack bond rides the wire as a line telegraph between the two
     // bosses, filling as its wind-up burns down (item 28).
     if (this.bond) {
@@ -4365,7 +4376,7 @@ export class World {
           motion.distance += distance;
           motion.moving = distance > 0;
           const dir = sub(a.pos, beforeLure);
-          if (a.appearance === 'hatchling') {
+          if (a.appearance === 'hatchling' || a.echoOf != null) {
             if (distance > 0.01) motion.facing = Math.atan2(dir.y, dir.x);
           } else motion.facing = sub(quarry, beforeLure).x < 0 ? -1 : 1;
         }
@@ -4408,7 +4419,7 @@ export class World {
               const traveled = dist(from, a.pos);
               motion.distance += traveled;
               motion.moving = traveled > 0;
-              if (a.appearance === 'hatchling') {
+              if (a.appearance === 'hatchling' || a.echoOf != null) {
                 const actual = sub(a.pos, from);
                 if (traveled > 0.01) motion.facing = Math.atan2(actual.y, actual.x);
               } else motion.facing = dir.x < 0 ? -1 : 1;
@@ -4424,7 +4435,11 @@ export class World {
           if (motion) {
             const aim = sub(target.pos, a.pos);
             motion.facing =
-              a.appearance === 'hatchling' ? Math.atan2(aim.y, aim.x) : aim.x < 0 ? -1 : 1;
+              a.appearance === 'hatchling' || a.echoOf != null
+                ? Math.atan2(aim.y, aim.x)
+                : aim.x < 0
+                  ? -1
+                  : 1;
             motion.swing = 0.28;
           }
           a.attackCd = ADD_ATTACK_CD;
@@ -5255,6 +5270,7 @@ export class World {
         id: a.id,
         prisonWeakened: prisonDamageFactor(this, a) < 1 || undefined,
         appearance: a.appearance,
+        echoOf: a.echoOf,
         swarmRole: a.swarmRole,
         swarmEmergence: a.swarmEmergence,
         skeletonMotion: a.skeletonMotion && { ...a.skeletonMotion },

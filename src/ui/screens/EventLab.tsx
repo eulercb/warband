@@ -1,7 +1,8 @@
+import { MONSTERS } from '../../engine/content/monsters';
 import { encounterBrood } from '../../engine/content/encounterBrood';
 import { useEffect, useRef, useState } from 'react';
-import { SIM_DT } from '../../engine/core/constants';
-import type { CorruptionKind } from '../../engine/core/types';
+import { AFFIX_SPLIT_INTERVAL, SIM_DT } from '../../engine/core/constants';
+import type { CorruptionKind, MonsterId } from '../../engine/core/types';
 import { triggerCorruption } from '../../engine/world/corruption';
 import { World } from '../../engine/world/world';
 import { InputManager } from '../../input/input';
@@ -11,10 +12,17 @@ import { hudSet } from '../state/hudStore';
 import { useStore } from '../state/store';
 
 const PEER = 'event-lab:hero';
-type LabEvent = Extract<
-  CorruptionKind,
-  'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
->;
+type LabEvent =
+  | 'splitting'
+  | Extract<
+      CorruptionKind,
+      | 'collapsingArena'
+      | 'telegraphRain'
+      | 'ventEruption'
+      | 'addSwarm'
+      | 'enrageSurge'
+      | 'healingRift'
+    >;
 const LABELS: Record<LabEvent, string> = {
   collapsingArena: 'Collapsing Arena',
   telegraphRain: 'Riftshard Rain',
@@ -22,6 +30,7 @@ const LABELS: Record<LabEvent, string> = {
   addSwarm: encounterBrood('dragon').name,
   enrageSurge: 'Enrage Surge',
   healingRift: 'Healing Rift',
+  splitting: 'Splitting',
 };
 
 export default function EventLab() {
@@ -30,6 +39,14 @@ export default function EventLab() {
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('Loading arena…');
   const [hp, setHp] = useState(100);
+
+  const params = new URLSearchParams(location.search);
+  const chosenBoss = params.get('boss');
+  const bossId =
+    chosenBoss && chosenBoss !== 'dummy' && Object.hasOwn(MONSTERS, chosenBoss)
+      ? (chosenBoss as MonsterId)
+      : 'dragon';
+  const preset = params.get('eventLab');
 
   useEffect(() => {
     const container = mount.current;
@@ -46,7 +63,7 @@ export default function EventLab() {
     const makeWorld = () => {
       const world = new World({
         seed,
-        monsterId: 'dragon',
+        monsterId: bossId,
         players: [{ peerId: PEER, classId: localClass, name: localName || 'Hero' }],
       });
       const boss = world.boss!;
@@ -56,7 +73,6 @@ export default function EventLab() {
     };
     let world = makeWorld();
     hudSet({ classId: localClass });
-    const preset = new URLSearchParams(location.search).get('eventLab');
     const presets: Record<string, LabEvent> = {
       collapse: 'collapsingArena',
       rain: 'telegraphRain',
@@ -64,6 +80,7 @@ export default function EventLab() {
       swarm: 'addSwarm',
       surge: 'enrageSurge',
       heal: 'healingRift',
+      splitting: 'splitting',
     };
     if (preset && Object.hasOwn(presets, preset)) action.current = presets[preset];
 
@@ -94,8 +111,12 @@ export default function EventLab() {
               const hero = world.players[0];
               hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
             }
-            triggerCorruption(world, queued);
-            setStatus(LABELS[queued]);
+            if (queued === 'splitting') {
+              const boss = world.boss!;
+              boss.affixes = ['splitting'];
+              boss.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL };
+            } else triggerCorruption(world, queued);
+            setStatus(queued === 'addSwarm' ? encounterBrood(bossId).name : LABELS[queued]);
             view.render(world.toRenderState(world.players[0].id));
           }
           const hero = world.players[0];
@@ -123,7 +144,7 @@ export default function EventLab() {
       input?.dispose();
       renderer?.dispose();
     };
-  }, []);
+  }, [bossId, preset]);
 
   return (
     <div className="wb-playground-root">
@@ -149,7 +170,7 @@ export default function EventLab() {
                 action.current = event;
               }}
             >
-              {LABELS[event]}
+              {event === 'addSwarm' ? encounterBrood(bossId).name : LABELS[event]}
             </button>
           ))}
         </div>

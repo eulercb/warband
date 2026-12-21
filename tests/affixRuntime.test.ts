@@ -1,3 +1,6 @@
+import { queueSplitting } from '../src/engine/world/splitting';
+import { addUsesRig } from '../src/render/rig/registry';
+import { dist } from '../src/engine/core/torus';
 /**
  * Warband — boss AFFIX behaviour in the live World (world.ts hooks). Affixes are
  * off unless the World is built with `bossAffixes`, so these tests opt in per
@@ -140,12 +143,115 @@ describe('molten', () => {
 });
 
 describe('splitting', () => {
-  it('calls a fresh add wave on its cadence', () => {
-    const w = world(['splitting']); // dragon has no summon of its own
+  it('warns each entrance on the cadence before releasing hatchlings', () => {
+    const w = world(['splitting']);
     w.boss!.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL };
-    expect(w.adds.length).toBe(0);
     w.step(DT, new Map());
-    expect(w.adds.length).toBeGreaterThan(0);
+    expect(w.adds).toHaveLength(0);
+    const warned = w.serialize().telegraphs!.filter((t) => t.arenaMark?.kind === 'burrow');
+    expect(warned).toHaveLength(2);
+    expect(warned[0].arenaMark!.emergence?.appearance).toBe('hatchling');
+    w.step(1.26, new Map());
+    expect(w.adds).toHaveLength(1);
+    expect(w.adds[0].appearance).toBe('hatchling');
+    w.step(0.22, new Map());
+    expect(w.adds).toHaveLength(2);
+  });
+
+  it('uses the calling boss for its summons and cancels only a dead caller’s entrances', () => {
+    const w = new World({
+      seed: 7,
+      monsterId: 'lich',
+      coBosses: ['spider'],
+      players: [{ peerId: 'a', name: 'A', classId: 'knight' }],
+      bossAffixes: [['splitting'], ['splitting']],
+    });
+    w.terrain = [];
+    w.obstacles = [];
+    w.bosses[0].pos = { x: 300, y: 320 };
+    w.bosses[1].pos = { x: 1050, y: 1020 };
+    for (const boss of w.bosses) {
+      boss.affixTimers = { splitting: AFFIX_SPLIT_INTERVAL };
+      boss.decisionTimer = 100;
+      boss.moveSpeed = 0;
+    }
+    w.step(DT, new Map());
+    expect(w.pendingStrikes.filter((s) => s.splitSource === w.bosses[0].id)).toHaveLength(2);
+    expect(w.pendingStrikes.filter((s) => s.splitSource === w.bosses[1].id)).toHaveLength(2);
+    expect(w.pendingStrikes.some((s) => s.arenaMark?.emergence?.appearance === 'skeleton')).toBe(
+      true,
+    );
+    w.bosses[0].hp = 0;
+    expect(w.serialize().telegraphs).toHaveLength(2);
+    const starts = w.pendingStrikes
+      .filter((s) => s.splitSource === w.bosses[1].id)
+      .map((s) => s.pos);
+    w.step(1.2, new Map());
+    w.step(0.06, new Map());
+    w.step(0.19, new Map());
+    expect(w.adds).toHaveLength(2);
+    expect(w.serialize().adds.every(addUsesRig)).toBe(true);
+    for (const add of w.adds) {
+      expect(add.echoOf).toBe('spider');
+      expect(add.hp).toBeCloseTo(42);
+      expect(starts).toContainEqual(add.pos);
+    }
+  });
+
+  it('finds dry openings away from occupied ground', () => {
+    const w = new World({
+      seed: 7,
+      monsterId: 'dragon',
+      coBosses: ['lich'],
+      players: ['a', 'b', 'c'].map((peerId) => ({ peerId, name: peerId, classId: 'knight' })),
+    });
+    const boss = w.boss!;
+    boss.pos = { x: 600, y: 600 };
+    w.bosses[1].pos = { x: 600, y: 750 };
+    w.rng.range = () => 0;
+    const reach = boss.radius + 77;
+    w.players[0].pos = { x: 600 + reach, y: 600 };
+    w.players[1].pos = { x: 700, y: 350 };
+    w.players[2].pos = { x: 900, y: 900 };
+    const aimed = (angle: number) => ({
+      x: 600 + Math.cos(angle) * reach,
+      y: 600 + Math.sin(angle) * reach,
+    });
+    w.obstacles = [{ id: 9000, pos: aimed(2.399963), radius: 25, kind: 'pillar' }];
+    w.terrain = [
+      {
+        id: 9001,
+        pos: aimed(4.799926),
+        radius: 32,
+        kind: 'magma',
+        damagePerTick: 1,
+        slowMult: 1,
+        slowDuration: 0,
+        tickAccum: 0,
+      },
+    ];
+    queueSplitting(w, boss);
+    expect(w.pendingStrikes).toHaveLength(3);
+    for (const strike of w.pendingStrikes) {
+      expect(dist(strike.pos, w.terrain[0].pos)).toBeGreaterThan(66);
+      expect(dist(strike.pos, w.obstacles[0].pos)).toBeGreaterThan(60);
+      expect(w.players.every((p) => dist(p.pos, strike.pos) >= 57)).toBe(true);
+    }
+  });
+
+  it.each(['archlich', 'deathknight'] as const)('raises skeletons from a %s', (monsterId) => {
+    const w = new World({
+      seed: 7,
+      monsterId,
+      players: [{ peerId: 'a', name: 'A', classId: 'knight' }],
+    });
+    w.terrain = [];
+    w.obstacles = [];
+    queueSplitting(w, w.boss!);
+    expect(w.pendingStrikes).toHaveLength(2);
+    expect(w.pendingStrikes.every((s) => s.arenaMark?.emergence?.appearance === 'skeleton')).toBe(
+      true,
+    );
   });
 });
 

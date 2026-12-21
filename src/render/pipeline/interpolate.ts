@@ -400,7 +400,7 @@ export class SnapshotInterpolator {
         ...a,
         pos: this.lerpVec(old?.pos, a.pos, t),
         skeletonMotion:
-          a.appearance === 'hatchling' && motion && last
+          (a.appearance === 'hatchling' || a.echoOf != null) && motion && last
             ? {
                 ...motion,
                 facing: last.facing + angleDelta(motion.facing, last.facing) * t,

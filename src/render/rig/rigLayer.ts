@@ -1,5 +1,5 @@
 import { hasBodyFrost, projectHeldPose, type BodyProjection } from '../pipeline/frozenPose';
-import { DRAGON_COLLAPSE_S } from '../../engine/core/constants';
+import { ADD_RADIUS, DRAGON_COLLAPSE_S, SWARM_EMERGENCE_TIME } from '../../engine/core/constants';
 import { whisperAfterimage } from '../pipeline/whisperVisuals';
 import { drawCompanion } from '../pipeline/companionVisuals';
 import { nearestWhisperTarget } from '../../engine/core/whisperTarget';
@@ -38,7 +38,7 @@ import { getMonster } from '../../engine/content/monsters';
 import { CreatureRig } from './rig';
 import { makeSphereTexture } from './shading';
 import type { RigSpec } from './types';
-import { bossUsesRig, playerUsesRig, bossRigSpec, classRigSpec } from './registry';
+import { addUsesRig, bossUsesRig, playerUsesRig, bossRigSpec, classRigSpec } from './registry';
 import { LIGHTING } from '../lighting/presets';
 import type { LightManager, Light } from '../lighting/light';
 
@@ -50,6 +50,7 @@ interface Node {
   spec: RigSpec;
   baseRadius: number;
   roomBeat?: number;
+  rigAttacking?: boolean;
   lastLivingElevation?: number;
   heldPose?: BodyProjection;
   roomEnteredAt?: number;
@@ -414,6 +415,29 @@ export class RigLayer {
         );
       }
       this.seen.add(b.id);
+    }
+
+    for (const add of state.adds) {
+      if (!add.echoOf || !addUsesRig(add)) continue;
+      const spec = bossRigSpec(add.echoOf);
+      if (!spec) continue;
+      const node = this.ensure(add.id, spec, ADD_RADIUS * 1.06);
+      const scr = camera.worldToScreen(add.pos);
+      if (!this.holdFrozenRig(node, add.buffs.some(hasBodyFrost), scr, scale, Z_BIAS.add)) {
+        const emerge = 1 - (add.swarmEmergence ?? 0) / SWARM_EMERGENCE_TIME;
+        const facing = add.skeletonMotion?.facing ?? Math.PI / 2;
+        if (add.skeletonMotion?.swing && !node.rigAttacking) node.rig.triggerAttack();
+        node.rigAttacking = (add.skeletonMotion?.swing ?? 0) > 0;
+        node.ground = { world: { ...add.pos }, screen: scr, scale };
+        node.rig.update(scr, facing, scale * (0.48 + emerge * 0.52), dtMs, timeSec, {
+          color: getMonster(add.echoOf).color,
+          flash: this.fx.flashAmount(add.id),
+          enraged: false,
+          action: 'idle',
+        });
+        node.rig.view.zIndex = Z_BIAS.add + scr.y;
+      }
+      this.seen.add(add.id);
     }
 
     const cheer = this.celebrationTime(nowMs);

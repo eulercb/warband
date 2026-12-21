@@ -44,7 +44,10 @@ holds still and the random scheduler is off so you can see the event.
 The lab writes no run progress. You can also append `?eventLab=collapse`,
 `?eventLab=rain`, `?eventLab=vents`, `?eventLab=swarm`, `?eventLab=surge`,
 or `?eventLab=heal` to the game URL to
-start with that event.
+start with that event. For the affix, use **Splitting** or
+`?eventLab=splitting`. Add `&boss=lich` or `&boss=spider` to playtest a
+different caller. See the [Dragon hatchlings](images/splitting-dragon-arrive.webp)
+and [Broodmother echoes](images/splitting-spider-arrive.webp) in Event Lab.
 
 The shared scheduler holds a due Corruption roll while these events still
 have announced impacts or entrances, including aftershocks or afterlight.
@@ -56,7 +59,10 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   boss move sets. They depend on each boss's decisions, cooldowns and phases
   and can happen alongside Corruption.
 - **Rolled affixes.** Affixes are chosen once when the fight is generated.
-  Splitting calls 2 or 3 adds every 11 seconds near the boss. Molten drops
+  Splitting announces 2 or 3 entrances again every 11 seconds. The calling
+  boss determines the recruits. Dragons call hatchlings, liches and Death Knights
+  raise skeletons, and the other bosses create miniature echoes. Openings close
+  if their caller falls. Molten drops
   burning ground every 0.85 seconds. Warding applies a recurring shield every
   12 seconds. Barbed retaliates every 3 seconds using recent damage taken.
   Teleporting reacts when pressured, subject to its cooldown. Volatile leaves

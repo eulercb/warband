@@ -111,7 +111,8 @@ export function playerUsesRig(p: PlayerView): boolean {
   );
 }
 
-export function addUsesRig(_a: AddView): boolean {
+export function addUsesRig(a: AddView): boolean {
+  if (a.echoOf) return RIG_FLAGS.boss && !SPRITE_FLAGS.add && bossRigId(a.echoOf) !== null;
   return RIG_FLAGS.add && !SPRITE_FLAGS.add && addRigId() !== null;
 }
 
