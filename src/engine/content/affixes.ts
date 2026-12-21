@@ -14,6 +14,7 @@
  */
 import type { AffixId, BossTier } from '../core/types';
 import type { Rng } from '../core/math';
+import type { BossAbilityShape, MonsterDef } from './monsters';
 
 export interface BossAffixDef {
   id: AffixId;
@@ -64,7 +65,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   volatile: {
     id: 'volatile',
     name: 'Volatile',
-    blurb: 'Its strikes leave the ground boiling where they land.',
+    blurb: 'Its impacts crack the ground, then the cracks erupt.',
     color: 0xffb03a,
     weight: 3,
     tiers: ALL,
@@ -72,7 +73,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   molten: {
     id: 'molten',
     name: 'Molten',
-    blurb: 'Scorches a burning trail wherever it treads.',
+    blurb: 'Leaves embers that ignite into a trail of burning ground.',
     color: 0xff7a1f,
     weight: 3,
     tiers: ALL,
@@ -184,6 +185,12 @@ function weightedTake(rng: Rng, pool: AffixId[]): AffixId | null {
   return pool.splice(pool.length - 1, 1)[0];
 }
 
+const VOLATILE_IMPACTS: readonly BossAbilityShape[] = ['circleAtTarget', 'line', 'cone', 'pbaoe'];
+
+export function triggersVolatile({ shape }: { shape: BossAbilityShape }): boolean {
+  return VOLATILE_IMPACTS.includes(shape);
+}
+
 /**
  * Roll a set of DISTINCT affixes for one boss. Filtered to the affixes legal on
  * the boss's `tier`, weighted, and sized by `affixBudget`. Deterministic given
@@ -194,10 +201,14 @@ export function rollAffixes(
   cycle: number,
   encounterIndex: number,
   rng: Rng,
+  monster?: MonsterDef,
 ): AffixId[] {
   const budget = affixBudget(cycle, encounterIndex);
   if (budget <= 0) return [];
-  const pool = AFFIX_IDS.filter((id) => AFFIXES[id].tiers.includes(tier));
+  const canTriggerVolatile = monster?.abilities.some(triggersVolatile) ?? true;
+  const pool = AFFIX_IDS.filter(
+    (id) => AFFIXES[id].tiers.includes(tier) && (id !== 'volatile' || canTriggerVolatile),
+  );
   const chosen: AffixId[] = [];
   for (let i = 0; i < budget && pool.length > 0; i++) {
     const pick = weightedTake(rng, pool);

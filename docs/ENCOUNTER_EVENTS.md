@@ -43,8 +43,10 @@ play. Switching encounters starts a fresh fight on the same seed and keeps
 your scenario selection. **Reset** replays the layout and **New layout**
 advances the seed.
 
-Normal movement, damage, terrain, and event logic apply. The boss holds still,
-the random scheduler is off, and the lab writes no run progress. Existing
+Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
+follows you so you can see the trail. **Volatile** runs one of the selected
+boss's eligible impacts. The random scheduler is off and the lab writes
+no run progress. Existing
 links such as `?eventLab=splitting&boss=spider` still open and run a scenario
 directly.
 
@@ -61,11 +63,13 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   Splitting announces 2 or 3 entrances again every 11 seconds. The calling
   boss determines the recruits. Dragons call hatchlings, liches and Death Knights
   raise skeletons, and the other bosses create miniature echoes. Openings close
-  if their caller falls. Molten drops
-  burning ground every 0.85 seconds. Warding applies a recurring shield every
+  if their caller falls. Molten leaves a bed of embers every 0.85 seconds.
+  The bed catches fire after 0.3 seconds and burns for 3 seconds. A nearby bed
+  from the same boss is refreshed instead of layered under it. Warding applies a recurring shield every
   12 seconds. Barbed retaliates every 3 seconds using recent damage taken.
-  Teleporting reacts when pressured, subject to its cooldown. Volatile leaves
-  hazards when attacks land. Vampiric heals on hits, Frenzied increases pace at
+  Teleporting reacts when pressured, subject to its cooldown. Volatile cracks the ground after
+  eligible impacts. Bosses without qualifying impacts, such as the Lich, cannot
+  roll it. The cracks warn for 0.75 seconds, then vent for 5 seconds. Vampiric heals on hits, Frenzied increases pace at
   low health, Accelerating ramps with time, and Overcharged enlarges hits and
   telegraphs. Availability and roll weights depend on the boss tier, run slot
   and cycle.

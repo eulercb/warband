@@ -1657,6 +1657,7 @@ export interface PendingStrike {
 }
 
 export interface GroundZone {
+  affixHazard?: 'molten' | 'volatile';
   healingRift?: true;
   shadowCloud?: { creeping: boolean; flow: boolean };
   rogueVial?: 'base' | 'grand';
@@ -2454,6 +2455,7 @@ export interface ProjectileView {
 }
 
 export interface ZoneView {
+  affixHazard?: GroundZone['affixHazard'];
   healingRift?: true;
   shadowCloud?: GroundZone['shadowCloud'];
   rogueVial?: GroundZone['rogueVial'];

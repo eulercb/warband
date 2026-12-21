@@ -412,11 +412,13 @@ export const AFFIX_FRENZY_MAX_CDR = 0.45; // 0.45 => cooldowns as low as 55%
 /** Splitting: seconds between the bonus add waves it calls on top of its kit. */
 export const AFFIX_SPLIT_INTERVAL = 11;
 /** Volatile: a lingering pool dropped at each telegraphed impact. */
+export const AFFIX_VOLATILE_ARM_TIME = 0.75;
 export const AFFIX_VOLATILE_ZONE_DURATION = 5;
 export const AFFIX_VOLATILE_TICK = 11; // per-0.5s tick damage inside the pool
 export const AFFIX_VOLATILE_RADIUS = 95;
 /** Molten: a short-lived burning patch trailed as the boss walks. */
 export const AFFIX_MOLTEN_INTERVAL = 0.85; // s between trail drops
+export const AFFIX_MOLTEN_ARM_TIME = 0.3;
 export const AFFIX_MOLTEN_ZONE_DURATION = 3;
 export const AFFIX_MOLTEN_TICK = 9;
 export const AFFIX_MOLTEN_RADIUS = 62;

@@ -247,6 +247,20 @@ interaction with the shared Corruption scheduler.
 Use [Event Lab](ENCOUNTER_EVENTS.md#force-an-event-for-playtesting) with
 `?eventLab=splitting&boss=spider` to preview a different caller.
 
+### Molten and Volatile
+
+Molten puts the pressure on the boss's movement path. Beds of coals
+light up before they catch, and a boss holding its ground tends one bed.
+Volatile puts pressure on the spot where an impact just landed. Cracks
+warn before releasing sustained jets of heat. The original impact,
+ground footprint, tick damage, and flight rules still apply. The textured
+ground and rising material distinguish the two hazards while the soft edge
+shows where they reach. Both are available under **Boss affixes** in Event Lab.
+
+[Forest Troll's Molten trail](images/affix-molten-troll-live.webp) ·
+[Volatile warning](images/affix-volatile-dragon-tell.webp) ·
+[Volatile rupture](images/affix-volatile-dragon-live.webp)
+
 ## Dragon lair checkpoint before moving to the next encounter
 
 Playtest the shared-event renovations first. In the previous playtest,
