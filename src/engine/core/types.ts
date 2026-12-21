@@ -1410,6 +1410,7 @@ export interface TerrainPatch {
 /** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
   ventFlow?: number;
+  ventCooling?: number;
   remaining?: number;
   aspect?: number;
   /** Clockwise boundary offsets from pos, sampled by the host. */
@@ -1653,6 +1654,7 @@ export interface PendingStrike {
 }
 
 export interface GroundZone {
+  healingRift?: true;
   shadowCloud?: { creeping: boolean; flow: boolean };
   rogueVial?: 'base' | 'grand';
   rogueField?: 'smoke' | 'cover' | 'snare' | 'livingSnare';
@@ -2057,7 +2059,14 @@ export type GameEvent =
       echoingCut?: boolean;
       poisonTick?: boolean;
     }
-  | { t: 'heal'; pos: Vec2; amount: number; targetId: EntityId; bardReceipt?: boolean }
+  | {
+      t: 'heal';
+      pos: Vec2;
+      amount: number;
+      targetId: EntityId;
+      bardReceipt?: boolean;
+      riftOrigin?: Vec2;
+    }
   | {
       t: 'cast';
       silentAnnouncement?: boolean;
@@ -2367,6 +2376,7 @@ export interface ForesightView {
 }
 
 export interface BossView {
+  corruptionSurge?: { warming: boolean; remaining: number };
   prisonWeakened?: boolean;
   maneuver?: { ownerId: EntityId; dir: Vec2; remaining: number; phase: 'queued' | 'travel' };
   revealed?: ForesightView;
@@ -2440,6 +2450,7 @@ export interface ProjectileView {
 }
 
 export interface ZoneView {
+  healingRift?: true;
   shadowCloud?: GroundZone['shadowCloud'];
   rogueVial?: GroundZone['rogueVial'];
   rogueField?: GroundZone['rogueField'];

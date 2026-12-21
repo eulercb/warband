@@ -119,7 +119,7 @@ describe('corruption scheduler', () => {
       const zones0 = w.groundZones.length;
       w.corruptionTimer = 0.01;
       w.step(DT, new Map());
-      const surged = w.bosses.some((b) => buffMult(b, 'damageDealt') > 1);
+      const surged = w.corruptionSurgeWindup > 0;
       const changed =
         w.pendingStrikes.length > strikes0 ||
         w.adds.length > adds0 ||
@@ -635,7 +635,7 @@ describe('volcanic vents and swarm entrances', () => {
     const coolHp = hero.hp;
     w.step(0.65, new Map());
     expect(hero.hp).toBe(coolHp);
-    w.step(2.5, new Map());
+    w.step(4, new Map());
     expect(w.terrain).toHaveLength(0);
   });
 
@@ -705,5 +705,96 @@ describe('volcanic vents and swarm entrances', () => {
       1,
     );
     g.destroy();
+  });
+});
+
+describe('corruption buildup, recovery and hatchling facing', () => {
+  it('warns before powering up each boss and expires on their actual buff timers', () => {
+    const w = new World({
+      seed: 44,
+      monsterId: 'dragon',
+      coBosses: ['lich'],
+      players: [{ peerId: 'a', name: 'A', classId: 'knight' }],
+    });
+    for (const boss of w.bosses) {
+      boss.decisionTimer = 100;
+      boss.moveSpeed = 0;
+    }
+    triggerCorruption(w, 'enrageSurge');
+    expect(w.serialize().bosses.every((b) => b.corruptionSurge?.warming)).toBe(true);
+    w.step(0.7, new Map());
+    expect(w.bosses.every((b) => buffMult(b, 'damageDealt') === 1)).toBe(true);
+    w.step(0.71, new Map());
+    expect(
+      w.bosses.every(
+        (b) => buffMult(b, 'damageDealt') === 1.4 && buffMult(b, 'moveSpeed') === 1.25,
+      ),
+    ).toBe(true);
+    expect(w.serialize().bosses.every((b) => b.corruptionSurge?.warming === false)).toBe(true);
+    w.step(9.1, new Map());
+    expect(w.serialize().bosses.every((b) => !b.corruptionSurge)).toBe(true);
+  });
+
+  it('places disjoint healing sources for separated heroes and signals only effective heals', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.terrain = [];
+    w.obstacles = [];
+    w.boss!.decisionTimer = 100;
+    w.players[0].pos = { x: 240, y: 360 };
+    w.players[1].pos = { x: 1050, y: 1060 };
+    triggerCorruption(w, 'healingRift');
+    expect(w.groundZones).toHaveLength(2);
+    for (const hero of w.players) {
+      const own = w.groundZones.filter(
+        (zone) => dist(zone.pos, hero.pos) <= zone.radius + hero.radius,
+      );
+      expect(own).toHaveLength(1);
+      hero.hp -= 50;
+    }
+    w.step(0.55, new Map());
+    expect(w.serialize().groundZones.every((z) => z.healingRift)).toBe(true);
+    expect(w.events.filter((e) => e.t === 'heal' && e.riftOrigin)).toHaveLength(2);
+    for (const hero of w.players) hero.hp = hero.maxHp;
+    w.step(0.5, new Map());
+    expect(w.events.some((e) => e.t === 'heal' && e.riftOrigin)).toBe(false);
+  });
+
+  it('follows hatchling travel at right angles and interpolates across the heading seam', () => {
+    const w = corruptWorld();
+    w.corruptionEnabled = false;
+    w.terrain = [];
+    w.obstacles = [];
+    w.boss!.decisionTimer = 100;
+    w.spawnAddWave({ x: 650, y: 540 }, 1, {
+      minR: 0,
+      maxR: 0,
+      swarmRole: 'runner',
+      appearance: 'hatchling',
+    });
+    const add = w.adds[0];
+    add.swarmEmergence = undefined;
+    w.players[1].pos = { x: 1100, y: 1000 };
+    w.players[0].pos = { x: 650, y: 340 };
+    w.step(0.05, new Map());
+    expect(add.skeletonMotion?.facing).toBeCloseTo(-Math.PI / 2);
+    w.players[0].pos = { x: 650, y: 760 };
+    w.step(0.05, new Map());
+    expect(add.skeletonMotion?.facing).toBeCloseTo(Math.PI / 2);
+
+    const peer = new SnapshotInterpolator();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(100);
+    try {
+      add.skeletonMotion!.facing = Math.PI - 0.1;
+      peer.push(w.serialize());
+      now.mockReturnValue(160);
+      w.tick++;
+      add.skeletonMotion!.facing = -Math.PI + 0.1;
+      peer.push(w.serialize());
+      const view = peer.sample(130 + INTERP_DELAY_MS, { localPlayerId: null, arena: w.arena })!;
+      expect(Math.abs(view.adds[0].skeletonMotion!.facing)).toBeCloseTo(Math.PI);
+    } finally {
+      now.mockRestore();
+    }
   });
 });

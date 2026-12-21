@@ -9,12 +9,12 @@ A defeat or victory ends the schedule.
 
 | Event                          | Weight | First roll, standard / Hardcore | What happens and why                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------ | -----: | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Enrage Surge                   |      3 | 20% / 23.08%                    | Every living boss deals 40% more damage and moves 25% faster for 9 seconds. Save defensive resources or create distance for the pressure window.                                                                                                                                                                                                 |
+| Enrage Surge                   |      3 | 20% / 23.08%                    | Living bosses gather power for 1.4 seconds. Then each deals 40% more damage and moves 25% faster for 9 seconds. The glow follows each empowered boss and fades with the buff.                                                                                                                                                                    |
 | Riftshard Rain                 |      3 | 20% / 23.08%                    | Up to ten shards land in sequence around the party and across farther lanes. Each impact deals 34 base damage. The first local impact near each separated hero can open an afterlight seam. It warns for 1.8 seconds, then pulls heroes toward it across a footprint 45% wider than the damaging strike.                                         |
-| Vent Eruption                  |      3 | 20% / 23.08%                    | Up to six staggered fissures rupture across nearby and distant lanes. Each eruption hits for 26 base damage. Overflow expands the molten footprint by up to 40% over four seconds. It burns for 12 base damage per half-second, then cools into slowing embers for three seconds.                                                                |
+| Vent Eruption                  |      3 | 20% / 23.08%                    | Up to six staggered fissures rupture across nearby and distant lanes. Each eruption hits for 26 base damage. Overflow expands the molten footprint by up to 40% over four seconds. It burns for 12 base damage per half-second, then cools into slowing embers for four and a half seconds.                                                      |
 | Brood Awakens / Reinforcements |      2 | 13.33% / 15.38%                 | Up to four announced entrances open in succession around the party. Five enemies emerge in one- or two-hero fights and six in three- or four-hero fights. Faster, frailer runners arrive first. Slower, sturdier creatures come through the last opening. The Dragon raises hatchlings. The Lich raises skeletons under the name Crypt Uprising. |
 | Collapsing Arena               |      2 | 13.33% / 15.38%                 | Up to eight floor spans fall in succession. Each deals 40 base damage to grounded heroes and leaves seven seconds of traversable rubble that reduces movement speed by 32%. The first local fractures can warn again, then kick heroes outward in a smaller damaging aftershock.                                                                 |
-| Healing Rift                   |      2 | 13.33% / 0%                     | A 120-unit healing zone appears 120–240 units from the living party's centre before edge adjustment. It lasts 8 seconds and heals allies within it for 22 every 0.5 seconds. The party can choose to regroup around the recovery window.                                                                                                         |
+| Healing Rift                   |      2 | 13.33% / 0%                     | An eight-second recovery source opens near the party. Separated heroes can get separate sources with room between the healing footprints. Each source heals for 22 every half-second and sends visible energy to heroes who receive healing.                                                                                                     |
 
 Impact and pool damage in the table are before the encounter's damage scaling
 and player mitigation. The previous event is removed from the next roll.
@@ -37,12 +37,13 @@ fight whose boss moves become familiar over time. Riftshard Rain is the player-f
 ## Force an event for playtesting
 
 Open **Event Lab** from the camp sidebar, then choose **Collapsing Arena**,
-**Riftshard Rain**, **Vent Eruption**, or **Brood Awakens**. The warning starts
+**Riftshard Rain**, **Vent Eruption**, **Brood Awakens**, **Enrage Surge**, or **Healing Rift**. The warning starts
 immediately in an offline Dragon arena. Normal movement, damage, terrain and event logic apply. The Dragon
 holds still and the random scheduler is off so you can see the event.
 **Reset** restores the same layout and **New layout** advances the seed.
 The lab writes no run progress. You can also append `?eventLab=collapse`,
-`?eventLab=rain`, `?eventLab=vents`, or `?eventLab=swarm` to the game URL to
+`?eventLab=rain`, `?eventLab=vents`, `?eventLab=swarm`, `?eventLab=surge`,
+or `?eventLab=heal` to the game URL to
 start with that event.
 
 The shared scheduler holds a due Corruption roll while these events still

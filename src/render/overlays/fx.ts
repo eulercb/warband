@@ -62,7 +62,11 @@ import type {
   GuidedBurstView,
   PlayerView,
 } from '../../engine/core/types';
-import { PLAYER_RADIUS } from '../../engine/core/constants';
+import {
+  CORRUPTION_SURGE_WINDUP,
+  PLAYER_RADIUS,
+  VENT_CRUST_TRANSITION,
+} from '../../engine/core/constants';
 import { whirlwindRotation } from '../rig/math/barbarianMotion';
 import type { Camera } from '../pipeline/camera';
 import { clamp } from '../../engine/core/math';
@@ -531,6 +535,19 @@ export class Fx {
         }
         case 'heal': {
           this.spawnFloater(e.pos, '+' + Math.round(e.amount), 0x66ff88);
+          if (e.riftOrigin) {
+            if (this.supportFlashes.length >= 32) this.supportFlashes.shift();
+            this.supportFlashes.push({
+              sourceId: 0,
+              targetId: e.targetId,
+              from: e.riftOrigin,
+              pos: e.pos,
+              kinds: ['heal'],
+              natureRelay: true,
+              age: 0,
+            });
+            break;
+          }
           if (e.bardReceipt) break;
           this.spawnBurst(e.pos, {
             startR: 4,
@@ -1042,6 +1059,8 @@ export class Fx {
           const color = e.good ? 0x7dffa0 : 0x9b6cff;
           this.spawnFloater(e.pos, e.name.toUpperCase(), color);
           if (
+            e.kind === 'enrageSurge' ||
+            e.kind === 'healingRift' ||
             e.kind === 'telegraphRain' ||
             e.kind === 'collapsingArena' ||
             e.kind === 'ventEruption' ||
@@ -1606,6 +1625,48 @@ export class Fx {
     }
 
     for (const zone of zones ?? []) {
+      if (zone.healingRift) {
+        const center = camera.worldToScreen(zone.pos);
+        const span = zone.radius * camera.scale;
+        const timeLeft = Math.min(1, zone.remaining / 0.8);
+        const age = zone.duration - zone.remaining;
+        const phase = (time * 0.56 + zone.id * 0.23) % 1;
+        this.drawMaterial(
+          'spring-water',
+          center,
+          span,
+          time * 0.11,
+          phase,
+          undefined,
+          0xc2ffe1,
+          span,
+          timeLeft * 0.79,
+          true,
+        );
+        this.drawMaterial(
+          'recovery-grove',
+          { x: center.x, y: center.y - span * 0.19 },
+          span * (0.44 + 0.07 * Math.sin(age * 5.4)),
+          0,
+          phase,
+          undefined,
+          0xb5ffe0,
+          span * 0.62,
+          timeLeft * 0.88,
+        );
+        for (let i = 0; i < 16; i++) {
+          const theta = i * 2.399963 + time * 0.42;
+          const age = (phase + i * 0.618) % 1;
+          const reach = span * (0.22 + age * 0.74);
+          g.ellipse(
+            center.x + Math.cos(theta) * reach,
+            center.y + Math.sin(theta) * reach,
+            2.2 * camera.scale,
+            1.4 * camera.scale,
+          ).fill({ color: i % 4 ? 0x9eedba : 0xf5ffe0, alpha: timeLeft * (1 - age) * 0.76 });
+        }
+        continue;
+      }
       if (zone.bardField === 'terror' || zone.bardField === 'pursuingDread') {
         const center = camera.worldToScreen(zone.pos);
         const reach = zone.radius * camera.scale;
@@ -2166,6 +2227,65 @@ export class Fx {
       if (a.age > oldest.age) oldest = a;
     }
     return oldest;
+  }
+
+  drawCorruptionSurge(
+    g: Graphics,
+    camera: Camera,
+    origin: Vec2,
+    size: number,
+    surge: { warming: boolean; remaining: number },
+    facing: number,
+    time: number,
+    elevation: number,
+  ): void {
+    const at = camera.worldToScreen(origin);
+    const r = size * camera.scale;
+    at.y -= r * elevation * 0.45;
+    const buildup = 1 - surge.remaining / CORRUPTION_SURGE_WINDUP;
+    const fade = surge.warming ? 0.42 + buildup * 0.44 : Math.min(1, surge.remaining / 0.9);
+    const phase = (time * 0.86 + origin.y * 0.0006) % 1;
+    this.drawMaterial(
+      surge.warming ? 'roar-pressure' : 'barbarian-rage',
+      at,
+      surge.warming ? r * (1.65 - 0.38 * buildup) : r * 1.32,
+      facing,
+      surge.warming ? 1 - buildup * 0.74 : phase,
+      undefined,
+      surge.warming ? 0xffb75f : 0xff9051,
+      r * 1.1,
+      fade,
+    );
+    for (let i = 0; i < 23; i++) {
+      const theta = i * 2.399963 + phase * 0.7 + facing;
+      const age = (phase + i * 0.618) % 1;
+      const reach = r * (0.7 + (surge.warming ? 1 - age : age) * 0.52);
+      const x = at.x + Math.cos(theta) * reach;
+      const y = at.y + Math.sin(theta) * reach * 0.72 - (surge.warming ? 0 : age * r * 0.39);
+      const size = (1.7 + (i % 3)) * camera.scale;
+      g.ellipse(x, y, size, size * 0.62).fill({
+        color: i % 4 ? 0xff9857 : 0xffe5a8,
+        alpha: fade * (1 - age) * 0.77,
+      });
+    }
+  }
+
+  drawVentCooling(camera: Camera, origin: Vec2, radius: number, age: number, time: number): void {
+    if (age >= VENT_CRUST_TRANSITION) return;
+    const reach = radius * camera.scale;
+    const fade = 1 - age / VENT_CRUST_TRANSITION;
+    this.drawMaterial(
+      'ground-vapor',
+      camera.worldToScreen(origin),
+      reach,
+      origin.x,
+      (time * 0.36 + origin.y) % 1,
+      undefined,
+      0xdbbca8,
+      reach * 0.7,
+      fade * 0.61,
+      true,
+    );
   }
 
   drawVentOverflow(

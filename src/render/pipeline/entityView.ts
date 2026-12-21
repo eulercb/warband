@@ -1,5 +1,5 @@
 import { drawDragonHatchling } from './dragonHatchling';
-import { SWARM_EMERGENCE_TIME } from '../../engine/core/constants';
+import { SWARM_EMERGENCE_TIME, VENT_CRUST_TRANSITION } from '../../engine/core/constants';
 import { MASONRY_BASE } from '../../engine/world/coverGeometry';
 import { drawCampMenu, drawClassCamp, drawStrawDummy } from './campVisuals';
 import { drawBerserkerFault } from '../overlays/berserkerVisual';
@@ -1381,6 +1381,13 @@ export function drawZone(
   const r = z.radius * scale;
   const { x, y } = screen;
 
+  if (z.healingRift) {
+    g.circle(x, y, r).fill({
+      color: 0x486c58,
+      alpha: 0.13 * zoneFadeAlpha(z.remaining, z.duration),
+    });
+    return;
+  }
   if (z.rally) return; // Animated pickup material in Fx.
   if (z.bardField) {
     if (z.bardField === 'rebirth') drawBardField(g, z, screen, scale, time);
@@ -2021,7 +2028,9 @@ export function drawTerrain(
         screen,
         scale,
         timeSec + phase,
-        t.kind === 'magma',
+        t.kind === 'magma'
+          ? 1
+          : Math.max(0, 1 - (t.ventCooling ?? VENT_CRUST_TRANSITION) / VENT_CRUST_TRANSITION),
         texture,
       );
       return;
@@ -2103,7 +2112,7 @@ function drawVolcanicContour(
   at: Vec2,
   scale: number,
   time: number,
-  molten: boolean,
+  heat: number,
   texture?: Texture,
 ): void {
   const point = (p: Vec2, depth: number) => ({
@@ -2111,20 +2120,20 @@ function drawVolcanicContour(
     y: at.y + p.y * scale * depth,
   });
   const edge = contour.map((p) => point(p, 1));
-  g.poly(edge).fill(molten ? 0x3c1d1c : 0x3b2b2a);
+  g.poly(edge).fill(colorBlend(0x3b2b2a, 0x3c1d1c, heat));
   if (texture) {
     const drift = Math.sin(time * 0.55) * 0.15;
     g.poly(edge).fill({
       texture,
       matrix: new Matrix(1.32, 0, 0, 1.32, -0.16, -0.16),
-      color: molten ? 0xffffff : 0x8c7388,
-      alpha: molten ? 0.97 : 0.54,
+      color: colorBlend(0x8c7388, 0xffffff, heat),
+      alpha: 0.54 + heat * 0.43,
     });
     g.poly(edge).fill({
       texture,
       matrix: new Matrix(1.7, 0, 0, 1.45, -0.35 + drift, -0.23),
-      color: molten ? 0xffad75 : 0x9d7475,
-      alpha: molten ? 0.28 : 0.13,
+      color: colorBlend(0x9d7475, 0xffad75, heat),
+      alpha: 0.13 + heat * 0.15,
     });
   }
   for (const [i, a] of contour.entries()) {
@@ -2133,7 +2142,7 @@ function drawVolcanicContour(
     // Uneven crust shelves leave hot seams between them without an outline.
     const depth = 0.84 + 0.12 * jitter(64, i);
     g.poly([edge[i], edge[(i + 1) % edge.length], point(b, depth), point(a, depth)]).fill({
-      color: molten ? 0x261c22 : 0x514146,
+      color: colorBlend(0x514146, 0x261c22, heat),
       alpha: 0.76,
     });
     const joint = point(a, depth);
@@ -2141,11 +2150,19 @@ function drawVolcanicContour(
     g.moveTo(joint.x, joint.y)
       .lineTo(root.x, root.y)
       .stroke({
-        color: molten ? 0xff9b41 : 0xb76a51,
+        color: colorBlend(0xb76a51, 0xff9b41, heat),
         width: Math.max(1, scale * 2),
-        alpha: 0.22 + flicker * (molten ? 0.62 : 0.3),
+        alpha: 0.22 + flicker * (0.3 + heat * 0.32),
       });
   }
+}
+
+function colorBlend(from: number, to: number, amount: number): number {
+  const channel = (shift: number) => {
+    const a = (from >> shift) & 255;
+    return Math.round(a + (((to >> shift) & 255) - a) * amount) << shift;
+  };
+  return channel(16) | channel(8) | channel(0);
 }
 
 function drawTerrainContour(

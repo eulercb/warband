@@ -1,3 +1,4 @@
+import { angleDelta } from '../../engine/core/math';
 /**
  * Warband — client-side snapshot interpolation.
  *
@@ -391,10 +392,23 @@ export class SnapshotInterpolator {
 
   private lerpAdds(from: Snapshot | null, carry: Snapshot, t: number): AddView[] {
     const prev = from ? indexById(from.adds) : null;
-    return carry.adds.map((a) => ({
-      ...a,
-      pos: this.lerpVec(prev?.get(a.id)?.pos, a.pos, t),
-    }));
+    return carry.adds.map((a) => {
+      const old = prev?.get(a.id);
+      const last = old?.skeletonMotion;
+      const motion = a.skeletonMotion;
+      return {
+        ...a,
+        pos: this.lerpVec(old?.pos, a.pos, t),
+        skeletonMotion:
+          a.appearance === 'hatchling' && motion && last
+            ? {
+                ...motion,
+                facing: last.facing + angleDelta(motion.facing, last.facing) * t,
+                distance: last.distance + (motion.distance - last.distance) * t,
+              }
+            : motion,
+      };
+    });
   }
 
   private lerpProjectiles(from: Snapshot | null, carry: Snapshot, t: number): ProjectileView[] {
