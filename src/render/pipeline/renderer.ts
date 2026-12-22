@@ -137,6 +137,7 @@ const ARENA_ART = [
   'surge-bloodmire',
   'surge-brimstone',
   'surge-abyss',
+  'surge-cinderwash',
 ] as const;
 type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 
@@ -1336,7 +1337,7 @@ export class Renderer {
             },
             screen,
             this.camera.scale,
-            (timeSec * 0.19 + t.id * 0.382) % 1,
+            timeSec * 0.19 + t.id * 0.382,
             'idle',
             this.arenaArt,
           );

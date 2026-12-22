@@ -296,6 +296,21 @@ material-specific damage and pull values still come from the terrain. The
 without waiting for it to roll in a fight. See the [rules and mechanics
 review candidates](ENCOUNTER_EVENTS.md#terrain-surge-rules).
 
+### Cinderwash
+
+The Dragon now has a Medium-tier terrain surge attached to its seeded magma
+banks. Nearby heroes see a two-second directional warning, then an outward
+ash wash (14 base damage and a 72-unit push to grounded heroes). It affects
+one bank at a time, every 13 seconds at most, with dry exits beside and behind
+the bank. It pauses during Hoard Breaks and never comes from temporary
+lava. This keeps the recurring terrain surge local and gives the larger lair
+phase room to reshape the fight. [Event Lab and rules](ENCOUNTER_EVENTS.md#cinderwash--ancient-dragon)
+
+Future encounters should pair their terrain surge design with their own
+boss revamp. Scale warning, coverage, timing, and escape routes to the
+boss's encounter tier. Preserve the more ambitious Tide, Bloodmire,
+Brimstone, and Abyss concepts for their respective Hard-tier bosses.
+
 ## Dragon lair checkpoint before moving to the next encounter
 
 Playtest the shared-event renovations first. In the previous playtest,

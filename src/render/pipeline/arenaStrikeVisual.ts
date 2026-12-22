@@ -1,6 +1,6 @@
 import { getMonster } from '../../engine/content/monsters';
 import { Matrix, type Graphics, type Texture } from 'pixi.js';
-import type { ArenaStrikeMark, TerrainSurgeKind, Vec2 } from '../../engine/core/types';
+import type { ArenaStrikeMark, TerrainSurgeMaterial, Vec2 } from '../../engine/core/types';
 
 export type ArenaStrikeArt = Partial<
   Record<
@@ -11,7 +11,7 @@ export type ArenaStrikeArt = Partial<
     | 'fracture-bed'
     | 'rift-scour'
     | 'molten-crust'
-    | `surge-${TerrainSurgeKind}`,
+    | `surge-${TerrainSurgeMaterial}`,
     Texture
   >
 >;
@@ -21,8 +21,9 @@ const SURGE_SURFACES = {
   bloodmire: { deep: 0x5b142b, length: 0.89, width: 0.47, rate: 0.8, spin: 0.36, lift: 5 },
   brimstone: { deep: 0x703018, length: 0.73, width: 0.84, rate: 1.18, spin: 0.08, lift: 47 },
   abyss: { deep: 0x1b102b, length: 0.76, width: 0.57, rate: 0.94, spin: 0.72, lift: 8 },
+  cinderwash: { deep: 0x6f3930, length: 1.17, width: 0.82, rate: 1.02, spin: 0.15, lift: 28 },
 } as const satisfies Record<
-  TerrainSurgeKind,
+  TerrainSurgeMaterial,
   { deep: number; length: number; width: number; rate: number; spin: number; lift: number }
 >;
 
@@ -42,11 +43,13 @@ function drawTerrainSurge(
   const impact = stage === 'impact';
   const alpha = idle ? 0.52 : impact ? 0.78 * (1 - progress) : 0.44 + 0.31 * progress;
   const texture = art[`surge-${material}`];
+  const driftX = idle ? 0.1 * Math.sin(progress * 4) : progress * 0.19;
+  const driftY = idle ? 0.1 * Math.cos(progress * 3) : -progress * 0.14;
   g.poly(points).fill({ color: style.deep, alpha });
   if (texture) {
     g.poly(points).fill({
       texture,
-      matrix: new Matrix(1, 0, 0, 1, progress * 0.19, -progress * 0.14),
+      matrix: new Matrix(1, 0, 0, 1, driftX, driftY),
       alpha: alpha * (idle ? 0.62 : 0.88),
     });
 
@@ -58,19 +61,29 @@ function drawTerrainSurge(
       const angle = Math.atan2(edge.y - at.y, edge.x - at.x);
       const lead = 0.65 + 0.35 * Math.cos(angle - angleOfFlow);
       const wave = (progress * style.rate + i * 0.618034) % 1;
-      const inward = impact ? 0.9 - 0.76 * progress - wave * 0.12 : 0.94 - wave * 0.79;
+      const reachFraction =
+        material === 'cinderwash'
+          ? impact
+            ? 0.27 + 0.6 * progress + wave * 0.07
+            : 0.15 + wave * 0.72
+          : impact
+            ? 0.9 - 0.76 * progress - wave * 0.12
+            : 0.94 - wave * 0.79;
       const yaw = style.spin * wave * (0.5 + lead);
       const dx = edge.x - at.x;
       const dy = edge.y - at.y;
-      const x = at.x + (dx * Math.cos(yaw) - dy * Math.sin(yaw)) * inward;
-      const y = at.y + (dx * Math.sin(yaw) + dy * Math.cos(yaw)) * inward;
+      const x = at.x + (dx * Math.cos(yaw) - dy * Math.sin(yaw)) * reachFraction;
+      const y = at.y + (dx * Math.sin(yaw) + dy * Math.cos(yaw)) * reachFraction;
       const loft = style.lift * scale * wave * (impact ? 1 : idle ? 0.15 : 0.36);
       const pulse = Math.sin(wave * Math.PI);
       const size = reach * (0.37 + 0.23 * lead) * (0.78 + wave * 0.42);
       const face = angle + yaw + (material === 'tide' || material === 'abyss' ? Math.PI / 2 : 0);
       const w = size * style.length;
       const h = size * style.width;
-      const opacity = Math.min(1, alpha * (0.25 + pulse * 1.1) * (0.55 + lead * 0.45));
+      const opacity = Math.min(
+        1,
+        alpha * (idle ? pulse ** 2 * 1.26 : 0.25 + pulse * 1.1) * (0.55 + lead * 0.45),
+      );
       const c = Math.cos(face);
       const sin = Math.sin(face);
       g.save()
@@ -87,7 +100,7 @@ function drawTerrainSurge(
     if (texture)
       g.circle(at.x, at.y, r).fill({
         texture,
-        matrix: new Matrix(1.4, 0, 0, 1.4, progress * 0.23, 0),
+        matrix: new Matrix(1.4, 0, 0, 1.4, driftX, 0),
         alpha: alpha * 0.83,
       });
   }

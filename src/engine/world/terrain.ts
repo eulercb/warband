@@ -17,7 +17,14 @@ import type { CryptLayout } from './cryptLayout';
  * who stand in them (see world.ts `updateTerrain`), turning the flat arena
  * into a positioning puzzle.
  */
-import type { MonsterId, TerrainKind, TerrainPatch, TerrainSurgeKind, Vec2 } from '../core/types';
+import type {
+  MonsterId,
+  TerrainKind,
+  TerrainPatch,
+  TerrainSurgeKind,
+  TerrainSurgeMaterial,
+  Vec2,
+} from '../core/types';
 import { dist, sub } from '../core/torus';
 import { clamp, Rng, shuffled } from '../core/math';
 import {
@@ -92,27 +99,39 @@ export function isTerrainSurgeKind(kind: TerrainKind): kind is TerrainSurgeKind 
 
 function fitSurgeGround(patch: TerrainPatch): TerrainPatch {
   if (!isTerrainSurgeKind(patch.kind)) return patch;
-  const contour = terrainSurgeContour(patch, patch.kind);
+  return fitSurgeContour(patch, patch.kind);
+}
+
+function fitSurgeContour(patch: TerrainPatch, material: TerrainSurgeKind): TerrainPatch {
+  const contour = terrainSurgeContour(patch, material);
   // Placement reserved the original radius around the party and boss spawns.
   const scale = patch.radius / Math.max(...contour.map((p) => Math.hypot(p.x, p.y)));
   return { ...patch, contour: contour.map((p) => ({ x: p.x * scale, y: p.y * scale })) };
 }
 
 /** The Event Lab uses the same damage, slow and lethal core as a rolled patch. */
-export function makeSurgeLabPatch(kind: TerrainSurgeKind, id: number, pos: Vec2): TerrainPatch {
+export function makeSurgeLabPatch(
+  material: TerrainSurgeMaterial,
+  id: number,
+  pos: Vec2,
+): TerrainPatch {
+  const kind = material === 'cinderwash' ? 'magma' : material;
   const profile = PROFILES[kind];
   const radius = 145;
-  return fitSurgeGround({
-    id,
-    kind,
-    pos,
-    radius,
-    damagePerTick: profile.damagePerTick,
-    slowMult: profile.slowMult,
-    slowDuration: profile.slowDuration,
-    tickAccum: 0,
-    lethalRadius: profile.lethalFrac ? radius * profile.lethalFrac : undefined,
-  });
+  return fitSurgeContour(
+    {
+      id,
+      kind,
+      pos,
+      radius,
+      damagePerTick: profile.damagePerTick,
+      slowMult: profile.slowMult,
+      slowDuration: profile.slowDuration,
+      tickAccum: 0,
+      lethalRadius: profile.lethalFrac ? radius * profile.lethalFrac : undefined,
+    },
+    material === 'cinderwash' ? 'brimstone' : material,
+  );
 }
 
 /** Seeded bearing and contour for one pulse, without consuming the combat RNG. */

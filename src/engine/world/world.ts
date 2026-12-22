@@ -21,6 +21,7 @@ import {
   ARENA_ENTRY_REFRAME_S,
   DRAGON_COLLAPSE_S,
 } from '../core/constants';
+import { CINDERWASH_INTERVAL, CINDERWASH_PUSH, tickCinderwash } from './cinderwash';
 import { coverClearance, coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
@@ -737,6 +738,7 @@ export class World {
   dragonHoard: NonNullable<Snapshot['dragonHoard']> = [];
   dragonSluice?: Snapshot['dragonSluice'];
   private hoardBreaksFired = false;
+  cinderwashReadyAt = Infinity;
   hoardBreaks?: HoardBreaks;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
@@ -814,6 +816,7 @@ export class World {
       if (this.bosses.length > 1) this.synergyTimer = SYNERGY_FIRST_DELAY;
       const crypt = init.monsterId === 'lich' ? cryptLayout(init.seed, ids.length - 1) : null;
       const dragonLair = init.monsterId === 'dragon';
+      if (dragonLair && !this.practice) this.cinderwashReadyAt = CINDERWASH_INTERVAL;
       const spawns = [...this.players, ...this.bosses].map(({ pos, radius }) => ({ pos, radius }));
       if (dragonLair && init.entrance) {
         for (const { pos, radius } of this.players) {
@@ -1502,6 +1505,7 @@ export class World {
       this.hoardBreaks = startHoardBreaks(this);
       this.hoardBreaksFired = !!this.hoardBreaks;
     }
+    tickCinderwash(this);
     // Hardcore kill-deadline warnings + closing-chasm escalation (items 21/24/27).
     this.stepDeadline(dt);
     decayThreat(this.players, dt);
@@ -3866,10 +3870,11 @@ export class World {
       }
       return;
     }
+    const cinderwash = s.arenaMark?.terrainSurge?.material === 'cinderwash';
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
       const mark = s.arenaMark?.kind;
-      if ((mark === 'collapse' || mark === 'aftershock') && isFlying(p)) continue;
+      if ((mark === 'collapse' || mark === 'aftershock' || cinderwash) && isFlying(p)) continue;
       const hit = s.arenaMark
         ? terrainOverlaps(
             { pos: s.pos, radius: s.radius, contour: s.arenaMark.contour },
@@ -3879,8 +3884,8 @@ export class World {
         : dist(p.pos, s.pos) <= s.radius + p.radius;
       if (hit) {
         if (s.damage > 0) damagePlayer(this, p, s.damage);
-        if (mark === 'aftershock' && !hasBuff(p, 'invuln'))
-          applyImpulse(this, p, sub(p.pos, s.pos), 86);
+        if ((mark === 'aftershock' || cinderwash) && !hasBuff(p, 'invuln'))
+          applyImpulse(this, p, sub(p.pos, s.pos), cinderwash ? CINDERWASH_PUSH : 86);
         if (s.slowMult != null && s.slowMult < 1) {
           applyBuff(p, makeBuff('moveSpeed', s.slowMult, s.slowDuration ?? 2, 'strikeSlow'));
         }
