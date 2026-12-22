@@ -275,6 +275,16 @@ Both effects use the same rendered silhouette as Warding and play alongside
 other active statuses. Frenzied and Accelerating keep their existing combat
 rules and are selectable in Event Lab.
 
+### Teleporting, Overcharged and Barbed
+
+Teleporting folds a rift shut at departure and opens its counterpart at the
+actual arrival. If cover blocks the straight landing, the boss tries angles
+near its escape direction. Overcharged draws filaments inside the enlarged
+attack warning. Dragon Fireball keeps them through projectile flight.
+Barbed kicks splintered thorns and dust out across its retaliation footprint,
+including when the party dodges the pulse. These complete the shared affix
+pass. All three use the existing Event Lab picker.
+
 ## Dragon lair checkpoint before moving to the next encounter
 
 Playtest the shared-event renovations first. In the previous playtest,

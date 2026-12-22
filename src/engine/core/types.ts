@@ -1625,7 +1625,7 @@ export interface ArenaStrikeMark {
 export interface PendingStrike {
   splitSource?: EntityId;
   arenaMark?: ArenaStrikeMark;
-  dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction };
+  dragonFireball?: { sourceId: EntityId; origin: Vec2; action: BossAction; overcharged?: boolean };
   id: EntityId;
   pos: Vec2;
   radius: number;
@@ -1864,6 +1864,9 @@ export interface SkillArea {
     | 'drivingBreath'
     | 'dragonLanding'
     | 'hoardBreak'
+    | 'affixRiftDepart'
+    | 'affixRiftArrive'
+    | 'affixBarbed'
     | 'draconicScales'
     | 'fiendSiphon'
     | 'deepTentacle'
@@ -2130,7 +2133,9 @@ export type GameEvent =
         | 'entropy'
         | 'shadow'
         | 'rogueShadow'
-        | 'rogueDeath';
+        | 'rogueDeath'
+        | 'affixRift';
+      bodyRadius?: number;
       warded?: boolean;
       phased?: boolean;
     }
@@ -2214,6 +2219,7 @@ export interface DragonWaveView {
 }
 
 export interface Telegraph {
+  overcharged?: boolean;
   arenaMark?: ArenaStrikeMark;
   dragonWarning?: 'tail' | 'landing' | 'gust';
   dragonLandingCore?: number;

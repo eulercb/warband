@@ -49,10 +49,11 @@ boss's eligible impacts. **Warding** raises the ward immediately. **Vampiric**
 starts the boss at 70% health and queues one attack, so you can see the
 drain if the attack actually damages you. **Frenzied** starts the boss at 28%
 health with its normal attack AI, while **Accelerating** starts 25 seconds
-into the ramp so the movement wake is visible right away. The random
-scheduler is off and the lab writes
-no run progress. Existing
-links such as `?eventLab=splitting&boss=spider` still open and run a scenario
+into the ramp so the movement wake is visible right away. **Teleporting** is ready
+as soon as you crowd the boss. **Overcharged** queues an eligible attack so
+you can inspect the enlarged warning. **Barbed** starts with recent damage
+banked, so the first discharge fires automatically. The random scheduler is
+off and the lab writes no run progress. Existing links such as `?eventLab=splitting&boss=spider` still open and run a scenario
 directly.
 
 The shared scheduler holds a due Corruption roll while these events still
@@ -78,12 +79,13 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   Warding reduces incoming damage by 45% for 4 seconds every 12. Its blue
   sheen wraps the animated body through the active window.
   Vampiric draws a return plume from heroes who took HP damage from the boss
-  and contributed to its healing, including direct boss projectiles. Barbed retaliates every
-  3 seconds using recent damage taken. Teleporting reacts when pressured,
-  subject to its cooldown. Frenzied pulses when attack cooldowns shorten
+  and contributed to its healing, including direct boss projectiles. Barbed can retaliate every
+  3 seconds using recent damage taken. Its immediate thorn burst is visible
+  even when everyone is out of range. Teleporting opens paired rifts when
+  pressured, subject to its cooldown, and checks nearby angles for a clear exit. Frenzied pulses when attack cooldowns shorten
   below half health. Accelerating's movement speed ramps by 1.2% per second
-  up to 60%, and its wake trails the moving boss. Overcharged enlarges hits and
-  telegraphs. Availability and roll weights depend on the boss tier, run slot
+  up to 60%, and its wake trails the moving boss. Overcharged increases applicable attack dimensions by 40% and marks their
+  warning geometry with charged sparks. Availability and roll weights depend on the boss tier, run slot
   and cycle.
 - **Terrain surges.** Tide, Bloodmire, Brimstone and Abyss patches each surge
   every 7.5 seconds, with their first warnings staggered by terrain placement

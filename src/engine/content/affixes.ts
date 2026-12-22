@@ -105,7 +105,7 @@ export const AFFIXES: Record<AffixId, BossAffixDef> = {
   overcharged: {
     id: 'overcharged',
     name: 'Overcharged',
-    blurb: 'Every telegraph — and every blow — lands bigger.',
+    blurb: 'Increases range, radius, or width of applicable attacks by 40%.',
     color: 0xff5ad0,
     weight: 2,
     tiers: MID_HARD,
