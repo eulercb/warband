@@ -45,7 +45,9 @@ advances the seed. Use the independent **Terrain surge** picker to sample
 any named boss terrain alongside a **Scenario**. **None** runs just the
 terrain. **Arena terrain** uses the ordinary layout for the selected boss.
 **Run** starts a fresh seeded sample and advances its pulse pattern. **Reset**
-restarts the pattern.
+restarts the pattern. With **Ancient Dragon** selected, **The Hoard Breaks**
+stages the normal recovery trigger on the seeded layout. Any explicitly
+selected terrain sample is added to the existing banks for this scenario.
 
 Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
@@ -106,7 +108,10 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   Hardcore scheduler.
 - **The Hoard Breaks.** The Dragon-led lair triggers once in a clear grounded
   recovery after 12 seconds, at or below 60% Dragon health. The 18-second event
-  sends two successive molten fronts down different seeded channels. Each
+  sends two successive molten fronts from separate permanent banks. The first
+  favors a safe channel near a living hero. The second prioritizes heroes far
+  from that first channel. Offscreen warnings and active fronts get a directional
+  flame marker and a wave readout. Each
   has a 3-second warning. Molten ground slows grounded heroes and deals 22
   base terrain damage per half-second tick. The sluice can divert the first
   front if its latch is hit before the first warning ends.

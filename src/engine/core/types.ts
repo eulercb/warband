@@ -2184,7 +2184,7 @@ export type TelegraphKind = 'cone' | 'circle' | 'line';
 
 export interface HoardProp {
   id: EntityId;
-  kind: 'vault' | 'coins' | 'urn';
+  kind: 'vault' | 'coins' | 'urn' | 'wreck';
   pos: Vec2;
   variant: number;
   angle: number;

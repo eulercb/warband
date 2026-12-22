@@ -46,6 +46,31 @@ export function generateDragonHoard(
     pieces.push(make('urn', at(57, 47)));
     if (clusters.length === 4) break;
   }
+  // Fill broad gaps with remains of earlier expeditions. These are low, walkable dressing.
+  const scatter = new Rng(seed ^ 0x7a26619);
+  const sites = Array.from({ length: 80 }, (_, i) => ({
+    x: (ARENA_W * ((i % 10) + scatter.range(0.15, 0.85))) / 10,
+    y: (ARENA_H * (Math.floor(i / 10) + scatter.range(0.15, 0.85))) / 8,
+  })).filter((site) => avoid.every((item) => dist(site, item.pos) > item.radius + 76));
+  for (let i = 0; i < 6; i++) {
+    let best = 148;
+    let pos: Vec2 | undefined;
+    for (const site of sites) {
+      const clearance = Math.min(...pieces.map((item) => dist(site, item.pos)));
+      if (clearance <= best) continue;
+      best = clearance;
+      pos = site;
+    }
+    if (!pos) break;
+    pieces.push({
+      id: allocId(),
+      kind: 'wreck',
+      pos,
+      angle: scatter.range(0, Math.PI * 2),
+      variant: scatter.int(0, 65535),
+      state: 'sealed',
+    });
+  }
   return pieces;
 }
 

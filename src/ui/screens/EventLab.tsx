@@ -40,7 +40,7 @@ type LabCorruption = Extract<
   CorruptionKind,
   'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
 >;
-type LabScenario = LabCorruption | LabAffix;
+type LabScenario = LabCorruption | LabAffix | 'hoardBreaks';
 type LabSelection = { scenario?: LabScenario; terrain?: TerrainSurgeMaterial };
 const TERRAIN_LABELS: Record<TerrainSurgeMaterial, string> = {
   tide: 'Tide · Kraken',
@@ -70,6 +70,7 @@ const PRESETS = new Map<string, LabScenario>([
   ['swarm', 'addSwarm'],
   ['surge', 'enrageSurge'],
   ['heal', 'healingRift'],
+  ['hoard', 'hoardBreaks'],
   ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
 ]);
 
@@ -117,16 +118,16 @@ export default function EventLab() {
   const mount = useRef<HTMLDivElement>(null);
   const requested = params.get('eventLab') ?? '';
   const initialTerrain = isLabTerrain(requested) ? requested : undefined;
-  const initialScenario = PRESETS.get(requested);
+  const preset = PRESETS.get(requested);
+  const initialBoss = BOSSES.find(({ id }) => id === params.get('boss'))?.id ?? 'dragon';
+  const initialScenario = preset === 'hoardBreaks' && initialBoss !== 'dragon' ? undefined : preset;
   const action = useRef<LabSelection | 'reset' | 'reseed' | null>(
     initialTerrain || initialScenario
       ? { terrain: initialTerrain, scenario: initialScenario }
       : null,
   );
   const seed = useRef(INITIAL_SEED);
-  const [bossId, setBossId] = useState<MonsterId>(
-    () => BOSSES.find(({ id }) => id === params.get('boss'))?.id ?? 'dragon',
-  );
+  const [bossId, setBossId] = useState<MonsterId>(initialBoss);
   const [selectedEvent, setSelectedEvent] = useState<LabScenario | ''>(initialScenario ?? '');
   const [selectedTerrain, setSelectedTerrain] = useState<TerrainSurgeMaterial | ''>(
     initialTerrain ?? '',
@@ -205,7 +206,7 @@ export default function EventLab() {
               world.cinderwashReadyAt = queued.terrain === 'cinderwash' ? 0.46 : Infinity;
               patch.surgeAccum = TERRAIN_SURGE_INTERVAL - 0.46;
               patch.surgeCount = terrainPulse++;
-              world.terrain = [patch];
+              world.terrain = scenario === 'hoardBreaks' ? [...world.terrain, patch] : [patch];
               labels.push(TERRAIN_LABELS[queued.terrain]);
             }
             if (affix) {
@@ -224,6 +225,11 @@ export default function EventLab() {
                       ? 'Teleporting · approach the boss'
                       : AFFIXES[affix].name,
               );
+            } else if (scenario === 'hoardBreaks') {
+              world.elapsed = 12;
+              boss.hp = boss.maxHp * 0.55;
+              Object.assign(boss.action, { kind: 'recover', remaining: 30 });
+              labels.push('The Hoard Breaks');
             } else if (scenario && !isLabAffix(scenario)) {
               if (scenario === 'healingRift') hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
               triggerCorruption(world, scenario);
@@ -287,7 +293,9 @@ export default function EventLab() {
             setReady(false);
             setStatus('Loading arena…');
             setHp(100);
-            setBossId(event.target.value as MonsterId);
+            const nextBoss = event.target.value as MonsterId;
+            if (nextBoss !== 'dragon' && selectedEvent === 'hoardBreaks') setSelectedEvent('');
+            setBossId(nextBoss);
           }}
         >
           {BOSSES.map(({ id, name }) => (
@@ -317,6 +325,7 @@ export default function EventLab() {
             onChange={(event) => setSelectedEvent(event.target.value as LabScenario | '')}
           >
             <option value="">None</option>
+            {bossId === 'dragon' && <option value="hoardBreaks">The Hoard Breaks</option>}
             <optgroup label="Shared events">
               {(Object.keys(CORRUPTION_LABELS) as LabCorruption[]).map((event) => (
                 <option key={event} value={event}>

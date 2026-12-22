@@ -1,8 +1,13 @@
 import { resolvePlayerAbility } from '../src/engine/combat/abilities';
 import { Graphics } from 'pixi.js';
 import { expect, it } from 'vitest';
-import { breakHoardUrns, collectHoardDraughts } from '../src/engine/world/dragonHoard';
+import {
+  breakHoardUrns,
+  collectHoardDraughts,
+  generateDragonHoard,
+} from '../src/engine/world/dragonHoard';
 import { World } from '../src/engine/world/world';
+import { dist } from '../src/engine/core/torus';
 import { drawDragonHoard } from '../src/render/pipeline/dragonHoardVisual';
 
 const arena = (seed: number) =>
@@ -82,4 +87,26 @@ it('lets a live melee strike and a projectile open different urns', () => {
   for (let i = 0; i < 12; i++) w.step(0.05, new Map());
   expect(near.state).toBe('open');
   expect(far.state).toBe('open');
+});
+
+it('uses walkable wreckage to break up gaps without adding healing urns or collision', () => {
+  const w = arena(34);
+  const wrecks = w.dragonHoard.filter((prop) => prop.kind === 'wreck');
+  expect(wrecks).toHaveLength(6);
+  for (const prop of wrecks) {
+    expect(
+      w.obstacles.some((obstacle) => dist(obstacle.pos, prop.pos) < obstacle.radius + 76),
+    ).toBe(false);
+    expect(w.terrain.some((patch) => dist(patch.pos, prop.pos) < patch.radius + 76)).toBe(false);
+  }
+  breakHoardUrns(w, w.players[0].id, () => true);
+  expect(wrecks.every((prop) => prop.state === 'sealed')).toBe(true);
+  const g = new Graphics();
+  drawDragonHoard(g, wrecks[0], { x: 100, y: 100 }, 1, 0);
+  expect(g.getLocalBounds().maxX - g.getLocalBounds().minX).toBeGreaterThan(75);
+});
+
+it('leaves dressing out where every candidate is reserved', () => {
+  const center = { x: 0, y: 0 };
+  expect(generateDragonHoard(34, [{ pos: center, radius: 1800 }], () => 1)).toHaveLength(0);
 });
