@@ -369,20 +369,20 @@ export function generateDragonTerrain(
       y: (ARENA_H * (Math.floor(i / 5) + 0.5)) / 4 + random.range(-77, 77),
     })),
   );
-  const magmaCount = random.int(2, 3);
+  const magmaCount = random.int(3, 4);
   const kinds: TerrainKind[] = [
     ...Array<TerrainKind>(magmaCount).fill('magma'),
-    ...Array<TerrainKind>(random.int(1, 2)).fill('ember'),
+    ...Array<TerrainKind>(random.int(2, 3)).fill('ember'),
     ...ids.slice(1).map((id) => themeFor([id])[0]),
   ];
   const patches: TerrainPatch[] = [];
-  for (const kind of kinds) {
+  for (const [indexInLayout, kind] of kinds.entries()) {
     const volcanic = kind === 'magma' || kind === 'ember';
-    const radius = volcanic ? random.int(98, 152) : 75;
+    const radius = volcanic ? random.int(86, 132) : 75;
     const index = sites.findIndex(
       (pos) =>
         spawns.every((actor) => dist(pos, actor.pos) > radius + actor.radius + 76) &&
-        patches.every((patch) => dist(pos, patch.pos) > radius + patch.radius + 100),
+        patches.every((patch) => dist(pos, patch.pos) > radius + patch.radius + 90),
     );
     if (index < 0) continue;
     const [pos] = sites.splice(index, 1);
@@ -400,6 +400,8 @@ export function generateDragonTerrain(
       lethalRadius: profile.lethalFrac && profile.lethalFrac * radius,
     };
     if (volcanic) {
+      if (indexInLayout < kinds.length - (ids.length - 1))
+        patch.dragonBank = kind === 'magma' ? 'hot' : 'cool';
       const heading = random.range(0, Math.PI * 2);
       const width = random.range(0.36, 0.67);
       patch.contour = Array.from({ length: 19 }, (_, i) => {

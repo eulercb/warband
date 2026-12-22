@@ -206,7 +206,11 @@ export default function EventLab() {
               world.cinderwashReadyAt = queued.terrain === 'cinderwash' ? 0.46 : Infinity;
               patch.surgeAccum = TERRAIN_SURGE_INTERVAL - 0.46;
               patch.surgeCount = terrainPulse++;
-              world.terrain = scenario === 'hoardBreaks' ? [...world.terrain, patch] : [patch];
+              if (queued.terrain === 'cinderwash') patch.dragonBank = 'hot';
+              world.terrain =
+                scenario === 'hoardBreaks' || queued.terrain === 'cinderwash'
+                  ? [...world.terrain, patch]
+                  : [patch];
               labels.push(TERRAIN_LABELS[queued.terrain]);
             }
             if (affix) {

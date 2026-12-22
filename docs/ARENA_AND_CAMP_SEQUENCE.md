@@ -212,10 +212,10 @@ readable before adding any further environmental pressure.
 
 ### The Hoard Breaks
 
-Two long seeded channels warn, flood and cool in succession. Hit the brass
-sluice latch before the first release to send that surge into a catch trench.
-The party can also walk out to a dry side of each lane and keep fighting.
-The last two seconds give melee heroes an opening while the Dragon is grounded.
+Two seeded channels warn and flood in succession during a recurring Dragon
+event. A bank-to-bank surge can leave a lasting river, and both reusable brass
+latches can route a surge toward a gate or drain an established river.
+The party can leave the channel by a dry side and keep fighting.
 
 [Encounter event reference](ENCOUNTER_EVENTS.md)
 

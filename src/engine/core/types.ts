@@ -1371,6 +1371,8 @@ export type TerrainKind =
   | 'brimstone'; // demon: molten fissures — heavy burn + light slow, drags you in
 
 export interface TerrainPatch {
+  dragonBank?: 'hot' | 'cool';
+  dragonFlow?: { angle: number; length: number; cooling?: number; warning?: number };
   expiresAt?: number;
   vent?: { hotUntil: number; radius: number; contour: Vec2[] };
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
@@ -1414,6 +1416,7 @@ export interface TerrainPatch {
 
 /** Wire/render view of a terrain patch and its current footprint. */
 export interface TerrainView {
+  dragonFlow?: TerrainPatch['dragonFlow'];
   ventFlow?: number;
   ventCooling?: number;
   remaining?: number;
@@ -2197,19 +2200,16 @@ export interface HoardFrontView {
   angle: number;
   length: number;
   index: 0 | 1;
-  phase: 'warning' | 'molten' | 'cooling' | 'diverted';
+  phase: 'warning' | 'molten' | 'cooling';
   age: number;
   contour: Vec2[];
 }
 
 export interface DragonSluice {
-  terrainId: EntityId;
   pos: Vec2;
   angle: number;
-  bed: Vec2;
-  contour: Vec2[];
-  /** Null while latched, positive during the drain, and zero once passable. */
-  remaining: number | null;
+  status: 'ready' | 'armed' | 'draining' | 'recharging';
+  remaining: number;
 }
 
 export interface DragonWaveView {
@@ -2561,7 +2561,7 @@ export interface Snapshot {
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
-  dragonSluice?: DragonSluice;
+  dragonSluices?: DragonSluice[];
   hoardFront?: HoardFrontView;
   events: GameEvent[];
   /** Run seed — drives the renderer's procedural ground tiling (visual only). */
@@ -2598,7 +2598,7 @@ export interface RenderState {
   telegraphs?: Telegraph[];
   dragonWaves?: DragonWaveView[];
   dragonHoard?: HoardProp[];
-  dragonSluice?: DragonSluice;
+  dragonSluices?: DragonSluice[];
   hoardFront?: HoardFrontView;
   events: GameEvent[];
   seed: number;

@@ -1,6 +1,6 @@
 import { drawArenaStrike } from './arenaStrikeVisual';
-import { drawHoardCatch, drawHoardFront } from './hoardFrontVisual';
-import { drawDragonSluice, drawSluiceBed, drawSluiceChannel } from './dragonSluiceVisual';
+import { drawHoardLava, drawHoardFront } from './hoardFrontVisual';
+import { drawDragonSluice } from './dragonSluiceVisual';
 import { drawDragonHoard } from './dragonHoardVisual';
 import { dragonBreathOrigin } from '../../engine/content/dragonAttacks';
 import { hasBodyFrost } from './frozenPose';
@@ -1324,11 +1324,6 @@ export class Renderer {
     g.clear();
     let used = 0;
     const timeSec = nowMs / 1000;
-    const sluice = state.dragonSluice;
-    if (sluice)
-      this.drawTiled(sluice.bed, 240, (screen) =>
-        drawSluiceChannel(g, sluice, screen, this.camera.scale),
-      );
     for (const t of state.terrain) {
       const texture =
         t.kind === 'ice'
@@ -1339,6 +1334,20 @@ export class Renderer {
               ? this.arenaArt['molten-crust']
               : undefined;
       this.drawTiled(t.pos, t.radius * Math.max(1, t.aspect ?? 1), (screen) => {
+        if (t.dragonFlow && t.contour) {
+          drawHoardLava(
+            g,
+            t.dragonFlow,
+            t.contour,
+            screen,
+            this.camera.scale,
+            timeSec,
+            this.arenaArt['molten-crust'],
+            this.arenaArt['surge-cinderwash'],
+            t.dragonFlow.warning,
+          );
+          return;
+        }
         if (t.contour && isTerrainSurgeKind(t.kind)) {
           drawArenaStrike(
             g,
@@ -1386,22 +1395,23 @@ export class Renderer {
         } else drawTerrain(g, t, screen, this.camera.scale, timeSec, texture);
       });
     }
-    if (sluice) {
-      this.drawTiled(sluice.bed, 180, (screen) =>
-        drawSluiceBed(g, sluice, screen, this.camera.scale),
-      );
-      this.drawTiled(sluice.pos, 224, (screen) =>
+    for (const sluice of state.dragonSluices ?? []) {
+      this.drawTiled(sluice.pos, 76, (screen) =>
         drawDragonSluice(g, sluice, screen, this.camera.scale, timeSec),
       );
     }
     const front = state.hoardFront;
-    if (front?.phase === 'diverted' && sluice) {
-      this.drawTiled(sluice.pos, 124, (screen) =>
-        drawHoardCatch(g, sluice, screen, this.camera.scale, front.age),
-      );
-    } else if (front) {
+    if (front?.phase === 'warning') {
       this.drawTiled(front.origin, front.length + 90, (screen) =>
-        drawHoardFront(g, front, screen, this.camera.scale, timeSec),
+        drawHoardFront(
+          g,
+          front,
+          screen,
+          this.camera.scale,
+          timeSec,
+          this.arenaArt['molten-crust'],
+          this.arenaArt['surge-cinderwash'],
+        ),
       );
     }
     for (let i = used; i < this.terrainSprites.length; i++) this.terrainSprites[i].visible = false;

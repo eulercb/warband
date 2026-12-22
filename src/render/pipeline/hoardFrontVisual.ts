@@ -1,5 +1,69 @@
-import type { Graphics } from 'pixi.js';
-import type { DragonSluice, HoardFrontView, Vec2 } from '../../engine/core/types';
+import { Matrix, type Graphics, type Texture } from 'pixi.js';
+import type { HoardFrontView, TerrainView, Vec2 } from '../../engine/core/types';
+
+type Flow = NonNullable<TerrainView['dragonFlow']>;
+
+export function drawHoardLava(
+  g: Graphics,
+  flow: Flow,
+  contour: Vec2[],
+  at: Vec2,
+  scale: number,
+  time: number,
+  crust?: Texture,
+  heat?: Texture,
+  warning = 0,
+) {
+  const cool = flow.cooling ?? 0;
+  const fade = (1 - cool) * (1 - cool);
+  const hot = 1 - cool;
+  const points = contour.map(({ x, y }) => ({ x: at.x + x * scale, y: at.y + y * scale }));
+  const intensity = warning ? 0.26 + warning * 0.28 : 0.88;
+  g.poly(points).fill({ color: 0x3e2528, alpha: intensity * fade });
+  const dx = Math.cos(flow.angle);
+  const dy = Math.sin(flow.angle);
+  if (crust) {
+    const bed = new Matrix();
+    bed.scale(1.65, 1.4).rotate(flow.angle).translate(-0.3, -0.16);
+    g.poly(points).fill({
+      texture: crust,
+      matrix: bed,
+      color: hot > 0.55 ? 0xd88e6a : 0x846064,
+      alpha: intensity * fade,
+    });
+  }
+  if (heat) {
+    // Composite advancing patches of hot material over dark crust. Each patch
+    // fades completely before recycling, including during a long-lived river.
+    const spans = Math.min(22, Math.ceil(flow.length / 32) + 4);
+    for (let i = 0; i < spans; i++) {
+      const phase = (time * (0.37 + (i % 4) * 0.022) + i * 0.618) % 1;
+      const along = (0.08 + phase * 0.86) * flow.length;
+      const side = Math.sin(i * 3.973) * 27;
+      const x = at.x + (dx * along - dy * side) * scale;
+      const y = at.y + (dy * along + dx * side) * scale;
+      const width = Math.min(flow.length * 0.25, 45 + (i % 4) * 13) * scale;
+      const height = width * 0.54;
+      g.rect(x - width / 2, y - height / 2, width, height).fill({
+        texture: heat,
+        color: 0xff7a34,
+        alpha: Math.sin(phase * Math.PI) ** 2 * intensity * fade * hot,
+      });
+    }
+  }
+  // Rising cinders read as activity rather than a moving outline.
+  for (let i = 0; i < 18; i++) {
+    const phase = (time * 0.72 + i * 0.618) % 1;
+    const along = ((i * 0.381) % 1) * flow.length;
+    const side = Math.sin(i * 2.4) * Math.min(30, flow.length * 0.3);
+    const x = at.x + (dx * (along + phase * 10) - dy * side) * scale;
+    const y = at.y + (dy * along + dx * side - phase * (warning ? 15 : 28)) * scale;
+    g.ellipse(x, y, (1 + (i % 3) * 0.48) * scale, (1 + phase) * scale).fill({
+      color: warning ? 0xffce91 : 0xffae58,
+      alpha: Math.sin(phase * Math.PI) ** 2 * fade * intensity,
+    });
+  }
+}
 
 export function drawHoardFront(
   g: Graphics,
@@ -7,118 +71,9 @@ export function drawHoardFront(
   at: Vec2,
   scale: number,
   time: number,
+  crust?: Texture,
+  heat?: Texture,
 ) {
-  if (front.phase === 'diverted') return;
-  const shade = front.phase === 'warning' ? 0x9c452a : 0x3c292d;
-  const polygon = front.contour.map(({ x, y }) => ({ x: at.x + x * scale, y: at.y + y * scale }));
-  if (front.phase !== 'molten') {
-    const alpha = front.phase === 'warning' ? 0.25 + 0.24 * (front.age / 3) : 0.78;
-    g.poly(polygon).fill({ color: shade, alpha });
-  }
-  const dx = Math.cos(front.angle);
-  const dy = Math.sin(front.angle);
-  const point = (along: number, across: number, lift = 0) => ({
-    x: at.x + (along * dx - across * dy) * scale,
-    y: at.y + (along * dy + across * dx - lift) * scale,
-  });
-  for (let i = 0; i < 38; i++) {
-    const phase = (i * 0.618 + time * (front.phase === 'cooling' ? 0 : 0.92)) % 1;
-    const along = phase * (front.length - 6);
-    const across = Math.sin(i * 3.13 + Math.floor(i / 3)) * Math.min(35, front.length * 0.68);
-    const from = point(Math.max(0, along - 14 - (i % 5)), across);
-    const bend = point(along * 0.45 + Math.max(0, along - 12) * 0.55, across + 3);
-    const to = point(along, across - 2);
-    g.moveTo(from.x, from.y)
-      .quadraticCurveTo(bend.x, bend.y, to.x, to.y)
-      .stroke({
-        width: Math.max(1, scale * ((i % 4) + 1.1)),
-        color: front.phase === 'cooling' ? 0xb17a5b : i % 3 ? 0xef8535 : 0xffdf87,
-        alpha: front.phase === 'warning' ? 0.45 + 0.44 * phase : 0.62,
-        cap: 'round',
-      });
-  }
-  if (front.phase === 'warning') {
-    // Sparks trace the irregular ground edge. The molten patch uses these same vertices.
-    for (let i = 0; i < polygon.length; i++) {
-      const a = polygon[i];
-      const b = polygon[(i + 1) % polygon.length];
-      for (let j = 0; j < 4; j++) {
-        const w = (j + ((time * 1.6 + i * 0.13) % 1)) / 4;
-        g.ellipse(a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w, 3 * scale, 1.8 * scale).fill({
-          color: 0xffba72,
-          alpha: 0.4 + w * 0.45,
-        });
-      }
-    }
-    return;
-  }
-  for (let i = 0; i < 16; i++) {
-    const phase = (time * (front.phase === 'cooling' ? 0.14 : 1.1) + i * 0.618) % 1;
-    const position = point(
-      Math.max(0, front.length - 34 * phase - i * 3),
-      Math.sin(i * 8.37) * Math.min(43, front.length * 0.5),
-      Math.sin(phase * Math.PI) * (front.phase === 'cooling' ? 14 : 29),
-    );
-    const size = (2.3 + (i % 5)) * scale;
-    g.poly([
-      { x: position.x - size, y: position.y + size * 0.3 },
-      { x: position.x + size * 0.14, y: position.y - size },
-      { x: position.x + size, y: position.y - size * 0.22 },
-      { x: position.x + size * 0.4, y: position.y + size * 0.68 },
-    ]).fill({
-      color: i % 3 ? 0x916053 : 0xffca74,
-      alpha: 0.74 * (1 - phase),
-    });
-  }
-}
-
-/** The first surge runs into a masonry catch trough below the open gate. */
-export function drawHoardCatch(
-  g: Graphics,
-  sluice: DragonSluice,
-  at: Vec2,
-  scale: number,
-  age: number,
-) {
-  const dx = Math.cos(sluice.angle);
-  const dy = Math.sin(sluice.angle);
-  const p = (along: number, across: number) => ({
-    x: at.x + (along * dx - across * dy) * scale,
-    y: at.y + (along * dy + across * dx) * scale,
-  });
-  const trough = [
-    p(8, -13),
-    p(48, -17),
-    p(84, -25),
-    p(101, -13),
-    p(105, 13),
-    p(84, 24),
-    p(41, 19),
-    p(8, 11),
-  ];
-  g.poly(trough)
-    .fill(0x36282e)
-    .stroke({ color: 0x77606a, width: 5 * scale });
-  g.poly([
-    p(12, -8),
-    p(47, -10),
-    p(86, -17),
-    p(95, -8),
-    p(96, 10),
-    p(85, 17),
-    p(44, 11),
-    p(12, 6),
-  ]).fill(age < 7.2 ? 0x9f4b31 : 0x71462d);
-  for (let i = 0; i < 24; i++) {
-    const phase = (i * 0.618 + age * 0.78) % 1;
-    const from = p(10 + phase * 80, Math.sin(i * 1.36) * 10);
-    const to = p(Math.min(96, 17 + phase * 89), Math.sin(i * 1.36) * 11);
-    g.moveTo(from.x, from.y)
-      .lineTo(to.x, to.y)
-      .stroke({
-        width: (1 + (i % 3)) * scale,
-        color: i % 2 ? 0xffc36d : 0xe27538,
-        alpha: (0.83 - phase * 0.38) * (age < 7.2 ? 1 : 0.44),
-      });
-  }
+  if (front.phase !== 'warning') return;
+  drawHoardLava(g, front, front.contour, at, scale, time, crust, heat, 0.05 + front.age / 3);
 }

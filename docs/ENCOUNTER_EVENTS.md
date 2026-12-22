@@ -106,15 +106,13 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   45 seconds per extra boss. When the chasm opens it advances the next
   Corruption beat to within 4 seconds. Later beats follow the accelerated
   Hardcore scheduler.
-- **The Hoard Breaks.** The Dragon-led lair triggers once in a clear grounded
-  recovery after 12 seconds, at or below 60% Dragon health. The 18-second event
-  sends two successive molten fronts from separate permanent banks. The first
-  favors a safe channel near a living hero. The second prioritizes heroes far
-  from that first channel. Offscreen warnings and active fronts get a directional
-  flame marker and a wave readout. Each
-  has a 3-second warning. Molten ground slows grounded heroes and deals 22
-  base terrain damage per half-second tick. The sluice can divert the first
-  front if its latch is hit before the first warning ends.
+- **The Hoard Breaks.** The Dragon can start the event in a clear grounded
+  recovery after 12 seconds, at or below 60% health, and again at least 29
+  seconds after the last start. Two warned waves can awaken cool banks. A
+  bank-to-bank finish leaves a lasting river, up to two. Other paths cool
+  and fade. Strike a brass sluice latch to drain one river or divert a later
+  wave through a clear path to the gate. The last river stays active.
+  [Full Dragon rules and playtest](ANCIENT_DRAGON_ENCOUNTER_PLAN.md#the-hoard-breaks)
 
 [Corruption scheduler](../src/engine/world/corruption.ts) ·
 [Tuning constants](../src/engine/core/constants.ts) ·
@@ -123,18 +121,13 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
 
 ## Cinderwash · Ancient Dragon
 
-A permanent magma bank can throw a local sheet of hot ash toward the nearest
-living hero within 390 units. The first warning becomes available at 13 seconds,
-and the next becomes available 13 seconds after the previous warning. One bank
-commits a two-second fan. A grounded hero caught by the fan takes 14 base damage
-and is pushed 72 units outward from the bank. The side exits and the back of the
-bank remain free of the surge. Flight avoids the hit. Invulnerability avoids
-the hit and push, and Steadfast prevents the push.
-
-Cinderwash keeps the Ancient Dragon's Medium difficulty in view. It adds a
-local route choice and avoids overlapping a running Hoard Breaks. Banks
-stay in place and the ash leaves no new terrain. Temporary lava fields
-from other events cannot become sources.
+Two or three spaced sources can throw fans of hot ash toward heroes. Hot
+banks, cool banks and points along permanent rivers qualify. The selection
+favors nearby heroes. Each fan warns for two seconds, deals 14 base damage
+and pushes a caught grounded hero 72 units. A hero can be hit only once per
+beat. It can run during The Hoard Breaks and leaves no terrain of its own.
+Flight and invulnerability avoid the hit and push. Steadfast prevents the
+push. The next beat becomes available after 13 seconds.
 
 ## Terrain surge rules
 
