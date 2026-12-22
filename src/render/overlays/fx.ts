@@ -153,6 +153,11 @@ function areaFlashTtl(style: SkillArea['style']): number {
       return BLINK_ARRIVE_TTL;
     case 'lightning':
       return 0.62;
+    case 'affixRiftDepart':
+    case 'affixRiftArrive':
+      return 0.69;
+    case 'affixBarbed':
+      return 0.76;
     case 'monkPalm':
       return 0.27;
     case 'monkStrike':
@@ -797,6 +802,27 @@ export class Fx {
           break;
         }
         case 'blink': {
+          if (e.presentation === 'affixRift') {
+            const delta = torusSub(e.to, e.from);
+            for (const [origin, style] of [
+              [e.from, 'affixRiftDepart'],
+              [e.to, 'affixRiftArrive'],
+            ] as const) {
+              this.spawnAreaFlash(
+                {
+                  kind: 'circle',
+                  style,
+                  origin,
+                  radius: (e.bodyRadius ?? 45) * 1.18,
+                  angle: Math.atan2(delta.y, delta.x),
+                  range: 0,
+                  halfAngle: 0,
+                },
+                0xb99cff,
+              );
+            }
+            break;
+          }
           if (e.presentation === 'rogueShadow' || e.presentation === 'rogueDeath') {
             const delta = torusSub(e.to, e.from);
             const angle = Math.atan2(delta.y, delta.x);
@@ -1222,6 +1248,8 @@ export class Fx {
       return;
     }
 
+    if (t.overcharged) this.drawOverchargedSparks(g, t, camera, frac);
+
     if (t.kind === 'circle') {
       const c = camera.worldToScreen(t.target);
       const R = t.radius * s;
@@ -1352,6 +1380,50 @@ export class Fx {
       const hw = (t.width * s) / 2;
       linePoly(g, o.x, o.y, ux, uy, nx, ny, len, hw).stroke({ width: 2, color, alpha: 0.9 });
       linePoly(g, o.x, o.y, ux, uy, nx, ny, len * frac, hw).fill({ color, alpha: fillAlpha });
+    }
+  }
+
+  private drawOverchargedSparks(
+    g: Graphics,
+    warning: Telegraph,
+    camera: Camera,
+    charge: number,
+  ): void {
+    const from = camera.worldToScreen(warning.origin);
+    const end = camera.worldToScreen(warning.target);
+    const scale = camera.scale;
+    const delta = torusSub(warning.target, warning.origin);
+    const lineAngle = Math.atan2(delta.y, delta.x);
+    for (let i = 0; i < 28; i++) {
+      const cycle = (charge * 3.25 + i * 0.618) % 1;
+      const fraction = i / 27;
+      let x: number;
+      let y: number;
+      let angle: number;
+      if (warning.kind === 'line') {
+        angle = lineAngle;
+        const edge = (i % 2 ? 1 : -1) * warning.width * scale * 0.44;
+        x = from.x + delta.x * scale * fraction - Math.sin(angle) * edge;
+        y = from.y + delta.y * scale * fraction + Math.cos(angle) * edge;
+      } else {
+        const cone = warning.kind === 'cone';
+        angle = cone
+          ? warning.angle + warning.halfAngle * (fraction * 2 - 1)
+          : fraction * Math.PI * 2;
+        const limits = warning.waveReach;
+        const limit = limits?.[Math.round(fraction * (limits.length - 1))] ?? 1;
+        const radius =
+          (cone ? warning.range * limit : warning.radius) * scale * (0.64 + cycle * 0.29);
+        x = (cone ? from.x : end.x) + Math.cos(angle) * radius;
+        y = (cone ? from.y : end.y) + Math.sin(angle) * radius;
+        angle += Math.PI / 2;
+      }
+      const length = scale * (4 + (i % 4) * 2 + charge * 4);
+      const alpha = (0.33 + charge * 0.55) * Math.sin(cycle * Math.PI);
+      g.moveTo(x - Math.cos(angle) * length, y - Math.sin(angle) * length)
+        .lineTo(x - Math.sin(angle) * 2.8 * scale, y + Math.cos(angle) * 2.8 * scale)
+        .lineTo(x + Math.cos(angle) * length * 0.7, y + Math.sin(angle) * length * 0.7)
+        .stroke({ color: i % 3 ? 0xff82d1 : 0xffeefb, alpha, width: Math.max(1.25, scale * 2) });
     }
   }
 
@@ -2775,6 +2847,78 @@ export class Fx {
     const s = camera.scale;
     const { area, color } = a;
     const from = camera.worldToScreen(area.origin);
+    if (area.style === 'affixRiftDepart' || area.style === 'affixRiftArrive') {
+      const arrival = area.style === 'affixRiftArrive';
+      const radius = area.radius * s;
+      const span = radius * (arrival ? 0.63 + t * 0.73 : 1.15 - t * 0.64);
+      const at = { x: from.x, y: from.y - radius * 0.2 };
+      this.drawMaterial(
+        'terror-veil',
+        at,
+        span,
+        area.angle,
+        t,
+        undefined,
+        0xc8a5ff,
+        radius * 0.74,
+        fade,
+      );
+      this.drawMaterial(
+        'arcane-refraction',
+        at,
+        span,
+        -t * 0.42,
+        t,
+        undefined,
+        0xe2bdff,
+        radius,
+        fade * 0.85,
+      );
+      for (let i = 0; i < 14; i++) {
+        const theta = i * 2.399963 + area.angle;
+        const travel = arrival ? 0.3 + t * 0.73 : 1.0 - t * 0.85;
+        const x = at.x + Math.cos(theta) * span * travel;
+        const y = at.y + Math.sin(theta) * radius * travel * 0.71;
+        g.moveTo(x, y)
+          .lineTo(x + Math.cos(theta) * 6 * s, y + Math.sin(theta) * 7 * s)
+          .stroke({
+            color: i % 2 ? 0xa872fa : 0xf3dcff,
+            width: Math.max(1.4, 2.7 * s),
+            alpha: fade,
+          });
+      }
+      return;
+    }
+    if (area.style === 'affixBarbed') {
+      const radius = area.radius * s;
+      this.drawMaterial(
+        'briar-bed',
+        from,
+        radius,
+        area.angle,
+        t,
+        undefined,
+        0xe8c167,
+        radius,
+        fade * 0.9,
+      );
+      this.drawMaterial('grit-wave', from, radius, 0, t, undefined, 0xf4c78d, radius, fade * 0.83);
+      for (let i = 0; i < 33; i++) {
+        const angle = area.angle + i * 2.399963;
+        const dx = Math.cos(angle),
+          dy = Math.sin(angle);
+        const r = radius * (0.35 + 0.61 * ((i * 0.618) % 1));
+        const x = from.x + dx * r;
+        const y = from.y + dy * r;
+        const lift = (0.52 + 0.48 * Math.sin(Math.PI * t)) * (17 + (i % 5) * 5) * s;
+        const width = (2 + (i % 3)) * s;
+        g.moveTo(x - dy * width, y + dx * width)
+          .quadraticCurveTo(x + dx * 8 * s, y - lift * 0.7, x + dx * 12 * s, y + dy * 4 * s - lift)
+          .quadraticCurveTo(x + dx * 4 * s, y - lift * 0.23, x + dy * width, y - dx * width)
+          .fill({ color: i % 3 ? 0xc59155 : 0xffe9b6, alpha: fade * 0.88 });
+      }
+      return;
+    }
     if (area.arenaMark) {
       const kind = area.arenaMark.kind;
       const vent = kind === 'vent';

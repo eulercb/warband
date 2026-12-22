@@ -469,6 +469,50 @@ describe('teleporting', () => {
     expect(w.events.some((e) => e.t === 'blink')).toBe(true);
   });
 
+  it('opens both mouths at the actual endpoints when the straight landing contains cover', () => {
+    const w = world(['teleporting']);
+    const boss = w.boss!;
+    boss.pos = { x: 650, y: 500 };
+    boss.blinkTimer = 0;
+    boss.moveSpeed = 0;
+    boss.decisionTimer = 100;
+    w.terrain = [];
+    w.obstacles = [{ id: 900, pos: { x: 950, y: 500 }, radius: 48, kind: 'pillar' }];
+    w.players[0].pos = { x: 610, y: 500 };
+    w.step(DT, new Map());
+    expect(w.events).toContainEqual(
+      expect.objectContaining({
+        t: 'blink',
+        presentation: 'affixRift',
+        bodyRadius: boss.radius,
+        from: { x: 650, y: 500 },
+        to: boss.pos,
+      }),
+    );
+    expect(dist(boss.pos, w.obstacles[0].pos)).toBeGreaterThan(boss.radius + 48);
+  });
+
+  it('waits to blink when every safe landing angle is blocked', () => {
+    const w = world(['teleporting']);
+    const boss = w.boss!;
+    boss.pos = { x: 650, y: 500 };
+    boss.blinkTimer = 0;
+    boss.moveSpeed = 0;
+    boss.decisionTimer = 100;
+    w.terrain = [];
+    w.obstacles = [0, 0.44, -0.44, 0.82, -0.82].map((angle, index) => ({
+      id: 900 + index,
+      pos: { x: 650 + Math.cos(angle) * 300, y: 500 + Math.sin(angle) * 300 },
+      radius: 48,
+      kind: 'pillar',
+    }));
+    w.players[0].pos = { x: 610, y: 500 };
+    w.step(DT, new Map());
+    expect(boss.pos).toEqual({ x: 650, y: 500 });
+    expect(boss.blinkTimer).toBe(0);
+    expect(w.events.some((event) => event.t === 'blink')).toBe(false);
+  });
+
   it('a ROOTED boss cannot teleport away (item 9)', () => {
     const w = world(['teleporting']);
     const boss = w.boss!;
@@ -496,9 +540,20 @@ describe('overcharged', () => {
     const oc = world(['overcharged']);
     oc.boss!.action = windup('fireball', 0, { x: oc.boss!.pos.x + 100, y: oc.boss!.pos.y });
     oc.boss!.action.remaining = 1;
-    const ocR = oc.serialize().bosses[0]?.telegraph?.radius ?? 0;
+    const warning = oc.serialize().bosses[0]?.telegraph;
+    const ocR = warning?.radius ?? 0;
+    expect(warning?.overcharged).toBe(true);
 
     expect(baseR).toBeGreaterThan(0);
     expect(ocR).toBeCloseTo(baseR * AFFIX_OVERCHARGE_SCALE, 3);
+    oc.boss!.action.remaining = 0.01;
+    oc.step(DT, new Map());
+    expect(oc.serialize().telegraphs).toContainEqual(
+      expect.objectContaining({
+        dragonFireball: true,
+        overcharged: true,
+        radius: ocR,
+      }),
+    );
   });
 });

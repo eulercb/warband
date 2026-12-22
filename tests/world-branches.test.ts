@@ -2359,7 +2359,7 @@ describe('world-branches: affix numeric fallbacks', () => {
     expect(p.hp).toBe(before); // no NaN damage
   });
 
-  it('a barbed pulse skips downed heroes, spares those out of range, and flashes on a hit', () => {
+  it('a barbed pulse skips downed heroes, spares those out of range, and shows its thorn burst', () => {
     const w = makeWorld({
       players: [
         { peerId: 'a', name: 'A', classId: 'knight' },
@@ -2388,10 +2388,10 @@ describe('world-branches: affix numeric fallbacks', () => {
     expect(near.hp).toBeLessThan(nearBefore); // in range → hit
     expect(far.hp).toBe(farBefore); // out of range → spared
     expect(downed.hp).toBe(0); // not alive → skipped
-    expect(w.events.some((e) => e.t === 'telegraph')).toBe(true); // hitAny → flash
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'affixBarbed')).toBe(true);
   });
 
-  it('a barbed pulse that catches nobody emits no flash', () => {
+  it('shows the thorn burst even when the party safely avoids it', () => {
     const w = solo({ bossAffixes: [['barbed']] });
     w.terrain = [];
     w.obstacles = [];
@@ -2401,11 +2401,11 @@ describe('world-branches: affix numeric fallbacks', () => {
     boss.recentDamageTaken = 200; // base > 1, so it does NOT bail early
     boss.affixTimers = { barbed: 100 };
     const p = w.players[0];
-    p.pos = { x: 100, y: 950 }; // out of range → hitAny stays false
+    p.pos = { x: 100, y: 950 }; // safely out of range
     const before = p.hp;
     w.step(DT, new Map());
     expect(p.hp).toBe(before);
-    expect(w.events.some((e) => e.t === 'telegraph')).toBe(false);
+    expect(w.events.some((e) => e.t === 'skillArea' && e.area.style === 'affixBarbed')).toBe(true);
   });
 });
 

@@ -21,7 +21,7 @@ import {
   ARENA_ENTRY_REFRAME_S,
   DRAGON_COLLAPSE_S,
 } from '../core/constants';
-import { coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
+import { coverClearance, coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
 import { isPhased } from '../combat/defense';
@@ -3574,15 +3574,27 @@ export class World {
     const base = Math.min(AFFIX_BARBED_MAX, (boss.recentDamageTaken ?? 0) * AFFIX_BARBED_FRAC);
     if (base <= 1) return;
     const dmg = base * scalar;
-    let hitAny = false;
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
       if (dist(p.pos, boss.pos) <= AFFIX_BARBED_RADIUS + p.radius) {
         damagePlayer(this, p, dmg, undefined, boss.pos);
-        hitAny = true;
       }
     }
-    if (hitAny) this.events.push({ t: 'telegraph', pos: { ...boss.pos }, shape: 'circle' });
+    this.events.push({
+      t: 'skillArea',
+      sourceId: boss.id,
+      side: 'boss',
+      color: AFFIXES.barbed.color,
+      area: {
+        kind: 'circle',
+        style: 'affixBarbed',
+        origin: { ...boss.pos },
+        radius: AFFIX_BARBED_RADIUS,
+        angle: boss.facing,
+        range: 0,
+        halfAngle: 0,
+      },
+    });
   }
 
   /** Resolve a boss ability, then fire its on-hit affix reactions (vampiric/volatile). */
@@ -3980,6 +3992,7 @@ export class World {
       .filter((s) => this.splitCallerAlive(s))
       .map((s) => ({
         dragonFireball: !!s.dragonFireball,
+        overcharged: s.dragonFireball?.overcharged,
         arenaMark: s.arenaMark,
         kind: 'circle',
         origin: { ...s.pos },
@@ -4092,15 +4105,29 @@ export class World {
     let dir = normalize(sub(boss.pos, nearest.pos));
     if (dir.x === 0 && dir.y === 0) dir = fromAngle(this.rng.range(0, Math.PI * 2));
     const from = { ...boss.pos };
-    const to = wrapPos({
-      x: boss.pos.x + dir.x * cfg.range,
-      y: boss.pos.y + dir.y * cfg.range,
-    });
-    if (clipBoundDestination(this, boss, to) !== to) return;
+    const affixed = hasAffix(boss, 'teleporting');
+    const heading = angleOf(dir);
+    const offsets = affixed ? [0, 0.44, -0.44, 0.82, -0.82] : [0];
+    const to = offsets
+      .map((offset) => wrapPos(vadd(from, fromAngle(heading + offset, cfg.range))))
+      .find(
+        (candidate) =>
+          clipBoundDestination(this, boss, candidate) === candidate &&
+          (!affixed ||
+            !this.obstacles.some((cover) => coverClearance(cover, candidate) < boss.radius + 6)),
+      );
+    if (!to) return;
     boss.pos = to;
     boss.shove = null; // item 2: a blink is an instant reposition — drop any in-flight slide
     boss.blinkTimer = cfg.internalCd;
-    this.events.push({ t: 'blink', id: boss.id, from, to });
+    this.events.push({
+      t: 'blink',
+      id: boss.id,
+      from,
+      to,
+      presentation: affixed ? 'affixRift' : undefined,
+      bodyRadius: affixed ? boss.radius : undefined,
+    });
   }
 
   private chooseBossAbility(boss: Boss, def: MonsterDef, target: Player | null): string | null {
@@ -4285,7 +4312,12 @@ export class World {
         radius: ab.radius!,
         fuse: Math.max(0.24, dist(origin, pos) / 690),
         damage: ab.damage,
-        dragonFireball: { sourceId: boss.id, origin, action: { ...action, targetPos: { ...pos } } },
+        dragonFireball: {
+          sourceId: boss.id,
+          origin,
+          action: { ...action, targetPos: { ...pos } },
+          overcharged: hasAffix(boss, 'overcharged') || undefined,
+        },
       });
     } else if (id === 'fireBreath' || id === 'wingGust' || id === 'tailSweep') {
       const breath = id === 'fireBreath';
@@ -4938,11 +4970,14 @@ export class World {
             },
           )
         : undefined;
+    const overcharged =
+      hasAffix(boss, 'overcharged') && (triggersVolatile(ab) || ab.shape === 'beam');
     if (a.forethought) {
       const preview = this.foresightPreview(boss, a);
       if (preview?.shape && (preview.mode === 'fixed' || preview.mode === 'self'))
         return {
           ...preview.shape,
+          overcharged,
           coverShape: preview.shape.coverShape ?? coverShape,
           waveReach,
           halfAngle: waveReach ? halfAngle + DRAGON_BREATH_SWEEP : preview.shape.halfAngle,
@@ -4953,6 +4988,7 @@ export class World {
     }
 
     const base: Telegraph = {
+      overcharged,
       coverShape,
       waveReach,
       dragonFireball: ab.id === 'fireball',
@@ -4983,7 +5019,12 @@ export class World {
         });
       case 'line': {
         const shape = this.foresightPreview(boss, a)!.shape!;
-        return { ...shape, remainingWindup: base.remainingWindup, totalWindup: base.totalWindup };
+        return {
+          ...shape,
+          overcharged,
+          remainingWindup: base.remainingWindup,
+          totalWindup: base.totalWindup,
+        };
       }
       case 'beam': {
         const victim = this.players.find((p) => p.id === a.targetId && p.state === 'alive');

@@ -3,6 +3,7 @@ import { MONSTERS } from '../../engine/content/monsters';
 import { encounterBrood } from '../../engine/content/encounterBrood';
 import { useEffect, useRef, useState } from 'react';
 import {
+  AFFIX_BARBED_INTERVAL,
   AFFIX_MOLTEN_INTERVAL,
   AFFIX_SPLIT_INTERVAL,
   AFFIX_WARD_INTERVAL,
@@ -28,6 +29,9 @@ const LAB_AFFIXES = [
   'vampiric',
   'frenzied',
   'accelerating',
+  'teleporting',
+  'overcharged',
+  'barbed',
 ] as const;
 type LabAffix = (typeof LAB_AFFIXES)[number];
 type LabCorruption = Extract<
@@ -62,7 +66,7 @@ function isLabAffix(event: LabEvent): event is LabAffix {
   return (LAB_AFFIXES as readonly LabEvent[]).includes(event);
 }
 
-function runAffixAttack(world: World, affix: 'volatile' | 'vampiric'): string {
+function runAffixAttack(world: World, affix: 'volatile' | 'vampiric' | 'overcharged'): string {
   const boss = world.boss!;
   const hero = world.players[0];
   const moves = world.monsterDef.abilities;
@@ -72,7 +76,9 @@ function runAffixAttack(world: World, affix: 'volatile' | 'vampiric'): string {
     impact ??
     (affix === 'vampiric'
       ? moves.find(({ shape }) => shape === 'projectile' || shape === 'beam')
-      : undefined);
+      : affix === 'overcharged'
+        ? moves.find(({ shape }) => shape === 'beam')
+        : undefined);
   if (!move) return `This boss has no qualifying attack for ${AFFIXES[affix].name}.`;
   if (affix === 'vampiric') boss.hp = boss.maxHp * 0.7;
   const aimAngle = angleOf(sub(hero.pos, boss.pos));
@@ -137,6 +143,8 @@ export default function EventLab() {
         boss.moveSpeed = 0;
       if (affix === 'frenzied') boss.hp = boss.maxHp * 0.28;
       if (affix === 'accelerating') world.elapsed = 25;
+      if (affix === 'teleporting') boss.blinkTimer = 0;
+      if (affix === 'barbed') boss.recentDamageTaken = 120;
       return world;
     };
     let world = makeWorld();
@@ -179,13 +187,16 @@ export default function EventLab() {
                 splitting: AFFIX_SPLIT_INTERVAL,
                 molten: AFFIX_MOLTEN_INTERVAL,
                 warding: AFFIX_WARD_INTERVAL,
+                barbed: AFFIX_BARBED_INTERVAL - 1.15,
               };
               setStatus(
-                queued === 'volatile' || queued === 'vampiric'
+                queued === 'volatile' || queued === 'vampiric' || queued === 'overcharged'
                   ? runAffixAttack(world, queued)
                   : queued === 'accelerating'
                     ? 'Accelerating · 25 seconds into the ramp'
-                    : AFFIXES[queued].name,
+                    : queued === 'teleporting'
+                      ? 'Teleporting · approach the boss'
+                      : AFFIXES[queued].name,
               );
             } else {
               triggerCorruption(world, queued);
@@ -229,7 +240,11 @@ export default function EventLab() {
         className="wb-panel wb-event-lab"
         open
         onKeyDown={(event) => {
-          if (event.target instanceof HTMLElement && event.target.closest('button, summary, a')) {
+          if (
+            (event.key === ' ' || event.key === 'Enter') &&
+            event.target instanceof HTMLElement &&
+            event.target.closest('button, summary, a')
+          ) {
             event.stopPropagation();
           }
         }}
