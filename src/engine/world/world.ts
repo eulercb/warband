@@ -324,7 +324,7 @@ import {
   generateTerrain,
   moveCryptFog,
   terrainOverlaps,
-  terrainSurgeContour,
+  terrainSurgePulse,
 } from './terrain';
 import { cryptLayout } from './cryptLayout';
 import { generateDragonCover, generateCryptCover, generateObstacles } from './obstacles';
@@ -3127,13 +3127,7 @@ export class World {
     }
   }
 
-  /**
-   * Schedule terrain SURGES (item 28): each surging hazard (abyss / tide) fires a
-   * telegraphed pull toward its heart on a seeded cadence. The surge itself is a
-   * pending strike carrying a `pull`, so it reuses the existing telegraph path
-   * (clients see a filling ring and can flee) and resolves in updatePendingStrikes.
-   * A per-patch phase stagger keeps multiple hazards from surging on the same tick.
-   */
+  /** Commit a new, seeded footprint each time a signature patch winds up. */
   private updateTerrainSurge(dt: number): void {
     for (let i = 0; i < this.terrain.length; i++) {
       const t = this.terrain[i];
@@ -3142,7 +3136,9 @@ export class World {
       t.surgeAccum = (t.surgeAccum ?? -i * 0.9) + dt;
       if (t.surgeAccum < TERRAIN_SURGE_INTERVAL) continue;
       t.surgeAccum -= TERRAIN_SURGE_INTERVAL;
-      const contour = terrainSurgeContour(t, cfg.material);
+      const pulse = t.surgeCount ?? 0;
+      const { contour, flowAngle } = terrainSurgePulse(t, cfg.material, pulse);
+      t.surgeCount = pulse + 1;
       this.addPendingStrike({
         pos: { ...t.pos },
         radius: footprintRadius(contour),
@@ -3152,7 +3148,7 @@ export class World {
         arenaMark: {
           kind: 'terrainSurge',
           contour,
-          terrainSurge: { material: cfg.material, lethalRadius: t.lethalRadius ?? 0 },
+          terrainSurge: { material: cfg.material, lethalRadius: t.lethalRadius ?? 0, flowAngle },
         },
         pull: {
           strength: cfg.pull,
@@ -3892,23 +3888,19 @@ export class World {
         // i-frame slips the grip entirely (never a cheap-shot). Dragged into a
         // bottomless core → a plunge into the void (an environmental kill).
         if (s.pull && !hasBuff(p, 'invuln')) {
-          // item 2: the pull now slides the hero in over a few ticks, so predict the
-          // SETTLED distance from how far the drag will travel (a pull never overshoots
-          // the centre) rather than reading the not-yet-moved pos — the lethal plunge
-          // into a bottomless core still fires the instant the drag commits to it.
-          const distBefore = dist(p.pos, s.pos);
-          const dragged = pullToward(this, p, s.pos, s.pull.strength);
-          const distAfter = Math.max(0, distBefore - dragged);
-          if (s.pull.lethalRadius > 0 && distAfter <= s.pull.lethalRadius) {
-            // A bottomless plunge is a FALL, not a gentle slide: fast-forward the drag
-            // to its settled spot in the core and down the hero there.
-            if (p.shove) {
-              p.pos = wrapPos({
-                x: p.pos.x + p.shove.vx * p.shove.remaining,
-                y: p.pos.y + p.shove.vy * p.shove.remaining,
-              });
-              p.shove = null;
-            }
+          pullToward(this, p, s.pos, s.pull.strength);
+          const slide = p.shove;
+          // Respect prevented pulls and existing displacement. The core checks
+          // where the committed motion actually ends, not its requested length.
+          const endpoint = slide
+            ? wrapPos({
+                x: p.pos.x + slide.vx * slide.remaining,
+                y: p.pos.y + slide.vy * slide.remaining,
+              })
+            : p.pos;
+          if (s.pull.lethalRadius > 0 && dist(endpoint, s.pos) <= s.pull.lethalRadius) {
+            p.pos = endpoint;
+            p.shove = null;
             damagePlayer(this, p, s.pull.lethalDamage);
             this.events.push({ t: 'telegraph', pos: { ...p.pos }, shape: 'circle' });
           }
@@ -3923,6 +3915,7 @@ export class World {
         color: s.color ?? 0xbb8870,
         area: {
           arenaMark: s.arenaMark,
+          style: s.arenaMark.terrainSurge ? 'terrainSurge' : undefined,
           kind: 'circle',
           origin: { ...s.pos },
           angle: 0,

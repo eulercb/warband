@@ -287,13 +287,14 @@ pass. All three use the existing Event Lab picker.
 
 ### Shared terrain surges
 
-Tide, Bloodmire, Brimstone, and Abyss now broadcast their irregular pulse
-footprints. Tide folds foam inward, Bloodmire draws tendrils, Brimstone jets
+Tide, Bloodmire, Brimstone, and Abyss broadcast a new seeded footprint at
+the start of each pulse. The underlying terrain stays fixed. Tide folds foam inward, Bloodmire draws tendrils, Brimstone jets
 fire from the fissure, and Abyss shows the pull into its lethal core. The
 warning, host hit test and bot retreat share one contour. The cadence and
 material-specific damage and pull values still come from the terrain. The
 **Terrain surges** group in Event Lab runs a seeded sample of any material
-without waiting for it to roll in a fight.
+without waiting for it to roll in a fight. See the [rules and mechanics
+review candidates](ENCOUNTER_EVENTS.md#terrain-surge-rules).
 
 ## Dragon lair checkpoint before moving to the next encounter
 

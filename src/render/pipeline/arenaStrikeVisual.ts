@@ -10,19 +10,20 @@ export type ArenaStrikeArt = Partial<
     | 'rift-tear'
     | 'fracture-bed'
     | 'rift-scour'
-    | 'molten-crust',
+    | 'molten-crust'
+    | `surge-${TerrainSurgeKind}`,
     Texture
   >
 >;
 
 const SURGE_SURFACES = {
-  tide: { deep: 0x174e64, bright: 0xbceefa, texture: 'rime' },
-  bloodmire: { deep: 0x59252e, bright: 0xf18999, texture: 'death-fog' },
-  brimstone: { deep: 0x6c301e, bright: 0xffbb68, texture: 'molten-crust' },
-  abyss: { deep: 0x191329, bright: 0xc2a5ff, texture: 'rift-scour' },
+  tide: { deep: 0x125373, length: 1.22, width: 0.62, rate: 1.52, spin: 0.13, lift: 3 },
+  bloodmire: { deep: 0x5b142b, length: 0.89, width: 0.47, rate: 0.8, spin: 0.36, lift: 5 },
+  brimstone: { deep: 0x703018, length: 0.73, width: 0.84, rate: 1.18, spin: 0.08, lift: 47 },
+  abyss: { deep: 0x1b102b, length: 0.76, width: 0.57, rate: 0.94, spin: 0.72, lift: 8 },
 } as const satisfies Record<
   TerrainSurgeKind,
-  { deep: number; bright: number; texture: keyof ArenaStrikeArt }
+  { deep: number; length: number; width: number; rate: number; spin: number; lift: number }
 >;
 
 function drawTerrainSurge(
@@ -35,80 +36,60 @@ function drawTerrainSurge(
   surge: NonNullable<ArenaStrikeMark['terrainSurge']>,
   art: ArenaStrikeArt,
 ): void {
-  const style = SURGE_SURFACES[surge.material];
-  const warning = stage === 'warning';
+  const { material } = surge;
+  const style = SURGE_SURFACES[material];
   const idle = stage === 'idle';
-  const alpha = idle ? 0.5 : warning ? 0.32 + 0.36 * progress : 0.84 * (1 - progress);
-  const texture = art[style.texture];
+  const impact = stage === 'impact';
+  const alpha = idle ? 0.52 : impact ? 0.78 * (1 - progress) : 0.44 + 0.31 * progress;
+  const texture = art[`surge-${material}`];
   g.poly(points).fill({ color: style.deep, alpha });
-  if (texture)
+  if (texture) {
     g.poly(points).fill({
       texture,
-      matrix: new Matrix(1.25, 0, 0, 1.25, progress * 0.09, -progress * 0.12),
-      color: style.bright,
-      alpha: alpha * (surge.material === 'brimstone' ? 0.78 : 0.47),
+      matrix: new Matrix(1, 0, 0, 1, progress * 0.19, -progress * 0.14),
+      alpha: alpha * (idle ? 0.62 : 0.88),
     });
 
-  // Each filament travels inward along the very same contour edge used by the host.
-  for (let i = 0; i < points.length; i += idle ? 2 : 1) {
-    const point = points[i];
-    const next = points[(i + 1) % points.length];
-    const travel = (progress * 1.7 + i * 0.382) % 1;
-    const reach = idle
-      ? 0.35 + travel * 0.56
-      : warning
-        ? 0.96 - 0.69 * travel
-        : 0.93 - 0.83 * progress;
-    const x = at.x + (point.x - at.x) * reach;
-    const y = at.y + (point.y - at.y) * reach;
-    const nx = at.x + (next.x - at.x) * reach;
-    const ny = at.y + (next.y - at.y) * reach;
-    const strength = alpha * (idle ? 0.7 : 1) * (0.45 + 0.55 * Math.sin(travel * Math.PI));
-    if (surge.material === 'tide') {
-      // Foam reeds fold across the current as the water draws inward.
-      g.moveTo(x, y)
-        .quadraticCurveTo((x + nx) * 0.5, (y + ny) * 0.5 - 7 * scale, nx, ny)
-        .stroke({ color: style.bright, width: (1.4 + travel * 2.8) * scale, alpha: strength });
-    } else if (surge.material === 'bloodmire') {
-      const ux = at.x - x;
-      const uy = at.y - y;
-      g.moveTo(x, y)
-        .quadraticCurveTo(
-          x + ux * 0.18 - uy * 0.19,
-          y + uy * 0.18 + ux * 0.19,
-          x + ux * 0.47,
-          y + uy * 0.47,
-        )
-        .stroke({
-          color: style.bright,
-          width: (1.7 + (i % 3)) * scale,
-          alpha: strength,
-          cap: 'round',
-        });
-      g.ellipse(x, y, 3.5 * scale, 2 * scale).fill({ color: 0xe68188, alpha: strength });
-    } else if (surge.material === 'brimstone') {
-      const lift = (idle ? 4 + travel * 6 : warning ? travel * 9 : 8 + (1 - progress) * 29) * scale;
-      g.moveTo(x, y)
-        .quadraticCurveTo((x + nx) * 0.5, y - lift * 0.6, nx, ny - lift)
-        .stroke({ color: style.bright, width: (1.8 + (i % 3)) * scale, alpha: strength });
-      g.circle(nx, ny - lift, 1.8 * scale).fill({ color: 0xffe1a7, alpha: strength });
-    } else {
-      g.moveTo(x, y)
-        .lineTo(x + (at.x - x) * 0.26 - (ny - y) * 0.22, y + (at.y - y) * 0.26 + (nx - x) * 0.22)
-        .lineTo(x + (at.x - x) * 0.51, y + (at.y - y) * 0.51)
-        .stroke({ color: style.bright, width: (1.5 + travel * 1.8) * scale, alpha: strength });
+    const angleOfFlow = surge.flowAngle ?? 0;
+    const reach = Math.max(...points.map((p) => Math.hypot(p.x - at.x, p.y - at.y)));
+    const stamps = idle ? 8 : 17;
+    for (let i = 0; i < stamps; i++) {
+      const edge = points[(i * 7) % points.length];
+      const angle = Math.atan2(edge.y - at.y, edge.x - at.x);
+      const lead = 0.65 + 0.35 * Math.cos(angle - angleOfFlow);
+      const wave = (progress * style.rate + i * 0.618034) % 1;
+      const inward = impact ? 0.9 - 0.76 * progress - wave * 0.12 : 0.94 - wave * 0.79;
+      const yaw = style.spin * wave * (0.5 + lead);
+      const dx = edge.x - at.x;
+      const dy = edge.y - at.y;
+      const x = at.x + (dx * Math.cos(yaw) - dy * Math.sin(yaw)) * inward;
+      const y = at.y + (dx * Math.sin(yaw) + dy * Math.cos(yaw)) * inward;
+      const loft = style.lift * scale * wave * (impact ? 1 : idle ? 0.15 : 0.36);
+      const pulse = Math.sin(wave * Math.PI);
+      const size = reach * (0.37 + 0.23 * lead) * (0.78 + wave * 0.42);
+      const face = angle + yaw + (material === 'tide' || material === 'abyss' ? Math.PI / 2 : 0);
+      const w = size * style.length;
+      const h = size * style.width;
+      const opacity = Math.min(1, alpha * (0.25 + pulse * 1.1) * (0.55 + lead * 0.45));
+      const c = Math.cos(face);
+      const sin = Math.sin(face);
+      g.save()
+        .setTransform(c, sin, -sin, c, x, y - loft)
+        .rect(-w / 2, -h / 2, w, h)
+        .fill({ texture, alpha: opacity })
+        .restore();
     }
   }
+
   if (surge.lethalRadius > 0) {
-    const core = surge.lethalRadius * scale;
-    g.circle(at.x, at.y, core).fill({ color: 0x0a0615, alpha: alpha * 0.95 });
-    for (let i = 0; i < 13; i++) {
-      const heading = i * 2.399963 + progress * 1.6;
-      const a = heading + 0.34;
-      g.moveTo(at.x + Math.cos(heading) * core, at.y + Math.sin(heading) * core)
-        .lineTo(at.x + Math.cos(a) * core * 0.67, at.y + Math.sin(a) * core * 0.67)
-        .stroke({ color: style.bright, alpha: alpha * 0.8, width: 1.8 * scale });
-    }
+    const r = surge.lethalRadius * scale;
+    g.circle(at.x, at.y, r).fill({ color: 0x05030e, alpha: alpha * 0.95 });
+    if (texture)
+      g.circle(at.x, at.y, r).fill({
+        texture,
+        matrix: new Matrix(1.4, 0, 0, 1.4, progress * 0.23, 0),
+        alpha: alpha * 0.83,
+      });
   }
 }
 

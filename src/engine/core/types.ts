@@ -1408,6 +1408,8 @@ export interface TerrainPatch {
    * for terrain that never surges.
    */
   surgeAccum?: number;
+  /** Number of warnings already started by this patch. */
+  surgeCount?: number;
 }
 
 /** Wire/render view of a terrain patch and its current footprint. */
@@ -1613,7 +1615,7 @@ export interface StationView {
 export type TerrainSurgeKind = 'tide' | 'bloodmire' | 'brimstone' | 'abyss';
 
 export interface ArenaStrikeMark {
-  terrainSurge?: { material: TerrainSurgeKind; lethalRadius: number };
+  terrainSurge?: { material: TerrainSurgeKind; lethalRadius: number; flowAngle?: number };
   kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow' | 'terrainSurge';
   contour: Vec2[];
   followup?: true;
@@ -1867,6 +1869,7 @@ export interface SkillArea {
     | 'drivingBreath'
     | 'dragonLanding'
     | 'hoardBreak'
+    | 'terrainSurge'
     | 'affixRiftDepart'
     | 'affixRiftArrive'
     | 'affixBarbed'

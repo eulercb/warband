@@ -133,6 +133,10 @@ const ARENA_ART = [
   'rift-scour',
   'rift-tear',
   'fracture-bed',
+  'surge-tide',
+  'surge-bloodmire',
+  'surge-brimstone',
+  'surge-abyss',
 ] as const;
 type ArenaArt = Partial<Record<(typeof ARENA_ART)[number], Texture>>;
 

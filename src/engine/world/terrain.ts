@@ -115,6 +115,25 @@ export function makeSurgeLabPatch(kind: TerrainSurgeKind, id: number, pos: Vec2)
   });
 }
 
+/** Seeded bearing and contour for one pulse, without consuming the combat RNG. */
+export function terrainSurgePulse(patch: TerrainPatch, material: TerrainSurgeKind, round: number) {
+  const rest = terrainSurgeContour(patch, material);
+  const flowAngle = ((patch.variant ?? patch.id) * 1.618034 + round * 2.399963) % (Math.PI * 2);
+  const amplitude = material === 'tide' ? 0.24 : material === 'bloodmire' ? 0.21 : 0.18;
+  const contour = rest.map((point, i) => {
+    const a = Math.atan2(point.y, point.x) - flowAngle;
+    const front = Math.max(0, Math.cos(a));
+    const shear = Math.cos(2 * a + round * 0.52);
+    const brokenEdge = Math.sin(i * 1.69 + flowAngle * 3) * 0.045;
+    const stretch = 0.88 + amplitude * front ** 2 + 0.1 * shear + brokenEdge;
+    const length = Math.hypot(point.x, point.y);
+    const core = patch.lethalRadius ?? 0;
+    const scale = Math.max(stretch, core / Math.max(length, 1e-6));
+    return { x: point.x * scale, y: point.y * scale };
+  });
+  return { contour, flowAngle };
+}
+
 /** The surge inherits its source footprint or builds one for older circular patches. */
 export function terrainSurgeContour(patch: TerrainPatch, material: TerrainSurgeKind): Vec2[] {
   if (patch.contour) return patch.contour.map(({ x, y }) => ({ x, y }));
