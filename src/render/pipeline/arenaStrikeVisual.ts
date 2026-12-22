@@ -1,10 +1,116 @@
 import { getMonster } from '../../engine/content/monsters';
 import { Matrix, type Graphics, type Texture } from 'pixi.js';
-import type { ArenaStrikeMark, Vec2 } from '../../engine/core/types';
+import type { ArenaStrikeMark, TerrainSurgeKind, Vec2 } from '../../engine/core/types';
 
 export type ArenaStrikeArt = Partial<
-  Record<'rift-crystal' | 'rift-tear' | 'fracture-bed' | 'rift-scour' | 'molten-crust', Texture>
+  Record<
+    | 'rime'
+    | 'death-fog'
+    | 'rift-crystal'
+    | 'rift-tear'
+    | 'fracture-bed'
+    | 'rift-scour'
+    | 'molten-crust',
+    Texture
+  >
 >;
+
+const SURGE_SURFACES = {
+  tide: { deep: 0x174e64, bright: 0xbceefa, texture: 'rime' },
+  bloodmire: { deep: 0x59252e, bright: 0xf18999, texture: 'death-fog' },
+  brimstone: { deep: 0x6c301e, bright: 0xffbb68, texture: 'molten-crust' },
+  abyss: { deep: 0x191329, bright: 0xc2a5ff, texture: 'rift-scour' },
+} as const satisfies Record<
+  TerrainSurgeKind,
+  { deep: number; bright: number; texture: keyof ArenaStrikeArt }
+>;
+
+function drawTerrainSurge(
+  g: Graphics,
+  points: Vec2[],
+  at: Vec2,
+  scale: number,
+  progress: number,
+  stage: 'warning' | 'impact' | 'rubble' | 'idle',
+  surge: NonNullable<ArenaStrikeMark['terrainSurge']>,
+  art: ArenaStrikeArt,
+): void {
+  const style = SURGE_SURFACES[surge.material];
+  const warning = stage === 'warning';
+  const idle = stage === 'idle';
+  const alpha = idle ? 0.5 : warning ? 0.32 + 0.36 * progress : 0.84 * (1 - progress);
+  const texture = art[style.texture];
+  g.poly(points).fill({ color: style.deep, alpha });
+  if (texture)
+    g.poly(points).fill({
+      texture,
+      matrix: new Matrix(1.25, 0, 0, 1.25, progress * 0.09, -progress * 0.12),
+      color: style.bright,
+      alpha: alpha * (surge.material === 'brimstone' ? 0.78 : 0.47),
+    });
+
+  // Each filament travels inward along the very same contour edge used by the host.
+  for (let i = 0; i < points.length; i += idle ? 2 : 1) {
+    const point = points[i];
+    const next = points[(i + 1) % points.length];
+    const travel = (progress * 1.7 + i * 0.382) % 1;
+    const reach = idle
+      ? 0.35 + travel * 0.56
+      : warning
+        ? 0.96 - 0.69 * travel
+        : 0.93 - 0.83 * progress;
+    const x = at.x + (point.x - at.x) * reach;
+    const y = at.y + (point.y - at.y) * reach;
+    const nx = at.x + (next.x - at.x) * reach;
+    const ny = at.y + (next.y - at.y) * reach;
+    const strength = alpha * (idle ? 0.7 : 1) * (0.45 + 0.55 * Math.sin(travel * Math.PI));
+    if (surge.material === 'tide') {
+      // Foam reeds fold across the current as the water draws inward.
+      g.moveTo(x, y)
+        .quadraticCurveTo((x + nx) * 0.5, (y + ny) * 0.5 - 7 * scale, nx, ny)
+        .stroke({ color: style.bright, width: (1.4 + travel * 2.8) * scale, alpha: strength });
+    } else if (surge.material === 'bloodmire') {
+      const ux = at.x - x;
+      const uy = at.y - y;
+      g.moveTo(x, y)
+        .quadraticCurveTo(
+          x + ux * 0.18 - uy * 0.19,
+          y + uy * 0.18 + ux * 0.19,
+          x + ux * 0.47,
+          y + uy * 0.47,
+        )
+        .stroke({
+          color: style.bright,
+          width: (1.7 + (i % 3)) * scale,
+          alpha: strength,
+          cap: 'round',
+        });
+      g.ellipse(x, y, 3.5 * scale, 2 * scale).fill({ color: 0xe68188, alpha: strength });
+    } else if (surge.material === 'brimstone') {
+      const lift = (idle ? 4 + travel * 6 : warning ? travel * 9 : 8 + (1 - progress) * 29) * scale;
+      g.moveTo(x, y)
+        .quadraticCurveTo((x + nx) * 0.5, y - lift * 0.6, nx, ny - lift)
+        .stroke({ color: style.bright, width: (1.8 + (i % 3)) * scale, alpha: strength });
+      g.circle(nx, ny - lift, 1.8 * scale).fill({ color: 0xffe1a7, alpha: strength });
+    } else {
+      g.moveTo(x, y)
+        .lineTo(x + (at.x - x) * 0.26 - (ny - y) * 0.22, y + (at.y - y) * 0.26 + (nx - x) * 0.22)
+        .lineTo(x + (at.x - x) * 0.51, y + (at.y - y) * 0.51)
+        .stroke({ color: style.bright, width: (1.5 + travel * 1.8) * scale, alpha: strength });
+    }
+  }
+  if (surge.lethalRadius > 0) {
+    const core = surge.lethalRadius * scale;
+    g.circle(at.x, at.y, core).fill({ color: 0x0a0615, alpha: alpha * 0.95 });
+    for (let i = 0; i < 13; i++) {
+      const heading = i * 2.399963 + progress * 1.6;
+      const a = heading + 0.34;
+      g.moveTo(at.x + Math.cos(heading) * core, at.y + Math.sin(heading) * core)
+        .lineTo(at.x + Math.cos(a) * core * 0.67, at.y + Math.sin(a) * core * 0.67)
+        .stroke({ color: style.bright, alpha: alpha * 0.8, width: 1.8 * scale });
+    }
+  }
+}
 
 export function drawArenaStrike(
   g: Graphics,
@@ -12,10 +118,14 @@ export function drawArenaStrike(
   at: Vec2,
   scale: number,
   progress: number,
-  stage: 'warning' | 'impact' | 'rubble',
+  stage: 'warning' | 'impact' | 'rubble' | 'idle',
   art: ArenaStrikeArt = {},
 ) {
   const points = mark.contour.map((p) => ({ x: at.x + p.x * scale, y: at.y + p.y * scale }));
+  if (mark.terrainSurge) {
+    drawTerrainSurge(g, points, at, scale, progress, stage, mark.terrainSurge, art);
+    return;
+  }
   if (mark.kind === 'vent' || mark.kind === 'burrow') {
     drawEmergingGround(g, mark, points, at, scale, progress, stage === 'warning', art);
     return;

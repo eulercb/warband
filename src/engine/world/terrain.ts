@@ -17,7 +17,7 @@ import type { CryptLayout } from './cryptLayout';
  * who stand in them (see world.ts `updateTerrain`), turning the flat arena
  * into a positioning puzzle.
  */
-import type { MonsterId, TerrainKind, TerrainPatch, Vec2 } from '../core/types';
+import type { MonsterId, TerrainKind, TerrainPatch, TerrainSurgeKind, Vec2 } from '../core/types';
 import { dist, sub } from '../core/torus';
 import { clamp, Rng, shuffled } from '../core/math';
 import {
@@ -85,6 +85,57 @@ export const SIGNATURE_TERRAINS: ReadonlySet<TerrainKind> = new Set([
   'bloodmire',
   'brimstone',
 ]);
+
+export function isTerrainSurgeKind(kind: TerrainKind): kind is TerrainSurgeKind {
+  return SIGNATURE_TERRAINS.has(kind);
+}
+
+function fitSurgeGround(patch: TerrainPatch): TerrainPatch {
+  if (!isTerrainSurgeKind(patch.kind)) return patch;
+  const contour = terrainSurgeContour(patch, patch.kind);
+  // Placement reserved the original radius around the party and boss spawns.
+  const scale = patch.radius / Math.max(...contour.map((p) => Math.hypot(p.x, p.y)));
+  return { ...patch, contour: contour.map((p) => ({ x: p.x * scale, y: p.y * scale })) };
+}
+
+/** The Event Lab uses the same damage, slow and lethal core as a rolled patch. */
+export function makeSurgeLabPatch(kind: TerrainSurgeKind, id: number, pos: Vec2): TerrainPatch {
+  const profile = PROFILES[kind];
+  const radius = 145;
+  return fitSurgeGround({
+    id,
+    kind,
+    pos,
+    radius,
+    damagePerTick: profile.damagePerTick,
+    slowMult: profile.slowMult,
+    slowDuration: profile.slowDuration,
+    tickAccum: 0,
+    lethalRadius: profile.lethalFrac ? radius * profile.lethalFrac : undefined,
+  });
+}
+
+/** The surge inherits its source footprint or builds one for older circular patches. */
+export function terrainSurgeContour(patch: TerrainPatch, material: TerrainSurgeKind): Vec2[] {
+  if (patch.contour) return patch.contour.map(({ x, y }) => ({ x, y }));
+  const turn = (patch.variant ?? patch.id) * 2.399963;
+  return Array.from({ length: 26 }, (_, i) => {
+    const angle = (i / 26) * Math.PI * 2;
+    const lobes =
+      material === 'tide' ? 2 : material === 'bloodmire' ? 3 : material === 'brimstone' ? 5 : 4;
+    const roughness = material === 'tide' ? 0.055 : material === 'bloodmire' ? 0.1 : 0.14;
+    const wave =
+      0.96 +
+      roughness * Math.sin(angle * lobes + 0.2) +
+      roughness * 0.38 * Math.sin(i * 2.47 + turn);
+    const x = Math.cos(angle) * patch.radius * wave * (material === 'brimstone' ? 1.2 : 1.1);
+    const y = Math.sin(angle) * patch.radius * wave * (material === 'tide' ? 0.74 : 0.9);
+    return {
+      x: x * Math.cos(turn) - y * Math.sin(turn),
+      y: (x * Math.sin(turn) + y * Math.cos(turn)) * (patch.aspect ?? 1),
+    };
+  });
+}
 
 /**
  * Which terrain kinds each boss's arena is themed with. Fiery brutes get magma,
@@ -539,7 +590,7 @@ export function generateTerrain(
       lethalRadius: profile.lethalFrac ? TERRAIN_MIN_RADIUS * profile.lethalFrac : undefined,
     });
   }
-  return patches;
+  return patches.map(fitSurgeGround);
 }
 
 /** Candidate patch positions/radii for a layout archetype. */

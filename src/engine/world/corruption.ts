@@ -125,7 +125,10 @@ export function stepCorruption(world: World, dt: number): void {
   world.corruptionTimer -= dt;
   if (
     world.corruptionTimer > 0 ||
-    world.pendingStrikes.some((strike) => strike.arenaMark && strike.splitSource == null)
+    world.pendingStrikes.some(
+      (strike) =>
+        strike.arenaMark && strike.arenaMark.kind !== 'terrainSurge' && strike.splitSource == null,
+    )
   )
     return;
   if (world.corruptionSurgeWindup > 0) return;
