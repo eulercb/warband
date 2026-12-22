@@ -8,11 +8,13 @@ import {
   AFFIX_SPLIT_INTERVAL,
   AFFIX_WARD_INTERVAL,
   SIM_DT,
+  TERRAIN_SURGE_INTERVAL,
 } from '../../engine/core/constants';
 import { angleOf } from '../../engine/core/math';
 import { sub } from '../../engine/core/torus';
-import type { CorruptionKind, MonsterId } from '../../engine/core/types';
+import type { CorruptionKind, MonsterId, TerrainSurgeKind } from '../../engine/core/types';
 import { triggerCorruption } from '../../engine/world/corruption';
+import { makeSurgeLabPatch } from '../../engine/world/terrain';
 import { World } from '../../engine/world/world';
 import { InputManager } from '../../input/input';
 import { Renderer } from '../../render/pipeline/renderer';
@@ -38,7 +40,14 @@ type LabCorruption = Extract<
   CorruptionKind,
   'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
 >;
-type LabEvent = LabCorruption | LabAffix;
+type LabEvent = LabCorruption | LabAffix | TerrainSurgeKind;
+const TERRAIN_LABELS: Record<TerrainSurgeKind, string> = {
+  tide: 'Tide',
+  bloodmire: 'Bloodmire',
+  brimstone: 'Brimstone',
+  abyss: 'Abyss',
+};
+const LAB_TERRAIN = Object.keys(TERRAIN_LABELS) as TerrainSurgeKind[];
 const BOSSES = Object.values(MONSTERS)
   .filter(({ id }) => id !== 'dummy')
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -60,7 +69,12 @@ const PRESETS = new Map<string, LabEvent>([
   ['surge', 'enrageSurge'],
   ['heal', 'healingRift'],
   ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
+  ...LAB_TERRAIN.map((kind): [string, TerrainSurgeKind] => [kind, kind]),
 ]);
+
+function isLabTerrain(event: LabEvent): event is TerrainSurgeKind {
+  return Object.hasOwn(TERRAIN_LABELS, event);
+}
 
 function isLabAffix(event: LabEvent): event is LabAffix {
   return (LAB_AFFIXES as readonly LabEvent[]).includes(event);
@@ -148,6 +162,7 @@ export default function EventLab() {
       return world;
     };
     let world = makeWorld();
+    let terrainScenario = false;
     hudSet({ classId: localClass });
     void Renderer.create(container, world.arena)
       .then((view) => {
@@ -168,19 +183,29 @@ export default function EventLab() {
           if (queued === 'reset' || queued === 'reseed') {
             if (queued === 'reseed') seed.current++;
             world = makeWorld();
+            terrainScenario = false;
             setStatus(`Arena seed ${seed.current}. Ready.`);
           } else if (queued) {
             if (
               world.finished ||
+              terrainScenario ||
               world.boss?.affixes?.length ||
               world.pendingStrikes.some((strike) => strike.arenaMark)
             )
               world = makeWorld();
+            terrainScenario = isLabTerrain(queued);
             if (queued === 'healingRift') {
               const hero = world.players[0];
               hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
             }
-            if (isLabAffix(queued)) {
+            if (isLabTerrain(queued)) {
+              const hero = world.players[0];
+              const pos = { x: hero.pos.x + 132, y: hero.pos.y - 76 };
+              const patch = makeSurgeLabPatch(queued, world.allocId(), pos);
+              patch.surgeAccum = TERRAIN_SURGE_INTERVAL - 0.46;
+              world.terrain = [patch];
+              setStatus(TERRAIN_LABELS[queued] + ' surge');
+            } else if (isLabAffix(queued)) {
               world = makeWorld(queued);
               const boss = world.boss!;
               boss.affixTimers = {
@@ -279,6 +304,13 @@ export default function EventLab() {
               {(Object.keys(CORRUPTION_LABELS) as LabCorruption[]).map((event) => (
                 <option key={event} value={event}>
                   {event === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[event]}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Terrain surges">
+              {LAB_TERRAIN.map((kind) => (
+                <option key={kind} value={kind}>
+                  {TERRAIN_LABELS[kind]}
                 </option>
               ))}
             </optgroup>

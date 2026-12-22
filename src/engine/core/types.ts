@@ -1610,8 +1610,11 @@ export interface StationView {
  * leaves a lingering ground zone (an erupted vent). Host-only world state; each
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
+export type TerrainSurgeKind = 'tide' | 'bloodmire' | 'brimstone' | 'abyss';
+
 export interface ArenaStrikeMark {
-  kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow';
+  terrainSurge?: { material: TerrainSurgeKind; lethalRadius: number };
+  kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow' | 'terrainSurge';
   contour: Vec2[];
   followup?: true;
   emergence?: {

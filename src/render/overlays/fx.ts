@@ -2919,6 +2919,29 @@ export class Fx {
       }
       return;
     }
+    if (area.arenaMark?.terrainSurge) {
+      const material = area.arenaMark.terrainSurge.material;
+      const sheet = {
+        tide: 'palm-water',
+        bloodmire: 'ground-vapor',
+        brimstone: 'volcanic-eruption',
+        abyss: 'terror-veil',
+      } as const;
+      const reach = area.radius * s * (0.85 - t * 0.45);
+      drawArenaStrike(g, area.arenaMark, from, s, t, 'impact', this.strikeArt);
+      this.drawMaterial(
+        sheet[material],
+        from,
+        reach,
+        t * 0.8,
+        t,
+        undefined,
+        color,
+        reach * 0.7,
+        fade,
+      );
+      return;
+    }
     if (area.arenaMark) {
       const kind = area.arenaMark.kind;
       const vent = kind === 'vent';

@@ -87,7 +87,7 @@ import {
 import { dist as arenaDistance, nearestCopy, wrapPos, sub } from '../../engine/core/torus';
 import { getMonster } from '../../engine/content/monsters';
 import { getClass } from '../../engine/content/classes';
-import { themeFor } from '../../engine/world/terrain';
+import { isTerrainSurgeKind, themeFor } from '../../engine/world/terrain';
 import { Camera } from './camera';
 import { topBandFade, staggerOffset, rewardMarker, menuMarker } from './labelLayout';
 import { METEOR_LANE_SPACING } from '../../engine/combat/spellCombos';
@@ -1322,6 +1322,22 @@ export class Renderer {
               ? this.arenaArt['molten-crust']
               : undefined;
       this.drawTiled(t.pos, t.radius * Math.max(1, t.aspect ?? 1), (screen) => {
+        if (t.contour && isTerrainSurgeKind(t.kind)) {
+          drawArenaStrike(
+            g,
+            {
+              kind: 'terrainSurge',
+              contour: t.contour,
+              terrainSurge: { material: t.kind, lethalRadius: t.lethalRadius ?? 0 },
+            },
+            screen,
+            this.camera.scale,
+            (timeSec * 0.19 + t.id * 0.382) % 1,
+            'idle',
+            this.arenaArt,
+          );
+          return;
+        }
         if (texture && !t.contour) {
           let sprite = this.terrainSprites[used];
           if (!sprite) {

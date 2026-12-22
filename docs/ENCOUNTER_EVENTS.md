@@ -41,7 +41,8 @@ Open **Event Lab** from the camp sidebar. Choose a boss and its arena under
 **Run**. Click the **Event Lab** header to collapse the controls while you
 play. Switching encounters starts a fresh fight on the same seed and keeps
 your scenario selection. **Reset** replays the layout and **New layout**
-advances the seed.
+advances the seed. Choose **Terrain surges** to place the selected material
+near the hero and run its normal warning and pull cycle on demand.
 
 Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
@@ -87,11 +88,12 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   up to 60%, and its wake trails the moving boss. Overcharged increases applicable attack dimensions by 40% and marks their
   warning geometry with charged sparks. Availability and roll weights depend on the boss tier, run slot
   and cycle.
-- **Terrain surges.** Tide, Bloodmire, Brimstone and Abyss patches each surge
-  every 7.5 seconds, with their first warnings staggered by terrain placement
-  index. They give a 1.5-second warning and pull caught heroes inward. The
-  Abyss core can be lethal. Their cadence comes from terrain, separate from the
-  Corruption roll.
+- **Terrain surges.** Tide, Bloodmire, Brimstone, and Abyss patch timers run
+  every 7.5 seconds, with staggered first warnings. A 1.5-second tell shows the
+  active footprint. The ambient terrain uses the same contour. Tide foam folds inward, Bloodmire draws crimson tendrils,
+  Brimstone vents along a jagged fissure, and Abyss pulls into a dark lethal
+  core. Damage, pulls and bot escape use the displayed contour. Abyss can
+  down anyone dragged into its core. These pulses run alongside Corruption.
 - **Boss bonds.** With at least two bosses alive, the healthiest starts
   a bond to the most wounded after 7 seconds. Each bond roll is 50% Empower
   and 50% Ward, with a 1.6-second tell. If it finishes, the partner gets

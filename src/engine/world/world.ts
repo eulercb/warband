@@ -324,6 +324,7 @@ import {
   generateTerrain,
   moveCryptFog,
   terrainOverlaps,
+  terrainSurgeContour,
 } from './terrain';
 import { cryptLayout } from './cryptLayout';
 import { generateDragonCover, generateCryptCover, generateObstacles } from './obstacles';
@@ -599,22 +600,40 @@ const MOD_AURA_INTERVAL = 3.5;
 const ARENA_ENTRY_TRAVEL = 76;
 
 const TERRAIN_SURGE: Partial<
-  Record<TerrainKind, { pull: number; surgeDamage: number; plunge: number; color: number }>
+  Record<
+    TerrainKind,
+    {
+      material: import('../core/types').TerrainSurgeKind;
+      pull: number;
+      surgeDamage: number;
+      plunge: number;
+      color: number;
+    }
+  >
 > = {
   abyss: {
+    material: 'abyss',
     pull: ABYSS_SURGE_PULL,
     surgeDamage: ABYSS_SURGE_DAMAGE,
     plunge: ABYSS_PLUNGE_DAMAGE,
     color: 0x7b5cff,
   },
-  tide: { pull: TIDE_SURGE_PULL, surgeDamage: TIDE_SURGE_DAMAGE, plunge: 0, color: 0x6cc6ff },
+  tide: {
+    material: 'tide',
+    pull: TIDE_SURGE_PULL,
+    surgeDamage: TIDE_SURGE_DAMAGE,
+    plunge: 0,
+    color: 0x6cc6ff,
+  },
   bloodmire: {
+    material: 'bloodmire',
     pull: BLOODMIRE_SURGE_PULL,
     surgeDamage: BLOODMIRE_SURGE_DAMAGE,
     plunge: 0,
     color: 0xd0466a,
   },
   brimstone: {
+    material: 'brimstone',
     pull: BRIMSTONE_SURGE_PULL,
     surgeDamage: BRIMSTONE_SURGE_DAMAGE,
     plunge: 0,
@@ -3123,12 +3142,18 @@ export class World {
       t.surgeAccum = (t.surgeAccum ?? -i * 0.9) + dt;
       if (t.surgeAccum < TERRAIN_SURGE_INTERVAL) continue;
       t.surgeAccum -= TERRAIN_SURGE_INTERVAL;
+      const contour = terrainSurgeContour(t, cfg.material);
       this.addPendingStrike({
         pos: { ...t.pos },
-        radius: t.radius,
+        radius: footprintRadius(contour),
         fuse: TERRAIN_SURGE_FUSE,
         damage: cfg.surgeDamage,
         color: cfg.color,
+        arenaMark: {
+          kind: 'terrainSurge',
+          contour,
+          terrainSurge: { material: cfg.material, lethalRadius: t.lethalRadius ?? 0 },
+        },
         pull: {
           strength: cfg.pull,
           lethalRadius: t.lethalRadius ?? 0,
