@@ -61,6 +61,16 @@ def cinder_bloom():
           heat * (.40 + wisps * .45) + cinders * heat)
 
 
+def windblown_ash():
+    n = noise()
+    band = Y + .24 * np.sin(X * 5 + n * 7) + X * .26
+    cloud = np.exp(-np.abs(band) * (1.6 + n)) * (.38 + n * .65)
+    grains = RNG.random(X.shape) > .986
+    cinders = grains * cloud * (1 + n)
+    paint("cinderwash", ((57, 23, 21), (255, 205, 130)),
+          cloud * (.35 + n * .42) + cinders, cloud * .89 + cinders)
+
+
 def void_silt():
     n = noise()
     r = np.hypot(X, Y)
@@ -76,3 +86,4 @@ tidal_foam()
 blood_mud()
 cinder_bloom()
 void_silt()
+windblown_ash()

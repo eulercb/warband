@@ -482,7 +482,13 @@ function dangerAvoidance(world: World, bot: Player, p: BotPersonality): Vec2 | n
     if (strike.arenaMark) {
       const kind = strike.arenaMark.kind;
       if (kind === 'burrow') continue;
-      if ((kind === 'collapse' || kind === 'aftershock') && isFlying(bot)) continue;
+      if (
+        (kind === 'collapse' ||
+          kind === 'aftershock' ||
+          strike.arenaMark.terrainSurge?.material === 'cinderwash') &&
+        isFlying(bot)
+      )
+        continue;
       const escape = terrainEscape(
         { pos: strike.pos, radius: strike.radius, contour: strike.arenaMark.contour },
         bot.pos,

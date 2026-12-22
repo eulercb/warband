@@ -34,6 +34,9 @@ it('warns before advancing, paints only live ground, then cools and warns the se
   const event = world.hoardBreaks!;
   const first = world.serialize().hoardFront!;
   expect(first.phase).toBe('warning');
+  expect(
+    world.pendingStrikes.some((s) => s.arenaMark?.terrainSurge?.material === 'cinderwash'),
+  ).toBe(false);
   player.pos = wrapPos({
     x: first.origin.x + Math.cos(first.angle) * 330,
     y: first.origin.y + Math.sin(first.angle) * 330,

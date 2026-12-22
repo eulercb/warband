@@ -1613,9 +1613,10 @@ export interface StationView {
  * one is serialized into `Snapshot.telegraphs` so clients can dodge it too.
  */
 export type TerrainSurgeKind = 'tide' | 'bloodmire' | 'brimstone' | 'abyss';
+export type TerrainSurgeMaterial = TerrainSurgeKind | 'cinderwash';
 
 export interface ArenaStrikeMark {
-  terrainSurge?: { material: TerrainSurgeKind; lethalRadius: number; flowAngle?: number };
+  terrainSurge?: { material: TerrainSurgeMaterial; lethalRadius: number; flowAngle?: number };
   kind: 'collapse' | 'riftshard' | 'aftershock' | 'riftwake' | 'vent' | 'burrow' | 'terrainSurge';
   contour: Vec2[];
   followup?: true;

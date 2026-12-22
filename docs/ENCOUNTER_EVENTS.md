@@ -41,10 +41,11 @@ Open **Event Lab** from the camp sidebar. Choose a boss and its arena under
 **Run**. Click the **Event Lab** header to collapse the controls while you
 play. Switching encounters starts a fresh fight on the same seed and keeps
 your scenario selection. **Reset** replays the layout and **New layout**
-advances the seed. Choose **Terrain surges** to place the selected material
-near the hero and run its normal warning and pull cycle on demand. Press
-**Run** again for the next footprint on the same seed. **Reset** restarts
-the sequence.
+advances the seed. Use the independent **Terrain surge** picker to sample
+any named boss terrain alongside a **Scenario**. **None** runs just the
+terrain. **Arena terrain** uses the ordinary layout for the selected boss.
+**Run** starts a fresh seeded sample and advances its pulse pattern. **Reset**
+restarts the pattern.
 
 Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
@@ -115,6 +116,21 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
 [Affix rolls](../src/engine/content/affixes.ts) ·
 [Dragon lair notes](ARENA_AND_CAMP_SEQUENCE.md#the-hoard-breaks)
 
+## Cinderwash · Ancient Dragon
+
+A permanent magma bank can throw a local sheet of hot ash toward the nearest
+living hero within 390 units. The first warning becomes available at 13 seconds,
+and the next becomes available 13 seconds after the previous warning. One bank
+commits a two-second fan. A grounded hero caught by the fan takes 14 base damage
+and is pushed 72 units outward from the bank. The side exits and the back of the
+bank remain free of the surge. Flight avoids the hit. Invulnerability avoids
+the hit and push, and Steadfast prevents the push.
+
+Cinderwash keeps the Ancient Dragon's Medium difficulty in view. It adds a
+local route choice and avoids overlapping a running Hoard Breaks. Banks
+stay in place and the ash leaves no new terrain. Temporary lava fields
+from other events cannot become sources.
+
 ## Terrain surge rules
 
 The original purpose was to make a boss's signature ground a positioning
@@ -124,7 +140,8 @@ Archlich. Bloodmire and Brimstone extended the same mechanic to Vampire
 and Demon. Each arena can roll other terrain, and mixed encounters can
 bring several signature patches.
 
-- Each patch starts a warning every 7.5 seconds of active combat. The first
+- The four Hard-tier patches persist for the fight and reuse their existing
+  locations. Each starts a warning every 7.5 seconds of active combat. The first
   warning is staggered by 0.9 seconds for each position in the terrain list.
   The warning lasts 1.5 seconds. Corruption has an independent scheduler.
 - The resting terrain stays in place. Its pulse leans toward a new seeded
@@ -150,7 +167,7 @@ bring several signature patches.
 | Brimstone | Demon             | 12                      | 70%                | 12           | 160 units                     |
 | Abyss     | Archlich          | 11                      | 70%                | 10           | 210 units plus the core check |
 
-### Ideas for the mechanics review
+### Revisit with each boss encounter
 
 - Tide could sweep as a moving current, giving the party a choice between
   leaving through the nearest shore and crossing behind the advancing front.
@@ -161,6 +178,8 @@ bring several signature patches.
 - Abyss could expose a clearly marked refuge or stable lip during the tell.
   That gives the party a visible alternative to outrunning a lethal pull.
 
-These ideas are candidates for the next discussion. The current version
+Keep these ideas for the Kraken, Vampire Lord, Demon Lord, and Archlich
+revamps, respectively. Those Hard-tier encounters can support more
+menacing tells and effects with readable escapes. The current version
 still uses a single release per warning, anchored to its patch, with no
 player-controlled phase or lingering terrain change from the surge itself.

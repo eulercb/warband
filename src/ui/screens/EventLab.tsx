@@ -12,7 +12,7 @@ import {
 } from '../../engine/core/constants';
 import { angleOf } from '../../engine/core/math';
 import { sub } from '../../engine/core/torus';
-import type { CorruptionKind, MonsterId, TerrainSurgeKind } from '../../engine/core/types';
+import type { CorruptionKind, MonsterId, TerrainSurgeMaterial } from '../../engine/core/types';
 import { triggerCorruption } from '../../engine/world/corruption';
 import { makeSurgeLabPatch } from '../../engine/world/terrain';
 import { World } from '../../engine/world/world';
@@ -40,14 +40,16 @@ type LabCorruption = Extract<
   CorruptionKind,
   'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
 >;
-type LabEvent = LabCorruption | LabAffix | TerrainSurgeKind;
-const TERRAIN_LABELS: Record<TerrainSurgeKind, string> = {
-  tide: 'Tide',
-  bloodmire: 'Bloodmire',
-  brimstone: 'Brimstone',
-  abyss: 'Abyss',
+type LabScenario = LabCorruption | LabAffix;
+type LabSelection = { scenario?: LabScenario; terrain?: TerrainSurgeMaterial };
+const TERRAIN_LABELS: Record<TerrainSurgeMaterial, string> = {
+  tide: 'Tide · Kraken',
+  bloodmire: 'Bloodmire · Vampire Lord',
+  brimstone: 'Brimstone · Demon Lord',
+  abyss: 'Abyss · Archlich',
+  cinderwash: 'Cinderwash · Ancient Dragon',
 };
-const LAB_TERRAIN = Object.keys(TERRAIN_LABELS) as TerrainSurgeKind[];
+const LAB_TERRAIN = Object.keys(TERRAIN_LABELS) as TerrainSurgeMaterial[];
 const BOSSES = Object.values(MONSTERS)
   .filter(({ id }) => id !== 'dummy')
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -61,7 +63,7 @@ const CORRUPTION_LABELS: Record<LabCorruption, string> = {
   healingRift: 'Healing Rift',
 };
 
-const PRESETS = new Map<string, LabEvent>([
+const PRESETS = new Map<string, LabScenario>([
   ['collapse', 'collapsingArena'],
   ['rain', 'telegraphRain'],
   ['vents', 'ventEruption'],
@@ -69,15 +71,14 @@ const PRESETS = new Map<string, LabEvent>([
   ['surge', 'enrageSurge'],
   ['heal', 'healingRift'],
   ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
-  ...LAB_TERRAIN.map((kind): [string, TerrainSurgeKind] => [kind, kind]),
 ]);
 
-function isLabTerrain(event: LabEvent): event is TerrainSurgeKind {
+function isLabTerrain(event: string): event is TerrainSurgeMaterial {
   return Object.hasOwn(TERRAIN_LABELS, event);
 }
 
-function isLabAffix(event: LabEvent): event is LabAffix {
-  return (LAB_AFFIXES as readonly LabEvent[]).includes(event);
+function isLabAffix(event: LabScenario): event is LabAffix {
+  return (LAB_AFFIXES as readonly LabScenario[]).includes(event);
 }
 
 function runAffixAttack(world: World, affix: 'volatile' | 'vampiric' | 'overcharged'): string {
@@ -114,15 +115,21 @@ function runAffixAttack(world: World, affix: 'volatile' | 'vampiric' | 'overchar
 export default function EventLab() {
   const params = new URLSearchParams(location.search);
   const mount = useRef<HTMLDivElement>(null);
-  const action = useRef<LabEvent | 'reset' | 'reseed' | null>(
-    PRESETS.get(params.get('eventLab') ?? '') ?? null,
+  const requested = params.get('eventLab') ?? '';
+  const initialTerrain = isLabTerrain(requested) ? requested : undefined;
+  const initialScenario = PRESETS.get(requested);
+  const action = useRef<LabSelection | 'reset' | 'reseed' | null>(
+    initialTerrain || initialScenario
+      ? { terrain: initialTerrain, scenario: initialScenario }
+      : null,
   );
   const seed = useRef(INITIAL_SEED);
   const [bossId, setBossId] = useState<MonsterId>(
     () => BOSSES.find(({ id }) => id === params.get('boss'))?.id ?? 'dragon',
   );
-  const [selectedEvent, setSelectedEvent] = useState<LabEvent>(
-    () => PRESETS.get(params.get('eventLab') ?? '') ?? 'collapsingArena',
+  const [selectedEvent, setSelectedEvent] = useState<LabScenario | ''>(initialScenario ?? '');
+  const [selectedTerrain, setSelectedTerrain] = useState<TerrainSurgeMaterial | ''>(
+    initialTerrain ?? '',
   );
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('Loading arena…');
@@ -162,7 +169,6 @@ export default function EventLab() {
       return world;
     };
     let world = makeWorld();
-    let terrainScenario = false;
     let terrainPulse = 0;
     hudSet({ classId: localClass });
     void Renderer.create(container, world.arena)
@@ -184,54 +190,48 @@ export default function EventLab() {
           if (queued === 'reset' || queued === 'reseed') {
             if (queued === 'reseed') seed.current++;
             world = makeWorld();
-            terrainScenario = false;
             terrainPulse = 0;
             setStatus(`Arena seed ${seed.current}. Ready.`);
           } else if (queued) {
-            if (
-              world.finished ||
-              terrainScenario ||
-              world.boss?.affixes?.length ||
-              world.pendingStrikes.some((strike) => strike.arenaMark)
-            )
-              world = makeWorld();
-            terrainScenario = isLabTerrain(queued);
-            if (queued === 'healingRift') {
-              const hero = world.players[0];
-              hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
-            }
-            if (isLabTerrain(queued)) {
-              const hero = world.players[0];
-              const pos = { x: hero.pos.x + 132, y: hero.pos.y - 76 };
-              const patch = makeSurgeLabPatch(queued, world.allocId(), pos);
+            const scenario = queued.scenario;
+            const affix = scenario && isLabAffix(scenario) ? scenario : undefined;
+            world = makeWorld(affix);
+            const hero = world.players[0];
+            const boss = world.boss!;
+            const labels: string[] = [];
+            if (queued.terrain) {
+              const pos = { x: hero.pos.x + 134, y: hero.pos.y - 82 };
+              const patch = makeSurgeLabPatch(queued.terrain, world.allocId(), pos);
+              world.cinderwashReadyAt = queued.terrain === 'cinderwash' ? 0.46 : Infinity;
               patch.surgeAccum = TERRAIN_SURGE_INTERVAL - 0.46;
               patch.surgeCount = terrainPulse++;
               world.terrain = [patch];
-              setStatus(TERRAIN_LABELS[queued] + ' surge');
-            } else if (isLabAffix(queued)) {
-              world = makeWorld(queued);
-              const boss = world.boss!;
+              labels.push(TERRAIN_LABELS[queued.terrain]);
+            }
+            if (affix) {
               boss.affixTimers = {
                 splitting: AFFIX_SPLIT_INTERVAL,
                 molten: AFFIX_MOLTEN_INTERVAL,
                 warding: AFFIX_WARD_INTERVAL,
                 barbed: AFFIX_BARBED_INTERVAL - 1.15,
               };
-              setStatus(
-                queued === 'volatile' || queued === 'vampiric' || queued === 'overcharged'
-                  ? runAffixAttack(world, queued)
-                  : queued === 'accelerating'
+              labels.push(
+                affix === 'volatile' || affix === 'vampiric' || affix === 'overcharged'
+                  ? runAffixAttack(world, affix)
+                  : affix === 'accelerating'
                     ? 'Accelerating · 25 seconds into the ramp'
-                    : queued === 'teleporting'
+                    : affix === 'teleporting'
                       ? 'Teleporting · approach the boss'
-                      : AFFIXES[queued].name,
+                      : AFFIXES[affix].name,
               );
-            } else {
-              triggerCorruption(world, queued);
-              setStatus(
-                queued === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[queued],
+            } else if (scenario && !isLabAffix(scenario)) {
+              if (scenario === 'healingRift') hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
+              triggerCorruption(world, scenario);
+              labels.push(
+                scenario === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[scenario],
               );
             }
+            setStatus(labels.join(' + ') || `Arena seed ${seed.current}. Ready.`);
             view.render(world.toRenderState(world.players[0].id));
           }
           const hero = world.players[0];
@@ -296,24 +296,31 @@ export default function EventLab() {
             </option>
           ))}
         </select>
+        <label htmlFor="lab-terrain">Terrain surge</label>
+        <select
+          id="lab-terrain"
+          value={selectedTerrain}
+          onChange={(event) => setSelectedTerrain(event.target.value as TerrainSurgeMaterial | '')}
+        >
+          <option value="">Arena terrain</option>
+          {LAB_TERRAIN.map((kind) => (
+            <option key={kind} value={kind}>
+              {TERRAIN_LABELS[kind]}
+            </option>
+          ))}
+        </select>
         <label htmlFor="lab-event">Scenario</label>
         <div className="wb-event-lab-run">
           <select
             id="lab-event"
             value={selectedEvent}
-            onChange={(event) => setSelectedEvent(event.target.value as LabEvent)}
+            onChange={(event) => setSelectedEvent(event.target.value as LabScenario | '')}
           >
+            <option value="">None</option>
             <optgroup label="Shared events">
               {(Object.keys(CORRUPTION_LABELS) as LabCorruption[]).map((event) => (
                 <option key={event} value={event}>
                   {event === 'addSwarm' ? encounterBrood(bossId).name : CORRUPTION_LABELS[event]}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Terrain surges">
-              {LAB_TERRAIN.map((kind) => (
-                <option key={kind} value={kind}>
-                  {TERRAIN_LABELS[kind]}
                 </option>
               ))}
             </optgroup>
@@ -329,7 +336,10 @@ export default function EventLab() {
             className="wb-btn wb-btn-primary"
             disabled={!ready}
             onClick={() => {
-              action.current = selectedEvent;
+              action.current = {
+                scenario: selectedEvent || undefined,
+                terrain: selectedTerrain || undefined,
+              };
             }}
           >
             Run
