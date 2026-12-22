@@ -42,7 +42,9 @@ Open **Event Lab** from the camp sidebar. Choose a boss and its arena under
 play. Switching encounters starts a fresh fight on the same seed and keeps
 your scenario selection. **Reset** replays the layout and **New layout**
 advances the seed. Choose **Terrain surges** to place the selected material
-near the hero and run its normal warning and pull cycle on demand.
+near the hero and run its normal warning and pull cycle on demand. Press
+**Run** again for the next footprint on the same seed. **Reset** restarts
+the sequence.
 
 Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
@@ -88,12 +90,9 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   up to 60%, and its wake trails the moving boss. Overcharged increases applicable attack dimensions by 40% and marks their
   warning geometry with charged sparks. Availability and roll weights depend on the boss tier, run slot
   and cycle.
-- **Terrain surges.** Tide, Bloodmire, Brimstone, and Abyss patch timers run
-  every 7.5 seconds, with staggered first warnings. A 1.5-second tell shows the
-  active footprint. The ambient terrain uses the same contour. Tide foam folds inward, Bloodmire draws crimson tendrils,
-  Brimstone vents along a jagged fissure, and Abyss pulls into a dark lethal
-  core. Damage, pulls and bot escape use the displayed contour. Abyss can
-  down anyone dragged into its core. These pulses run alongside Corruption.
+- **Terrain surges.** Four signature ground types periodically catch and pull
+  heroes who stay within the warning. See the [terrain surge rules](#terrain-surge-rules)
+  for the timing, damage, counterplay, and limits.
 - **Boss bonds.** With at least two bosses alive, the healthiest starts
   a bond to the most wounded after 7 seconds. Each bond roll is 50% Empower
   and 50% Ward, with a 1.6-second tell. If it finishes, the partner gets
@@ -115,3 +114,53 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
 [Tuning constants](../src/engine/core/constants.ts) ·
 [Affix rolls](../src/engine/content/affixes.ts) ·
 [Dragon lair notes](ARENA_AND_CAMP_SEQUENCE.md#the-hoard-breaks)
+
+## Terrain surge rules
+
+The original purpose was to make a boss's signature ground a positioning
+threat. Ordinary ground taxes time spent inside it. A surge asks the party
+to move before the pull commits. Tide appeared with Kraken and Abyss with
+Archlich. Bloodmire and Brimstone extended the same mechanic to Vampire
+and Demon. Each arena can roll other terrain, and mixed encounters can
+bring several signature patches.
+
+- Each patch starts a warning every 7.5 seconds of active combat. The first
+  warning is staggered by 0.9 seconds for each position in the terrain list.
+  The warning lasts 1.5 seconds. Corruption has an independent scheduler.
+- The resting terrain stays in place. Its pulse leans toward a new seeded
+  bearing and varies its edge each time. The boundary locks when the warning
+  starts and is used for contact and bot escape until release. The widest
+  lobe can reach roughly 27% past the resting edge. A living
+  hero's body can overlap the boundary even if their center is outside it.
+- On release, a caught hero takes the listed base burst and is dragged
+  toward the original patch center. The listed distance is the requested
+  maximum for one pull. A single pull stops at the center. Steadfast blocks
+  forced movement. Invulnerability at contact avoids both the damage and
+  the pull. Flight avoids ambient ground damage and slow, and can still
+  be caught by a surge.
+- Abyss checks the hero's settled position against a core half the resting
+  patch radius. A landing in the core applies 100,000 base plunge damage.
+  Other surge materials have no lethal core. Terrain resistance applies
+  to the ambient tick and slow. Burst damage uses ordinary damage rules.
+
+| Terrain   | Common home arena | Resting damage per 0.5s | Resting move speed | Surge damage | Pull                          |
+| --------- | ----------------- | ----------------------- | ------------------ | ------------ | ----------------------------- |
+| Tide      | Kraken            | 3                       | 40%                | 9            | 150 units                     |
+| Bloodmire | Vampire           | 6                       | 40%                | 10           | 140 units                     |
+| Brimstone | Demon             | 12                      | 70%                | 12           | 160 units                     |
+| Abyss     | Archlich          | 11                      | 70%                | 10           | 210 units plus the core check |
+
+### Ideas for the mechanics review
+
+- Tide could sweep as a moving current, giving the party a choice between
+  leaving through the nearest shore and crossing behind the advancing front.
+- Bloodmire could briefly tether heroes it catches. Crossing a dry bank could
+  sever a tether and reward a deliberate escape route.
+- Brimstone could vent in stages and leave hot channels that cool from the
+  edges inward, changing the safe route for several seconds.
+- Abyss could expose a clearly marked refuge or stable lip during the tell.
+  That gives the party a visible alternative to outrunning a lethal pull.
+
+These ideas are candidates for the next discussion. The current version
+still uses a single release per warning, anchored to its patch, with no
+player-controlled phase or lingering terrain change from the surge itself.

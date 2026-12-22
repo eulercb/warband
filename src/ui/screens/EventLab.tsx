@@ -163,6 +163,7 @@ export default function EventLab() {
     };
     let world = makeWorld();
     let terrainScenario = false;
+    let terrainPulse = 0;
     hudSet({ classId: localClass });
     void Renderer.create(container, world.arena)
       .then((view) => {
@@ -184,6 +185,7 @@ export default function EventLab() {
             if (queued === 'reseed') seed.current++;
             world = makeWorld();
             terrainScenario = false;
+            terrainPulse = 0;
             setStatus(`Arena seed ${seed.current}. Ready.`);
           } else if (queued) {
             if (
@@ -203,6 +205,7 @@ export default function EventLab() {
               const pos = { x: hero.pos.x + 132, y: hero.pos.y - 76 };
               const patch = makeSurgeLabPatch(queued, world.allocId(), pos);
               patch.surgeAccum = TERRAIN_SURGE_INTERVAL - 0.46;
+              patch.surgeCount = terrainPulse++;
               world.terrain = [patch];
               setStatus(TERRAIN_LABELS[queued] + ' surge');
             } else if (isLabAffix(queued)) {
