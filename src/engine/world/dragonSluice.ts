@@ -1,19 +1,19 @@
-import { dist, sub, wrapPos } from '../core/torus';
+import { dist, wrapPos } from '../core/torus';
 import type { DragonSluice, TerrainPatch, Vec2 } from '../core/types';
 import type { KeepClear } from './obstacles';
 import type { World } from './world';
 import { breakHoardUrns } from './dragonHoard';
+import { activateRiverSluice } from './dragonLair';
 
-export const SLUICE_DRAIN_TIME = 0.85;
 export const SLUICE_LATCH_RADIUS = 23;
 
-/** Fit the latch just outside a seeded ember bank, with room to approach from dry ground. */
-export function placeDragonSluice(
+export function placeDragonSluices(
   terrain: readonly TerrainPatch[],
   avoid: readonly KeepClear[],
-): DragonSluice | undefined {
+): DragonSluice[] {
+  const sluices: DragonSluice[] = [];
   for (const patch of terrain) {
-    if (patch.kind !== 'ember' || !patch.contour) continue;
+    if (!patch.dragonBank || !patch.contour) continue;
     for (const edge of patch.contour) {
       const angle = Math.atan2(edge.y, edge.x);
       const reach = patch.radius + 58;
@@ -22,17 +22,13 @@ export function placeDragonSluice(
         y: patch.pos.y + Math.sin(angle) * reach,
       });
       if (avoid.some((item) => dist(pos, item.pos) < item.radius + 33)) continue;
-      return {
-        terrainId: patch.id,
-        pos,
-        angle,
-        bed: { ...patch.pos },
-        contour: patch.contour,
-        remaining: null,
-      };
+      if (sluices.some((sluice) => dist(pos, sluice.pos) < 330)) continue;
+      sluices.push({ pos, angle, status: 'ready', remaining: 0 });
+      break;
     }
+    if (sluices.length === 2) break;
   }
-  return undefined;
+  return sluices;
 }
 
 export function strikeDragonProps(
@@ -41,31 +37,12 @@ export function strikeDragonProps(
   contact: (pos: Vec2, radius: number) => boolean,
 ): void {
   breakHoardUrns(world, sourceId, contact);
-  const sluice = world.dragonSluice;
-  if (
-    !sluice ||
-    sluice.remaining !== null ||
-    !contact(sluice.pos, SLUICE_LATCH_RADIUS) ||
-    !world.terrain.some((patch) => patch.id === sluice.terrainId)
-  )
-    return;
-  sluice.remaining = SLUICE_DRAIN_TIME;
-}
-
-export function advanceDragonSluice(world: World, dt: number): void {
-  const sluice = world.dragonSluice;
-  if (!sluice || sluice.remaining === null || sluice.remaining <= 0) return;
-  sluice.remaining = Math.max(0, sluice.remaining - dt);
-  if (sluice.remaining > 0) {
-    const bank = world.terrain.find((patch) => patch.id === sluice.terrainId);
-    if (!bank) return;
-    const scale = sluice.remaining / SLUICE_DRAIN_TIME;
-    const shift = sub(sluice.pos, sluice.bed);
-    const inward = 0.64 * (1 - scale);
-    bank.pos = wrapPos({ x: sluice.bed.x + shift.x * inward, y: sluice.bed.y + shift.y * inward });
-    bank.contour = sluice.contour.map(({ x, y }) => ({ x: x * scale, y: y * scale }));
-    return;
+  for (const sluice of world.dragonSluices) {
+    if (
+      sluice.status === 'ready' &&
+      contact(sluice.pos, SLUICE_LATCH_RADIUS) &&
+      activateRiverSluice(world, sluice)
+    )
+      break;
   }
-  world.terrain = world.terrain.filter((patch) => patch.id !== sluice.terrainId);
-  world.events.push({ t: 'lairEvent', name: 'Ember crossing drained', pos: { ...sluice.bed } });
 }

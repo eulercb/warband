@@ -2,7 +2,11 @@ import { Graphics, Texture } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { applyBuff, makeBuff } from '../src/engine/combat/combat';
 import { sub } from '../src/engine/core/torus';
-import { CINDERWASH_INTERVAL, CINDERWASH_WARNING } from '../src/engine/world/cinderwash';
+import {
+  CINDERWASH_INTERVAL,
+  CINDERWASH_WARNING,
+  tickCinderwash,
+} from '../src/engine/world/cinderwash';
 import { makeSurgeLabPatch, terrainOverlaps } from '../src/engine/world/terrain';
 import { World } from '../src/engine/world/world';
 import { drawArenaStrike } from '../src/render/pipeline/arenaStrikeVisual';
@@ -18,6 +22,7 @@ function setup() {
   });
   const at = { x: 600, y: 500 };
   const patch = {
+    dragonBank: 'hot' as const,
     ...makeSurgeLabPatch('cinderwash', w.allocId(), at),
     damagePerTick: 0,
   };
@@ -68,15 +73,15 @@ it('waits for a nearby hero and ignores a temporary lava spill', () => {
   const { w, front, back } = setup();
   w.elapsed = CINDERWASH_INTERVAL;
   const bank = w.terrain[0];
-  w.terrain = [{ ...bank, expiresAt: w.elapsed + 4 }];
+  w.terrain = [{ ...bank, dragonBank: undefined, expiresAt: w.elapsed + 4 }];
   w.step(0.05, new Map());
   expect(w.pendingStrikes).toHaveLength(0);
   w.terrain = [bank];
   front.pos = { x: 99, y: 100 };
   back.pos = { x: 1450, y: 600 };
   w.step(0.05, new Map());
-  expect(w.pendingStrikes).toHaveLength(0);
-  expect(w.cinderwashReadyAt).toBe(CINDERWASH_INTERVAL);
+  expect(w.pendingStrikes).toHaveLength(1);
+  expect(w.cinderwashReadyAt).toBeGreaterThan(CINDERWASH_INTERVAL);
 });
 
 it('lets airborne heroes cross Cinderwash', () => {
@@ -88,4 +93,41 @@ it('lets airborne heroes cross Cinderwash', () => {
   w.step(CINDERWASH_WARNING + 0.05, new Map());
   expect(front.hp).toBe(hp);
   expect(front.shove).toBeFalsy();
+});
+
+it('can warn from a live river and a separate cooled bank on the same beat', () => {
+  const { w, front, back } = setup();
+  front.pos = { x: 740, y: 680 };
+  back.pos = { x: 1110, y: 900 };
+  const dry = {
+    ...w.terrain[0],
+    id: w.allocId(),
+    pos: { x: 1110, y: 810 },
+    kind: 'ember' as const,
+    dragonBank: 'cool' as const,
+  };
+  w.terrain.push(dry);
+  const patch = { ...w.terrain[0], id: w.allocId(), dragonBank: undefined };
+  w.hoardRivers.push({
+    lane: { id: w.terrain[0].id, bank: dry.id, origin: { x: 600, y: 625 }, angle: 0, length: 400 },
+    patch,
+  });
+  w.elapsed = CINDERWASH_INTERVAL;
+  tickCinderwash(w);
+  expect(w.pendingStrikes).toHaveLength(2);
+  expect(w.pendingStrikes.map((strike) => strike.pos)).toContainEqual({ x: 740, y: 625 });
+  expect(w.pendingStrikes.map((strike) => strike.pos)).toContainEqual(dry.pos);
+});
+
+it('leaves the schedule idle with no living hero or no lead boss', () => {
+  const { w, front, back } = setup();
+  w.elapsed = CINDERWASH_INTERVAL;
+  front.state = 'downed';
+  back.state = 'downed';
+  tickCinderwash(w);
+  expect(w.pendingStrikes).toHaveLength(0);
+  front.state = 'alive';
+  w.boss = null;
+  tickCinderwash(w);
+  expect(w.pendingStrikes).toHaveLength(0);
 });

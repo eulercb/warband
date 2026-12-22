@@ -77,33 +77,39 @@ owns state, break and reward claims, including simultaneous actions.
 
 ## The Hoard Breaks
 
-The Dragon ruptures two seeded magma channels over 18 seconds. The event
-starts once during a clear grounded recovery, after 12 seconds of combat
-and at or below 60% health. Each lane warns for 3 seconds, then the molten
-front advances for 2.2 seconds, lingers for 2 seconds, and cools. The event
-ends with a 2-second grounded opening for melee. Each 438-unit lane has at
-least one dry side exit at the tested cross-sections. Bots read the same
-polygon shown to players and use it for avoidance.
+The Dragon can rupture two channels during a clear grounded recovery once it
+is at or below 60% health and at least 12 seconds into the fight. After a
+successful start it can recur on the next clear recovery 29 seconds or more
+later. Each wave warns for 3 seconds, advances for 2.2 seconds, then either
+settles into a river or cools over the remainder of its 9-second beat. Local
+warnings, bot detours and molten contact use the same channel geometry.
 
-A basic or special attack on the brass latch releases the sluice. Release it
-before the first warning finishes to route that surge through the drain
-into its masonry catch trench. The diverted flow stays contained, and the
-second channel activates on schedule. Active molten ground deals 22 base
-terrain damage per half-second tick and briefly slows grounded heroes.
-Cool ground is safe again. The Dragon's death clears the active event,
-and shared Corruption skips the two short commitment windows.
+The seeded lair targets 3–4 hot banks and 2–3 cool banks, with dry space at
+spawns, around cover, and on at least one side of the tested channels. A cool
+source wakes when the wave starts flowing. A cool destination wakes upon
+arrival. The waves can reach another bank, a hoard foundation or wreck, or an
+open stretch if the landmarks are blocked. The river cap is two. Only a
+bank-to-bank connection can stay as a river. Banks that started cool settle
+back down when no river or current wave feeds them.
 
-Sol 6.2 High reviewed the route, peer and timing design. We adopted a shared
-terrain footprint, early bot avoidance, a one-way host diversion and short
-Corruption reservations. Lane placement checks side exits at three
-cross-sections and rejects intersections with cover and other terrain.
+A basic or special attack can hit either of two brass latches. With two rivers,
+an eligible gate directs one nearby river into its throat along a new warned
+channel, and the original river stays hazardous during the drain. With one
+river, the latch can reserve one upcoming wave and divert it into the gate.
+The new path is drawn before that wave starts. A gate requires a viable route.
+The two gates share one diversion or reservation at a time. A used gate
+recharges for 33 seconds. A reservation expires after 35 seconds if unused.
+The first established river is protected against full drainage, so the
+interaction can lower the pressure while retaining a lasting route decision.
 
-[Warning](images/hoard-breaks-warning.webp) ·
-[Molten front](images/hoard-breaks-molten.webp) ·
-[Diverted first surge](images/hoard-breaks-diverted.webp)
+Flowing ground deals 19 base terrain damage per half-second tick. Established
+rivers deal 9. The crust is safe once it begins cooling. Moving lava advects
+over a textured crust, and the nonpersistent flow darkens and fades instead
+of blinking out. The offscreen flame remains tied to the active Hoard wave.
 
-A tribute cache, kinetic prop and further route dressing remain candidates
-for a later lair pass.
+Sol 6.2 High reviewed recurrence, the river cap, locked channels, and the
+shared gate reservation. Retest from near the largest bank and from a far
+route before selecting the next boss.
 
 ## Shared encounter effects before the next boss
 
@@ -298,40 +304,31 @@ review candidates](ENCOUNTER_EVENTS.md#terrain-surge-rules).
 
 ### Cinderwash
 
-The Dragon now has a Medium-tier terrain surge attached to its seeded magma
-banks. Nearby heroes see a two-second directional warning, then an outward
-ash wash (14 base damage and a 72-unit push to grounded heroes). It affects
-one bank at a time, every 13 seconds at most, with dry exits beside and behind
-the bank. It pauses during Hoard Breaks and never comes from temporary
-lava. This keeps the recurring terrain surge local and gives the larger lair
-phase room to reshape the fight. [Event Lab and rules](ENCOUNTER_EVENTS.md#cinderwash--ancient-dragon)
-
-Future encounters should pair their terrain surge design with their own
-boss revamp. Scale warning, coverage, timing, and escape routes to the
-boss's encounter tier. Preserve the more ambitious Tide, Bloodmire,
-Brimstone, and Abyss concepts for their respective Hard-tier bosses.
+Two or three separated sources can warn on the same beat. Both hot and cool
+banks are eligible. A lasting river can vent from its nearest point to a
+hero, leaving both end banks as separate candidates. The selection favors
+nearby heroes and uses seed-driven variation. A hero can take only one hit
+per beat, even when fan edges overlap. The warnings stay at two seconds.
+Cinderwash can coincide with The Hoard Breaks.
 
 ## Dragon lair checkpoint before moving to the next encounter
 
-The shared-event and Cinderwash revisions have been playtested. This follow-up
-targets the remaining empty stretches and the difficulty of seeing both Hoard
-Breaks waves from another part of the map.
+Playtest four linked decisions before moving on.
 
-- Up to six low supply wrecks fill the largest usable gaps in the seeded layout.
-  They sit clear of spawn reservations, cover, and hazardous ground. They
-  give the party landmarks without introducing collision, rewards, or damage.
-- The Hoard Breaks ranks safe channels by their distance to living heroes.
-  For the second wave it favors heroes separated from the first channel.
-  Both paths lock at the start of the event. They still use separate permanent
-  banks and leave walkable side exits. The first wave still supports the sluice.
-- When a warning or flowing front is entirely offscreen, a flame marker points
-  toward its bank and a short readout identifies the wave. Once the lane becomes
-  visible, the in-world effect takes over. Cooling and diverted fronts have no
-  offscreen danger cue.
+1. From a distant route, look for a nearby cooled bank awakening or a wave
+   that changes where you can safely cross.
+2. Let two rivers develop, then strike a reachable brass latch. Watch the
+   new drain warning and travel, the survivor, and the latch reset.
+3. Try a latch with one river and watch for its diversion of a later wave.
+   Compare fighting near the existing river with following a dry outer lane.
+4. Compare Cinderwash alone and during a Hoard warning. A near fan and a
+   distant fan should read separately, with an actionable exit.
 
-Try **Ancient Dragon → The Hoard Breaks → Run** in Event Lab. Use **New layout**
-for another seed. In a regular fight, compare an approach near the banks with a
-retreat into the previously empty lanes. Check whether both waves are readable,
-whether the wrecks help with orientation, and whether the approach still has
-room for escape. Then decide whether a joint Hoard Breaks and Cinderwash
-follow-up is useful before selecting the next encounter.
+The next patch is Event Lab. Move **The Hoard Breaks · Ancient Dragon**
+into a dedicated **Arena event** picker and leave shared events and affixes
+under **Scenario**. Derive **Boss ability** options from the selected
+encounter's move registry and route them through normal wind-up and release.
+Use a combined Run when the selected events are compatible, and allow the move
+to be cast again without throwing away the existing arena and rivers. Once the
+lab coverage and playtest are done, decide whether the Dragon needs another
+tuning pass before choosing the next encounter.

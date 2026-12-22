@@ -1,8 +1,9 @@
-import { Graphics } from 'pixi.js';
-import { drawHoardCatch, drawHoardFront } from '../src/render/pipeline/hoardFrontVisual';
+import { Graphics, Texture } from 'pixi.js';
+import { drawHoardLava, drawHoardFront } from '../src/render/pipeline/hoardFrontVisual';
 import { expect, it } from 'vitest';
 import {
   hoardFront,
+  hoardFrontContour,
   hoardWarningEscape,
   startHoardBreaks,
   stepHoardBreaks,
@@ -36,10 +37,10 @@ it('warns before advancing, paints only live ground, then cools and warns the se
   expect(first.phase).toBe('warning');
   expect(
     world.pendingStrikes.some((s) => s.arenaMark?.terrainSurge?.material === 'cinderwash'),
-  ).toBe(false);
+  ).toBe(true);
   player.pos = wrapPos({
-    x: first.origin.x + Math.cos(first.angle) * 330,
-    y: first.origin.y + Math.sin(first.angle) * 330,
+    x: first.origin.x + Math.cos(first.angle) * first.length * 0.74,
+    y: first.origin.y + Math.sin(first.angle) * first.length * 0.74,
   });
   expect(hoardWarningEscape(world, player.pos, 14)).not.toBeNull();
   expect(world.events.some((e) => e.t === 'lairEvent' && e.name === 'The Hoard Breaks')).toBe(true);
@@ -55,32 +56,34 @@ it('warns before advancing, paints only live ground, then cools and warns the se
   const patch = event.patch;
   world.step(2, new Map());
   expect(hoardFront(event)?.phase).toBe('cooling');
-  expect(world.terrain).not.toContain(patch);
-  world.step(1, new Map());
+  expect(world.terrain).toContain(world.hoardRivers[0]?.patch ?? patch);
+  world.step(2, new Map());
   expect(hoardFront(event)).toMatchObject({ phase: 'warning', index: 1 });
-  expect(dist(first.origin, hoardFront(event)!.origin)).toBeGreaterThan(300);
+  expect(dist(first.origin, hoardFront(event)!.origin)).toBeGreaterThanOrEqual(275);
   world.step(10, new Map());
   expect(world.serialize().hoardFront).toBeUndefined();
   world.step(0.05, new Map());
   expect(world.hoardBreaks).toBeUndefined();
 });
 
-it('diverts only the first front if the party releases the sluice before the lock', () => {
-  const { world, dragon } = setup(34, true);
-  world.step(0.05, new Map());
-  const event = world.hoardBreaks!;
-  world.dragonSluice!.remaining = 0.2;
-  stepHoardBreaks(world, event, 3.1);
-  expect(hoardFront(event)?.phase).toBe('diverted');
-  expect(event.patch).toBeUndefined();
-  stepHoardBreaks(world, event, 8);
-  expect(hoardFront(event)).toMatchObject({ phase: 'molten', index: 1 });
-  expect(event.patch).toBeDefined();
+it('awakens a cooled destination on arrival and retains the channel through recovery', () => {
+  const { world, dragon } = setup();
+  const event = startHoardBreaks(world)!;
+  const destination = world.terrain.find((patch) => patch.id === event.lanes[0].bank)!;
+  destination.dragonBank = 'cool';
+  destination.kind = 'ember';
+  stepHoardBreaks(world, event, 4);
+  expect(destination.kind).toBe('ember');
+  expect(world.hoardRivers).toHaveLength(0);
+  stepHoardBreaks(world, event, 1.3);
+  expect(destination.kind).toBe('magma');
+  expect(world.hoardRivers).toHaveLength(1);
+  const river = world.hoardRivers[0];
+  stepHoardBreaks(world, event, 2);
+  expect(world.terrain).toContain(river.patch);
   dragon.hp = 0;
-  expect(stepHoardBreaks(world, event, 0.05)).toBe(false);
-  expect(event.patch).toBeUndefined();
+  expect(stepHoardBreaks(world, event, 0.1)).toBe(false);
 });
-
 it('starts only at a clear grounded recovery with space for two lanes', () => {
   const { world, dragon, player } = setup(34, true);
   dragon.hp = dragon.maxHp;
@@ -122,13 +125,13 @@ it('places both fronts across seeded mixed lairs and leaves a wide walk out from
     const event = startHoardBreaks(world);
     expect(event, `seed ${seed}`).toBeDefined();
     world.hoardBreaks = event;
-    for (const age of [0, 8]) {
+    for (const age of [0, 9]) {
       event!.age = age;
       const front = hoardFront(event!)!;
       const along = { x: Math.cos(front.angle), y: Math.sin(front.angle) };
       const center = wrapPos({
-        x: front.origin.x + along.x * 275,
-        y: front.origin.y + along.y * 275,
+        x: front.origin.x + along.x * front.length * 0.55,
+        y: front.origin.y + along.y * front.length * 0.55,
       });
       expect(hoardWarningEscape(world, center, 18)).not.toBeNull();
       const exits = [-1, 1].filter((side) => {
@@ -147,25 +150,31 @@ it('places both fronts across seeded mixed lairs and leaves a wide walk out from
   }
 });
 
-it('draws forecasting, the front, cooled ground and the separate catch trench', () => {
+it('draws textured forecasting, live lava and the cooling crust', () => {
   const { world } = setup();
   const event = startHoardBreaks(world)!;
   const g = new Graphics();
-  for (const age of [1, 4, 7.4]) {
-    event.age = age;
-    const front = hoardFront(event)!;
-    drawHoardFront(g, front, front.origin, 1, 2);
-    expect(g.context.instructions.length).toBeGreaterThan(10);
-    g.clear();
-  }
-  event.diverted = true;
-  const diverted = hoardFront(event)!;
-  drawHoardFront(g, diverted, diverted.origin, 1, 2);
+  const front = hoardFront(event)!;
+  drawHoardFront(g, front, front.origin, 1, 2, Texture.WHITE, Texture.WHITE);
+  expect(g.context.instructions.length).toBeGreaterThan(10);
+  g.clear();
+  front.phase = 'cooling';
+  drawHoardFront(g, front, front.origin, 1, 2);
   expect(g.context.instructions).toHaveLength(0);
-  const sluice = world.dragonSluice!;
-  drawHoardCatch(g, sluice, sluice.pos, 1, 5);
-  drawHoardCatch(g, sluice, sluice.pos, 1, 7.7);
-  expect(g.context.instructions.length).toBeGreaterThan(40);
+  drawHoardLava(g, front, front.contour, front.origin, 1, 2);
+  for (const cooling of [undefined, 0.65]) {
+    drawHoardLava(
+      g,
+      { ...front, cooling },
+      front.contour,
+      front.origin,
+      1,
+      2,
+      Texture.WHITE,
+      Texture.WHITE,
+    );
+  }
+  expect(g.context.instructions.length).toBeGreaterThan(30);
   g.destroy();
 });
 
@@ -186,8 +195,14 @@ it('rejects a cramped channel and keeps the Dragon grounded without suppressing 
       kind: 'rock',
       radius: 1,
       pos: wrapPos({
-        x: lane.origin.x + 275 * Math.cos(lane.angle) - side * 115 * Math.sin(lane.angle),
-        y: lane.origin.y + 275 * Math.sin(lane.angle) + side * 115 * Math.cos(lane.angle),
+        x:
+          lane.origin.x +
+          lane.length * 0.55 * Math.cos(lane.angle) -
+          side * 115 * Math.sin(lane.angle),
+        y:
+          lane.origin.y +
+          lane.length * 0.55 * Math.sin(lane.angle) +
+          side * 115 * Math.cos(lane.angle),
       }),
     });
   }
@@ -210,7 +225,7 @@ it('rejects a cramped channel and keeps the Dragon grounded without suppressing 
   expect(dragon.action.abilityId).not.toBe('takeFlight');
 });
 
-it('finds channels for separated heroes and ignores temporary magma as a source', () => {
+it('keeps warnings independent with separated heroes and ignores temporary magma as a source', () => {
   const { world, player } = setup();
   const sample = startHoardBreaks(world)!;
   const [near, far] = sample.lanes.map(({ origin, angle }) =>
@@ -221,12 +236,66 @@ it('finds channels for separated heroes and ignores temporary magma as a source'
   const event = startHoardBreaks(world)!;
   world.hoardBreaks = event;
   const duringFirst = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
-  event.age = 8;
+  event.age = 9;
   const duringSecond = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
   expect(duringFirst).toContain(true);
-  expect(duringSecond).toContain(true);
-  expect(duringFirst).not.toEqual(duringSecond);
+  expect(duringFirst.every((value, i) => !(value && duringSecond[i]))).toBe(true);
 
   world.terrain = world.terrain.map((patch) => ({ ...patch, expiresAt: 30 }));
   expect(startHoardBreaks(world)).toBeUndefined();
+});
+
+it('starts another event after the cooldown and keeps the established river', () => {
+  const { world, dragon } = setup();
+  world.step(0.05, new Map());
+  const first = world.hoardBreaks!;
+  for (let i = 0; i < 181; i++) {
+    if (!stepHoardBreaks(world, first, 0.1)) break;
+  }
+  world.hoardBreaks = undefined;
+  const river = world.hoardRivers[0];
+  expect(river).toBeDefined();
+  world.elapsed = world.hoardReadyAt - 0.2;
+  world.step(0.05, new Map());
+  expect(world.hoardBreaks).toBeUndefined();
+  world.pendingStrikes = [];
+  world.corruptionTimer = 20;
+  dragon.action.kind = 'recover';
+  dragon.action.remaining = 30;
+  world.elapsed = world.hoardReadyAt;
+  world.step(0.05, new Map());
+  expect(world.hoardBreaks).toBeDefined();
+  expect(world.hoardBreaks).not.toBe(first);
+  expect(world.hoardRivers).toContain(river);
+});
+
+it('applies one lava tick where a hot bank meets its stronger moving channel', () => {
+  const { world, dragon, player } = setup();
+  world.hoardReadyAt = Infinity;
+  world.cinderwashReadyAt = Infinity;
+  dragon.action.remaining = 30;
+  world.obstacles = [];
+  const bank = world.terrain.find((patch) => patch.dragonBank === 'hot')!;
+  const origin = bank.pos;
+  const shape = { id: bank.id, origin, angle: 0, length: 280 };
+  const river = {
+    ...bank,
+    id: world.allocId(),
+    dragonBank: undefined,
+    radius: 337,
+    damagePerTick: 19,
+    dragonFlow: { angle: 0, length: 280 },
+    contour: hoardFrontContour(shape, 280),
+  };
+  world.terrain = [
+    bank,
+    { ...river, id: world.allocId(), damagePerTick: 3, pos: { x: origin.x, y: origin.y + 600 } },
+    { ...river, id: world.allocId(), pos: { x: origin.x, y: origin.y + 400 } },
+    river,
+  ];
+  player.pos = origin;
+  player.terrainResist = 0;
+  const hp = player.hp;
+  world.step(0.51, new Map());
+  expect(hp - player.hp).toBe(19);
 });

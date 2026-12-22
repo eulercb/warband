@@ -1,7 +1,7 @@
 import { queueSplitting } from './splitting';
 import { applyImpulse } from '../combat/abilities';
 import { collectHoardDraughts, generateDragonHoard } from './dragonHoard';
-import { advanceDragonSluice, placeDragonSluice, strikeDragonProps } from './dragonSluice';
+import { placeDragonSluices, strikeDragonProps } from './dragonSluice';
 import {
   DRAGON_BREATH_SWEEP,
   DRAGON_BREATH_DURATION,
@@ -441,6 +441,10 @@ import { advanceCorruptionSurge, stepCorruption, firstCorruptionDelay } from './
 import {
   hoardReservesCorruption,
   hoardFront,
+  RIVER_COOL_TIME,
+  advanceDragonSluices,
+  type HoardRiver,
+  type HoardDrain,
   startHoardBreaks,
   stepHoardBreaks,
   type HoardBreaks,
@@ -736,9 +740,12 @@ export class World {
   corruptionCount = 0;
   dragonWaves: DragonWave[] = [];
   dragonHoard: NonNullable<Snapshot['dragonHoard']> = [];
-  dragonSluice?: Snapshot['dragonSluice'];
-  private hoardBreaksFired = false;
+  dragonSluices: NonNullable<Snapshot['dragonSluices']> = [];
+  hoardRivers: HoardRiver[] = [];
+  hoardDrain?: HoardDrain;
+  hoardReadyAt = 12;
   cinderwashReadyAt = Infinity;
+  cinderwashHit = new Set<number>();
   hoardBreaks?: HoardBreaks;
   /** The last corruption kind fired, so a beat doesn't immediately repeat. */
   lastCorruption: string | null = null;
@@ -840,8 +847,8 @@ export class World {
             : generateObstacles(init.seed, () => this.allocId(), this.terrain);
       if (!this.practice && dragonLair) {
         const avoid = [...spawns, ...this.terrain, ...this.obstacles];
-        this.dragonSluice = placeDragonSluice(this.terrain, avoid);
-        if (this.dragonSluice) avoid.push({ pos: this.dragonSluice.pos, radius: 38 });
+        this.dragonSluices = placeDragonSluices(this.terrain, avoid);
+        for (const sluice of this.dragonSluices) avoid.push({ pos: sluice.pos, radius: 38 });
         this.dragonHoard = generateDragonHoard(init.seed, avoid, () => this.allocId());
       }
       if (this.practice) this.spawnTotems();
@@ -1476,7 +1483,7 @@ export class World {
     this.updateZones(dt);
     updateCompanions(this, dt);
     this.updatePendingStrikes(dt);
-    advanceDragonSluice(this, dt);
+    advanceDragonSluices(this, dt);
     if (this.hoardBreaks && !stepHoardBreaks(this, this.hoardBreaks, dt))
       this.hoardBreaks = undefined;
     this.updateTerrain(dt);
@@ -1501,9 +1508,9 @@ export class World {
     // adds or boss buffs that resolve on subsequent ticks.
     if (this.corruptionEnabled && (!this.hoardBreaks || !hoardReservesCorruption(this.hoardBreaks)))
       stepCorruption(this, dt);
-    if (!this.hoardBreaksFired && this.monsterDef.id === 'dragon') {
+    if (!this.hoardBreaks && this.elapsed >= this.hoardReadyAt && this.monsterDef.id === 'dragon') {
       this.hoardBreaks = startHoardBreaks(this);
-      this.hoardBreaksFired = !!this.hoardBreaks;
+      if (this.hoardBreaks) this.hoardReadyAt = this.elapsed + 29;
     }
     tickCinderwash(this);
     // Hardcore kill-deadline warnings + closing-chasm escalation (items 21/24/27).
@@ -3123,6 +3130,16 @@ export class World {
           if (p.state !== 'alive') continue;
           if (isFlying(p)) continue; // item 7 — airborne over the hazard
           if (terrainOverlaps(t, p.pos, p.radius)) {
+            if (
+              t.dragonBank &&
+              this.terrain.some(
+                (other) =>
+                  other.dragonFlow &&
+                  other.damagePerTick >= t.damagePerTick &&
+                  terrainOverlaps(other, p.pos, p.radius),
+              )
+            )
+              continue;
             const dmg = t.damagePerTick * (1 - p.terrainResist);
             if (dmg > 0) damagePlayer(this, p, dmg);
           }
@@ -3872,7 +3889,7 @@ export class World {
     }
     const cinderwash = s.arenaMark?.terrainSurge?.material === 'cinderwash';
     for (const p of this.players) {
-      if (p.state !== 'alive') continue;
+      if (p.state !== 'alive' || (cinderwash && this.cinderwashHit.has(p.id))) continue;
       const mark = s.arenaMark?.kind;
       if ((mark === 'collapse' || mark === 'aftershock' || cinderwash) && isFlying(p)) continue;
       const hit = s.arenaMark
@@ -3883,6 +3900,7 @@ export class World {
           )
         : dist(p.pos, s.pos) <= s.radius + p.radius;
       if (hit) {
+        if (cinderwash) this.cinderwashHit.add(p.id);
         if (s.damage > 0) damagePlayer(this, p, s.damage);
         if ((mark === 'aftershock' || cinderwash) && !hasBuff(p, 'invuln'))
           applyImpulse(this, p, sub(p.pos, s.pos), cinderwash ? CINDERWASH_PUSH : 86);
@@ -5493,6 +5511,13 @@ export class World {
         pos: { ...t.pos },
         radius: t.radius,
         variant: t.variant,
+        dragonFlow: t.dragonFlow && {
+          ...t.dragonFlow,
+          cooling:
+            t.expiresAt == null
+              ? t.dragonFlow.cooling
+              : clamp(1 - (t.expiresAt - this.elapsed) / RIVER_COOL_TIME, 0, 1),
+        },
         lethalRadius: t.lethalRadius,
         ventFlow:
           t.vent && t.kind === 'magma'
@@ -5513,7 +5538,7 @@ export class World {
         ...(o.coverArt && { coverArt: o.coverArt }),
       })),
       dragonHoard: this.dragonHoard.map((prop) => ({ ...prop, pos: { ...prop.pos } })),
-      dragonSluice: this.dragonSluice && { ...this.dragonSluice },
+      dragonSluices: this.dragonSluices.map((sluice) => ({ ...sluice, pos: { ...sluice.pos } })),
       hoardFront: this.hoardBreaks && hoardFront(this.hoardBreaks),
       dragonWaves: this.dragonWaves
         .filter((wave) => wave.age >= 0 && wave.boss.hp > 0)
