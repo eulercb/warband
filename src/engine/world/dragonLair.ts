@@ -1,4 +1,4 @@
-import { dist, pointInSegment, wrapPos } from '../core/torus';
+import { dist, pointInSegment, sub, wrapPos } from '../core/torus';
 import { clamp } from '../core/math';
 import type { HoardFrontView, TerrainPatch, Vec2 } from '../core/types';
 import type { World } from './world';
@@ -49,6 +49,13 @@ export function hoardFrontContour(lane: Channel, length: number): Vec2[] {
   ];
 }
 
+function distanceToChannel(lane: Channel, pos: Vec2): number {
+  const offset = sub(pos, lane.origin);
+  const axis = point(lane, 1);
+  const projection = clamp(offset.x * axis.x + offset.y * axis.y, 0, lane.length);
+  return Math.hypot(offset.x - axis.x * projection, offset.y - axis.y * projection);
+}
+
 export function startHoardBreaks(world: World): HoardBreaks | undefined {
   const dragon = world.bosses[0];
   if (dragon?.monsterId !== 'dragon' || dragon.hp <= 0 || dragon.hp > dragon.maxHp * 0.6)
@@ -61,14 +68,10 @@ export function startHoardBreaks(world: World): HoardBreaks | undefined {
     return undefined;
   const heroes = world.players.filter((player) => player.state === 'alive');
   if (!heroes.length) return undefined;
-  const banks = world.terrain
-    .filter((patch) => patch.kind === 'magma' && patch.contour)
-    .sort(
-      (a, b) =>
-        Math.min(...heroes.map((h) => dist(h.pos, a.pos))) -
-        Math.min(...heroes.map((h) => dist(h.pos, b.pos))),
-    );
-  const lanes: Channel[] = [];
+  const banks = world.terrain.filter(
+    (patch) => patch.kind === 'magma' && patch.contour && patch.expiresAt == null,
+  );
+  const candidates: Channel[] = [];
   for (const bank of banks) {
     for (let i = 0; i < 12; i++) {
       const angle = (bank.variant ?? bank.id) * 2.399963 + (i * Math.PI) / 6;
@@ -76,7 +79,6 @@ export function startHoardBreaks(world: World): HoardBreaks | undefined {
         x: bank.pos.x + Math.cos(angle) * 36,
         y: bank.pos.y + Math.sin(angle) * 36,
       });
-      if (lanes.some((lane) => dist(lane.origin, origin) < 300)) continue;
       const lane = { id: bank.id, origin, angle, length: 438 };
       const offset = point(lane, lane.length);
       const end = wrapPos({ x: origin.x + offset.x, y: origin.y + offset.y });
@@ -99,13 +101,28 @@ export function startHoardBreaks(world: World): HoardBreaks | undefined {
         }),
       );
       if (!openSide) continue;
-      lanes.push(lane);
-      break;
+      candidates.push(lane);
     }
   }
-  if (lanes.length < 2) return undefined;
-  world.events.push({ t: 'lairEvent', name: 'The Hoard Breaks', pos: { ...lanes[0].origin } });
-  return { age: 0, lanes: [lanes[0], lanes[1]], diverted: false };
+  const canPair = (a: Channel, b: Channel) => a.id !== b.id && dist(a.origin, b.origin) >= 300;
+  const ranked = (positions: Vec2[]) =>
+    candidates
+      .map((lane) => ({
+        lane,
+        distance: Math.min(...positions.map((pos) => distanceToChannel(lane, pos))),
+      }))
+      .sort((a, b) => a.distance - b.distance);
+  const positions = heroes.map((hero) => hero.pos);
+  const first = ranked(positions).find(({ lane }) =>
+    candidates.some((other) => canPair(lane, other)),
+  )?.lane;
+  if (!first) return undefined;
+  const remote = positions.filter((pos) => distanceToChannel(first, pos) > 180);
+  const second = ranked(remote.length ? remote : positions).find(({ lane }) =>
+    canPair(first, lane),
+  )!.lane;
+  world.events.push({ t: 'lairEvent', name: 'The Hoard Breaks', pos: { ...first.origin } });
+  return { age: 0, lanes: [first, second], diverted: false };
 }
 
 export function hoardFront(event: HoardBreaks): HoardFrontView | undefined {

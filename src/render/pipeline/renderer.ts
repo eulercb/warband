@@ -173,6 +173,16 @@ export class Renderer {
   private readonly fx: Fx;
   private readonly balloons: Balloons;
   private readonly edgeLayer = new Graphics();
+  private readonly hoardCue = new Text({
+    text: '',
+    style: {
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: 14,
+      fontWeight: 'bold',
+      fill: 0xffce96,
+      stroke: { color: 0x25151a, width: 5 },
+    },
+  });
   private readonly transitionLayer = new Graphics();
   private separated = false;
   private readonly sprites: SpriteLayer;
@@ -264,7 +274,9 @@ export class Renderer {
       this.balloons.container, // ability speech balloons, above everything
     );
 
-    app.stage.addChild(this.edgeLayer, this.transitionLayer);
+    this.hoardCue.anchor.set(0.5, 0);
+    this.hoardCue.visible = false;
+    app.stage.addChild(this.edgeLayer, this.hoardCue, this.transitionLayer);
     this.camera.fit(app.screen.width, app.screen.height);
   }
 
@@ -1404,12 +1416,19 @@ export class Renderer {
   private drawEdgeIndicators(state: RenderState, combat: boolean): void {
     const g = this.edgeLayer;
     g.clear();
+    this.hoardCue.visible = false;
     if (!combat) return;
     const { x: width, y: height } = this.camera.viewSize;
     const insetX = Math.min(26, width * 0.12);
     const insetY = Math.min(64, height * 0.16);
     const bottomInset = width < 640 ? Math.min(120, height * 0.24) : insetY;
-    const markers = [
+    const markers: {
+      pos: Vec2;
+      color: number;
+      boss?: boolean;
+      downed?: boolean;
+      lava?: boolean;
+    }[] = [
       ...state.bosses
         .filter((b) => b.hp > 0)
         .map((b) => ({ pos: b.pos, color: 0xffa261, boss: true, downed: false })),
@@ -1422,6 +1441,28 @@ export class Renderer {
           downed: p.state === 'downed',
         })),
     ];
+    const front = state.hoardFront;
+    if (front?.phase === 'warning' || front?.phase === 'molten') {
+      let offscreen = true;
+      this.drawTiled(front.origin, front.length + 90, (origin) => {
+        const contour = front.contour.map(({ x, y }) => ({
+          x: origin.x + x * this.camera.scale,
+          y: origin.y + y * this.camera.scale,
+        }));
+        offscreen &&=
+          contour.every((p) => p.x < 0) ||
+          contour.every((p) => p.x > width) ||
+          contour.every((p) => p.y < 0) ||
+          contour.every((p) => p.y > height);
+      });
+      if (offscreen) {
+        markers.unshift({ pos: front.origin, color: 0xffb278, lava: true });
+        this.hoardCue.text = `The Hoard Breaks · Wave ${front.index + 1}/2`;
+        this.hoardCue.style.fontSize = Math.min(width < 500 ? 15 : 19, 13 * arenaTextScale());
+        this.hoardCue.position.set(width / 2, Math.min(100, height * 0.19));
+        this.hoardCue.visible = true;
+      }
+    }
     const occupied: Vec2[] = [];
     for (const marker of markers) {
       const point = this.camera.worldToScreen(marker.pos);
@@ -1448,7 +1489,15 @@ export class Renderer {
         .fill({ color: 0x131624, alpha: 0.92 })
         .stroke({ width: 2, color: marker.color });
       g.poly([tip(angle, 17), tip(angle - 0.54, 10), tip(angle + 0.54, 10)]).fill(marker.color);
-      if (marker.boss) g.poly([x, y - 6, x + 5, y, x, y + 6, x - 5, y]).fill(marker.color);
+      if (marker.lava) {
+        g.moveTo(x - 4, y + 5)
+          .quadraticCurveTo(x - 8, y + 1, x - 1, y - 5)
+          .quadraticCurveTo(x - 1, y + 1, x + 2, y - 1)
+          .lineTo(x + 3, y - 7)
+          .quadraticCurveTo(x + 10, y + 2, x + 4, y + 5)
+          .closePath()
+          .fill(marker.color);
+      } else if (marker.boss) g.poly([x, y - 6, x + 5, y, x, y + 6, x - 5, y]).fill(marker.color);
       else if (marker.downed) {
         g.rect(x - 5, y - 1.5, 10, 3).fill(marker.color);
         g.rect(x - 1.5, y - 5, 3, 10).fill(marker.color);

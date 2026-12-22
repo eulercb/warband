@@ -313,12 +313,25 @@ Brimstone, and Abyss concepts for their respective Hard-tier bosses.
 
 ## Dragon lair checkpoint before moving to the next encounter
 
-Playtest the shared-event renovations first. In the previous playtest,
-parties positioned far from the magma banks could miss both Hoard Breaks
-surges. Several stretches of lair floor also felt empty even after the hoard
-and sluice additions. Reassess both observations before closing out the
-Dragon. Check whether the revised shared events make those stretches matter
-during a fight. If space still feels unused, compare encounter-wide surge
-cues and route-changing set pieces with adding more existing props. This
-checkpoint does not authorize changing the lair layout during the shared
-event pass.
+The shared-event and Cinderwash revisions have been playtested. This follow-up
+targets the remaining empty stretches and the difficulty of seeing both Hoard
+Breaks waves from another part of the map.
+
+- Up to six low supply wrecks fill the largest usable gaps in the seeded layout.
+  They sit clear of spawn reservations, cover, and hazardous ground. They
+  give the party landmarks without introducing collision, rewards, or damage.
+- The Hoard Breaks ranks safe channels by their distance to living heroes.
+  For the second wave it favors heroes separated from the first channel.
+  Both paths lock at the start of the event. They still use separate permanent
+  banks and leave walkable side exits. The first wave still supports the sluice.
+- When a warning or flowing front is entirely offscreen, a flame marker points
+  toward its bank and a short readout identifies the wave. Once the lane becomes
+  visible, the in-world effect takes over. Cooling and diverted fronts have no
+  offscreen danger cue.
+
+Try **Ancient Dragon → The Hoard Breaks → Run** in Event Lab. Use **New layout**
+for another seed. In a regular fight, compare an approach near the banks with a
+retreat into the previously empty lanes. Check whether both waves are readable,
+whether the wrecks help with orientation, and whether the approach still has
+room for escape. Then decide whether a joint Hoard Breaks and Cinderwash
+follow-up is useful before selecting the next encounter.

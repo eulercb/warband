@@ -209,3 +209,24 @@ it('rejects a cramped channel and keeps the Dragon grounded without suppressing 
   expect(dragon.action.kind).toBe('windup');
   expect(dragon.action.abilityId).not.toBe('takeFlight');
 });
+
+it('finds channels for separated heroes and ignores temporary magma as a source', () => {
+  const { world, player } = setup();
+  const sample = startHoardBreaks(world)!;
+  const [near, far] = sample.lanes.map(({ origin, angle }) =>
+    wrapPos({ x: origin.x + Math.cos(angle) * 290, y: origin.y + Math.sin(angle) * 290 }),
+  );
+  player.pos = near;
+  world.players.push({ ...player, id: -1, pos: far });
+  const event = startHoardBreaks(world)!;
+  world.hoardBreaks = event;
+  const duringFirst = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
+  event.age = 8;
+  const duringSecond = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
+  expect(duringFirst).toContain(true);
+  expect(duringSecond).toContain(true);
+  expect(duringFirst).not.toEqual(duringSecond);
+
+  world.terrain = world.terrain.map((patch) => ({ ...patch, expiresAt: 30 }));
+  expect(startHoardBreaks(world)).toBeUndefined();
+});

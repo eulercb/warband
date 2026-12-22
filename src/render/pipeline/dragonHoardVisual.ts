@@ -25,6 +25,46 @@ export function drawDragonHoard(
       .poly(n.flatMap((v, i) => (i % 2 ? [] : [point(v, n[i + 1]).x, point(v, n[i + 1]).y])))
       .fill(shade);
 
+  if (prop.kind === 'wreck') {
+    // Scorched supply cart. Keep it low so it reads as traversable wreckage.
+    const shadow = point(0, 0);
+    g.ellipse(shadow.x, shadow.y, 59 * scale, 25 * scale).fill({ color: 0x24171c, alpha: 0.52 });
+    for (let i = 0; i < 17; i++) {
+      const x = (grain(prop.variant, i) - 0.5) * 134;
+      const y = (grain(prop.variant, i + 27) - 0.5) * 86;
+      const ash = point(x, y);
+      g.ellipse(ash.x, ash.y, (2 + grain(prop.variant, i + 59) * 6) * scale, 2.3 * scale).fill({
+        color: 0xa78168,
+        alpha: 0.28,
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = i * 10 - 30;
+      const edge = grain(prop.variant, i + 36) * 14;
+      color([x, -18, x + 8, -22 + edge, x + 11, 12, x + 4, 18, x - 2, 9], 0x3c2422);
+      color([x + 2, -15, x + 6, -17 + edge, x + 8, 11, x + 4, 13], i % 2 ? 0x8a563b : 0x734733);
+    }
+    color([-37, -14, 36, -18, 35, -13, -38, -9], 0xbd7850);
+    color([-34, 6, 28, 4, 26, 9, -34, 11], 0x4c2e27);
+    const hub = point(42, 12);
+    const wheel = Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2;
+      return point(42 + Math.cos(a) * 18, 12 + Math.sin(a) * 15);
+    });
+    g.poly(wheel)
+      .fill(0x482927)
+      .stroke({ color: 0xa37158, width: 3 * scale });
+    for (const rim of wheel.filter((_, index) => index % 2 === 0)) {
+      g.moveTo(hub.x, hub.y)
+        .lineTo(rim.x, rim.y)
+        .stroke({ color: 0x96715a, width: 2 * scale });
+    }
+    g.circle(hub.x, hub.y, 3 * scale).fill(0xcd9a70);
+    const buckle = point(-42, 13);
+    g.ellipse(buckle.x, buckle.y, 5 * scale, 3 * scale).fill(0xc7a168);
+    return;
+  }
+
   if (prop.kind === 'vault') {
     // Worn roost foundation and staggered inlays, with wide breaches in the masonry.
     color([-68, -32, -38, -53, 26, -52, 64, -32, 71, 17, 46, 49, -32, 47, -68, 22], 0x211921);
