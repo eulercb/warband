@@ -25,7 +25,7 @@ import { CINDERWASH_INTERVAL, CINDERWASH_PUSH, tickCinderwash } from './cinderwa
 import { coverClearance, coverEntry, ejectCover, segmentHitsCover } from './coverGeometry';
 import { mobileReleaseTime } from '../content/rangerRelease';
 import { advanceDoorPassages, type DoorPassage } from '../combat/dimensionDoor';
-import { isPhased } from '../combat/defense';
+import { isPhased, isSteadfast } from '../combat/defense';
 import { weaponStyle, weaponWindup } from '../content/weaponTiming';
 import { advanceMeleeSequences, type MeleeSequence } from '../combat/abilities';
 import { visitRhapsodyRallies } from '../combat/support';
@@ -1510,7 +1510,7 @@ export class World {
       stepCorruption(this, dt);
     if (!this.hoardBreaks && this.elapsed >= this.hoardReadyAt && this.monsterDef.id === 'dragon') {
       this.hoardBreaks = startHoardBreaks(this);
-      if (this.hoardBreaks) this.hoardReadyAt = this.elapsed + 29;
+      if (this.hoardBreaks) this.hoardReadyAt = this.elapsed + 34;
     }
     tickCinderwash(this);
     // Hardcore kill-deadline warnings + closing-chasm escalation (items 21/24/27).
@@ -3120,6 +3120,24 @@ export class World {
       }
     }
 
+    const currents = this.terrain.filter((patch) => patch.dragonFlow && patch.kind === 'magma');
+    if (currents.length) {
+      for (const p of this.players) {
+        if (p.state !== 'alive' || p.shove || p.glide || isFlying(p) || isSteadfast(p)) continue;
+        const flow = currents.find((patch) => terrainOverlaps(patch, p.pos, p.radius))?.dragonFlow;
+        if (flow) p.pos = vadd(p.pos, fromAngle(flow.angle, 24 * dt));
+      }
+      for (const add of this.adds) {
+        if (add.hp <= 0 || add.shove || isFlying(add) || isSteadfast(add)) continue;
+        const flow = currents.find((patch) =>
+          terrainOverlaps(patch, add.pos, add.radius),
+        )?.dragonFlow;
+        if (!flow) continue;
+        const to = vadd(add.pos, fromAngle(flow.angle, 18 * dt));
+        add.pos = clipBoundDestination(this, add, walkAroundBulwarks(this, add, to, dt));
+      }
+    }
+
     // Damage: per patch, on the shared ground-tick cadence (scaled by resist).
     for (const t of this.terrain) {
       if (t.damagePerTick <= 0) continue;
@@ -4299,6 +4317,18 @@ export class World {
     if (ab.shape === 'line' && action.targetPos)
       action.chargeOffset = sub(action.targetPos, boss.pos);
     return action;
+  }
+
+  /** Stage a chosen cast in Event Lab through the same wind-up and release as boss AI. */
+  stageLabBossAbility(id: string): boolean {
+    const boss = this.boss;
+    const target = this.players.find((player) => player.state === 'alive');
+    const ability = abilityById(this.monsterDef, id);
+    if (!boss || boss.hp <= 0 || !target || !ability || hasBuff(boss, 'stun')) return false;
+    if (boss.action.kind !== 'idle' && boss.action.kind !== 'recover') return false;
+    if (id === 'takeFlight' && this.hoardBreaks) return false;
+    this.startBossAbility(boss, this.monsterDef, ability, target);
+    return true;
   }
 
   private startBossAbility(

@@ -79,9 +79,9 @@ owns state, break and reward claims, including simultaneous actions.
 
 The Dragon can rupture two channels during a clear grounded recovery once it
 is at or below 60% health and at least 12 seconds into the fight. After a
-successful start it can recur on the next clear recovery 29 seconds or more
-later. Each wave warns for 3 seconds, advances for 2.2 seconds, then either
-settles into a river or cools over the remainder of its 9-second beat. Local
+successful start it can recur on the next clear recovery 34 seconds or more
+later. Each wave warns for 3 seconds, advances for 3.4 seconds, then either
+settles into a river or cools over the remainder of its 11.5-second beat. Local
 warnings, bot detours and molten contact use the same channel geometry.
 
 The seeded lair targets 3–4 hot banks and 2–3 cool banks, with dry space at
@@ -108,7 +108,10 @@ incandescent pieces that darken and scatter. A lasting river keeps its current.
 Cinderwash warns with ash drawn inward before a separate outward hot-air burst.
 
 Flowing ground deals 19 base terrain damage per half-second tick. Established
-rivers deal 9. The crust is safe once it begins cooling. Moving lava advects
+rivers deal 9. The hot current carries grounded heroes 24 units per second and summons
+18 units per second. Bosses, flight and Steadfast are exempt. An existing
+shove or hero glide takes priority. The crust is safe once it begins
+cooling and erodes over 4 seconds. Moving lava advects
 over a textured crust, and the nonpersistent flow darkens and fades instead
 of blinking out. The offscreen flame remains tied to the active Hoard wave.
 
@@ -330,12 +333,9 @@ Playtest four linked decisions before moving on.
    distant fan should read separately, with an actionable exit.
 
 The [production gates](BOSS_AND_ENCOUNTER_REVAMP.md#production-gates-from-the-dragon-pilot)
-capture what to carry into the next arena. The remaining shared Event Lab work
-belongs at the start of the next batch. Move **The Hoard Breaks · Ancient Dragon**
-into a dedicated **Arena event** picker and leave shared events and affixes
-under **Scenario**. Derive **Boss ability** options from the selected
-encounter's move registry and route them through normal wind-up and release.
-Use a combined Run when the selected events are compatible, and allow the move
-to be cast again without throwing away the existing arena and rivers. Once the
-lab coverage and playtest are done, decide whether the Dragon needs another
-tuning pass before choosing the next encounter.
+capture what to carry into the next arena. Event Lab now exposes **The Hoard
+Breaks · Ancient Dragon** under **Arena event** and uses the selected boss's
+registered moves in **Boss ability**. **Run** stages the selected overlap.
+**Cast** tests the selected move again with the current banks, rivers and
+party positions. After this playtest, begin the next encounter with its boss
+rig and presentation.

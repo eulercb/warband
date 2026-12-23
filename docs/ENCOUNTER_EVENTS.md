@@ -36,18 +36,20 @@ fight whose boss moves become familiar over time. Riftshard Rain is the player-f
 
 ## Force an event for playtesting
 
-Open **Event Lab** from the camp sidebar. Choose a boss and its arena under
-**Encounter**, choose a shared event or affix under **Scenario**, and press
-**Run**. Click the **Event Lab** header to collapse the controls while you
-play. Switching encounters starts a fresh fight on the same seed and keeps
-your scenario selection. **Reset** replays the layout and **New layout**
-advances the seed. Use the independent **Terrain surge** picker to sample
-any named boss terrain alongside a **Scenario**. **None** runs just the
-terrain. **Arena terrain** uses the ordinary layout for the selected boss.
-**Run** starts a fresh seeded sample and advances its pulse pattern. **Reset**
-restarts the pattern. With **Ancient Dragon** selected, **The Hoard Breaks**
-stages the normal recovery trigger on the seeded layout. Any explicitly
-selected terrain sample is added to the existing banks for this scenario.
+Open **Event Lab** from the camp sidebar and select an **Encounter**.
+**Scenario** lists shared events and affixes. **Arena event** lists mechanics
+of the current encounter, such as **The Hoard Breaks · Ancient Dragon**.
+**Terrain surge** can add a named terrain sample to the same run. Choose a
+registered move under **Boss ability**, then use **Run** to stage the
+combination on a fresh seeded layout. The selected move waits for the boss to
+be available. **Cast** uses the selected move on the current layout and keeps
+the existing arena state. The boss uses its normal wind-up and release.
+
+Click **Event Lab** to collapse the panel. **Reset** replays the seed and
+**New layout** advances it. **Arena terrain** uses the base layout. An explicit
+terrain sample preserves the native banks when paired with The Hoard Breaks.
+Changing the encounter clears the arena event and ability selections. The
+`?eventLab=hoard` preset still opens the Dragon's arena event.
 
 Normal movement, damage, terrain, and event logic apply. For **Molten** the boss
 follows you so you can see the trail. **Volatile** runs one of the selected
@@ -107,7 +109,7 @@ Residual terrain can remain during a later roll. A live run keeps its normal wei
   Corruption beat to within 4 seconds. Later beats follow the accelerated
   Hardcore scheduler.
 - **The Hoard Breaks.** The Dragon can start the event in a clear grounded
-  recovery after 12 seconds, at or below 60% health, and again at least 29
+  recovery after 12 seconds, at or below 60% health, and again at least 34
   seconds after the last start. Two warned waves can awaken cool banks. A
   bank-to-bank finish leaves a lasting river, up to two. Other paths cool
   and fade. Strike a brass sluice latch to drain one river or divert a later

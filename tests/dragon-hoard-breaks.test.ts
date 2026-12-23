@@ -1,7 +1,9 @@
+import { applyBuff, makeBuff } from '../src/engine/combat/combat';
 import { Graphics, Texture } from 'pixi.js';
 import { drawHoardLava, drawHoardFront } from '../src/render/pipeline/hoardFrontVisual';
 import { expect, it } from 'vitest';
 import {
+  HOARD_BEAT,
   hoardFront,
   hoardFrontContour,
   hoardWarningEscape,
@@ -10,6 +12,7 @@ import {
 } from '../src/engine/world/dragonLair';
 import { World } from '../src/engine/world/world';
 import { dist, wrapPos } from '../src/engine/core/torus';
+import type { TerrainPatch } from '../src/engine/core/types';
 import { terrainOverlaps } from '../src/engine/world/terrain';
 
 function setup(seed = 34, mixed = false) {
@@ -51,16 +54,16 @@ it('warns before advancing, paints only live ground, then cools and warns the se
   expect(hoardFront(event)?.phase).toBe('molten');
   expect(terrainOverlaps(event.patch!, player.pos, player.radius)).toBe(false);
   expect(player.hp).toBe(hp);
-  for (let i = 0; i < 43; i++) world.step(0.05, new Map());
+  for (let i = 0; i < 64; i++) world.step(0.05, new Map());
   expect(player.hp).toBeLessThan(hp);
   const patch = event.patch;
   world.step(2, new Map());
   expect(hoardFront(event)?.phase).toBe('cooling');
   expect(world.terrain).toContain(world.hoardRivers[0]?.patch ?? patch);
-  world.step(2, new Map());
+  world.step(4, new Map());
   expect(hoardFront(event)).toMatchObject({ phase: 'warning', index: 1 });
   expect(dist(first.origin, hoardFront(event)!.origin)).toBeGreaterThanOrEqual(275);
-  world.step(10, new Map());
+  world.step(12, new Map());
   expect(world.serialize().hoardFront).toBeUndefined();
   world.step(0.05, new Map());
   expect(world.hoardBreaks).toBeUndefined();
@@ -75,7 +78,7 @@ it('awakens a cooled destination on arrival and retains the channel through reco
   stepHoardBreaks(world, event, 4);
   expect(destination.kind).toBe('ember');
   expect(world.hoardRivers).toHaveLength(0);
-  stepHoardBreaks(world, event, 1.3);
+  stepHoardBreaks(world, event, 2.5);
   expect(destination.kind).toBe('magma');
   expect(world.hoardRivers).toHaveLength(1);
   const river = world.hoardRivers[0];
@@ -125,7 +128,7 @@ it('places both fronts across seeded mixed lairs and leaves a wide walk out from
     const event = startHoardBreaks(world);
     expect(event, `seed ${seed}`).toBeDefined();
     world.hoardBreaks = event;
-    for (const age of [0, 9]) {
+    for (const age of [0, HOARD_BEAT]) {
       event!.age = age;
       const front = hoardFront(event!)!;
       const along = { x: Math.cos(front.angle), y: Math.sin(front.angle) };
@@ -236,7 +239,7 @@ it('keeps warnings independent with separated heroes and ignores temporary magma
   const event = startHoardBreaks(world)!;
   world.hoardBreaks = event;
   const duringFirst = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
-  event.age = 9;
+  event.age = HOARD_BEAT;
   const duringSecond = [near, far].map((pos) => Boolean(hoardWarningEscape(world, pos, 18)));
   expect(duringFirst).toContain(true);
   expect(duringFirst.every((value, i) => !(value && duringSecond[i]))).toBe(true);
@@ -249,7 +252,7 @@ it('starts another event after the cooldown and keeps the established river', ()
   const { world, dragon } = setup();
   world.step(0.05, new Map());
   const first = world.hoardBreaks!;
-  for (let i = 0; i < 181; i++) {
+  for (let i = 0; i < 231; i++) {
     if (!stepHoardBreaks(world, first, 0.1)) break;
   }
   world.hoardBreaks = undefined;
@@ -313,7 +316,7 @@ it('reaches a distant landmark before the transient channel becomes harmless', (
   stepHoardBreaks(world, event, 4);
   expect(event.patch?.dragonFlow?.rising).toBe(true);
   expect(terrainOverlaps(event.patch!, destination, 0)).toBe(false);
-  stepHoardBreaks(world, event, 1.3);
+  stepHoardBreaks(world, event, 2.5);
   expect(event.patch?.dragonFlow).toMatchObject({ rising: false, length: 760 });
   expect(terrainOverlaps(event.patch!, { ...destination, x: destination.x - 0.1 }, 1)).toBe(true);
   expect(event.patch!.damagePerTick).toBeGreaterThan(0);
@@ -367,4 +370,85 @@ it('keeps a fixed scale current as the head advances and freezes it into crust',
   drawHoardFront(g, { ...front, spill: true }, front.origin, 1, 2, Texture.WHITE);
   expect(g.context.instructions.length).toBeGreaterThan(10);
   g.destroy();
+});
+
+it('carries grounded heroes and summons downstream while leaving the boss, flight and Steadfast in place', () => {
+  const { world, dragon, player } = setup();
+  world.cinderwashReadyAt = Infinity;
+  world.hoardReadyAt = Infinity;
+  world.obstacles = [];
+  dragon.decisionTimer = 99;
+  dragon.moveSpeed = 0;
+  dragon.action.remaining = 30;
+  dragon.pos = { x: 940, y: 550 };
+  player.pos = { x: 635, y: 530 };
+  world.spawnAddWave({ x: 775, y: 568 }, 1, { minR: 0, maxR: 0, speedMult: 0 });
+  const add = world.adds[0];
+  const lane = { id: -5, origin: { x: 535, y: 550 }, angle: 0, length: 550 };
+  const patch: TerrainPatch = {
+    ...world.terrain[0],
+    id: lane.id,
+    kind: 'magma',
+    damagePerTick: 0,
+    pos: lane.origin,
+    radius: 610,
+    dragonFlow: { angle: 0, length: 550 },
+    contour: hoardFrontContour(lane, 550),
+  };
+  world.terrain = [patch];
+  world.step(0.25, new Map());
+  expect(player.pos.x).toBeCloseTo(641);
+  expect(add.pos.x).toBeCloseTo(779.5);
+  expect(dragon.pos.x).toBe(940);
+  expect(player.shove).toBeFalsy();
+
+  applyBuff(player, makeBuff('flight', 1, 2, 'test'));
+  applyBuff(add, makeBuff('steadfast', 1, 2, 'test'));
+  world.step(0.25, new Map());
+  expect(player.pos.x).toBeCloseTo(641);
+  expect(add.pos.x).toBeCloseTo(779.5);
+
+  player.buffs = [];
+  add.buffs = [];
+  patch.kind = 'ember';
+  world.step(0.25, new Map());
+  expect(player.pos.x).toBeCloseTo(641);
+  expect(add.pos.x).toBeCloseTo(779.5);
+});
+
+it('stages registered boss moves and replays them through normal execution', () => {
+  const { world, dragon, player } = setup();
+  world.hoardReadyAt = Infinity;
+  world.cinderwashReadyAt = Infinity;
+  world.terrain = [];
+  dragon.decisionTimer = 99;
+  expect(world.stageLabBossAbility('unknown')).toBe(false);
+  expect(world.stageLabBossAbility('fireball')).toBe(true);
+  const first = dragon.action.targetPos;
+  expect(dragon.action.kind).toBe('windup');
+  expect(world.stageLabBossAbility('wingGust')).toBe(false);
+  world.step(dragon.action.remaining + 0.01, new Map());
+  expect(world.pendingStrikes.some((strike) => strike.dragonFireball)).toBe(true);
+  player.pos = { x: player.pos.x + 30, y: player.pos.y - 30 };
+  expect(world.stageLabBossAbility('fireball')).toBe(true);
+  expect(dragon.action.targetPos).not.toEqual(first);
+  dragon.action.kind = 'recover';
+  world.hoardBreaks = {
+    age: 0,
+    lanes: [
+      { id: 1, origin: { x: 0, y: 0 }, angle: 0, length: 345 },
+      { id: 2, origin: { x: 600, y: 500 }, angle: 0, length: 345 },
+    ],
+  };
+  expect(world.stageLabBossAbility('takeFlight')).toBe(false);
+  applyBuff(dragon, makeBuff('stun', 1, 2, 'test'));
+  expect(world.stageLabBossAbility('wingGust')).toBe(false);
+  dragon.buffs = [];
+  player.state = 'downed';
+  expect(world.stageLabBossAbility('wingGust')).toBe(false);
+  player.state = 'alive';
+  dragon.hp = 0;
+  expect(world.stageLabBossAbility('wingGust')).toBe(false);
+  world.boss = null;
+  expect(world.stageLabBossAbility('wingGust')).toBe(false);
 });
