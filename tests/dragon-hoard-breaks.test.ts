@@ -299,3 +299,72 @@ it('applies one lava tick where a hot bank meets its stronger moving channel', (
   world.step(0.51, new Map());
   expect(hp - player.hp).toBe(19);
 });
+
+it('reaches a distant landmark before the transient channel becomes harmless', () => {
+  const { world } = setup();
+  const event = startHoardBreaks(world)!;
+  const lane = event.lanes[0];
+  lane.origin = { x: 1700, y: 460 };
+  lane.angle = 0;
+  lane.length = 760;
+  lane.bank = undefined;
+  world.terrain = [];
+  const destination = wrapPos({ x: 2460, y: 460 });
+  stepHoardBreaks(world, event, 4);
+  expect(event.patch?.dragonFlow?.rising).toBe(true);
+  expect(terrainOverlaps(event.patch!, destination, 0)).toBe(false);
+  stepHoardBreaks(world, event, 1.3);
+  expect(event.patch?.dragonFlow).toMatchObject({ rising: false, length: 760 });
+  expect(terrainOverlaps(event.patch!, { ...destination, x: destination.x - 0.1 }, 1)).toBe(true);
+  expect(event.patch!.damagePerTick).toBeGreaterThan(0);
+  stepHoardBreaks(world, event, 1.3);
+  expect(event.patch?.dragonFlow?.cooling).toBeGreaterThan(0);
+  expect(event.patch?.damagePerTick).toBe(0);
+});
+
+it('keeps a fixed scale current as the head advances and freezes it into crust', () => {
+  const { world } = setup();
+  const event = startHoardBreaks(world)!;
+  const front = hoardFront(event)!;
+  const draw = (length: number, time: number, cooling?: number) => {
+    const g = new Graphics();
+    drawHoardLava(
+      g,
+      { ...front, length, cooling, rising: cooling == null, spillLength: 345 },
+      hoardFrontContour(event.lanes[0], length),
+      front.origin,
+      1,
+      time,
+      Texture.WHITE,
+      Texture.WHITE,
+    );
+    const prepared = g.context.instructions;
+    g.destroy();
+    return prepared;
+  };
+  const first = draw(135, 5);
+  const longer = draw(310, 5);
+  const moving = draw(135, 5.3);
+  // Fixed-size texture scale is independent of the footprint; its translation changes with time.
+  const matrix = (calls: typeof first) => {
+    for (const call of calls) {
+      if (call.action === 'fill' && call.data.style.textureSpace === 'global')
+        return call.data.style.matrix;
+    }
+    throw new Error('Missing world-space current');
+  };
+  expect(matrix(first)).toEqual(matrix(longer));
+  expect(matrix(first)).not.toEqual(matrix(moving));
+  const rockState = (time: number) =>
+    draw(310, time, 0.42).map(
+      (call) => call.action === 'fill' && [call.data.style, call.data.path.instructions],
+    );
+  expect(rockState(5)).toEqual(rockState(7));
+  expect(draw(310, 7, 0.98).length).toBeLessThan(draw(310, 7, 0.42).length);
+  const g = new Graphics();
+  drawHoardLava(g, { ...front, cooling: 0.1, spillLength: 345 }, front.contour, front.origin, 1, 2);
+  drawHoardLava(g, { ...front, cooling: 0.9 }, front.contour, front.origin, 1, 2, Texture.WHITE);
+  drawHoardFront(g, { ...front, spill: true }, front.origin, 1, 2, Texture.WHITE);
+  expect(g.context.instructions.length).toBeGreaterThan(10);
+  g.destroy();
+});

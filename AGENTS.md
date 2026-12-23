@@ -437,3 +437,9 @@ When revamping an encounter, review the creatures that its shared
 reinforcement event brings in. Match their names, bodies, movement and
 entrances to the lead encounter. Apply the same review per boss when
 revamping the Splitting affix so the spawn fits the boss that summons it.
+
+Use the production gates in `docs/BOSS_AND_ENCOUNTER_REVAMP.md` when opening
+each encounter slice and before its playtest handoff. In particular, inspect
+committed destinations, separated-player decisions, and aging hazards in
+motion. Prefer authored material motion to texture rescaling as a footprint
+advances. Preserve the distinction between forecast, contact and spent art.

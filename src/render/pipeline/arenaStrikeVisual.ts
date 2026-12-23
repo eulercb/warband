@@ -21,11 +21,65 @@ const SURGE_SURFACES = {
   bloodmire: { deep: 0x5b142b, length: 0.89, width: 0.47, rate: 0.8, spin: 0.36, lift: 5 },
   brimstone: { deep: 0x703018, length: 0.73, width: 0.84, rate: 1.18, spin: 0.08, lift: 47 },
   abyss: { deep: 0x1b102b, length: 0.76, width: 0.57, rate: 0.94, spin: 0.72, lift: 8 },
-  cinderwash: { deep: 0x6f3930, length: 1.17, width: 0.82, rate: 1.02, spin: 0.15, lift: 28 },
 } as const satisfies Record<
-  TerrainSurgeMaterial,
+  Exclude<TerrainSurgeMaterial, 'cinderwash'>,
   { deep: number; length: number; width: number; rate: number; spin: number; lift: number }
 >;
+
+function drawCinderwash(
+  g: Graphics,
+  points: Vec2[],
+  at: Vec2,
+  scale: number,
+  progress: number,
+  impact: boolean,
+  texture?: Texture,
+): void {
+  const surge = 1 - (1 - progress) ** 3;
+  const flash = Math.max(0, 1 - progress * 2.8);
+  const remaining = 1 - progress;
+  g.poly(points).fill({
+    color: impact ? 0xff8247 : 0x554346,
+    alpha: impact ? 0.55 * flash + 0.12 * remaining : 0.16 + progress * 0.1,
+  });
+  for (let i = 1; i < points.length; i++) {
+    const ray = points[i];
+    const dx = ray.x - at.x;
+    const dy = ray.y - at.y;
+    const variation = (i * 0.618034) % 1;
+    const drift = (variation + progress * 1.18) % 1;
+    const travel = impact ? (0.89 + variation * 0.11) * surge : 0.84 - drift * 0.71;
+    const lift = impact ? surge * (19 + variation * 26) : (4 + drift * 11) * progress;
+    const x = at.x + dx * travel;
+    const y = at.y + dy * travel - lift * scale;
+    const width = (impact ? 54 + 76 * surge : 21 + drift * 22) * scale;
+    if (texture) {
+      const angle = Math.atan2(dy, dx);
+      g.save()
+        .setTransform(Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), x, y)
+        .rect(-width / 2, -width * 0.29, width, width * 0.58)
+        .fill({
+          texture,
+          color: impact ? (flash > 0 ? 0xffe5b0 : 0xbb8372) : 0x888087,
+          alpha: impact
+            ? remaining ** 1.55 * (0.74 + flash * 0.25)
+            : Math.sin(drift * Math.PI) * 0.57,
+        })
+        .restore();
+    }
+    const grain = Math.sin(variation * Math.PI);
+    g.ellipse(x, y + scale * (impact ? 2 : 5), (1.5 + grain * 2.8) * scale, 1.5 * scale).fill({
+      color: impact ? 0xffd598 : 0xa29a97,
+      alpha: impact ? remaining * grain : 0.44 * Math.sin(drift * Math.PI),
+    });
+  }
+  if (impact && flash > 0) {
+    g.ellipse(at.x, at.y, (15 + 14 * surge) * scale, (7 + 8 * surge) * scale).fill({
+      color: 0xfff2c4,
+      alpha: flash * 0.9,
+    });
+  }
+}
 
 function drawTerrainSurge(
   g: Graphics,
@@ -38,6 +92,10 @@ function drawTerrainSurge(
   art: ArenaStrikeArt,
 ): void {
   const { material } = surge;
+  if (material === 'cinderwash') {
+    drawCinderwash(g, points, at, scale, progress, stage === 'impact', art['surge-cinderwash']);
+    return;
+  }
   const style = SURGE_SURFACES[material];
   const idle = stage === 'idle';
   const impact = stage === 'impact';
@@ -61,14 +119,7 @@ function drawTerrainSurge(
       const angle = Math.atan2(edge.y - at.y, edge.x - at.x);
       const lead = 0.65 + 0.35 * Math.cos(angle - angleOfFlow);
       const wave = (progress * style.rate + i * 0.618034) % 1;
-      const reachFraction =
-        material === 'cinderwash'
-          ? impact
-            ? 0.27 + 0.6 * progress + wave * 0.07
-            : 0.15 + wave * 0.72
-          : impact
-            ? 0.9 - 0.76 * progress - wave * 0.12
-            : 0.94 - wave * 0.79;
+      const reachFraction = impact ? 0.9 - 0.76 * progress - wave * 0.12 : 0.94 - wave * 0.79;
       const yaw = style.spin * wave * (0.5 + lead);
       const dx = edge.x - at.x;
       const dy = edge.y - at.y;

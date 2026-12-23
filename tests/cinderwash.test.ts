@@ -67,6 +67,14 @@ it('warns a bank fan, pushes a caught hero outward, and spares the dry back', ()
     'surge-cinderwash': Texture.WHITE,
   });
   expect(graphics.getLocalBounds().minX).toBeGreaterThan(450);
+  const hit = graphics.context.instructions.length;
+  graphics.clear();
+  drawArenaStrike(graphics, strike.arenaMark!, at, 0.75, 0.8, 'impact');
+  expect(graphics.context.instructions.length).toBeLessThan(hit);
+  drawArenaStrike(graphics, strike.arenaMark!, at, 0.75, 0.12, 'impact', {
+    'surge-cinderwash': Texture.WHITE,
+  });
+  expect(graphics.context.instructions.length).toBeGreaterThan(hit);
 });
 
 it('waits for a nearby hero and ignores a temporary lava spill', () => {

@@ -3,6 +3,13 @@ import type { HoardFrontView, TerrainView, Vec2 } from '../../engine/core/types'
 
 type Flow = NonNullable<TerrainView['dragonFlow']>;
 
+function currentMatrix(texture: Texture, at: Vec2, angle: number, scale: number, shift: number) {
+  return new Matrix()
+    .scale((174 * scale) / texture.source.width, (93 * scale) / texture.source.height)
+    .rotate(angle)
+    .translate(at.x + Math.cos(angle) * shift * scale, at.y + Math.sin(angle) * shift * scale);
+}
+
 export function drawHoardLava(
   g: Graphics,
   flow: Flow,
@@ -11,57 +18,138 @@ export function drawHoardLava(
   scale: number,
   time: number,
   crust?: Texture,
-  heat?: Texture,
+  current?: Texture,
   warning = 0,
 ) {
-  const cool = flow.cooling ?? 0;
-  const fade = (1 - cool) * (1 - cool);
-  const hot = 1 - cool;
-  const points = contour.map(({ x, y }) => ({ x: at.x + x * scale, y: at.y + y * scale }));
-  const intensity = warning ? 0.26 + warning * 0.28 : 0.88;
-  g.poly(points).fill({ color: 0x3e2528, alpha: intensity * fade });
   const dx = Math.cos(flow.angle);
   const dy = Math.sin(flow.angle);
-  if (crust) {
-    const bed = new Matrix();
-    bed.scale(1.65, 1.4).rotate(flow.angle).translate(-0.3, -0.16);
-    g.poly(points).fill({
-      texture: crust,
-      matrix: bed,
-      color: hot > 0.55 ? 0xd88e6a : 0x846064,
-      alpha: intensity * fade,
+  const point = (along: number, side: number, lift = 0) => ({
+    x: at.x + (dx * along - dy * side) * scale,
+    y: at.y + (dy * along + dx * side - lift) * scale,
+  });
+  const polygon = contour.map(({ x, y }) => ({ x: at.x + x * scale, y: at.y + y * scale }));
+  const width = Math.hypot(contour[0].x, contour[0].y) / 0.61;
+  const cool = flow.cooling ?? 0;
+  const erosion = Math.max(0, (cool - 0.28) / 0.72);
+  const liquid = flow.cooling == null && !warning;
+  if (flow.spillLength != null) {
+    const end = point(flow.spillLength, 0);
+    g.ellipse(end.x, end.y, 25 * scale, 14 * scale).fill({
+      color: 0x352120,
+      alpha: 0.8 * (1 - erosion),
     });
+    if (crust)
+      g.ellipse(end.x, end.y, 24 * scale, 13 * scale).fill({
+        texture: crust,
+        color: 0xca714c,
+        alpha: 0.8 * (1 - erosion),
+      });
   }
-  if (heat) {
-    // Composite advancing patches of hot material over dark crust. Each patch
-    // fades completely before recycling, including during a long-lived river.
-    const spans = Math.min(22, Math.ceil(flow.length / 32) + 4);
-    for (let i = 0; i < spans; i++) {
-      const phase = (time * (0.37 + (i % 4) * 0.022) + i * 0.618) % 1;
-      const along = (0.08 + phase * 0.86) * flow.length;
-      const side = Math.sin(i * 3.973) * 27;
-      const x = at.x + (dx * along - dy * side) * scale;
-      const y = at.y + (dy * along + dx * side) * scale;
-      const width = Math.min(flow.length * 0.25, 45 + (i % 4) * 13) * scale;
-      const height = width * 0.54;
-      g.rect(x - width / 2, y - height / 2, width, height).fill({
-        texture: heat,
-        color: 0xff7a34,
-        alpha: Math.sin(phase * Math.PI) ** 2 * intensity * fade * hot,
+
+  if (warning || liquid) {
+    g.poly(polygon).fill({
+      color: warning ? 0x381f1c : 0x9e361d,
+      alpha: warning ? 0.24 + 0.25 * warning : 0.96,
+    });
+    if (current)
+      g.poly(polygon).fill({
+        texture: current,
+        textureSpace: 'global',
+        matrix: currentMatrix(current, at, flow.angle, scale, (time * (warning ? 34 : 152)) % 174),
+        color: warning ? 0x7d4f47 : 0xffffff,
+        alpha: warning ? 0.32 + warning * 0.18 : 1,
+      });
+
+    // Crosswise rolls appear just behind the advancing head; the settled
+    // channel keeps moving internally but has no wave crest.
+    if (flow.rising) {
+      const tip = point(flow.length - 4, 0);
+      const prior = point(Math.max(0, flow.length - 24), 0);
+      const size = width * scale * Math.min(1, flow.length / 38);
+      g.save().setTransform(dx, dy, -dy, dx, tip.x, tip.y);
+      g.ellipse(-7 * scale, 0, 10 * scale, size * 0.55).fill({ color: 0xffad3a, alpha: 0.84 });
+      g.ellipse(-4 * scale, 0, 4 * scale, size * 0.41).fill({ color: 0xffe2a2, alpha: 0.95 });
+      g.restore();
+      g.ellipse(prior.x, prior.y - 6 * scale, 13 * scale, 5 * scale).fill({
+        color: 0xffd575,
+        alpha: 0.38,
+      });
+      const rise = Math.min(1, flow.length / 50);
+      const mouth = point(9, 0);
+      g.ellipse(mouth.x, mouth.y - 9 * scale * rise, 13 * scale, (4 + 7 * rise) * scale).fill({
+        color: 0xff9f47,
+        alpha: 0.66 * rise,
       });
     }
   }
-  // Rising cinders read as activity rather than a moving outline.
-  for (let i = 0; i < 18; i++) {
-    const phase = (time * 0.72 + i * 0.618) % 1;
-    const along = ((i * 0.381) % 1) * flow.length;
-    const side = Math.sin(i * 2.4) * Math.min(30, flow.length * 0.3);
-    const x = at.x + (dx * (along + phase * 10) - dy * side) * scale;
-    const y = at.y + (dy * along + dx * side - phase * (warning ? 15 : 28)) * scale;
-    g.ellipse(x, y, (1 + (i % 3) * 0.48) * scale, (1 + phase) * scale).fill({
-      color: warning ? 0xffce91 : 0xffae58,
-      alpha: Math.sin(phase * Math.PI) ** 2 * fade * intensity,
-    });
+
+  if (!warning && !liquid && cool < 0.72) {
+    const bedAlpha = 0.8 * (1 - cool / 0.72) ** 2;
+    g.poly(polygon).fill({ color: 0x482529, alpha: bedAlpha });
+    if (current)
+      g.poly(polygon).fill({
+        texture: current,
+        textureSpace: 'global',
+        matrix: currentMatrix(current, at, flow.angle, scale, 0),
+        color: 0xa15d50,
+        alpha: bedAlpha,
+      });
+  }
+
+  const pieces = Math.min(31, 2 + Math.floor(flow.length / 22));
+  for (let i = 0; i < pieces; i++) {
+    const variant = (i * 0.618034) % 1;
+    const fraction = (i + 0.5) / pieces;
+    const motion = (fraction + (time * 110) / Math.max(38, flow.length)) % 1;
+    const part = liquid ? motion : fraction;
+    const footing = point(flow.length * part, Math.sin(i * 4.1) * width * (liquid ? 0.46 : 0.68));
+    if (!warning && !liquid) {
+      const integrity = Math.max(0, 1 - erosion / (0.2 + 0.79 * variant));
+      if (integrity <= 0) continue;
+      const r =
+        Math.min(32, flow.length / 5) * scale * (0.65 + 0.36 * variant) * (0.48 + integrity * 0.52);
+      const { x, y } = footing;
+      const rock = [
+        { x: x - r, y: y + 2 * scale },
+        { x: x - r * 0.55, y: y - r * 0.47 },
+        { x: x + r * 0.48, y: y - r * 0.54 },
+        { x: x + r, y: y + r * 0.21 },
+        { x: x + r * 0.42, y: y + r * 0.57 },
+        { x: x - r * 0.64, y: y + r * 0.48 },
+      ];
+      const ember = Math.max(0, 1 - cool * 1.46 - variant * 0.18);
+      g.poly(rock).fill({ color: 0x71524e, alpha: integrity * 0.97 });
+      if (crust)
+        g.poly(rock).fill({
+          texture: crust,
+          color: ember > 0.34 ? 0xffa071 : 0x997a78,
+          alpha: integrity * 0.94,
+        });
+      g.ellipse(x - r * 0.1, y + r * 0.18, r * 0.56, Math.max(0.8, r * 0.09)).fill({
+        color: 0xf88234,
+        alpha: ember * integrity * 0.9,
+      });
+      const ash = point(
+        flow.length * part + erosion * 12,
+        Math.sin(i * 4.1) * width * 0.46,
+        erosion * 18,
+      );
+      g.ellipse(ash.x, ash.y, 3 * scale * integrity, 1.6 * scale).fill({
+        color: 0x9f8378,
+        alpha: erosion * integrity * 0.8,
+      });
+      continue;
+    }
+
+    const pulse = (time * (warning ? 0.68 : 1.23) + variant) % 1;
+    const lift = (4 + pulse * (warning ? 15 : 34)) * scale;
+    const opacity = Math.sin(pulse * Math.PI) ** 2 * (liquid ? Math.sin(motion * Math.PI) : 0.65);
+    g.ellipse(
+      footing.x,
+      footing.y - lift,
+      (1.6 + variant * 1.7) * scale,
+      (1 + variant) * scale,
+    ).fill({ color: warning ? 0xe6b18d : 0xffc572, alpha: opacity });
   }
 }
 
@@ -72,8 +160,21 @@ export function drawHoardFront(
   scale: number,
   time: number,
   crust?: Texture,
-  heat?: Texture,
+  current?: Texture,
 ) {
   if (front.phase !== 'warning') return;
-  drawHoardLava(g, front, front.contour, at, scale, time, crust, heat, 0.05 + front.age / 3);
+  drawHoardLava(
+    g,
+    {
+      ...front,
+      spillLength: front.spill ? front.length : undefined,
+    },
+    front.contour,
+    at,
+    scale,
+    time,
+    crust,
+    current,
+    0.05 + front.age / 3,
+  );
 }

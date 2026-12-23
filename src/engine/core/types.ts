@@ -1372,7 +1372,14 @@ export type TerrainKind =
 
 export interface TerrainPatch {
   dragonBank?: 'hot' | 'cool';
-  dragonFlow?: { angle: number; length: number; cooling?: number; warning?: number };
+  dragonFlow?: {
+    angle: number;
+    length: number;
+    cooling?: number;
+    warning?: number;
+    rising?: boolean;
+    spillLength?: number;
+  };
   expiresAt?: number;
   vent?: { hotUntil: number; radius: number; contour: Vec2[] };
   /** Vertical radius divided by the horizontal radius. Omitted for circles. */
@@ -2201,6 +2208,7 @@ export interface HoardFrontView {
   length: number;
   index: 0 | 1;
   phase: 'warning' | 'molten' | 'cooling';
+  spill?: boolean;
   age: number;
   contour: Vec2[];
 }
