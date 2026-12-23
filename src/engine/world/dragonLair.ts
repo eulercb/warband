@@ -21,6 +21,7 @@ interface Channel {
   length: number;
   bank?: number;
   drain?: DragonSluice;
+  spill?: boolean;
 }
 
 export interface HoardBreaks {
@@ -178,7 +179,7 @@ function makeCandidates(world: World): Channel[] {
     // A dry spill is the fallback when all named endpoints are blocked.
     for (let i = 0; i < 12; i++) {
       const angle = (source.variant ?? source.id) * 2.399963 + (i * Math.PI) / 6;
-      const lane = { id: source.id, origin: source.pos, angle, length: 345 };
+      const lane = { id: source.id, origin: source.pos, angle, length: 345, spill: true };
       if (safeChannel(world, lane)) candidates.push(lane);
     }
   }
@@ -219,11 +220,7 @@ export function startHoardBreaks(world: World): HoardBreaks | undefined {
         distance:
           Math.min(...positions.map((pos) => distanceToChannel(lane, pos))) +
           random.range(0, 48) -
-          (lane.bank != null
-            ? riverBias
-            : world.dragonHoard.some((prop) => dist(prop.pos, alongChannel(lane, lane.length)) < 10)
-              ? 42
-              : 0),
+          (lane.bank != null ? riverBias : lane.spill ? -950 : 42),
       }))
       .sort((a, b) => a.distance - b.distance);
   const positions = heroes.map((hero) => hero.pos);
@@ -272,6 +269,7 @@ export function hoardFront(event: HoardBreaks): HoardFrontView | undefined {
     age,
     length,
     contour: hoardFrontContour(lane, length),
+    spill: lane.spill,
   };
 }
 
@@ -293,7 +291,13 @@ function newFlow(world: World, lane: Channel): TerrainPatch {
 function updateFlow(patch: TerrainPatch, lane: Channel, length: number, cooling?: number) {
   patch.radius = length + WIDTH;
   patch.contour = hoardFrontContour(lane, length);
-  patch.dragonFlow = { angle: lane.angle, length, cooling };
+  patch.dragonFlow = {
+    angle: lane.angle,
+    length,
+    cooling,
+    rising: length < lane.length,
+    spillLength: lane.spill ? lane.length : undefined,
+  };
   if (cooling != null) {
     patch.kind = 'ember';
     patch.damagePerTick = 0;

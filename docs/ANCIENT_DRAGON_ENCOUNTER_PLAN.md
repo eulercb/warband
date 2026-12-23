@@ -88,7 +88,7 @@ The seeded lair targets 3–4 hot banks and 2–3 cool banks, with dry space at
 spawns, around cover, and on at least one side of the tested channels. A cool
 source wakes when the wave starts flowing. A cool destination wakes upon
 arrival. The waves can reach another bank, a hoard foundation or wreck, or an
-open stretch if the landmarks are blocked. The river cap is two. Only a
+marked overflow fissure if safe landmark routes are unavailable. The river cap is two. Only a
 bank-to-bank connection can stay as a river. Banks that started cool settle
 back down when no river or current wave feeds them.
 
@@ -101,6 +101,11 @@ The two gates share one diversion or reservation at a time. A used gate
 recharges for 33 seconds. A reservation expires after 35 seconds if unused.
 The first established river is protected against full drainage, so the
 interaction can lower the pressure while retaining a lasting route decision.
+
+Moving lava uses a seamless world-scale current, a bright advancing crest
+and a source rise. At a dead end the current stops and crust breaks into
+incandescent pieces that darken and scatter. A lasting river keeps its current.
+Cinderwash warns with ash drawn inward before a separate outward hot-air burst.
 
 Flowing ground deals 19 base terrain damage per half-second tick. Established
 rivers deal 9. The crust is safe once it begins cooling. Moving lava advects
@@ -324,7 +329,9 @@ Playtest four linked decisions before moving on.
 4. Compare Cinderwash alone and during a Hoard warning. A near fan and a
    distant fan should read separately, with an actionable exit.
 
-The next patch is Event Lab. Move **The Hoard Breaks · Ancient Dragon**
+The [production gates](BOSS_AND_ENCOUNTER_REVAMP.md#production-gates-from-the-dragon-pilot)
+capture what to carry into the next arena. The remaining shared Event Lab work
+belongs at the start of the next batch. Move **The Hoard Breaks · Ancient Dragon**
 into a dedicated **Arena event** picker and leave shared events and affixes
 under **Scenario**. Derive **Boss ability** options from the selected
 encounter's move registry and route them through normal wind-up and release.

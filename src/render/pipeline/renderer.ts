@@ -129,6 +129,7 @@ const ARENA_ART = [
   'death-fog',
   'basalt-floor',
   'molten-crust',
+  'dragon-current',
   'rift-crystal',
   'rift-scour',
   'rift-tear',
@@ -1343,7 +1344,7 @@ export class Renderer {
             this.camera.scale,
             timeSec,
             this.arenaArt['molten-crust'],
-            this.arenaArt['surge-cinderwash'],
+            this.arenaArt['dragon-current'],
             t.dragonFlow.warning,
           );
           return;
@@ -1410,7 +1411,7 @@ export class Renderer {
           this.camera.scale,
           timeSec,
           this.arenaArt['molten-crust'],
-          this.arenaArt['surge-cinderwash'],
+          this.arenaArt['dragon-current'],
         ),
       );
     }

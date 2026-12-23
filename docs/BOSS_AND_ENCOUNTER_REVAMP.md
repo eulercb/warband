@@ -10,12 +10,11 @@ bosses, summons and encounter rules as parts of the same fight.
    to phase transitions. Identify encounters that repeat a decision with
    different numbers and encounters where attack overlap makes decisions
    unreadable. Include arena terrain, cover, summons, flight and party size.
-2. **Prototype one existing encounter.** Ancient Dragon is a candidate for
-   testing flight, breath angles, knockback and re-entry. Keep its current
-   version as a comparison. Test tells and safe routes with melee and ranged
-   kits, solo and co-op, on desktop and phone. Then consider new mechanics
-   such as changing routes between phases or coordinating roles to open a
-   recovery window, based on where the prototype lacks decisions.
+2. **Use the Ancient Dragon pilot as a reference.** It exercised flight, breath
+   angles, knockback, re-entry and seeded terrain interaction. In future
+   encounters, test tells and escape routes with melee and ranged kits, solo
+   and co-op, at desktop and phone sizes. Add phase or route mechanics where
+   the existing fight leaves an opportunity for a distinct decision.
 3. **Check encounter combinations.** Replay a seeded multi-boss fight with
    affixes or corruption. Evaluate concurrent tells, overlapping hazards,
    available escape paths and what players can reasonably read and act on.
@@ -70,3 +69,42 @@ route, and enough space to recover between attacks. The
 [authored crypt pilot](VISUAL_REVAMP.md#authored-lich-crypt) is the first test
 of this approach. Pair future destructible cover and other terrain
 interactions with the attacks that trigger them.
+
+### Production gates from the Dragon pilot
+
+Use the [Dragon encounter plan](ANCIENT_DRAGON_ENCOUNTER_PLAN.md) as the
+worked example. Carry forward its design checks. Give each encounter its own
+fantasy, interactions, and difficulty budget.
+
+1. **Define the fight before polishing it.** List the boss's existing kit,
+   phases, summons, cover needs, affixes, and shared events. Describe what a
+   solo hero and a split party should choose differently through the fight.
+   Fit the lead arena and its signature surge to the boss's tier.
+2. **Build routes and reasons to use them.** Seed the layout around readable
+   entrances, open crossings, safe fallback lanes, memorable landmarks, and at
+   least one interaction with a concrete combat payoff. Check several seeds,
+   the room edges, the wrap seam, and a mixed encounter. A remote hero should
+   have a meaningful decision during an encounter-wide event. A directional
+   marker supports that decision when the hazard is offscreen.
+3. **Ship the sequence together.** Verify the actor's silhouette and anchors,
+   then inspect warning, release, travel, arrival, any persistence, and recovery.
+   Use the same committed origin, destination, and footprint for gameplay,
+   bot avoidance, and visual timing. At contact, the visible head or impact
+   should match the hit. Distinguish a live effect from its warning and spent
+   state by material, movement, and silhouette. Keep repeated texture scale
+   stable as effects change size.
+4. **Test decisions as well as assets.** Stage each important phase and one
+   plausible overlap in Event Lab. Watch the real sequence at desktop and
+   phone scale. Test grouped and separated parties, safe crossings, and the
+   full lifetime of an interaction. For temporary hazards, verify both the
+   moment damage ends and the visual settling that communicates safety.
+5. **Close the encounter with a short review.** Record accepted results and
+   remaining decisions in the encounter notes. Carry only meaningful open
+   issues into the next batch. Revisit roster-wide tuning after the encounters
+   stabilize.
+
+The Dragon pilot demonstrated these gates with seeded lair landmarks,
+grounded and airborne attacks, offscreen wave cues, reusable sluices, and a
+moving-to-settled-to-cooled terrain sequence. Future encounters can offer
+different kinds of interactivity, such as protecting a refuge or interrupting
+an arena mechanism, when those choices fit the boss.
