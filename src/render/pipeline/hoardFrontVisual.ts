@@ -55,7 +55,7 @@ export function drawHoardLava(
       g.poly(polygon).fill({
         texture: current,
         textureSpace: 'global',
-        matrix: currentMatrix(current, at, flow.angle, scale, (time * (warning ? 34 : 152)) % 174),
+        matrix: currentMatrix(current, at, flow.angle, scale, (time * (warning ? 34 : 112)) % 174),
         color: warning ? 0x7d4f47 : 0xffffff,
         alpha: warning ? 0.32 + warning * 0.18 : 1,
       });
@@ -100,7 +100,7 @@ export function drawHoardLava(
   for (let i = 0; i < pieces; i++) {
     const variant = (i * 0.618034) % 1;
     const fraction = (i + 0.5) / pieces;
-    const motion = (fraction + (time * 110) / Math.max(38, flow.length)) % 1;
+    const motion = (fraction + (time * 88) / Math.max(38, flow.length)) % 1;
     const part = liquid ? motion : fraction;
     const footing = point(flow.length * part, Math.sin(i * 4.1) * width * (liquid ? 0.46 : 0.68));
     if (!warning && !liquid) {

@@ -86,19 +86,26 @@ fantasy, interactions, and difficulty budget.
    the room edges, the wrap seam, and a mixed encounter. A remote hero should
    have a meaningful decision during an encounter-wide event. A directional
    marker supports that decision when the hazard is offscreen.
-3. **Ship the sequence together.** Verify the actor's silhouette and anchors,
+3. **Redesign the boss rig and presentation first.** Establish the boss
+   silhouette, hit geometry, anchors, locomotion, turns and baseline poses at
+   combat zoom. Validate the rig in motion before reworking the current
+   abilities. Use the existing move set to check how the new body telegraphs,
+   delivers and recovers before introducing new boss moves. Plan the arena
+   and encounter interactions alongside that work so their layout and meaning
+   support the boss, its abilities and the party's escape routes.
+4. **Ship the sequence together.** Verify the actor's silhouette and anchors,
    then inspect warning, release, travel, arrival, any persistence, and recovery.
    Use the same committed origin, destination, and footprint for gameplay,
    bot avoidance, and visual timing. At contact, the visible head or impact
    should match the hit. Distinguish a live effect from its warning and spent
    state by material, movement, and silhouette. Keep repeated texture scale
    stable as effects change size.
-4. **Test decisions as well as assets.** Stage each important phase and one
+5. **Test decisions as well as assets.** Stage each important phase and one
    plausible overlap in Event Lab. Watch the real sequence at desktop and
    phone scale. Test grouped and separated parties, safe crossings, and the
    full lifetime of an interaction. For temporary hazards, verify both the
    moment damage ends and the visual settling that communicates safety.
-5. **Close the encounter with a short review.** Record accepted results and
+6. **Close the encounter with a short review.** Record accepted results and
    remaining decisions in the encounter notes. Carry only meaningful open
    issues into the next batch. Revisit roster-wide tuning after the encounters
    stabilize.

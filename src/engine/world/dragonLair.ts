@@ -5,12 +5,12 @@ import type { World } from './world';
 import { terrainEscape, terrainOverlaps } from './terrain';
 
 export const SLUICE_RECHARGE = 33;
-export const RIVER_COOL_TIME = 2.7;
+export const RIVER_COOL_TIME = 4;
 
 const WARNING = 3;
-const ARRIVAL = 5.2;
-const HOT_END = 6.3;
-const BEAT = 9;
+export const HOARD_ARRIVAL = 6.4;
+const HOT_END = 7.5;
+export const HOARD_BEAT = 11.5;
 const WIDTH = 57;
 const MAX_RIVERS = 2;
 
@@ -251,14 +251,14 @@ export function startHoardBreaks(world: World): HoardBreaks | undefined {
 }
 
 export function hoardFront(event: HoardBreaks): HoardFrontView | undefined {
-  if (event.age >= 2 * BEAT) return undefined;
-  const index = Number(event.age >= BEAT) as 0 | 1;
+  if (event.age >= 2 * HOARD_BEAT) return undefined;
+  const index = Number(event.age >= HOARD_BEAT) as 0 | 1;
   const lane = event.lanes[index];
-  const age = event.age - index * BEAT;
+  const age = event.age - index * HOARD_BEAT;
   const phase = age < WARNING ? 'warning' : age < HOT_END ? 'molten' : 'cooling';
   const length =
     phase === 'molten'
-      ? lane.length * clamp((age - WARNING) / (ARRIVAL - WARNING), 0.02, 1)
+      ? lane.length * clamp((age - WARNING) / (HOARD_ARRIVAL - WARNING), 0.02, 1)
       : lane.length;
   return {
     id: lane.id,
@@ -326,7 +326,7 @@ export function stepHoardBreaks(world: World, event: HoardBreaks, dt: number): b
   const previous = event.age;
   event.age += dt;
   const alive = world.bosses[0].hp > 0;
-  if (previous < BEAT && event.age >= BEAT) {
+  if (previous < HOARD_BEAT && event.age >= HOARD_BEAT) {
     removePatch(world, event.patch);
     event.patch = undefined;
     event.lanes[1] = armChannel(world, event.lanes[1]);
@@ -340,14 +340,14 @@ export function stepHoardBreaks(world: World, event: HoardBreaks, dt: number): b
   }
   const lane = event.lanes[view.index];
   if (view.phase !== 'warning') {
-    const reached = view.age >= ARRIVAL;
+    const reached = view.age >= HOARD_ARRIVAL;
     if (event.released !== view.index) {
       event.patch ??= newFlow(world, lane);
       const establishesRiver =
         reached && lane.bank != null && world.hoardRivers.length < MAX_RIVERS;
       const cooling =
         view.phase === 'cooling' && !establishesRiver
-          ? (view.age - HOT_END) / (BEAT - HOT_END)
+          ? (view.age - HOT_END) / (HOARD_BEAT - HOT_END)
           : undefined;
       updateFlow(event.patch, lane, view.length, cooling);
       if (establishesRiver) {
@@ -359,8 +359,11 @@ export function stepHoardBreaks(world: World, event: HoardBreaks, dt: number): b
     }
     syncBanks(world, view.phase === 'molten' ? lane : undefined, reached);
   } else syncBanks(world);
-  if (event.age >= 2 * BEAT - 2)
-    world.bosses[0].decisionTimer = Math.max(world.bosses[0].decisionTimer, 2 * BEAT - event.age);
+  if (event.age >= 2 * HOARD_BEAT - 2)
+    world.bosses[0].decisionTimer = Math.max(
+      world.bosses[0].decisionTimer,
+      2 * HOARD_BEAT - event.age,
+    );
   return true;
 }
 
@@ -414,7 +417,8 @@ export function advanceDragonSluices(world: World, dt: number): void {
     return;
   }
   if (drain.age < HOT_END && world.bosses[0].hp > 0) {
-    const length = drain.lane.length * clamp((drain.age - WARNING) / (ARRIVAL - WARNING), 0.02, 1);
+    const length =
+      drain.lane.length * clamp((drain.age - WARNING) / (HOARD_ARRIVAL - WARNING), 0.02, 1);
     drain.patch.kind = 'magma';
     drain.patch.damagePerTick = 19 * world.bossDamageScalar();
     drain.patch.slowMult = 0.82;
@@ -455,6 +459,6 @@ export function hoardWarningEscape(world: World, pos: Vec2, margin: number): Vec
 }
 
 export function hoardReservesCorruption(event: HoardBreaks): boolean {
-  const age = event.age % BEAT;
+  const age = event.age % HOARD_BEAT;
   return age < 3.6;
 }

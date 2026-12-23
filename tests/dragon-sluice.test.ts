@@ -60,7 +60,7 @@ it('drains one of two established rivers per latch, recharges, then arms for the
     world.boss!.action.kind = 'recover';
     const event = startHoardBreaks(world);
     if (!event) continue;
-    for (let i = 0; i < 180; i++) stepHoardBreaks(world, event, 0.1);
+    for (let i = 0; i < 230; i++) stepHoardBreaks(world, event, 0.1);
     if (world.hoardRivers.length < 2) continue;
     strikeDragonProps(world, world.players[0].id, () => true);
     if (world.hoardDrain) {

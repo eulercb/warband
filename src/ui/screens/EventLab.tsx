@@ -40,8 +40,15 @@ type LabCorruption = Extract<
   CorruptionKind,
   'collapsingArena' | 'telegraphRain' | 'ventEruption' | 'addSwarm' | 'enrageSurge' | 'healingRift'
 >;
-type LabScenario = LabCorruption | LabAffix | 'hoardBreaks';
-type LabSelection = { scenario?: LabScenario; terrain?: TerrainSurgeMaterial };
+type LabScenario = LabCorruption | LabAffix;
+const ARENA_EVENTS = [{ id: 'hoardBreaks', boss: 'dragon', name: 'The Hoard Breaks' }] as const;
+type LabArenaEvent = (typeof ARENA_EVENTS)[number]['id'];
+type LabSelection = {
+  scenario?: LabScenario;
+  arenaEvent?: LabArenaEvent;
+  terrain?: TerrainSurgeMaterial;
+  move?: string;
+};
 const TERRAIN_LABELS: Record<TerrainSurgeMaterial, string> = {
   tide: 'Tide · Kraken',
   bloodmire: 'Bloodmire · Vampire Lord',
@@ -70,7 +77,6 @@ const PRESETS = new Map<string, LabScenario>([
   ['swarm', 'addSwarm'],
   ['surge', 'enrageSurge'],
   ['heal', 'healingRift'],
-  ['hoard', 'hoardBreaks'],
   ...LAB_AFFIXES.map((affix): [string, LabAffix] => [affix, affix]),
 ]);
 
@@ -120,15 +126,20 @@ export default function EventLab() {
   const initialTerrain = isLabTerrain(requested) ? requested : undefined;
   const preset = PRESETS.get(requested);
   const initialBoss = BOSSES.find(({ id }) => id === params.get('boss'))?.id ?? 'dragon';
-  const initialScenario = preset === 'hoardBreaks' && initialBoss !== 'dragon' ? undefined : preset;
-  const action = useRef<LabSelection | 'reset' | 'reseed' | null>(
-    initialTerrain || initialScenario
-      ? { terrain: initialTerrain, scenario: initialScenario }
+  const initialArenaEvent =
+    requested === 'hoard' && initialBoss === 'dragon' ? 'hoardBreaks' : undefined;
+  const action = useRef<LabSelection | { cast: string } | 'reset' | 'reseed' | null>(
+    initialTerrain || preset || initialArenaEvent
+      ? { terrain: initialTerrain, scenario: preset, arenaEvent: initialArenaEvent }
       : null,
   );
   const seed = useRef(INITIAL_SEED);
   const [bossId, setBossId] = useState<MonsterId>(initialBoss);
-  const [selectedEvent, setSelectedEvent] = useState<LabScenario | ''>(initialScenario ?? '');
+  const [selectedEvent, setSelectedEvent] = useState<LabScenario | ''>(preset ?? '');
+  const [selectedArenaEvent, setSelectedArenaEvent] = useState<LabArenaEvent | ''>(
+    initialArenaEvent ?? '',
+  );
+  const [selectedMove, setSelectedMove] = useState('');
   const [selectedTerrain, setSelectedTerrain] = useState<TerrainSurgeMaterial | ''>(
     initialTerrain ?? '',
   );
@@ -171,6 +182,7 @@ export default function EventLab() {
     };
     let world = makeWorld();
     let terrainPulse = 0;
+    let queuedMove: string | undefined;
     hudSet({ classId: localClass });
     void Renderer.create(container, world.arena)
       .then((view) => {
@@ -188,11 +200,25 @@ export default function EventLab() {
           last = time;
           const queued = action.current;
           action.current = null;
+          const events = [];
+          const castMove = (id: string) => {
+            const first = world.events.length;
+            if (!world.stageLabBossAbility(id)) return false;
+            events.push(...world.events.slice(first));
+            setStatus(
+              `Casting ${world.monsterDef.abilities.find((move) => move.id === id)?.name ?? id}`,
+            );
+            return true;
+          };
           if (queued === 'reset' || queued === 'reseed') {
+            queuedMove = undefined;
             if (queued === 'reseed') seed.current++;
             world = makeWorld();
             terrainPulse = 0;
             setStatus(`Arena seed ${seed.current}. Ready.`);
+          } else if (queued && 'cast' in queued) {
+            queuedMove = undefined;
+            if (!castMove(queued.cast)) setStatus('The boss cannot cast this move right now.');
           } else if (queued) {
             const scenario = queued.scenario;
             const affix = scenario && isLabAffix(scenario) ? scenario : undefined;
@@ -200,6 +226,8 @@ export default function EventLab() {
             const hero = world.players[0];
             const boss = world.boss!;
             const labels: string[] = [];
+            const hoard = queued.arenaEvent === 'hoardBreaks';
+            queuedMove = queued.move;
             if (queued.terrain) {
               const pos = { x: hero.pos.x + 134, y: hero.pos.y - 82 };
               const patch = makeSurgeLabPatch(queued.terrain, world.allocId(), pos);
@@ -208,10 +236,17 @@ export default function EventLab() {
               patch.surgeCount = terrainPulse++;
               if (queued.terrain === 'cinderwash') patch.dragonBank = 'hot';
               world.terrain =
-                scenario === 'hoardBreaks' || queued.terrain === 'cinderwash'
-                  ? [...world.terrain, patch]
-                  : [patch];
+                hoard || queued.terrain === 'cinderwash' ? [...world.terrain, patch] : [patch];
               labels.push(TERRAIN_LABELS[queued.terrain]);
+            }
+            if (hoard) {
+              world.elapsed = Math.max(12, world.elapsed);
+              boss.hp = Math.min(boss.hp, boss.maxHp * 0.55);
+              Object.assign(boss.action, { kind: 'recover', remaining: 30 });
+              world.step(SIM_DT, new Map());
+              labels.push(
+                world.hoardBreaks ? 'The Hoard Breaks' : 'Hoard Breaks waiting for clear channels',
+              );
             }
             if (affix) {
               boss.affixTimers = {
@@ -229,11 +264,6 @@ export default function EventLab() {
                       ? 'Teleporting · approach the boss'
                       : AFFIXES[affix].name,
               );
-            } else if (scenario === 'hoardBreaks') {
-              world.elapsed = 12;
-              boss.hp = boss.maxHp * 0.55;
-              Object.assign(boss.action, { kind: 'recover', remaining: 30 });
-              labels.push('The Hoard Breaks');
             } else if (scenario && !isLabAffix(scenario)) {
               if (scenario === 'healingRift') hero.hp = Math.min(hero.hp, hero.maxHp * 0.55);
               triggerCorruption(world, scenario);
@@ -246,7 +276,7 @@ export default function EventLab() {
           }
           const hero = world.players[0];
           const sampled = controls.sample(view.worldToScreen(hero.pos));
-          const events = [];
+          if (queuedMove && castMove(queuedMove)) queuedMove = undefined;
           while (acc >= SIM_DT) {
             world.step(SIM_DT, new Map([[PEER, { ...sampled, seq: ++seq }]]));
             events.push(...world.events);
@@ -298,7 +328,8 @@ export default function EventLab() {
             setStatus('Loading arena…');
             setHp(100);
             const nextBoss = event.target.value as MonsterId;
-            if (nextBoss !== 'dragon' && selectedEvent === 'hoardBreaks') setSelectedEvent('');
+            setSelectedArenaEvent('');
+            setSelectedMove('');
             setBossId(nextBoss);
           }}
         >
@@ -321,6 +352,43 @@ export default function EventLab() {
             </option>
           ))}
         </select>
+        <label htmlFor="lab-arena-event">Arena event</label>
+        <select
+          id="lab-arena-event"
+          value={selectedArenaEvent}
+          onChange={(event) => setSelectedArenaEvent(event.target.value as LabArenaEvent | '')}
+        >
+          <option value="">None</option>
+          {ARENA_EVENTS.filter((event) => event.boss === bossId).map((event) => (
+            <option key={event.id} value={event.id}>
+              {event.name} · {MONSTERS[event.boss].name}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="lab-move">Boss ability</label>
+        <div className="wb-event-lab-run">
+          <select
+            id="lab-move"
+            value={selectedMove}
+            onChange={(event) => setSelectedMove(event.target.value)}
+          >
+            <option value="">None</option>
+            {MONSTERS[bossId].abilities.map((move) => (
+              <option key={move.id} value={move.id}>
+                {move.name}
+              </option>
+            ))}
+          </select>
+          <button
+            className="wb-btn wb-btn-ghost"
+            disabled={!ready || !selectedMove}
+            onClick={() => {
+              action.current = { cast: selectedMove };
+            }}
+          >
+            Cast
+          </button>
+        </div>
         <label htmlFor="lab-event">Scenario</label>
         <div className="wb-event-lab-run">
           <select
@@ -329,7 +397,6 @@ export default function EventLab() {
             onChange={(event) => setSelectedEvent(event.target.value as LabScenario | '')}
           >
             <option value="">None</option>
-            {bossId === 'dragon' && <option value="hoardBreaks">The Hoard Breaks</option>}
             <optgroup label="Shared events">
               {(Object.keys(CORRUPTION_LABELS) as LabCorruption[]).map((event) => (
                 <option key={event} value={event}>
@@ -351,6 +418,8 @@ export default function EventLab() {
             onClick={() => {
               action.current = {
                 scenario: selectedEvent || undefined,
+                arenaEvent: selectedArenaEvent || undefined,
+                move: selectedMove || undefined,
                 terrain: selectedTerrain || undefined,
               };
             }}
